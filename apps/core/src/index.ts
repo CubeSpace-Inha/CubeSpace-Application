@@ -1,7 +1,8 @@
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createApi } from "./api";
 import { createPadLink } from "./padLink";
-import { seedDev } from "./seed";
+import { attachPersist } from "./persist";
+import { seedDev, seedUsages } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
 import { supervise } from "./supervisor";
@@ -24,9 +25,13 @@ function command(path: string | undefined) {
 }
 
 async function main() {
-  void arg("data"); // 저장 폴더(저장은 이후 작업에서 쓴다)
   const store = createStore();
-  if (process.argv.includes("--dev-seed")) seedDev(store);
+  const devSeed = process.argv.includes("--dev-seed");
+  // 큐브가 먼저 있어야 저장된 큐브 세팅이 mac4로 얹힌다
+  if (devSeed) seedDev(store);
+  const data = arg("data");
+  if (data) attachPersist(store, data);
+  if (devSeed) seedUsages(store);
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),

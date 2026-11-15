@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   type BattLevel,
   type Cube,
@@ -5,6 +6,7 @@ import {
   type PadCube,
   type Slot,
   type Snapshot,
+  type Usage,
   type WindowCommand,
 } from "@cubespace/protocol";
 import type { Store } from "./store";
@@ -22,6 +24,16 @@ export type Side = {
 
 export const battLevel = (pct: number | null): BattLevel =>
   pct === null || pct > 30 ? "ok" : pct > 10 ? "low30" : "low10";
+
+export const sha256 = (md: string) => createHash("sha256").update(md).digest("hex");
+
+// 큐브마다 용도 id의 세팅 가운데 keep이 아닌 것을 빼고 current를 범위 안으로 맞춘다
+function trimSettings(s: Snapshot, id: string, keep: (stage: string) => boolean) {
+  for (const c of s.cubes) {
+    c.settings = c.settings.filter((x) => x.usage !== id || keep(x.stage));
+    c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
+  }
+}
 
 export function createApi(store: Store, side: Side): CubeSpaceApi {
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
@@ -64,9 +76,42 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         c.ai = id;
       }),
     setAiChoices: (slot, ids) => change(slot, (_, c) => (c.aiChoices = [...ids])),
-    saveUsage: () => Promise.reject(new Error("아직 없음")),
-    deleteUsage: () => Promise.reject(new Error("아직 없음")),
-    addCubeSetting: () => Promise.reject(new Error("아직 없음")),
+    saveUsage(draft) {
+      const name = draft.name.trim().slice(0, 40);
+      if (!name) return Promise.reject(new Error("묶음 이름을 적어 주세요"));
+      if (!draft.stages.length) return Promise.reject(new Error("단계가 없어요"));
+      const stages = draft.stages.map((x) => ({ ...x, sha256: sha256(x.md) }));
+      let id = "";
+      store.change((s) => {
+        const old = s.usages.find((u) => u.name === name);
+        let n = s.usages.length + 1;
+        while (s.usages.some((u) => u.id === `u${n}`)) n++;
+        id = old?.id ?? `u${n}`;
+        const next: Usage = { ...draft, name, stages, id, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+        if (old) s.usages[s.usages.indexOf(old)] = next;
+        else s.usages.push(next);
+        // 틀이 바뀌어 사라진 단계를 가리키는 세팅을 뺀다
+        trimSettings(s, id, (st) => st === "all" || stages.some((x) => x.key === st));
+      });
+      return Promise.resolve(id);
+    },
+    deleteUsage: (id) =>
+      done(() =>
+        store.change((s) => {
+          if (!s.usages.some((u) => u.id === id)) return;
+          s.usages = s.usages.filter((u) => u.id !== id);
+          trimSettings(s, id, () => false);
+        }),
+      ),
+    addCubeSetting(slot, setting) {
+      const u = store.get().usages.find((x) => x.id === setting.usage);
+      if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
+        return Promise.reject(new Error("없는 용도나 단계예요"));
+      return change(slot, (_, c) => {
+        if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
+          c.settings.push({ ...setting });
+      });
+    },
     openApp(slot, app) {
       if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
       side.launch(app, slot);
