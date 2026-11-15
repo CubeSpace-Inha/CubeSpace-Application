@@ -14,10 +14,56 @@ export const SIM_CUBES: PadCube[] = [
   { id: "A2:F5", xy: null, link: "up", battPct: 73 },
 ];
 
+// 켜고 끌 수 있는 pipe 서버(가상 패드 · 가짜 창이 같이 쓴다). 끄면 붙은 연결을 끊고 서버를 닫는다.
+// 닫으면 유닉스 소켓 파일도 지워져, 다시 켤 때까지 connect가 기다리지 않고 바로 실패한다
+export function pipeServer(path: string, onConn: (c: Conn) => void) {
+  const conns = new Set<Conn>();
+  let server: Promise<Server> | null = null;
+  return {
+    conns,
+    isOn: () => server !== null,
+    async on() {
+      if (!server) {
+        const s = listen(path, (c) => {
+          conns.add(c);
+          c.onClose(() => conns.delete(c));
+          onConn(c);
+        });
+        server = s;
+        // 열지 못하면(Windows에서 이미 누가 연 pipe 등) 꺼진 채로 둔다. 실패는 아래 await가 던진다
+        s.catch(() => {
+          if (server === s) server = null;
+        });
+      }
+      await server;
+    },
+    off() {
+      const s = server;
+      server = null;
+      for (const c of conns) c.close();
+      conns.clear();
+      void s?.then(
+        (x) => x.close(),
+        () => {},
+      );
+    },
+  };
+}
+
 export async function startSim(padPath: string, log: (m: string) => void = () => {}) {
   const cubes = new Map(SIM_CUBES.map((c) => [c.id, { ...c }]));
-  const cores = new Set<Conn>();
-  const toCore = (type: string, payload: unknown) => cores.forEach((c) => c.send(type, payload));
+  const pad = pipeServer(padPath, (c) => {
+    // LED 등 core의 요청은 받았다고만 답한다
+    c.onMessage((e) => {
+      log(`core → ${e.type} ${JSON.stringify(e.payload)}`);
+      if (e.id) c.reply(e.id, { ok: true, value: null });
+    });
+    c.onClose(() => log("core 끊김"));
+    c.send("hello", { role: "pad", padId: "sim", fw: "sim" });
+    c.send("sync", { cubes: ops.state() });
+    log("core 연결됨");
+  });
+  const toCore = (type: string, payload: unknown) => pad.conns.forEach((c) => c.send(type, payload));
   const sync = () => toCore("sync", { cubes: [...cubes.values()] });
 
   function get(id: string) {
@@ -41,29 +87,20 @@ export async function startSim(padPath: string, log: (m: string) => void = () =>
       get(id).link = link;
       sync();
     },
+    battery(id: string, pct: number) {
+      get(id).battPct = pct;
+      toCore("diag", { id, rssi: null, battPct: pct });
+    },
+    // 패드 끊김 시연: 끄면 core가 다시 붙지 못하고, 켜면 hello · sync부터 다시 보낸다
+    padOff: () => pad.off(),
+    padOn: () => pad.on(),
+    padIsOn: () => pad.isOn(),
+    coreConnected: () => pad.conns.size > 0,
     state: () => [...cubes.values()],
   };
 
-  const pad: Server = await listen(padPath, (c) => {
-    cores.add(c);
-    c.onClose(() => cores.delete(c));
-    // LED 등 core의 요청은 받았다고만 답한다
-    c.onMessage((e) => {
-      log(`core → ${e.type} ${JSON.stringify(e.payload)}`);
-      if (e.id) c.reply(e.id, { ok: true, value: null });
-    });
-    c.send("hello", { role: "pad", padId: "sim", fw: "sim" });
-    c.send("sync", { cubes: ops.state() });
-    log("core 연결됨");
-  });
-
-  return {
-    ops,
-    close() {
-      cores.forEach((c) => c.close());
-      pad.close();
-    },
-  };
+  await pad.on();
+  return { ops, close: () => pad.off() };
 }
 
 export type Ops = Awaited<ReturnType<typeof startSim>>["ops"];

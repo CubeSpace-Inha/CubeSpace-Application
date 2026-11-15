@@ -1,0 +1,54 @@
+import { contextBridge, ipcRenderer } from "electron";
+import type { LayoutItem, PadCube, Xy } from "@cubespace/protocol";
+import type { FakeWindow } from "./fakeWin";
+
+// 화면에 window.sim을 연다. 조작은 main을 거쳐 가상 패드 · 가짜 창으로 간다(채널 이름 = "sim:" + 메서드 이름).
+
+export type SimState = {
+  cubes: PadCube[];
+  padOn: boolean;
+  coreConnected: boolean;
+  win: { enabled: boolean; windows: FakeWindow[]; layout: LayoutItem[] };
+  log: string[]; // 최근 30줄, 오래된 것부터
+};
+
+export type SimApi = {
+  state(): Promise<SimState>;
+  onState(fn: (s: SimState) => void): () => void;
+  cube(id: string, xy: Xy | null): Promise<void>;
+  turn(id: string, dir: "cw" | "ccw"): Promise<void>;
+  link(id: string, link: "up" | "down"): Promise<void>;
+  battery(id: string, pct: number): Promise<void>;
+  pad(on: boolean): Promise<void>;
+  winEnable(on: boolean): Promise<void>;
+  winAdd(exe: string): Promise<void>;
+  winClose(hwnd: string): Promise<void>;
+  winNoResponse(hwnd: string, on: boolean): Promise<void>;
+};
+
+// Record로 적어 두면 SimApi에 메서드가 늘었을 때 여기서 타입 오류가 난다
+const METHODS: Record<Exclude<keyof SimApi, "onState">, true> = {
+  state: true,
+  cube: true,
+  turn: true,
+  link: true,
+  battery: true,
+  pad: true,
+  winEnable: true,
+  winAdd: true,
+  winClose: true,
+  winNoResponse: true,
+};
+
+const calls = Object.fromEntries(
+  Object.keys(METHODS).map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke(`sim:${m}`, ...args)]),
+) as Omit<SimApi, "onState">;
+
+contextBridge.exposeInMainWorld("sim", {
+  ...calls,
+  onState(fn: (s: SimState) => void) {
+    const h = (_: unknown, s: SimState) => fn(s);
+    ipcRenderer.on("sim:state", h);
+    return () => void ipcRenderer.off("sim:state", h);
+  },
+} satisfies SimApi);

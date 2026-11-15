@@ -1,0 +1,73 @@
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { pipePath } from "@cubespace/protocol/pipe";
+import type { WindowCommand } from "@cubespace/protocol";
+import { bindWindow } from "../../core/src/bind";
+import { createPadLink } from "../../core/src/padLink";
+import { attachPicker } from "../../core/src/picker";
+import { seedDev } from "../../core/src/seed";
+import { createStore } from "../../core/src/store";
+import { supervise } from "../../core/src/supervisor";
+import { createWinLink } from "../../core/src/winLink";
+import { startFakeWin } from "../src/fakeWin";
+import { startSim } from "../src/sim";
+
+// 화면 없이 조작 함수로 시뮬레이터를 움직이고, core index.ts와 같은 배선이 pipe로 받는지 본다
+const tag = `wc${process.pid}`;
+const store = createStore();
+seedDev(store);
+const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
+const pad = createPadLink(store, side);
+const win = createWinLink(store);
+const picker = attachPicker(store, side);
+let kids: { stop(): void }[] = [];
+let sim: Awaited<ReturnType<typeof startSim>>;
+let fake: Awaited<ReturnType<typeof startFakeWin>>;
+
+async function until(ok: () => boolean, ms = 2000) {
+  const end = Date.now() + ms;
+  while (!ok()) {
+    if (Date.now() > end) throw new Error("기다리다 시간 초과");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+
+beforeAll(async () => {
+  // core가 먼저 붙어 보고, 시뮬레이터는 그 뒤에 켜진다
+  kids = [
+    supervise({ name: "win", pipe: pipePath("win", tag), onConn: (c) => void win.attach(c) }),
+    supervise({ name: "pad", pipe: pipePath("pad", tag), onConn: (c) => pad.attach(c) }),
+  ];
+  sim = await startSim(pipePath("pad", tag));
+  fake = await startFakeWin(pipePath("win", tag), () => {});
+  await fake.enable(true);
+});
+
+afterAll(() => {
+  kids.forEach((k) => k.stop());
+  picker.stop();
+  sim.close();
+  fake.stop();
+});
+
+it("가상 패드에서 큐브를 놓고 돌리면 core에 고르기 목록이 열리고, 창을 묶으면 가짜 창이 배치를 받는다", async () => {
+  sim.ops.cube("A2:F0", [40, 60]);
+  await until(() => store.get().cubes[0]!.xy?.[0] === 40);
+  await until(() => store.get().windows.length === 10);
+  sim.ops.turn("A2:F0", "cw");
+  await until(() => store.get().picker?.slot === 0);
+  expect(store.get().picker!.items.some((i) => i.id === "1008")).toBe(false); // 관리자 권한 창(taskmgr)은 후보에 없다
+  store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 3초 확정은 core 고르기 시험이 가짜 시계로 본다
+  await until(() => fake.layout().some((i) => i.hwnd === "1001"));
+});
+
+it("가상 패드를 껐다 켜면 3초 안에 다시 붙고 자리가 돌아온다", async () => {
+  sim.ops.padOff();
+  await until(() => store.get().pad.session === "lost");
+  expect(pad.cubes()).toEqual([]); // 끊기면 패드가 알려 준 큐브를 잊는다
+  await sim.ops.padOn();
+  // 다시 붙은 뒤 sync로 큐브 6개를 다시 받는다
+  await until(
+    () => store.get().pad.session === "up" && pad.cubes().length === 6 && store.get().cubes[0]!.xy?.[0] === 40,
+    3000,
+  );
+});

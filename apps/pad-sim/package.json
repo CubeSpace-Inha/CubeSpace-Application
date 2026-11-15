@@ -5,6 +5,8 @@
   "description": "가상 패드(개발용). pad-gateway와 같은 형식으로 core에 큐브 상태를 보낸다",
   "type": "module",
   "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/main.cjs && esbuild src/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload.cjs && esbuild src/renderer/sim.ts src/renderer/index.html src/renderer/sim.css --bundle --platform=browser --format=iife --loader:.html=copy --loader:.css=copy --outdir=dist/renderer",
+    "dev": "pnpm build && electron dist/main.cjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -15,6 +17,7 @@
   },
   "devDependencies": {
     "@types/node": "24.19.1",
+    "electron": "44.5.1",
     "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vitest": "5.0.3"

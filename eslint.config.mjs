@@ -17,4 +17,6 @@ export default tseslint.config(
     plugins: { "react-hooks": reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  // 브라우저에서 도는 코드: 시뮬레이터 화면
+  { files: ["apps/pad-sim/src/renderer/**/*.ts"], languageOptions: { globals: globals.browser } },
 );
