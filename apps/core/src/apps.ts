@@ -29,3 +29,6 @@ export const appOf = (exe: string) => EXE_APP[exe.toLowerCase()] ?? exe.replace(
 
 export const exeOf = (app: string) =>
   Object.keys(EXE_APP).find((k) => EXE_APP[k] === app) ?? (/\.exe$/i.test(app) ? app : `${app}.exe`);
+
+// CUBE SPACE 앱 · 시뮬레이터 · 고르기 목록 창은 창 목록에 올리지 않는다. 설치본 exe 이름은 포장할 때 더한다.
+export const SELF_EXES = ["electron.exe"];

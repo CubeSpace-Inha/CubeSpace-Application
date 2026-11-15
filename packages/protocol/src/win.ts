@@ -9,6 +9,8 @@ export type WinInfo = {
   exe: string; // 실행 파일 이름(소문자, 예: notepad.exe)
   title: string;
   minimized: boolean;
+  elevated: boolean; // 그 창의 프로세스를 열지 못함(관리자 권한 창으로 본다)
+  top: boolean; // 항상 위
 };
 
 export type MonitorInfo = {

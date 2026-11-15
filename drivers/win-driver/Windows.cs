@@ -3,7 +3,7 @@ using static WinDriver.Native;
 
 namespace WinDriver;
 
-public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized);
+public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized, bool Elevated, bool Top);
 public sealed record MonitorInfo(int No, bool Primary, int[] Work);
 
 // 창 · 모니터 목록. 사용자가 옮길 만한 창만 고른다.
@@ -29,7 +29,13 @@ internal static class Windows
         return list;
     }
 
-    public static WinInfo Info(IntPtr hwnd) => new(hwnd.ToInt64().ToString(), ExeOf(hwnd), Title(hwnd), IsIconic(hwnd));
+    public static WinInfo Info(IntPtr hwnd)
+    {
+        var exe = ExeOf(hwnd);
+        bool top = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+        // 프로세스를 못 열면(exe가 "") 관리자 권한 창으로 본다
+        return new(hwnd.ToInt64().ToString(), exe, Title(hwnd), IsIconic(hwnd), exe == "", top);
+    }
 
     public static string Title(IntPtr hwnd)
     {

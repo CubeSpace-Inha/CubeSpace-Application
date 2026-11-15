@@ -119,6 +119,88 @@ describe("core", () => {
     expect(store.get().layout.map((p) => p.window)).toEqual(["22"]);
   });
 
+  describe("창 상태", () => {
+    const monitors = [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }];
+
+    it("관리자 권한 창은 excluded로 들어온다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [{ hwnd: "9", exe: "taskmgr.exe", title: "작업 관리자", minimized: false, elevated: true, top: false }],
+      );
+      await win.attach(w.conn);
+      expect(store.get().windows.find((x) => x.id === "9")!.status).toBe("excluded");
+    });
+
+    it("배치 결과: 오류 5는 excluded, 그 밖의 실패는 noResponse, 둘 다 배치에서 빠진다. 모르는 창은 무시한다", async () => {
+      const { store, api, pad, win } = setup();
+      const p = fakeConn();
+      pad.attach(p.conn);
+      p.emit("sync", { cubes });
+      await register(api, p, ["A2:F0", "A2:F1"]);
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t === "listWindows"
+            ? [
+                { hwnd: "1", exe: "code.exe", title: "a", minimized: false, elevated: false, top: false },
+                { hwnd: "2", exe: "notepad.exe", title: "b", minimized: false, elevated: false, top: false },
+              ]
+            : [
+                { hwnd: "1", ok: false, error: "Win32 오류 1400" },
+                { hwnd: "2", ok: false, error: "관리자 권한 창" },
+                { hwnd: "없는창", ok: false },
+              ],
+      );
+      await win.attach(w.conn);
+      const before = store.get().windows.length;
+      await api.assignWindow(0, "1");
+      await api.assignWindow(1, "2");
+      await flush();
+      expect(store.get().windows.find((x) => x.id === "1")!.status).toBe("noResponse");
+      expect(store.get().windows.find((x) => x.id === "2")!.status).toBe("excluded");
+      expect(store.get().layout.some((q) => q.window === "1" || q.window === "2")).toBe(false);
+      expect(store.get().windows).toHaveLength(before);
+    });
+
+    it("항상 위 창은 top으로 들어온다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [{ hwnd: "5", exe: "notepad.exe", title: "메모", minimized: false, elevated: false, top: true }],
+      );
+      await win.attach(w.conn);
+      expect(store.get().windows.find((x) => x.id === "5")!.top).toBe(true);
+    });
+
+    it("앱 자신의 창은 목록에 들어오지 않는다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [{ hwnd: "7", exe: "electron.exe", title: "x", minimized: false, elevated: false, top: false }],
+      );
+      await win.attach(w.conn);
+      w.emit("windowOpened", {
+        hwnd: "8",
+        exe: "Electron.exe",
+        title: "y",
+        minimized: false,
+        elevated: false,
+        top: false,
+      });
+      expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
+    });
+  });
+
   it("프로그램을 열면 열린 창이 그 큐브에 묶인다", async () => {
     const { store, api, pad, win } = setup();
     const p = fakeConn();

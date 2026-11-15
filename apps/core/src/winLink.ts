@@ -1,6 +1,7 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import type {
   AppWindow,
+  ItemResult,
   LayoutItem,
   MonitorInfo,
   Slot,
@@ -10,7 +11,7 @@ import type {
   WinToCore,
 } from "@cubespace/protocol";
 import type { CubeSpaceApi } from "@cubespace/protocol";
-import { appOf, exeOf } from "./apps";
+import { SELF_EXES, appOf, exeOf } from "./apps";
 import type { Store } from "./store";
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
@@ -23,13 +24,35 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
     app: appOf(w.exe),
     title: w.title,
     owner: s.cubes.find((c) => c.window === w.hwnd)?.name ?? null,
-    status: w.minimized ? "minimized" : "linked",
+    status: w.elevated ? "excluded" : w.minimized ? "minimized" : "linked",
+    top: w.top,
   });
+
+  const isSelf = (w: WinInfo) => SELF_EXES.includes(w.exe.toLowerCase());
+
+  // 배치 결과를 창 상태로 옮긴다. 관리자 권한 창은 excluded, 그 밖의 실패는 noResponse, 성공하면 noResponse를 푼다
+  function applyResults(results: ItemResult[]) {
+    store.change((s) => {
+      for (const r of results) {
+        const w = s.windows.find((x) => x.id === r.hwnd);
+        if (!w) continue;
+        if (r.ok) {
+          if (w.status === "noResponse") w.status = "linked";
+        } else {
+          w.status = r.error === "관리자 권한 창" ? "excluded" : "noResponse";
+          log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
+        }
+      }
+    });
+  }
 
   function applyLayout(s: Snapshot) {
     if (!conn || !s.monitor.count) return;
     const items: LayoutItem[] = s.layout.map((p) => ({ hwnd: p.window, rect: p.rect }));
-    conn.request("applyLayout", { monitor: s.monitor.no, items }).catch((e: Error) => log(`배치 실패: ${e.message}`));
+    conn
+      .request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items })
+      .then((results) => applyResults(results))
+      .catch((e: Error) => log(`배치 실패: ${e.message}`));
   }
 
   // 배치나 모니터가 바뀌면 다시 옮긴다
@@ -46,6 +69,7 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
       const e = raw as WinToCore;
       if (e.type === "windowOpened") {
         const w = e.payload;
+        if (isSelf(w)) return;
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
         });
@@ -63,7 +87,7 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
     });
     try {
       const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
-      const list = await c.request<WinInfo[]>("listWindows", {});
+      const list = (await c.request<WinInfo[]>("listWindows", {})).filter((w) => !isSelf(w));
       store.change((s) => {
         s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
         s.windows = list.map((w) => toWindow(s, w));

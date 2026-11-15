@@ -42,4 +42,4 @@ export type UsageDraft = Omit<Usage, "id" | "version" | "savedAt" | "stages"> & 
 };
 
 // 열린 창 버튼: 왼쪽 · 오른쪽 절반, 최소화 · 올리기, 항상 위, 닫기
-export type WindowCommand = "left" | "right" | "min" | "top" | "close";
+export type WindowCommand = "left" | "right" | "min" | "minOnly" | "top" | "close";
