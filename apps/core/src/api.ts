@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
   type BattLevel,
   type Cube,
+  type CubeSetting,
   type CubeSpaceApi,
   type PadCube,
   type Slot,
@@ -27,12 +28,13 @@ export const battLevel = (pct: number | null): BattLevel =>
 
 export const sha256 = (md: string) => createHash("sha256").update(md).digest("hex");
 
-// 큐브마다 용도 id의 세팅 가운데 keep이 아닌 것을 빼고 current를 범위 안으로 맞춘다
-function trimSettings(s: Snapshot, id: string, keep: (stage: string) => boolean) {
-  for (const c of s.cubes) {
-    c.settings = c.settings.filter((x) => x.usage !== id || keep(x.stage));
-    c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
-  }
+// 없는 용도나 없는 단계("all"이 아닌)를 가리키는 세팅을 빼고 current를 범위 안으로 맞춘다
+export function pruneSettings(usages: Usage[], c: { settings: CubeSetting[]; current: number }) {
+  c.settings = c.settings.filter((x) => {
+    const u = usages.find((y) => y.id === x.usage);
+    return u && (x.stage === "all" || u.stages.some((y) => y.key === x.stage));
+  });
+  c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
 }
 
 export function createApi(store: Store, side: Side): CubeSpaceApi {
@@ -91,7 +93,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         if (old) s.usages[s.usages.indexOf(old)] = next;
         else s.usages.push(next);
         // 틀이 바뀌어 사라진 단계를 가리키는 세팅을 뺀다
-        trimSettings(s, id, (st) => st === "all" || stages.some((x) => x.key === st));
+        for (const c of s.cubes) pruneSettings(s.usages, c);
       });
       return Promise.resolve(id);
     },
@@ -100,7 +102,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         store.change((s) => {
           if (!s.usages.some((u) => u.id === id)) return;
           s.usages = s.usages.filter((u) => u.id !== id);
-          trimSettings(s, id, () => false);
+          for (const c of s.cubes) pruneSettings(s.usages, c);
         }),
       ),
     addCubeSetting(slot, setting) {

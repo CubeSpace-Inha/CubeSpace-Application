@@ -174,6 +174,42 @@ describe("저장 파일", () => {
     expect(store2.get().cubes[0]!.current).toBe(1);
   });
 
+  describe("등록 전 큐브의 저장 세팅은 용도가 바뀌면 같이 정리된다", () => {
+    // 큐브 A2:F0에 [{id, design}, {id, all}] (current 1)을 담아 저장한 뒤, 큐브 없는 새 store로 다시 켠다
+    async function restart() {
+      attachPersist(store, dir);
+      const id = await api.saveUsage(draft("X"));
+      await api.addCubeSetting(0, { usage: id, stage: "design" });
+      await api.addCubeSetting(0, { usage: id, stage: "all" });
+      store.change((s) => (s.cubes[0]!.current = 1));
+      const store2 = createStore();
+      attachPersist(store2, dir);
+      return { id, store2, api2: createApi(store2, side), base: store.get().cubes[0]! };
+    }
+    const register = (st: ReturnType<typeof createStore>, base: Snapshot["cubes"][number]) =>
+      st.change((s) => void s.cubes.push({ ...structuredClone(base), settings: [], current: 0 }));
+
+    it("용도를 지우면 등록해도 그 세팅은 돌아오지 않고 파일에도 없다", async () => {
+      const { id, store2, api2, base } = await restart();
+      await api2.deleteUsage(id);
+      expect(JSON.stringify(loadData(dir)!.cubes)).not.toContain(`"${id}"`);
+      register(store2, base);
+      expect(store2.get().cubes[0]!.settings).toEqual([]);
+      expect(store2.get().cubes[0]!.current).toBe(0);
+    });
+
+    it("다른 틀로 덮어쓰면 사라진 단계의 세팅만 빠지고 current가 범위 안에 남는다", async () => {
+      const { id, store2, api2, base } = await restart();
+      await api2.saveUsage(draft("X", "lecture"));
+      const onDisk = loadData(dir)!.cubes.find((c) => c.mac4 === "A2:F0")!;
+      expect(onDisk.settings).toEqual([{ usage: id, stage: "all" }]);
+      expect(onDisk.current).toBe(0);
+      register(store2, base);
+      expect(store2.get().cubes[0]!.settings).toEqual([{ usage: id, stage: "all" }]);
+      expect(store2.get().cubes[0]!.current).toBe(0);
+    });
+  });
+
   it("등록을 해제한 큐브의 세팅은 파일에서도 지운다", async () => {
     attachPersist(store, dir);
     const id = await api.saveUsage(draft("A"));

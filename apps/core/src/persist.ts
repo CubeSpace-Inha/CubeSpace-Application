@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CubeSetting, Snapshot, Usage } from "@cubespace/protocol";
+import { pruneSettings } from "./api";
 import type { Store } from "./store";
 
 // 용도와 큐브 세팅 전환 목록만 --data 폴더의 JSON 파일에 저장한다. 창 · 창 제목은 넣지 않는다(REQ-018).
@@ -50,16 +51,16 @@ export function attachPersist(store: Store, dir: string) {
   const loaded = loadData(dir);
   // 아직 등록되지 않은 큐브의 저장 세팅. 그 mac4의 큐브가 생기면 얹는다
   const pending = new Map<string, Saved>();
-  const clamp = (x: Saved) => Math.min(x.current, Math.max(0, x.settings.length - 1));
 
   function applyPending() {
+    for (const x of pending.values()) pruneSettings(store.get().usages, x); // 용도가 바뀐 만큼 등록 전 세팅도 정리
     if (!store.get().cubes.some((c) => pending.has(c.mac4))) return;
     store.change((s) => {
       for (const c of s.cubes) {
         const x = pending.get(c.mac4);
         if (!x) continue;
         c.settings = x.settings;
-        c.current = clamp(x);
+        c.current = x.current;
         pending.delete(c.mac4);
       }
     });
