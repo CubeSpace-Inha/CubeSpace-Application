@@ -7,7 +7,7 @@ import { parseEnvelope, PROTOCOL_VERSION } from "../src/envelope";
 const dir = join(__dirname, "../fixtures");
 const TYPES: Record<string, string[]> = {
   win: ["listWindows", "listMonitors", "applyLayout", "command", "launch", "result", "windowOpened", "windowClosed"],
-  pad: ["hello", "sync", "cube", "button", "diag", "led"],
+  pad: ["hello", "sync", "cube", "turn", "diag", "led"],
 };
 
 describe("fixtures", () => {

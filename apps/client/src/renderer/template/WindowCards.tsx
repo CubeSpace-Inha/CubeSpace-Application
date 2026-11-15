@@ -4,7 +4,7 @@ import { MiniButton } from "../components/MiniButton";
 import { Icon } from "../components/Icon";
 import { MonitorSwitch } from "../components/MonitorSwitch";
 import { APP_ICONS, ST_ICONS, appPixels, glyphPixels } from "../cube/appIcons";
-import { CubeDetail, type CubeButton } from "../cube/CubeDetail";
+import { CubeDetail } from "../cube/CubeDetail";
 import { CubeList, type CubeInfo } from "../cube/CubeList";
 import { WindowRow } from "../cube/WindowRow";
 import { Board } from "../layout/Board";
@@ -44,7 +44,6 @@ export function WindowCards() {
   const [mon, setMon] = useState(0);
   const [sel, setSel] = useState("A");
   const [fix, setFix] = useState<string | undefined>();
-  const [btn, setBtn] = useState<CubeButton>("toggle");
   const cube = CUBES.find((c) => c.id === sel) ?? CUBES[0];
   const turn = (d: number) => setMon((mon + d + MONS.length) % MONS.length);
 
@@ -113,16 +112,7 @@ export function WindowCards() {
       </Column>
       <Column>
         <Card title="큐브 설정" meta="CubeDetail" n={3}>
-          <CubeDetail
-            cube={cube}
-            monitor={MONS[mon]}
-            last="메모장"
-            fix={fix}
-            programs={PROGRAMS}
-            onFix={setFix}
-            button={btn}
-            onButton={setBtn}
-          >
+          <CubeDetail cube={cube} monitor={MONS[mon]} last="메모장" fix={fix} programs={PROGRAMS} onFix={setFix}>
             {cube.win ? (
               <>
                 <MiniButton label="창 켜기·끄기" on={cube.state !== "off"}>

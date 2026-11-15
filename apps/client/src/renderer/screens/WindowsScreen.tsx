@@ -75,8 +75,6 @@ export function WindowsScreen() {
               fix={set?.fix ?? undefined}
               programs={PROGRAMS}
               onFix={(fix) => void api.setCubeSettings(c.slot, { fix: fix ?? null })}
-              button={set?.button ?? "toggle"}
-              onButton={(button) => void api.setCubeSettings(c.slot, { button })}
               picker={pk && <PickList items={pickItems(s)} onPick={pick} />}
             >
               {w ? (

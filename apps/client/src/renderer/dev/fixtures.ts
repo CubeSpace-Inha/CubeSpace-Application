@@ -266,12 +266,12 @@ export const OK: Snapshot = {
   ],
   settings: {
     cubes: [
-      { slot: 0, button: "toggle", fix: "VS Code" },
-      { slot: 1, button: "toggle", fix: null },
-      { slot: 2, button: "pick", fix: null },
-      { slot: 3, button: "toggle", fix: "Edge" },
-      { slot: 4, button: "toggle", fix: null },
-      { slot: 5, button: "toggle", fix: null },
+      { slot: 0, fix: "VS Code" },
+      { slot: 1, fix: null },
+      { slot: 2, fix: null },
+      { slot: 3, fix: "Edge" },
+      { slot: 4, fix: null },
+      { slot: 5, fix: null },
     ],
     rules: {
       split2: "pos",

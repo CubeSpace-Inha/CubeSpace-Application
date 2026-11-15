@@ -16,7 +16,7 @@ export type PadToCore =
   | Envelope<"hello", { role: "pad"; padId: string; fw: string }>
   | Envelope<"sync", { cubes: PadCube[] }> // 연결 직후 · 재연결 때 전체 상태
   | Envelope<"cube", { id: string; xy: Xy | null }> // 놓기 · 옮기기(xy), 들기(null)
-  | Envelope<"button", { id: string; press: "short" | "long" }> // 꾹 = 0.6초 이상
+  | Envelope<"turn", { id: string; dir: "cw" | "ccw" }> // 90도 한 칸. cw = 오른쪽 = 다음
   | Envelope<"diag", { id: string; rssi: number | null; battPct: number | null }>;
 
 // 큐브 8 × 8 LED (앱 설계 명세 4장). glyph: "1".."4" | "on" | "off" | 8줄 도안

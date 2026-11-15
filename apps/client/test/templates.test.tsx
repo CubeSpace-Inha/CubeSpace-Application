@@ -157,20 +157,10 @@ test("CubeList: 패드 위 칸 + 빈 칸, 패드 밖 칩, 누르면 onSelect", (
   expect(onSelect).toHaveBeenCalledWith("E");
 });
 
-test("CubeDetail: 지금 상태 줄에 불, 큐브 버튼을 바꾸면 onButton", () => {
-  const onButton = vi.fn();
-  const { container } = render(
-    <CubeDetail
-      cube={CUBE("A", "off", "Edge")}
-      programs={["Edge"]}
-      onFix={() => {}}
-      button="toggle"
-      onButton={onButton}
-    />,
-  );
-  expect(container.querySelector(".ptab .on b")?.textContent).toBe("배치된 큐브");
-  fireEvent.click(screen.getByRole("button", { name: "다시 고르기" }));
-  expect(onButton).toHaveBeenCalledWith("pick");
+test("CubeDetail: 큐브 버튼 선택과 한 번 · 꾹 표가 없다", () => {
+  render(<CubeDetail cube={CUBE("A", "off", "Edge")} programs={["Edge"]} onFix={() => {}} />);
+  expect(screen.queryByRole("group", { name: "큐브 버튼" })).toBeNull();
+  expect(screen.queryByText("꾹 (0.6초)")).toBeNull();
 });
 
 test("인자에 따라 바뀜: 패드 밖 큐브 없음 · 패드 밖 큐브 · 고정 프로그램 · 배터리 · LED", () => {
@@ -179,21 +169,11 @@ test("인자에 따라 바뀜: 패드 밖 큐브 없음 · 패드 밖 큐브 · 
   expect(screen.queryByText("패드 밖")).toBeNull();
   cleanup();
   const { container } = render(
-    <CubeDetail
-      cube={{ ...CUBE("E", "empty"), pct: 8 }}
-      fix="Edge"
-      programs={["Edge"]}
-      onFix={() => {}}
-      button="toggle"
-      onButton={() => {}}
-    />,
+    <CubeDetail cube={{ ...CUBE("E", "empty"), pct: 8 }} fix="Edge" programs={["Edge"]} onFix={() => {}} />,
   );
-  expect(container.querySelector(".ptab .on")?.textContent).toContain("Edge 바로 열기");
   expect(container.textContent).toContain("배터리 8%");
   cleanup();
-  const { container: out } = render(
-    <CubeDetail cube={CUBE("F", "out", "Edge")} programs={[]} onFix={() => {}} button="pick" onButton={() => {}} />,
-  );
+  const { container: out } = render(<CubeDetail cube={CUBE("F", "out", "Edge")} programs={[]} onFix={() => {}} />);
   expect(out.querySelector(".ccw")).toBeNull();
   cleanup();
   const { container: tray } = render(

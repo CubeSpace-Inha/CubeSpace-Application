@@ -39,7 +39,7 @@ async function main() {
     command: (hwnd, cmd) => win.command(hwnd, cmd),
     launch: (app, slot) => win.launch(app, slot),
   });
-  const pad = createPadLink(store, api);
+  const pad = createPadLink(store);
   const win = createWinLink(store, api, log);
 
   let children: { stop(): void }[] = [];

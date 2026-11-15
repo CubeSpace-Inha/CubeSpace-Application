@@ -61,7 +61,6 @@ export const KIND_TEXT: Record<ProfileKind, string> = {
 const LINK_WHY: Record<DownReason, string> = {
   link: "무선 끊김",
   dock: "도크 · 충전 중",
-  button: "버튼으로 끔",
   lowVolt: "저전압",
 };
 

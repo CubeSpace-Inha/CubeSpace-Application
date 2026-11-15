@@ -20,7 +20,7 @@ function setup() {
     launch: (app, slot) => win.launch(app, slot),
   };
   const api = createApi(store, side);
-  const pad = createPadLink(store, api);
+  const pad = createPadLink(store);
   const win = createWinLink(store, api);
   return { store, api, pad, win, calls };
 }
@@ -218,7 +218,7 @@ describe("core", () => {
     expect(store.get().windows[0]!.owner).toBe("A");
   });
 
-  it("묶음을 풀면 창을 최소화시키고, 큐브 버튼은 창을 켜고 끈다", async () => {
+  it("묶음을 풀면 창을 최소화시킨다", async () => {
     const { store, api, pad, calls } = setup();
     const p = fakeConn();
     pad.attach(p.conn);
@@ -227,14 +227,21 @@ describe("core", () => {
     store.change((s) => s.windows.push({ id: "11", app: "메모장", title: "", owner: null, status: "linked" }));
     await api.assignWindow(0, "11");
 
-    p.emit("button", { id: "A2:F0", press: "short" });
-    await flush();
-    expect(calls).toEqual(["min 11"]);
-    expect(store.get().windows[0]!.status).toBe("minimized");
-
     await api.releaseCube(0);
-    expect(calls).toEqual(["min 11", "min 11"]);
+    expect(calls).toEqual(["min 11"]);
     expect(store.get().cubes[0]!.window).toBeNull();
+  });
+
+  it("돌리기(turn)를 받아도 던지지 않고 스냅샷이 그대로다", async () => {
+    const { store, api, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("sync", { cubes });
+    await register(api, p, ["A2:F0"]);
+    const before = JSON.stringify(store.get());
+    p.emit("turn", { id: "A2:F0", dir: "cw" });
+    await flush();
+    expect(JSON.stringify(store.get())).toBe(before);
   });
 
   it("배치: 패드 밖 · 최소화된 창은 빠진다", () => {

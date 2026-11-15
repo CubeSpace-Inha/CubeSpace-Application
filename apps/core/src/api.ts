@@ -147,7 +147,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         store.change((s) => {
           const c = s.settings.cubes.find((x) => x.slot === slot);
           if (c) Object.assign(c, patch);
-          else s.settings.cubes.push({ slot, button: "toggle", fix: null, ...patch });
+          else s.settings.cubes.push({ slot, fix: null, ...patch });
         }),
       ),
     setRules: (patch) => done(() => store.change((s) => Object.assign(s.settings.rules, patch))),

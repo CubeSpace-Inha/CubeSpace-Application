@@ -19,7 +19,7 @@ export type Pad = {
 export type Slot = 0 | 1 | 2 | 3 | 4 | 5; // 패드에 등록되는 큐브 자리 6칸
 
 // 패드–큐브 무선이 끊긴 이유
-export type DownReason = "link" | "dock" | "button" | "lowVolt"; // 무선 끊김 · 도크(충전 중) · 버튼으로 끔 · 저전압
+export type DownReason = "link" | "dock" | "lowVolt"; // 무선 끊김 · 도크(충전 중) · 저전압
 
 export type BattLevel = "ok" | "low30" | "low10";
 
@@ -28,7 +28,7 @@ export type CubeRunState =
   | "idle" // 미배정
   | "run" // 가동
   | "protected" // 보호(배정 해제 막힘)
-  | "lifted" // 들림 대기: 0.5초 안에 다시 놓으면 무시
+  | "lifted" // 들림 대기: `rules.backSec`초 안에 다시 놓으면 무시
   | "recog" // 재인식 대기
   | "hold" // 끊김 보류: 5초 안에 돌아오면 담당 유지
   | "protectedAway" // 보호 부재
@@ -131,12 +131,9 @@ export type Notice = { code: "iconFailed"; slot: Slot } | { code: "padLost" };
 
 // ---- 설정
 
-export type CubeButton = "toggle" | "pick"; // 큐브 버튼: 창 켜고 끄기 · 창 고르기
-
 // 큐브별 설정. 큐브 상태(Cube)와 따로 저장한다.
 export type CubeSettings = {
   slot: Slot;
-  button: CubeButton;
   fix: string | null; // 고정 프로그램(바로 열기). null = 없음
 };
 

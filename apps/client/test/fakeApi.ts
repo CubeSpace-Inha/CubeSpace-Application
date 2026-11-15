@@ -144,7 +144,7 @@ export function createFakeApi(initial: Snapshot = OK) {
       const s = structuredClone(current);
       const c = s.settings.cubes.find((x) => x.slot === slot);
       if (c) Object.assign(c, patch);
-      else s.settings.cubes.push({ slot, button: "toggle", fix: null, ...patch });
+      else s.settings.cubes.push({ slot, fix: null, ...patch });
       push(s);
       return Promise.resolve();
     },

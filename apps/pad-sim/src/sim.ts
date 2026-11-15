@@ -32,9 +32,9 @@ export async function startSim(padPath: string, log: (m: string) => void = () =>
       get(id).xy = xy;
       toCore("cube", { id, xy });
     },
-    button(id: string, press: "short" | "long") {
+    turn(id: string, dir: "cw" | "ccw") {
       get(id);
-      toCore("button", { id, press });
+      toCore("turn", { id, dir });
     },
     // 끊김은 따로 보내는 메시지가 없어 전체 상태(sync)로 알린다
     link(id: string, link: "up" | "down") {
