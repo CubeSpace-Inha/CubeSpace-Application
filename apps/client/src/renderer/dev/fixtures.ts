@@ -288,6 +288,7 @@ export const OK: Snapshot = {
   },
   monitor: { no: 1, count: 2 },
   pairing: null,
+  picker: null,
 };
 
 // 패드 연결이 끊긴 견본: 판정 동결. 창과 배정은 그대로다.

@@ -4,6 +4,7 @@ import { OK } from "../src/renderer/dev/fixtures";
 
 // 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
 // 조작은 시안 pad-home.html의 swapWindow · swapAI 규칙으로 견본 상태만 바꾼다.
+// 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열지 않아 늘 null이고, 그래서 core API의 고르기 정리(prune)도 없다.
 export function createFakeApi(initial: Snapshot = OK) {
   let current = initial;
   const listeners = new Set<(s: Snapshot) => void>();

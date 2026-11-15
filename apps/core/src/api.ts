@@ -9,7 +9,10 @@ import {
   type Snapshot,
   type Usage,
   type WindowCommand,
+  type WindowId,
 } from "@cubespace/protocol";
+import { bindWindow, unbind } from "./bind";
+import { prune } from "./picker";
 import type { Store } from "./store";
 
 // 화면 API의 core 쪽 구현. 규칙은 client 가짜 API(renderer/dev/fakeApi.ts)와 같다.
@@ -57,20 +60,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    assignWindow: (slot, id) =>
-      change(slot, (s, c) => {
-        const w = s.windows.find((x) => x.id === id);
-        if (!w || c.window === id) return;
-        const other = w.owner ? s.cubes.find((x) => x.name === w.owner) : undefined;
-        const cur = s.windows.find((x) => x.id === c.window);
-        // 맞바꿈: 다른 큐브의 창이면 그 큐브가 지금 창을 받는다. 아니면 지금 창은 담당 없는 창이 된다
-        if (other) other.window = cur?.id ?? null;
-        if (cur) cur.owner = other?.name ?? null;
-        w.owner = c.name;
-        w.status = "linked";
-        c.window = w.id;
-        if (c.state === "idle" && c.link === "up") c.state = "run";
-      }),
+    assignWindow: (slot, id) => change(slot, (s, c) => bindWindow(s, c, id)),
     assignAi: (slot, id) =>
       change(slot, (s, c) => {
         const other = id && s.cubes.find((x) => x !== c && x.ai === id);
@@ -94,6 +84,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         else s.usages.push(next);
         // 틀이 바뀌어 사라진 단계를 가리키는 세팅을 뺀다
         for (const c of s.cubes) pruneSettings(s.usages, c);
+        prune(s, Date.now());
       });
       return Promise.resolve(id);
     },
@@ -103,15 +94,17 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           if (!s.usages.some((u) => u.id === id)) return;
           s.usages = s.usages.filter((u) => u.id !== id);
           for (const c of s.cubes) pruneSettings(s.usages, c);
+          prune(s, Date.now());
         }),
       ),
     addCubeSetting(slot, setting) {
       const u = store.get().usages.find((x) => x.id === setting.usage);
       if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
         return Promise.reject(new Error("없는 용도나 단계예요"));
-      return change(slot, (_, c) => {
+      return change(slot, (s, c) => {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });
+        prune(s, Date.now());
       });
     },
     openApp(slot, app) {
@@ -119,16 +112,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       side.launch(app, slot);
       return Promise.resolve();
     },
-    releaseCube: (slot) =>
-      change(slot, (s, c) => {
-        const w = s.windows.find((x) => x.id === c.window);
-        if (w) {
-          Object.assign(w, { owner: null, status: "minimized" });
-          side.command(w.id, "min");
-        }
-        c.window = null;
-        c.state = "idle";
-      }),
+    releaseCube(slot) {
+      let id = null as WindowId | null;
+      const result = change(slot, (s, c) => (id = unbind(s, c)));
+      if (id) side.command(id, "min"); // 창 명령은 store.change가 끝난 뒤
+      return result;
+    },
     windowCommand(id, cmd) {
       if (!store.get().windows.some((x) => x.id === id)) return Promise.reject(new Error(`창 ${id} 없음`));
       side.command(id, cmd);
@@ -150,7 +139,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           else s.settings.cubes.push({ slot, fix: null, ...patch });
         }),
       ),
-    setRules: (patch) => done(() => store.change((s) => Object.assign(s.settings.rules, patch))),
+    setRules: (patch) =>
+      done(() =>
+        store.change((s) => {
+          Object.assign(s.settings.rules, patch);
+          prune(s, Date.now()); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
+        }),
+      ),
     // 장치 추가: 켜진 미등록 큐브를 빈 슬롯 수까지 센다. 0이면 시작하지 않는다.
     // 등록은 padLink가 확인점에 올린 순서대로 한다. 이미 올려 둔 큐브가 있으면 바로 등록된다
     startPairing() {
@@ -166,6 +161,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        prune(s, Date.now());
       }),
   };
 }

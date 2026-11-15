@@ -1,29 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
-import { createApi, type Side } from "../src/api";
-import { createPadLink } from "../src/padLink";
 import { seedDev } from "../src/seed";
 import { computeLayout, createStore } from "../src/store";
-import { createWinLink } from "../src/winLink";
 import { fakeConn } from "./fakeConn";
+import { setup } from "./rig";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-
-// store · api · 두 링크를 index.ts처럼 잇는다
-function setup() {
-  const store = createStore();
-  const calls: string[] = [];
-  const side: Side = {
-    padCubes: () => pad.cubes(),
-    tryPair: () => pad.tryPair(),
-    command: (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd)),
-    launch: (app, slot) => win.launch(app, slot),
-  };
-  const api = createApi(store, side);
-  const pad = createPadLink(store);
-  const win = createWinLink(store, api);
-  return { store, api, pad, win, calls };
-}
 
 const cubes: PadCube[] = [
   { id: "A2:F0", xy: [40, 60], link: "up", battPct: 82 },
@@ -44,6 +26,8 @@ async function register(api: Api, p: Pad, ids: string[]) {
 }
 
 describe("core", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("처음에는 큐브가 없고 패드가 끊겨 있다", () => {
     const s = createStore().get();
     expect(s.cubes).toEqual([]);
@@ -72,8 +56,12 @@ describe("core", () => {
       ["B", "A2:F1", "low30"],
     ]);
 
-    // 큐브를 들면 패드 밖. 패드가 끊기면 lost: 판정을 멈추고 큐브는 그대로 둔다
+    // 큐브를 들면 유예 동안 자리는 그대로이고 들림, 유예가 지나면 패드 밖.
+    // 패드가 끊기면 lost: 판정을 멈추고 큐브는 그대로 둔다
+    vi.useFakeTimers();
     p.emit("cube", { id: "A2:F0", xy: null });
+    expect(store.get().cubes[0]).toMatchObject({ state: "lifted", xy: [40, 60] });
+    vi.advanceTimersByTime(store.get().settings.rules.backSec * 1000);
     expect(store.get().cubes[0]!.xy).toBeNull();
     p.conn.close();
     expect(store.get().pad.session).toBe("lost");

@@ -156,6 +156,19 @@ export type Settings = {
   favs: string[]; // 즐겨찾기 프로그램
 };
 
+// ---- 큐브로 고르기
+
+// window: id = 창 id 또는 "none"(묶지 않음), title = 창 제목(없으면 앱 이름), sub = 앱 이름, app = 앱 이름(아이콘용)
+// usage: id = `${usage}|${stage}`(큐브 세팅 하나), title = 용도 이름, sub = "사이클 전체" 또는 단계 이름
+export type PickerItem = { id: string; title: string; sub: string; app?: string };
+export type Picker = {
+  slot: Slot; // 고르는 큐브
+  kind: "window" | "usage";
+  items: PickerItem[];
+  index: number; // 강조 자리
+  until: number; // 확정 시각(ms, Date.now 기준)
+};
+
 // ---- 한 장
 
 export type Snapshot = {
@@ -170,4 +183,5 @@ export type Snapshot = {
   monitor: { no: number; count: number }; // 창을 둘 모니터(1부터). 못 읽으면 count 0
   // 장치 추가 중일 때만 값이 있다: 등록할 큐브 수와 이번에 등록한 슬롯(순서대로). 확인점에 올린 순서로 core가 등록한다
   pairing: { total: number; done: Slot[] } | null;
+  picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
 };

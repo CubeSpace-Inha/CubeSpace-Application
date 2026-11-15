@@ -10,12 +10,14 @@ import type {
   WindowCommand,
   WinToCore,
 } from "@cubespace/protocol";
-import type { CubeSpaceApi } from "@cubespace/protocol";
 import { SELF_EXES, appOf, exeOf } from "./apps";
+import { bindWindow } from "./bind";
+import { prune } from "./picker";
 import type { Store } from "./store";
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
-export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) => void = () => {}) {
+// 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
+export function createWinLink(store: Store, log: (m: string) => void = () => {}) {
   let conn: Conn | null = null;
   const launching = new Map<string, Slot>(); // 실행 파일 → 열리면 묶을 큐브
 
@@ -43,6 +45,7 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
           log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
         }
       }
+      prune(s, Date.now());
     });
   }
 
@@ -70,19 +73,19 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
       if (e.type === "windowOpened") {
         const w = e.payload;
         if (isSelf(w)) return;
+        const slot = launching.get(w.exe.toLowerCase());
+        launching.delete(w.exe.toLowerCase());
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
+          const c = s.cubes.find((x) => x.slot === slot);
+          if (c) bindWindow(s, c, w.hwnd);
         });
-        const slot = launching.get(w.exe.toLowerCase());
-        if (slot !== undefined) {
-          launching.delete(w.exe.toLowerCase());
-          void api.assignWindow(slot, w.hwnd).catch(() => {});
-        }
       }
       if (e.type === "windowClosed")
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
           for (const cube of s.cubes) if (cube.window === e.payload.hwnd) cube.window = null;
+          prune(s, Date.now());
         });
     });
     try {
@@ -93,6 +96,7 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
         s.windows = list.map((w) => toWindow(s, w));
         // 사라진 창을 맡던 큐브는 빈다
         for (const cube of s.cubes) if (cube.window && !list.some((w) => w.hwnd === cube.window)) cube.window = null;
+        prune(s, Date.now());
       });
       applyLayout(store.get());
     } catch (e) {

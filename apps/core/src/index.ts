@@ -1,7 +1,9 @@
+import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createApi } from "./api";
 import { createPadLink } from "./padLink";
 import { attachPersist } from "./persist";
+import { attachPicker } from "./picker";
 import { seedDev, seedUsages } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
@@ -39,8 +41,10 @@ async function main() {
     command: (hwnd, cmd) => win.command(hwnd, cmd),
     launch: (app, slot) => win.launch(app, slot),
   });
-  const pad = createPadLink(store);
-  const win = createWinLink(store, api, log);
+  const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
+  const pad = createPadLink(store, side);
+  const win = createWinLink(store, log);
+  attachPicker(store, side);
 
   let children: { stop(): void }[] = [];
   const shutdown = () => {

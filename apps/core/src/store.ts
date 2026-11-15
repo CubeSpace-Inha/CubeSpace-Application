@@ -17,7 +17,7 @@ export function emptySnapshot(): Snapshot {
         split3: "big",
         split4: "grid",
         lift: "min",
-        backSec: 1,
+        backSec: 2,
         stayMm: 10,
         topSkip: true,
         skipApps: [],
@@ -28,6 +28,7 @@ export function emptySnapshot(): Snapshot {
     notices: [{ code: "padLost" }],
     monitor: { no: 1, count: 0 },
     pairing: null,
+    picker: null,
   };
 }
 
