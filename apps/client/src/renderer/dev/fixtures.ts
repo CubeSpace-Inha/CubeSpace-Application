@@ -1,4 +1,26 @@
-import type { Snapshot } from "@cubespace/protocol";
+import { providerOf, stageMd, USAGE_SAMPLES, type FrameId, type Snapshot, type Usage } from "@cubespace/protocol";
+
+// 견본 용도: 단계는 견본과 stageMd로 만든다(sha256은 core가 채우므로 견본은 빈 값).
+function sampleUsage(id: string, name: string, frame: FrameId, flags: Usage["flags"]): Usage {
+  const smp = USAGE_SAMPLES[frame];
+  return {
+    id,
+    name,
+    purpose: smp.purpose,
+    frame,
+    stages: smp.stages.map((x) => ({
+      key: x.key,
+      title: x.title,
+      access: x.access,
+      provider: providerOf(x.access),
+      md: stageMd(frame, { ...x, tasks: x.tasks.map((t) => t.text) }),
+      sha256: "",
+    })),
+    version: 1,
+    savedAt: 0,
+    flags,
+  };
+}
 
 // 견본 상태: 시안 pad-home.html의 값 그대로(보호 · 충전 필요 · 꺼짐 · 아이콘 실패를 섞었다).
 // 장치 없이 화면을 그릴 때와 테스트에 쓴다.
@@ -20,6 +42,8 @@ export const OK: Snapshot = {
       icon: "code",
       ai: "p3",
       aiChoices: ["p3", "p4"],
+      settings: [],
+      current: 0,
     },
     {
       slot: 1,
@@ -35,6 +59,8 @@ export const OK: Snapshot = {
       icon: "globe",
       ai: "p2",
       aiChoices: ["p2"],
+      settings: [{ usage: "u1", stage: "all" }],
+      current: 0,
     },
     {
       slot: 2,
@@ -50,6 +76,11 @@ export const OK: Snapshot = {
       icon: "book",
       ai: null,
       aiChoices: [],
+      settings: [
+        { usage: "u1", stage: "plan" },
+        { usage: "u2", stage: "all" },
+      ],
+      current: 1,
     },
     {
       slot: 3,
@@ -65,6 +96,8 @@ export const OK: Snapshot = {
       icon: "star",
       ai: null,
       aiChoices: [],
+      settings: [],
+      current: 0,
     },
     {
       slot: 4,
@@ -81,6 +114,8 @@ export const OK: Snapshot = {
       icon: "bolt",
       ai: null,
       aiChoices: [],
+      settings: [],
+      current: 0,
     },
     {
       slot: 5,
@@ -96,6 +131,8 @@ export const OK: Snapshot = {
       icon: "smile",
       ai: null,
       aiChoices: [],
+      settings: [],
+      current: 0,
     },
   ],
   windows: [
@@ -153,6 +190,10 @@ export const OK: Snapshot = {
     { window: "w1", rect: [0, 0, 0.5, 1] },
     { window: "w2", rect: [0.5, 0, 1, 0.5] },
     { window: "w3", rect: [0.5, 0.5, 1, 1] },
+  ],
+  usages: [
+    sampleUsage("u1", "웹 앱 개발", "dev", []),
+    sampleUsage("u2", "강의 슬라이드", "lecture", ["unverified", "needsInstall"]),
   ],
   profiles: [
     {

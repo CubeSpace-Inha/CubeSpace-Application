@@ -172,6 +172,8 @@ describe("core", () => {
         icon: "",
         ai: null,
         aiChoices: [],
+        settings: [],
+        current: 0,
       },
       {
         slot: 1,
@@ -187,6 +189,8 @@ describe("core", () => {
         icon: "",
         ai: null,
         aiChoices: [],
+        settings: [],
+        current: 0,
       },
     ];
     s.windows = [
@@ -221,6 +225,8 @@ describe("core", () => {
           icon: "heart",
           ai: null,
           aiChoices: [],
+          settings: [],
+          current: 0,
         });
     });
     await expect(api.startPairing()).resolves.toBe(1);

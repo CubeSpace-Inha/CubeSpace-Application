@@ -60,6 +60,9 @@ export function createFakeApi(initial: Snapshot = OK) {
         c.ai = id;
       }),
     setAiChoices: (slot, ids) => change(slot, (_, c) => (c.aiChoices = [...ids])),
+    saveUsage: () => Promise.reject(new Error("아직 없음")),
+    deleteUsage: () => Promise.reject(new Error("아직 없음")),
+    addCubeSetting: () => Promise.reject(new Error("아직 없음")),
     openApp: (slot, app) =>
       change(slot, (s, c) => {
         const id = `w${s.windows.length + 1}-${app}`;

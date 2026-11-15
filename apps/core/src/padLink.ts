@@ -61,6 +61,8 @@ export function createPadLink(store: Store, api: CubeSpaceApi) {
         icon: "heart",
         ai: null,
         aiChoices: [],
+        settings: [],
+        current: 0,
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
       s.pairing!.done.push(slot);

@@ -64,6 +64,9 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         c.ai = id;
       }),
     setAiChoices: (slot, ids) => change(slot, (_, c) => (c.aiChoices = [...ids])),
+    saveUsage: () => Promise.reject(new Error("아직 없음")),
+    deleteUsage: () => Promise.reject(new Error("아직 없음")),
+    addCubeSetting: () => Promise.reject(new Error("아직 없음")),
     openApp(slot, app) {
       if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
       side.launch(app, slot);

@@ -53,7 +53,34 @@ export type Cube = {
   ai: string | null;
   // 미정(임시, 팀 확인): AI 모드 전환 목록(Profile id). 큐브를 터치할 때마다 다음 것으로 바뀐다(시안 aiChoices).
   aiChoices: string[];
+  settings: CubeSetting[]; // 세팅 전환 목록
+  current: number; // 지금 세팅의 자리(settings가 비면 0)
 };
+
+// ---- 용도
+
+export type FrameId = "dev" | "lecture";
+// 미검증 · 웹에 나감 · 설치 필요 · 업데이트 있음 · 보안 철회
+export type UsageFlag = "unverified" | "web" | "needsInstall" | "update" | "revoked";
+export type UsageStage = {
+  key: string; // plan · design · implement · review …
+  title: string; // 기획 …
+  access: "read" | "write";
+  provider: string; // 에이전트: claude-code · codex
+  md: string; // 단계 파일 본문
+  sha256: string; // md의 SHA-256(16진수). core가 저장할 때 채운다
+};
+export type Usage = {
+  id: string;
+  name: string; // 묶음 이름(40자까지)
+  purpose: string; // 사용자가 적은 용도 글
+  frame: FrameId;
+  stages: UsageStage[];
+  version: number; // 판. 같은 이름으로 다시 저장하면 1씩 오른다
+  savedAt: number; // ms
+  flags: UsageFlag[];
+};
+export type CubeSetting = { usage: string; stage: string }; // stage = UsageStage.key 또는 "all"
 
 // ---- 창
 
@@ -140,6 +167,7 @@ export type Snapshot = {
   windows: AppWindow[];
   layout: Placement[];
   profiles: Profile[];
+  usages: Usage[];
   settings: Settings;
   notices: Notice[];
   monitor: { no: number; count: number }; // 창을 둘 모니터(1부터). 못 읽으면 count 0

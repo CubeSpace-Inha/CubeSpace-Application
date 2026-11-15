@@ -9,6 +9,7 @@ export function emptySnapshot(): Snapshot {
     windows: [],
     layout: [],
     profiles: [],
+    usages: [],
     settings: {
       cubes: [],
       rules: {

@@ -21,6 +21,8 @@ export function seedDev(store: Store) {
       icon: "heart",
       ai: null,
       aiChoices: [],
+      settings: [],
+      current: 0,
     }));
   });
 }
