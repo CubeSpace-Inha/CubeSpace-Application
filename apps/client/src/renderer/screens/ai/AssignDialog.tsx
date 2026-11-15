@@ -1,43 +1,46 @@
-import type { CSSProperties } from "react";
-import type { Cube, Profile, Snapshot } from "@cubespace/protocol";
+import { useState, type CSSProperties } from "react";
+import type { Cube, Snapshot, Usage } from "@cubespace/protocol";
 import { Dialog } from "../../components/Dialog";
-import { profOf } from "../../model/home";
 import { cubeCol, linked } from "../../model/ai";
+import { cubeSettingText } from "../../model/usages";
+import "../../components/PillTabs.css";
 import "./AssignDialog.css";
 
-type Props = { s: Snapshot; profile: Profile | null; onClose: () => void; onSet: (cube: Cube | null) => void };
+type Props = { s: Snapshot; usage: Usage | null; onClose: () => void; onAdd: (cube: Cube, stage: string) => void };
 
-// 구성을 눌렀을 때: 어느 큐브에(다른 큐브가 쓰던 구성이면 맞바꿈) · 배정 해제(시안 assignDialog)
-export function AssignDialog({ s, profile: p, onClose, onSet }: Props) {
-  const cur = p && s.cubes.find((c) => c.ai === p.id);
+// 용도를 어느 큐브에 담을까: 단계 하나 / 사이클 전체를 고르고 큐브를 누르면 그 큐브의 전환 목록 끝에 덧붙는다
+export function AssignDialog({ s, usage: u, onClose, onAdd }: Props) {
+  const [whole, setWhole] = useState(true);
+  const [stage, setStage] = useState<string | null>(null);
+  const key = stage ?? u?.stages[0]?.key ?? "all";
+  const radio = (on: boolean, name: string, click: () => void) => (
+    <button key={name} type="button" role="radio" aria-checked={on} className={on ? "on" : undefined} onClick={click}>
+      {name}
+    </button>
+  );
   return (
-    <Dialog open={!!p} onClose={onClose} title={p ? `${p.name} · 어느 큐브에?` : ""}>
+    <Dialog open={!!u} onClose={onClose} title={u ? `${u.name} · 어느 큐브에?` : ""}>
+      <div className="ptabs" role="radiogroup" aria-label="담을 범위">
+        {radio(!whole, "단계 하나", () => setWhole(false))}
+        {radio(whole, "사이클 전체", () => setWhole(true))}
+      </div>
+      {!whole && u && (
+        <div className="ptabs" role="radiogroup" aria-label="단계">
+          {u.stages.map((x) => radio(x.key === key, x.title, () => setStage(x.key)))}
+        </div>
+      )}
       <div className="aopts">
-        {s.cubes.filter(linked).map((c) => {
-          const now = profOf(s, c);
-          const hint =
-            cur === c ? "지금 이 큐브가 써요" : now ? `지금: ${now.name}${cur ? " → 맞바꿈" : ""}` : "배정 없음";
-          return (
-            <button key={c.slot} type="button" className={cur === c ? "aopt on" : "aopt"} onClick={() => onSet(c)}>
-              <span className="tok" style={{ "--c": cubeCol(c) } as CSSProperties}>
-                {c.name}
-              </span>
-              <span className="oc">
-                <b>큐브 {c.name}</b>
-                <small>{hint}</small>
-              </span>
-              {cur === c && <em>지금</em>}
-            </button>
-          );
-        })}
-        {cur && (
-          <button type="button" className="aopt" onClick={() => onSet(null)}>
+        {s.cubes.filter(linked).map((c) => (
+          <button key={c.slot} type="button" className="aopt" onClick={() => onAdd(c, whole ? "all" : key)}>
+            <span className="tok" style={{ "--c": cubeCol(c) } as CSSProperties}>
+              {c.name}
+            </span>
             <span className="oc">
-              <b>배정 해제</b>
-              <small>큐브 {cur.name}에서 빼요</small>
+              <b>큐브 {c.name}</b>
+              <small>{cubeSettingText(s, c) ?? "세팅 없음"}</small>
             </span>
           </button>
-        )}
+        ))}
       </div>
     </Dialog>
   );

@@ -3,6 +3,7 @@ import { APP_ICONS, glyphPixels } from "../cube/appIcons";
 import type { LinkKind } from "../cube/ChainPill";
 import { ICON_ROWS, OFF, outlineLeds, REG_ICONS, toPixels, type PadLed, type Pixels } from "../cube/led";
 import type { SpareCube } from "../cube/SpareTray";
+import { cubeSettingText } from "./usages";
 import { battText, KIND_TEXT, linkText, WIN_TEXT, winName } from "./status";
 
 // 스냅샷 → 홈 화면에 그릴 값. 시안 pad-home.html의 renderPad · ledFrame · iconRows · renderChain · branches 규칙.
@@ -142,7 +143,7 @@ export function branches(s: Snapshot, c: Cube): Branch[] {
     }),
     b({
       head: `AI${p ? ` · ${KIND_TEXT[p.kind]}` : ""}${p && c.mode === "ai" ? " · 사용 중" : ""}`,
-      text: p ? p.name : "없음",
+      text: cubeSettingText(s, c) ?? (p ? p.name : "없음"),
       note: p ? why : "",
       kind: p ? ck : "off",
       on: !!p && c.mode === "ai",

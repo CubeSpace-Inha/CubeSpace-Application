@@ -77,16 +77,6 @@ test("창: 창 세션 목록을 보여 준다", async () => {
   expect(await screen.findByRole("heading", { name: /^창 세션/ })).toBeTruthy();
 });
 
-test("AI: 예시를 넣으면 시작할 수 있고, 시작하면 진행 카드가 뜬다", async () => {
-  renderAt("/ai");
-  const start = await screen.findByRole("button", { name: "▶ 시작" });
-  expect((start as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "버그 고치기" }));
-  expect((start as HTMLButtonElement).disabled).toBe(false);
-  fireEvent.click(start);
-  expect(await screen.findByRole("button", { name: "중지" })).toBeTruthy();
-});
-
 test("설정: 등록 해제는 한 번 더 눌러야 한다", async () => {
   renderAt("/settings");
   expect(await screen.findAllByRole("button", { name: "등록 해제" })).toHaveLength(6);

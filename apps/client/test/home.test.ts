@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { OK, PAD_LOST } from "../src/renderer/dev/fixtures";
-import { homeView } from "../src/renderer/model/home";
+import { branches, homeView } from "../src/renderer/model/home";
 import { OFF } from "../src/renderer/cube/led";
 
 // 견본: A 창 모드(w1), B · C AI 모드, D · F 패드 밖, E 도크 충전 중
@@ -32,4 +32,17 @@ test("연결 표시: 슬롯마다 큐브 이름과 상태", () => {
 test("패드 연결이 끊기면 동결", () => {
   expect(v.frozen).toBe(false);
   expect(homeView(PAD_LOST).frozen).toBe(true);
+});
+
+const aiText = (s: typeof OK, name: string) =>
+  branches(
+    s,
+    s.cubes.find((c) => c.name === name)!,
+  ).find((b) => b.head.startsWith("AI"))!.text;
+
+test("AI 가지: 큐브의 지금 세팅 글, 용도가 없으면 지금 글로", () => {
+  expect(aiText(OK, "C")).toBe("강의 슬라이드 · 사이클 전체");
+  const none = { ...OK, usages: [] };
+  expect(aiText(none, "C")).toBe("없음");
+  expect(aiText(none, "B")).toBe(OK.profiles.find((p) => p.id === "p2")!.name);
 });

@@ -1,80 +1,41 @@
-import { useCallback, useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router";
-import type { Cube, Profile } from "@cubespace/protocol";
-import { Badge } from "../components/Badge";
+import { USAGE_SAMPLES, type Cube, type Usage } from "@cubespace/protocol";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
-import { Tabs } from "../components/Tabs";
 import { TextArea } from "../components/TextArea";
 import { Toast } from "../components/Toast";
-import { LedIcon } from "../cube/LedIcon";
 import { useToast } from "../hooks/useToast";
 import type { LayoutContext } from "../layout/AppLayout";
 import { Board } from "../layout/Board";
 import { Column } from "../layout/Column";
-import {
-  aiStatus,
-  cubeCol,
-  EFFORTS,
-  GOAL_EX,
-  linked,
-  pipeline,
-  profileGroups,
-  recommend,
-  runProfiles,
-  type Effort,
-} from "../model/ai";
-import { onPad, profileIcon } from "../model/home";
+import type { Effort } from "../model/ai";
 import { AdvPanel } from "./ai/AdvPanel";
 import { AssignDialog } from "./ai/AssignDialog";
 import { emptyBrief, type Brief } from "./ai/BriefTool";
-import { RunCard } from "./ai/RunCard";
-import { useAiRun } from "./ai/useAiRun";
+import { UsageList } from "./ai/UsageList";
+import { UsagePreviewDialog } from "./ai/UsagePreviewDialog";
 import "./AiScreen.css";
 
-// AI 모드(시안 pad-home.html .aiv): 맡길 일 · 구성 목록(쓰는 큐브 색) · 꼼꼼함 · 추천으로 채우기 · 시작.
-// 프리셋은 뺐으므로(팀 결정) 개별 구성을 바로 큐브에 배정한다. 고급 설정을 펴면 오른쪽에 도구 카드가 붙는다.
+// AI 모드(시안 pad-home.html .aiv): 용도 글 · 저장한 용도(미리보기 · 큐브에 담기 · 지우기). 고급 설정을 펴면 오른쪽에 도구 카드가 붙는다.
+// 큐브의 지금 세팅(current)은 큐브를 돌려서만 바뀌므로 이 화면에는 그것을 바꾸는 버튼이 없다.
 export function AiScreen() {
   const { snapshot: s, api } = useOutletContext<LayoutContext>();
   const [goal, setGoal] = useState("");
   const [effort, setEffort] = useState<Effort>("balanced");
-  const [target, setTarget] = useState<Profile | null>(null);
+  const [target, setTarget] = useState<Usage | null>(null);
+  const [preview, setPreview] = useState<Usage | null>(null);
   const [adv, setAdv] = useState(false);
   const [brief, setBrief] = useState<Brief>(() => emptyBrief(""));
   const toast = useToast();
   const { show } = toast;
-  const onDone = useCallback(() => show("AI 작업이 완료됐어요"), [show]);
-  const ai = useAiRun(onDone);
-  const status = aiStatus(s, goal, ai.running);
-  // 작업 구체화는 채팅 요청이 바뀌면 처음부터(시안 ensureBrief)
+  // 작업 구체화는 용도 글이 바뀌면 처음부터(시안 ensureBrief)
   const b = brief.source === goal.trim() ? brief : emptyBrief(goal.trim());
 
-  // 프로젝트 · 에이전트를 받은 큐브는 AI 모드로 둔다(시안 autoPlace. 패드에 올리는 건 사람이 한다)
-  const give = (slot: Cube["slot"], p: Profile) => {
-    void api.assignAi(slot, p.id);
-    if (p.kind === "project" || p.kind === "agent") void api.setMode(slot, "ai");
-  };
-  const fill = () => {
-    const r = recommend(s);
-    r.forEach((x) => give(x.slot, x.profile));
-    show("추천 구성으로 채웠어요");
-    return r.map((x) => x.profile);
-  };
-  const start = () => {
-    const l = runProfiles(s, fill());
-    const names = [...l.filter((p) => p.kind === "project"), ...l.filter((p) => p.kind === "agent")].map((p) => p.name);
-    ai.start(pipeline(l), names);
-  };
-  const assign = (c: Cube | null) => {
+  const add = (c: Cube, stage: string) => {
     if (!target) return;
-    const cur = s.cubes.find((k) => k.ai === target.id);
-    if (c) {
-      give(c.slot, target);
-      show(`${target.name} · 큐브 ${c.name}`);
-    } else if (cur) {
-      void api.assignAi(cur.slot, null);
-      show(`${target.name} 배정을 풀었어요`);
-    }
+    void api.addCubeSetting(c.slot, { usage: target.id, stage });
+    show(`${target.name} · 큐브 ${c.name}`);
     setTarget(null);
   };
 
@@ -82,88 +43,46 @@ export function AiScreen() {
     <Board columns={adv ? "minmax(0, 620px) minmax(0, 1fr)" : "minmax(0, 760px)"}>
       <h1 className="sr-only">AI 모드</h1>
       <Column>
-        <Card title="AI에게 맡길 일" meta={ai.running && <Badge tone="ok">진행 중</Badge>} className="ai-chat">
+        <Card title="어떤 일에 쓸 세팅인가요?" className="ai-chat">
           <div className="composer">
             <TextArea
-              aria-label="맡길 일"
+              aria-label="용도"
               rows={5}
               maxLength={2000}
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              placeholder={`무엇을 맡길까요? 예: ${GOAL_EX.feature}`}
+              placeholder="일의 종류를 적어요. 이번에 할 구체적인 일이 아니라, 같은 종류의 일에 계속 다시 쓸 세팅이에요. 예: React와 TypeScript로 만드는 웹 앱 개발"
             />
             <div className="chs">
-              <button type="button" onClick={() => setGoal(GOAL_EX.feature)}>
-                기능 만들기
+              <button type="button" onClick={() => setGoal(USAGE_SAMPLES.dev.purpose)}>
+                웹 앱 개발
               </button>
-              <button type="button" onClick={() => setGoal(GOAL_EX.bug)}>
-                버그 고치기
+              <button type="button" onClick={() => setGoal(USAGE_SAMPLES.lecture.purpose)}>
+                강의 슬라이드
               </button>
             </div>
           </div>
-          <section className="asec" aria-label="구성">
-            <h3>
-              구성 <em>색 = 배정된 큐브 · 눌러서 바꾸기</em>
-            </h3>
-            <div className="alegend">
-              {s.cubes.filter(linked).map((c) => (
-                <span key={c.slot} className="lchip" style={{ "--c": cubeCol(c) } as CSSProperties}>
-                  <i />
-                  {c.name}
-                </span>
-              ))}
-            </div>
-            <div className="alist">
-              {profileGroups(s).map((g) => (
-                <div key={g.kind}>
-                  <div className="agroup">{g.name}</div>
-                  {g.items.map(({ p, cube: c, sub }) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={c ? "arow on" : "arow"}
-                      style={{ "--c": c ? cubeCol(c) : "transparent" } as CSSProperties}
-                      aria-label={`${g.name} ${p.name}. ${c ? `큐브 ${c.name} 배정` : "배정 없음"}. 눌러서 큐브 고르기`}
-                      onClick={() => setTarget(p)}
-                    >
-                      <LedIcon pixels={profileIcon(p)} size={30} />
-                      <span className="oc">
-                        <b>{p.name}</b>
-                        <small>{sub}</small>
-                      </span>
-                      {c ? (
-                        <span className="atag" style={{ "--c": cubeCol(c) } as CSSProperties}>
-                          큐브 {c.name}
-                          {!onPad(c) && " · 패드 밖"}
-                        </span>
-                      ) : (
-                        <span className="atag none">배정 없음</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </section>
-          <div className="aibar">
-            <Tabs
-              label="얼마나 꼼꼼하게"
-              options={EFFORTS.map(([, n]) => n)}
-              value={EFFORTS.findIndex(([v]) => v === effort)}
-              onChange={(i) => setEffort(EFFORTS[i]![0])}
+          <section className="asec" aria-label="저장한 용도">
+            <h3>저장한 용도</h3>
+            <UsageList
+              s={s}
+              onPreview={setPreview}
+              onAdd={setTarget}
+              onDelete={(u) => {
+                void api.deleteUsage(u.id);
+                show(`${u.name}을(를) 지웠어요`);
+              }}
             />
-            <div className="aibar-r">
-              <Button onClick={fill}>✦ 추천으로 채우기</Button>
-              <Button variant="primary" disabled={!goal.trim() || ai.running} onClick={start}>
-                ▶ 시작
-              </Button>
-            </div>
+          </section>
+          <div className="aibar" style={{ justifyContent: "flex-end" }}>
+            <Button variant="primary" disabled>
+              ✦ 세팅 만들기
+            </Button>
           </div>
-          <p className={`astatus ${status.kind}`} role="status">
-            {status.text}
+          <p className={`astatus ${goal.trim() ? "ok" : "wait"}`} role="status">
+            {goal.trim() ? "준비됐어요 · ✦ 세팅 만들기를 눌러 주세요" : "어떤 종류의 일에 쓸 세팅인지 적어 주세요"}
           </p>
         </Card>
-        {ai.run && <RunCard run={ai.run} onStop={ai.stop} onReset={ai.reset} />}
         <button type="button" className="advbtn" aria-expanded={adv} onClick={() => setAdv(!adv)}>
           {adv ? "고급 설정 접기 ▴" : "고급 설정 ▾"}
         </button>
@@ -172,7 +91,7 @@ export function AiScreen() {
         <AdvPanel
           s={s}
           api={api}
-          running={ai.running}
+          running={false}
           effort={effort}
           onEffort={setEffort}
           brief={b}
@@ -180,7 +99,8 @@ export function AiScreen() {
           show={show}
         />
       )}
-      <AssignDialog s={s} profile={target} onClose={() => setTarget(null)} onSet={assign} />
+      <UsagePreviewDialog key={`p${preview?.id ?? ""}`} usage={preview} onClose={() => setPreview(null)} />
+      <AssignDialog key={`a${target?.id ?? ""}`} s={s} usage={target} onClose={() => setTarget(null)} onAdd={add} />
       <Toast text={toast.text} visible={toast.visible} />
     </Board>
   );

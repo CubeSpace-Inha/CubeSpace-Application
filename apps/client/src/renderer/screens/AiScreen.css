@@ -120,30 +120,6 @@
   font-size: 12px;
   color: var(--faint);
 }
-.alegend {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
-}
-.lchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 11px 3px 8px;
-  border-radius: 99px;
-  background: var(--soft);
-  box-shadow: inset 0 1px 3px var(--inset);
-  font-size: 12px;
-  font-weight: 700;
-}
-.lchip i {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: 0 0 8px var(--c);
-}
 .alist {
   display: flex;
   flex-direction: column;
@@ -152,14 +128,6 @@
   overflow: auto;
   margin: 0 -8px;
   padding: 2px 8px 6px;
-}
-.agroup {
-  font:
-    600 11px ui-monospace,
-    Menlo,
-    monospace;
-  color: var(--faint);
-  margin: 8px 4px 0;
 }
 .arow {
   display: flex;
@@ -182,12 +150,6 @@
 .arow:active {
   transform: translateY(1px);
   box-shadow: var(--r1p);
-}
-.arow.on {
-  box-shadow:
-    var(--r1),
-    inset 4px 0 0 var(--c),
-    0 0 0 1.5px color-mix(in srgb, var(--c) 50%, transparent);
 }
 .arow .oc {
   flex: 1;
@@ -234,17 +196,6 @@
   margin-top: 20px;
   flex-wrap: wrap;
 }
-.aibar-r {
-  display: flex;
-  gap: 10px;
-}
-.aibar-r .btn {
-  height: 52px;
-  font-size: 15px;
-}
-.aibar-r .btn.primary {
-  padding: 0 28px;
-}
 .astatus {
   margin-top: 14px;
   font-size: 13.5px;
@@ -272,91 +223,4 @@
 }
 .astatus.wait::before {
   background: var(--c4);
-}
-.astatus.run {
-  color: var(--sel);
-}
-.astatus.run::before {
-  background: var(--sel);
-  animation: astatus-blink 0.7s infinite alternate;
-}
-
-/* 진행 카드 */
-.stp {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.stp li {
-  display: flex;
-  gap: 11px;
-  align-items: flex-start;
-  margin-bottom: 10px;
-  font-size: 13px;
-}
-.stp .sn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--raise);
-  box-shadow: var(--r1);
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 800;
-  flex: none;
-  color: var(--muted);
-}
-.stp li.cp .sn {
-  background: var(--ok);
-  color: #fff;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--ok) 55%, transparent);
-}
-.stp li.cu .sn {
-  border: 2.5px solid var(--line);
-  border-top-color: var(--sel);
-  background: transparent;
-  animation: stp-rot 0.7s linear infinite;
-  color: transparent;
-  box-shadow: none;
-}
-.stp li.wt {
-  opacity: 0.5;
-}
-.stp b {
-  display: block;
-}
-.stp small {
-  color: var(--muted);
-  font-size: 12px;
-}
-.runchips {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.runchips span {
-  padding: 4px 12px;
-  border-radius: 99px;
-  background: var(--soft);
-  box-shadow: inset 0 1px 3px var(--inset);
-  font-size: 12px;
-  font-weight: 600;
-}
-.runacts {
-  margin-top: 14px;
-  display: flex;
-  gap: 8px;
-}
-
-@keyframes astatus-blink {
-  to {
-    opacity: 0.3;
-  }
-}
-@keyframes stp-rot {
-  to {
-    transform: rotate(360deg);
-  }
 }
