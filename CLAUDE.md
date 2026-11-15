@@ -17,12 +17,8 @@
   ```
   cmd.exe /c "cd /d <레포의 Windows 경로> && pnpm check"
   ```
-- core는 client 창을 닫아도 계속 돈다(트레이 "종료"에서만 꺼진다). `apps/core` · `apps/pad-sim` · `packages/protocol`을 고친 뒤에는 트레이 "종료"로 core까지 끄고 `pnpm dev`로 다시 띄운다. 그래야 바뀐 코드가 돈다.
-- 실제 HW가 붙으면 지울 코드에는 표시 주석을 단다. 지울 때 이 문구로 검색한다.
-  ```ts
-  // HW 통합 후 제거: 가상 패드 조작을 pad-sim에 넘긴다
-  // 임시(MVP): 큐브 6개 페어링된 가정
-  ```
+- core는 client 창을 닫아도 계속 돈다(트레이 "종료"에서만 꺼진다). `apps/core` · `packages/protocol`을 고친 뒤에는 트레이 "종료"로 core까지 끄고 `pnpm dev`로 다시 띄운다. 그래야 바뀐 코드가 돈다. `apps/pad-sim`을 고쳤으면 시뮬레이터 창을 닫고 `pnpm sim`으로 다시 켠다(core가 몇 초 안에 다시 붙는다).
+- 시뮬레이터(`apps/pad-sim`)는 앱과 따로 켜는 프로그램이다. 앱(`apps/client` · `apps/core`)에는 가상 패드를 띄우거나 시뮬레이터를 아는 코드를 넣지 않는다. 하드웨어가 오면 시뮬레이터만 켜지 않는다.
 
 ## [PREFERRED] 권장
 

@@ -22,7 +22,7 @@
 apps/
   client/      # Electron + React 화면 · 트레이
   core/        # 상태를 쥐는 상주 프로그램
-  pad-sim/     # 가상 패드(큐브 6개)
+  pad-sim/     # 따로 켜는 시뮬레이터(가상 패드 · 가짜 창, 개발용)
 packages/
   protocol/    # 프로그램끼리 주고받는 메시지 형식
 drivers/
@@ -36,6 +36,7 @@ flowchart LR
   client -- "pipe: core" --> core
   core -- "pipe: win" --> win-driver
   core -- "pipe: pad" --> pad-sim
+  core -- "pipe: win(가짜 창, Windows 밖)" --> pad-sim
 ```
 
 ## 🚀 실행
@@ -46,14 +47,16 @@ Windows, node 22+, pnpm, .NET 8 SDK. macOS에서는 win-driver 없이(창 제어
 scripts/setup-git.sh   # git 공통 설정(Windows는 setup-git.ps1, CONTRIBUTING.md 참고)
 pnpm install
 pnpm build:win         # win-driver 빌드(한 번, Windows만)
-pnpm dev
+pnpm dev               # 앱(client · core)
+pnpm sim               # 시뮬레이터(다른 터미널, 켜는 순서는 상관없다)
 pnpm check             # 포맷 · lint · 타입 · 테스트
 ```
 
 ## ⚠️ 알아 둘 것
 
 - 창을 닫아도 core는 계속 돈다. 완전히 끄려면 트레이 "종료".
-- 실제 패드 대신 가상 패드(pad-sim)로 돈다. 큐브 A–F 6개가 페어링된 상태로 시작한다(임시).
+- 패드가 없으면 시뮬레이터(`pnpm sim`)를 따로 켜서 가상 패드로 쓴다. 앱은 상대가 실물인지 모르고, 하드웨어가 오면 시뮬레이터만 켜지 않는다. macOS에서는 시뮬레이터가 가짜 창 목록도 준다.
+- `pnpm dev`는 개발 견본(큐브 A–F 6개 등록, 용도 5개)으로 시작하고 데이터는 `.dev-data/`에 둔다.
 - AI 응답은 가짜라 API 키가 필요 없다.
 - `pnpm build:win`을 안 하면 창 목록이 비고 창이 안 움직인다.
 

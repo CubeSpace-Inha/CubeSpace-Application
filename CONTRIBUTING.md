@@ -4,11 +4,11 @@
 
 node 22 이상이 필요하다. 설치(`pnpm install`)는 실행할 OS에서 한다. Electron · esbuild가 OS별 바이너리라 Windows와 WSL처럼 서로 다른 OS가 node_modules를 같이 쓰면 안 돈다.
 
-|                                                           | Windows          | macOS                     |
-| --------------------------------------------------------- | ---------------- | ------------------------- |
-| 화면 · core · pad-sim 개발, `pnpm dev` · `pnpm check`     | 된다             | 된다(창 제어 없이 돈다)   |
-| win-driver(C#) 빌드 · `pnpm build:win` · `pnpm check:win` | 된다(.NET 8 SDK) | 안 된다(`net8.0-windows`) |
-| 실제 창 배치 확인                                         | 된다             | 안 된다                   |
+|                                                                                | Windows          | macOS                                   |
+| ------------------------------------------------------------------------------ | ---------------- | --------------------------------------- |
+| 화면 · core · 시뮬레이터(pad-sim) 개발, `pnpm dev` · `pnpm sim` · `pnpm check` | 된다             | 된다(실제 창 대신 시뮬레이터의 가짜 창) |
+| win-driver(C#) 빌드 · `pnpm build:win` · `pnpm check:win`                      | 된다(.NET 8 SDK) | 안 된다(`net8.0-windows`)               |
+| 실제 창 배치 확인                                                              | 된다             | 안 된다                                 |
 
 ```
 corepack enable
