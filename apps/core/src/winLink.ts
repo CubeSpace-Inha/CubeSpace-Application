@@ -4,14 +4,12 @@ import type {
   ItemResult,
   LayoutItem,
   MonitorInfo,
-  Slot,
   Snapshot,
   WinInfo,
   WindowCommand,
   WinToCore,
 } from "@cubespace/protocol";
-import { SELF_EXES, appOf, exeOf } from "./apps";
-import { bindWindow } from "./bind";
+import { SELF_EXES, appOf } from "./apps";
 import { prune } from "./picker";
 import type { Store } from "./store";
 
@@ -19,7 +17,6 @@ import type { Store } from "./store";
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
 export function createWinLink(store: Store, log: (m: string) => void = () => {}) {
   let conn: Conn | null = null;
-  const launching = new Map<string, Slot>(); // 실행 파일 → 열리면 묶을 큐브
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
@@ -73,12 +70,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       if (e.type === "windowOpened") {
         const w = e.payload;
         if (isSelf(w)) return;
-        const slot = launching.get(w.exe.toLowerCase());
-        launching.delete(w.exe.toLowerCase());
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
-          const c = s.cubes.find((x) => x.slot === slot);
-          if (c) bindWindow(s, c, w.hwnd);
         });
       }
       if (e.type === "windowClosed")
@@ -111,11 +104,6 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     attach,
     command(hwnd: string, cmd: WindowCommand) {
       void send("command", { hwnd, cmd, monitor: store.get().monitor.no });
-    },
-    launch(app: string, slot: Slot) {
-      const exe = exeOf(app);
-      launching.set(exe, slot);
-      void send("launch", { exe, args: [] });
     },
   };
 }

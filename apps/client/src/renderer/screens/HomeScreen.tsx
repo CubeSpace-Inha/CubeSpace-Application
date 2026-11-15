@@ -21,7 +21,7 @@ import { ZoomDetail } from "./home/ZoomDetail";
 import "./HomeScreen.css";
 
 // 홈(시안 pad-home.html 캔버스): 기울인 패드 · 큐브(올리면 세 갈래) · 오른쪽 안 쓰는 큐브 칸.
-// 큐브를 누르면 확대(노드 그래프, 주소 ?cube=슬롯)해서 창 · AI를 바꾼다.
+// 큐브를 누르면 확대(노드 그래프, 주소 ?cube=슬롯)해서 AI를 바꾼다. 창은 큐브를 돌려서 고른다.
 export function HomeScreen() {
   const { snapshot: s, api, hot } = useOutletContext<LayoutContext>();
   const v = homeView(s);
@@ -50,9 +50,9 @@ export function HomeScreen() {
     detailRef.current?.querySelector<HTMLElement>(`[data-pick="${kind}"]`)?.focus({ preventScroll: true });
 
   const swap = (kind: Pick, id: string) => {
-    if (!zc || (kind === "win" ? zc.window === id : zc.ai === id)) return; // 지금 것과 같으면 할 일 없음
-    toast.show(swapToast(s, zc, kind, id));
-    void (kind === "win" ? api.assignWindow(zc.slot, id) : api.assignAi(zc.slot, id));
+    if (!zc || zc.ai === id) return; // 지금 것과 같으면 할 일 없음
+    toast.show(swapToast(s, zc, id));
+    void api.assignAi(zc.slot, id);
     setUi({ slot: zoom, pick, quiet: true });
     focusNode(kind);
   };

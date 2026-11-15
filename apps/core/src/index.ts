@@ -39,7 +39,6 @@ async function main() {
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
     command: (hwnd, cmd) => win.command(hwnd, cmd),
-    launch: (app, slot) => win.launch(app, slot),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, side);

@@ -1,0 +1,13 @@
+.sess .wrow .b {
+  color: var(--c);
+  font-weight: 700;
+}
+.sess .wrow .warn {
+  color: var(--t-warn);
+  font-weight: 600;
+}
+.sess-hint {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--faint);
+}

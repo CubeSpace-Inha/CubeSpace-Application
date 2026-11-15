@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Select } from "../components/Select";
 import { appPixels } from "./appIcons";
 import type { CubeInfo } from "./CubeList";
@@ -13,12 +13,10 @@ type Props = {
   fix?: string;
   programs: string[];
   onFix: (app: string | undefined) => void;
-  children?: ReactNode; // 묶인 창 줄 오른쪽 버튼
-  picker?: ReactNode; // 묶인 창 줄 아래 고르기 목록
 };
 
-// 고른 큐브 하나의 설정: 머리 · 묶인 창 · 지난번 / 고정 프로그램.
-export function CubeDetail({ cube: c, monitor, last, fix, programs, onFix, children, picker }: Props) {
+// 고른 큐브 하나의 설정: 머리 · 맡은 창(보기만) · 지난번 / 고정 프로그램.
+export function CubeDetail({ cube: c, monitor, last, fix, programs, onFix }: Props) {
   const on = c.state !== "out";
 
   return (
@@ -44,10 +42,8 @@ export function CubeDetail({ cube: c, monitor, last, fix, programs, onFix, child
             {c.win ?? "묶인 창 없음"}
             {c.win && monitor && <small> · {monitor}</small>}
           </span>
-          <span className="wa">{children}</span>
         </div>
       )}
-      {picker}
       <div className="ccs">
         <div className="opt">
           <span>지난번 프로그램</span>

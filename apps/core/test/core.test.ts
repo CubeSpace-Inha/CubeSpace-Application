@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
+import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
 import { computeLayout, createStore } from "../src/store";
 import { fakeConn } from "./fakeConn";
@@ -90,15 +91,33 @@ describe("core", () => {
     expect(store.get().windows.map((x) => x.app)).toEqual(["VS Code", "메모장"]);
     expect(store.get().monitor).toEqual({ no: 1, count: 1 });
 
-    await api.assignWindow(0, "11");
-    await api.assignWindow(1, "22");
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 0)!,
+        "11",
+      ),
+    );
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 1)!,
+        "22",
+      ),
+    );
     // 두 큐브(x 40 · 150) → 왼쪽 · 오른쪽
     expect(store.get().layout.map((p) => p.window)).toEqual(["11", "22"]);
     const last = w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { items: { hwnd: string }[] };
     expect(last.items.map((i) => i.hwnd)).toEqual(["11", "22"]);
 
     // 맞바꿈
-    await api.assignWindow(0, "22");
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 0)!,
+        "22",
+      ),
+    );
     expect(store.get().cubes.map((c) => c.window)).toEqual(["22", "11"]);
 
     // 창이 닫히면 큐브가 빈다
@@ -145,8 +164,20 @@ describe("core", () => {
       );
       await win.attach(w.conn);
       const before = store.get().windows.length;
-      await api.assignWindow(0, "1");
-      await api.assignWindow(1, "2");
+      store.change((s) =>
+        bindWindow(
+          s,
+          s.cubes.find((c) => c.slot === 0)!,
+          "1",
+        ),
+      );
+      store.change((s) =>
+        bindWindow(
+          s,
+          s.cubes.find((c) => c.slot === 1)!,
+          "2",
+        ),
+      );
       await flush();
       expect(store.get().windows.find((x) => x.id === "1")!.status).toBe("noResponse");
       expect(store.get().windows.find((x) => x.id === "2")!.status).toBe("excluded");
@@ -187,37 +218,6 @@ describe("core", () => {
       });
       expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
     });
-  });
-
-  it("프로그램을 열면 열린 창이 그 큐브에 묶인다", async () => {
-    const { store, api, pad, win } = setup();
-    const p = fakeConn();
-    pad.attach(p.conn);
-    p.emit("sync", { cubes });
-    await register(api, p, ["A2:F0"]);
-    const w = fakeConn((type) => (type === "listMonitors" || type === "listWindows" ? [] : null));
-    await win.attach(w.conn);
-
-    await api.openApp(0, "메모장");
-    expect(w.sent.at(-1)).toEqual({ type: "launch", payload: { exe: "notepad.exe", args: [] } });
-    w.emit("windowOpened", { hwnd: "33", exe: "notepad.exe", title: "", minimized: false });
-    await flush();
-    expect(store.get().cubes[0]!.window).toBe("33");
-    expect(store.get().windows[0]!.owner).toBe("A");
-  });
-
-  it("묶음을 풀면 창을 최소화시킨다", async () => {
-    const { store, api, pad, calls } = setup();
-    const p = fakeConn();
-    pad.attach(p.conn);
-    p.emit("sync", { cubes });
-    await register(api, p, ["A2:F0"]);
-    store.change((s) => s.windows.push({ id: "11", app: "메모장", title: "", owner: null, status: "linked" }));
-    await api.assignWindow(0, "11");
-
-    await api.releaseCube(0);
-    expect(calls).toEqual(["min 11"]);
-    expect(store.get().cubes[0]!.window).toBeNull();
   });
 
   it("돌리기(turn)를 받아도 던지지 않고 스냅샷이 그대로다", async () => {

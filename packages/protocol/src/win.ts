@@ -1,5 +1,7 @@
-import type { WindowCommand } from "./api";
 import type { Empty, Envelope, Result } from "./envelope";
+
+// 열린 창 명령: 왼쪽 · 오른쪽 절반, 최소화 · 올리기, 항상 위, 닫기
+export type WindowCommand = "left" | "right" | "min" | "minOnly" | "top" | "close";
 
 // core ↔ win-driver(C#). win-driver는 상태가 없고 시키는 대로만 한다.
 // 요청은 id를 붙이고, 응답은 같은 id의 result로 온다.

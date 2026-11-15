@@ -17,7 +17,6 @@ export function setup() {
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
     command,
-    launch: (app, slot) => win.launch(app, slot),
   });
   const pad = createPadLink(store, { command });
   const win = createWinLink(store);

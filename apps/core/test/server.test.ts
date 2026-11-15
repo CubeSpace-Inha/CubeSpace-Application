@@ -15,7 +15,7 @@ afterEach(() => {
 
 it("client pipe: 붙으면 스냅샷을 받고, call로 화면 API를 부른다", async () => {
   const store = createStore();
-  const api = createApi(store, { padCubes: () => [], tryPair: () => {}, command: () => {}, launch: () => {} });
+  const api = createApi(store, { padCubes: () => [], tryPair: () => {}, command: () => {} });
   const path = pipePath("core", `srv${process.pid}`);
   let down = false;
   server = await serveClients(path, api, () => (down = true));

@@ -24,7 +24,7 @@ function wirePaths(bs: Branch[], detail: HTMLElement, pick: Pick | null, x0: num
   const opened = pick && colA.querySelector<HTMLElement>(`[data-pick="${pick}"]`);
   if (opened) {
     const xa = dx + opened.offsetLeft + opened.offsetWidth + 22; // +22 = +N 칩만큼 오른쪽
-    const hue = bs[pick === "win" ? 1 : 2]!.hue;
+    const hue = bs[2]!.hue;
     svg += [...colB.querySelectorAll<HTMLElement>(".cand")]
       .map(
         (n) => `<path class="dash" style="--c:${hue}" d="${curve(xa, mid(opened), dx + n.offsetLeft - 8, mid(n))}"/>`,

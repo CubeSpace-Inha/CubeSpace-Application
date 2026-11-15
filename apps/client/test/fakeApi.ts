@@ -31,29 +31,6 @@ export function createFakeApi(initial: Snapshot = OK) {
       return () => listeners.delete(listener);
     },
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    assignWindow: (slot, id) =>
-      change(slot, (s, c) => {
-        const w = s.windows.find((x) => x.id === id);
-        if (!w || c.window === id) return;
-        const cur = s.windows.find((x) => x.id === c.window);
-        const other = w.owner ? s.cubes.find((x) => x.name === w.owner) : undefined;
-        const curRegion = s.layout.find((p) => p.window === cur?.id);
-        const newRegion = s.layout.find((p) => p.window === w.id);
-        if (other) {
-          // 맞바꿈: 두 큐브의 창과 영역을 바꾼다
-          other.window = cur?.id ?? null;
-          if (cur) cur.owner = other.name;
-          if (curRegion && newRegion) [curRegion.window, newRegion.window] = [newRegion.window, curRegion.window];
-        } else {
-          // 담당 없는 창: 지금 창은 담당 없는 창이 되고, 그 자리를 새 창이 받는다
-          if (cur) cur.owner = null;
-          if (curRegion) curRegion.window = w.id;
-        }
-        w.owner = c.name;
-        w.status = "linked";
-        c.window = w.id;
-        if (c.state === "idle" && c.link === "up") c.state = "run";
-      }),
     assignAi: (slot, id) =>
       change(slot, (s, c) => {
         const other = id && s.cubes.find((x) => x !== c && x.ai === id);
@@ -103,39 +80,6 @@ export function createFakeApi(initial: Snapshot = OK) {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });
       });
-    },
-    openApp: (slot, app) =>
-      change(slot, (s, c) => {
-        const id = `w${s.windows.length + 1}-${app}`;
-        const cur = s.windows.find((x) => x.id === c.window);
-        if (cur) cur.owner = null;
-        const region = s.layout.find((p) => p.window === cur?.id);
-        if (region) region.window = id;
-        s.windows.push({ id, app, title: "", owner: c.name, status: "linked" });
-        c.window = id;
-      }),
-    releaseCube: (slot) =>
-      change(slot, (s, c) => {
-        const w = s.windows.find((x) => x.id === c.window);
-        if (w) Object.assign(w, { owner: null, status: "minimized" });
-        s.layout = s.layout.filter((p) => p.window !== c.window);
-        c.window = null;
-        c.state = "idle";
-      }),
-    windowCommand(id, cmd) {
-      // 절반 배치는 실제 창을 옮기는 일이라 가짜에서는 상태가 바뀌지 않는다
-      const s = structuredClone(current);
-      const w = s.windows.find((x) => x.id === id);
-      if (!w) return Promise.reject(new Error(`창 ${id} 없음`));
-      if (cmd === "min") w.status = w.status === "minimized" ? "linked" : "minimized";
-      if (cmd === "top") w.top = !w.top;
-      if (cmd === "close") {
-        s.windows = s.windows.filter((x) => x !== w);
-        s.layout = s.layout.filter((p) => p.window !== id);
-        for (const c of s.cubes) if (c.window === id) c.window = null;
-      }
-      push(s);
-      return Promise.resolve();
     },
     setMonitor(no) {
       push({ ...current, monitor: { ...current.monitor, no } });

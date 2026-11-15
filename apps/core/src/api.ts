@@ -9,9 +9,7 @@ import {
   type Snapshot,
   type Usage,
   type WindowCommand,
-  type WindowId,
 } from "@cubespace/protocol";
-import { bindWindow, unbind } from "./bind";
 import { prune } from "./picker";
 import type { Store } from "./store";
 
@@ -23,7 +21,6 @@ export type Side = {
   padCubes(): PadCube[]; // 패드가 아는 큐브(등록 여부와 상관없이)
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
   command(hwnd: string, cmd: WindowCommand): void;
-  launch(app: string, slot: Slot): void; // 열린 창은 그 큐브에 묶인다
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -60,7 +57,6 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    assignWindow: (slot, id) => change(slot, (s, c) => bindWindow(s, c, id)),
     assignAi: (slot, id) =>
       change(slot, (s, c) => {
         const other = id && s.cubes.find((x) => x !== c && x.ai === id);
@@ -106,29 +102,6 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           c.settings.push({ ...setting });
         prune(s, Date.now());
       });
-    },
-    openApp(slot, app) {
-      if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
-      side.launch(app, slot);
-      return Promise.resolve();
-    },
-    releaseCube(slot) {
-      let id = null as WindowId | null;
-      const result = change(slot, (s, c) => (id = unbind(s, c)));
-      if (id) side.command(id, "min"); // 창 명령은 store.change가 끝난 뒤
-      return result;
-    },
-    windowCommand(id, cmd) {
-      if (!store.get().windows.some((x) => x.id === id)) return Promise.reject(new Error(`창 ${id} 없음`));
-      side.command(id, cmd);
-      // 닫기는 창 프로그램이 windowClosed로 알려 준다
-      return done(() =>
-        store.change((s) => {
-          const w = s.windows.find((x) => x.id === id)!;
-          if (cmd === "min") w.status = w.status === "minimized" ? "linked" : "minimized";
-          if (cmd === "top") w.top = !w.top;
-        }),
-      );
     },
     setMonitor: (no) => done(() => store.change((s) => (s.monitor.no = no))),
     setCubeSettings: (slot, patch) =>

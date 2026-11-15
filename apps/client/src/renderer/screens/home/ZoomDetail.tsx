@@ -6,7 +6,7 @@ import { LedIcon } from "../../cube/LedIcon";
 import type { Pixels } from "../../cube/led";
 import { branches, coords, place, profOf, regionOf, winDot, winOf, type Branch } from "../../model/home";
 import { KIND_TEXT, linkText, STATE_TEXT, STATE_TONE, WIN_TEXT, winName } from "../../model/status";
-import { aiCands, candGroups, winCands, type Pick } from "../../model/zoom";
+import { aiCands, candGroups, type Pick } from "../../model/zoom";
 import "./ZoomDetail.css";
 
 type Props = {
@@ -49,7 +49,7 @@ const Body = ({ lead, title, sub }: { lead: ReactNode; title: string; sub: strin
 const iconOrDot = (icon: Pixels | undefined, dot = "rgb(154 161 173)") =>
   icon ? <LedIcon pixels={icon} size={40} /> : <Dot color={dot} />;
 
-// 확대 = 노드 그래프. 왼쪽 열: 패드(보기만) · 창 · AI. 창 · AI 노드를 누르면 오른쪽 열에 후보가 펼쳐진다. 시안 nodeColumn · candColumn.
+// 확대 = 노드 그래프. 왼쪽 열: 패드(보기만) · 창(보기만) · AI. AI 노드를 누르면 오른쪽 열에 후보가 펼쳐진다. 시안 nodeColumn · candColumn.
 // 위치 · 선은 useZoomLayout이 잡는다.
 export function ZoomDetail({ snapshot: s, cube: c, pick, quiet, onPick, onSwap, ref }: Props) {
   const bs = branches(s, c);
@@ -60,19 +60,18 @@ export function ZoomDetail({ snapshot: s, cube: c, pick, quiet, onPick, onSwap, 
   const notice = s.notices.find((n) => n.code === "iconFailed" && n.slot === c.slot);
   const can = c.link === "up";
 
-  // 창 · AI 노드: 연결된 큐브만 눌러 후보를 펼친다(끌어 놓을 자리이기도 하다).
-  const box = (kind: Pick, i: number, title: string, body: ReactNode, count: number) => {
-    const used = kind === "win" ? c.mode === "window" : c.mode === "ai";
-    const head = <Head title={title} tag={used ? "사용 중" : ""} />;
+  // AI 노드: 연결된 큐브만 눌러 후보를 펼친다(끌어 놓을 자리이기도 하다).
+  const aiBox = (i: number, title: string, body: ReactNode, count: number) => {
+    const head = <Head title={title} tag={c.mode === "ai" ? "사용 중" : ""} />;
     return can ? (
       <button
         type="button"
         {...nodeAttrs(bs[i]!, i)}
-        data-pick={kind}
-        data-drop={kind}
-        aria-expanded={pick === kind}
+        data-pick="ai"
+        data-drop="ai"
+        aria-expanded={pick === "ai"}
         aria-label={`${title}. 이을 수 있는 후보 ${count}개 보기`}
-        onClick={() => onPick(kind)}
+        onClick={() => onPick("ai")}
       >
         <span className="port l" />
         {head}
@@ -112,19 +111,16 @@ export function ZoomDetail({ snapshot: s, cube: c, pick, quiet, onPick, onSwap, 
             </span>
           )}
         </div>
-        {box(
-          "win",
-          1,
-          `창${ri >= 0 ? ` · 영역 ${ri + 1}` : ""}`,
+        <div {...nodeAttrs(bs[1]!, 1)}>
+          <span className="port l" />
+          <Head title={`창${ri >= 0 ? ` · 영역 ${ri + 1}` : ""}`} tag={c.mode === "window" ? "사용 중" : ""} />
           <Body
             lead={<Dot color={winDot(s, w)} />}
             title={w ? winName(w) : "없음"}
             sub={w ? WIN_TEXT[w.status].text : "미배정"}
-          />,
-          winCands(s, c).length,
-        )}
-        {box(
-          "ai",
+          />
+        </div>
+        {aiBox(
           2,
           `AI · ${p ? KIND_TEXT[p.kind] : "없음"}`,
           <Body
@@ -139,9 +135,9 @@ export function ZoomDetail({ snapshot: s, cube: c, pick, quiet, onPick, onSwap, 
         {pick && (
           <>
             <p className="cands-hint">
-              누르면 바로 바뀝니다. <b>{pick === "win" ? "창" : "AI"}</b> 노드로 끌어 놓아도 됩니다.
+              누르면 바로 바뀝니다. <b>AI</b> 노드로 끌어 놓아도 됩니다.
             </p>
-            {candGroups(s, c, pick).map((g, gi, groups) => {
+            {candGroups(s, c).map((g, gi, groups) => {
               const start = groups.slice(0, gi).reduce((n, x) => n + x.items.length, 0);
               return [
                 <div key={g.name} className="cands-group">
@@ -160,7 +156,7 @@ export function ZoomDetail({ snapshot: s, cube: c, pick, quiet, onPick, onSwap, 
                   >
                     <span className="port l" />
                     <Head title={x.head} tag={x.tag} />
-                    <Body lead={iconOrDot(x.icon, x.dot)} title={x.title} sub={x.sub} />
+                    <Body lead={iconOrDot(x.icon)} title={x.title} sub={x.sub} />
                   </button>
                 )),
               ];

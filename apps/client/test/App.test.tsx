@@ -59,19 +59,22 @@ test("홈: ?cube= 로 큐브를 확대하고, 전체 보기로 돌아간다", as
   expect(screen.queryByRole("heading", { level: 2, name: "슬롯 0 · 큐브 A" })).toBeNull();
 });
 
-test("창: 열린 창 목록을 보여 준다", async () => {
-  renderAt("/windows");
-  expect(await screen.findByRole("heading", { name: /^열린 창/ })).toBeTruthy();
+test("홈 확대: 창 노드는 눌러도 후보가 없고, AI 후보를 누르면 바뀐다", async () => {
+  renderAt("/home?cube=0");
+  await screen.findByRole("heading", { level: 2, name: "슬롯 0 · 큐브 A" });
+  expect(screen.queryByRole("button", { name: /^창.*후보/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^AI.*후보 \d+개 보기/ }));
+  expect(screen.queryAllByRole("button", { name: /^창.*눌러서 교체/ })).toHaveLength(0);
+  const cands = screen.getAllByRole("button", { name: /눌러서 교체/ });
+  expect(cands.length).toBeGreaterThan(0);
+  expect(cands.every((b) => b.getAttribute("aria-label")!.startsWith("AI"))).toBe(true);
+  fireEvent.click(cands[0]!);
+  expect(await screen.findByText(/AI: .* → /)).toBeTruthy();
 });
 
-test("창: 묶음을 풀고 ＋로 고른 것을 다시 묶는다", async () => {
+test("창: 창 세션 목록을 보여 준다", async () => {
   renderAt("/windows");
-  expect(await screen.findByText("큐브 A 설정")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "묶음 풀기" }));
-  fireEvent.click(await screen.findByRole("button", { name: "무엇을 열지 고르기" }));
-  const list = screen.getByRole("group", { name: "무엇을 열지 고르기" });
-  fireEvent.click(list.querySelector("button")!);
-  expect(await screen.findByRole("button", { name: "묶음 풀기" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /^창 세션/ })).toBeTruthy();
 });
 
 test("AI: 예시를 넣으면 시작할 수 있고, 시작하면 진행 카드가 뜬다", async () => {

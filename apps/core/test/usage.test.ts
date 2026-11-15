@@ -8,7 +8,7 @@ import { attachPersist, DATA_FILE, loadData } from "../src/persist";
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore } from "../src/store";
 
-const side: Side = { padCubes: () => [], tryPair() {}, command() {}, launch() {} };
+const side: Side = { padCubes: () => [], tryPair() {}, command() {} };
 
 function draft(name: string, frame: FrameId = "dev") {
   return {

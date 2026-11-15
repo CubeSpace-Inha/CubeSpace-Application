@@ -1,11 +1,11 @@
 import type { Cube, Snapshot } from "@cubespace/protocol";
 import type { Pixels } from "../cube/led";
-import { cubeLine, NEUTRAL, profileIcon, REGION, regionOf, winDot, winOf } from "./home";
-import { KIND_TEXT, winName } from "./status";
+import { cubeLine, NEUTRAL, profileIcon } from "./home";
+import { KIND_TEXT } from "./status";
 
-// 큐브 확대(노드 그래프)에 그릴 값. 시안 pad-home.html의 winCands · aiCands · candColumn · zoomTo 규칙.
+// 큐브 확대(노드 그래프)에 그릴 값. 시안 pad-home.html의 aiCands · candColumn · zoomTo 규칙.
 
-export type Pick = "win" | "ai";
+export type Pick = "ai";
 export type Cand = {
   kind: Pick;
   id: string;
@@ -14,47 +14,14 @@ export type Cand = {
   title: string;
   sub: string;
   icon?: Pixels; // AI: 구성 도안
-  dot?: string; // 창: 점 색
   color: string;
 };
 export type CandGroup = { name: string; items: Cand[] };
 
-// 이 큐브의 창 · AI를 바꿀 수 있는 후보. 다른 큐브가 쓰는 것은 맞바꿈이다.
-export const winCands = (s: Snapshot, c: Cube) =>
-  s.windows.filter((w) => w.id !== c.window && ["linked", "minimized", "relaunchable"].includes(w.status));
+// 이 큐브의 AI 후보. 다른 큐브가 쓰는 것은 맞바꿈이다.
 export const aiCands = (s: Snapshot, c: Cube) => s.profiles.filter((p) => p.id !== c.ai);
 
-const regionName = (i: number) => (i >= 0 ? ` · 영역 ${i + 1}` : "");
-
-export function candGroups(s: Snapshot, c: Cube, pick: Pick): CandGroup[] {
-  if (pick === "win") {
-    const list = winCands(s, c);
-    const sub = (w: (typeof list)[number]) =>
-      w.owner
-        ? `큐브 ${w.owner}`
-        : w.status === "linked"
-          ? "담당 없음"
-          : w.status === "minimized"
-            ? "대기 · 최소화"
-            : "다시 열어서 배정";
-    const item = (w: (typeof list)[number]): Cand => ({
-      kind: "win",
-      id: w.id,
-      head: `창${regionName(regionOf(s, w))}`,
-      tag: w.owner ? `큐브 ${w.owner}` : "",
-      title: winName(w),
-      sub: sub(w),
-      dot: winDot(s, w),
-      color: REGION[regionOf(s, w)] ?? NEUTRAL,
-    });
-    return [
-      { name: "담당 없는 창", items: list.filter((w) => !w.owner).map(item) },
-      {
-        name: "다른 큐브의 창 · 맞바꿈",
-        items: list.filter((w) => w.owner).map(item),
-      },
-    ].filter((g) => g.items.length);
-  }
+export function candGroups(s: Snapshot, c: Cube): CandGroup[] {
   return (Object.keys(KIND_TEXT) as (keyof typeof KIND_TEXT)[])
     .map((k) => ({
       name: KIND_TEXT[k],
@@ -78,12 +45,7 @@ export function candGroups(s: Snapshot, c: Cube, pick: Pick): CandGroup[] {
 }
 
 // 바꾼 뒤 띄울 알림 글자
-export function swapToast(s: Snapshot, c: Cube, kind: Pick, id: string): string {
-  if (kind === "win") {
-    const cur = winOf(s, c);
-    const w = s.windows.find((x) => x.id === id);
-    return `큐브 ${c.name} · 창: ${cur ? winName(cur) : "없음"} → ${w ? winName(w) : id}`;
-  }
+export function swapToast(s: Snapshot, c: Cube, id: string): string {
   const prev = s.profiles.find((p) => p.id === c.ai);
   const p = s.profiles.find((x) => x.id === id);
   return `큐브 ${c.name} · AI: ${prev ? prev.name : "없음"} → ${p ? p.name : id} (다음 실행부터)`;

@@ -112,21 +112,7 @@ export function WindowCards() {
       </Column>
       <Column>
         <Card title="큐브 설정" meta="CubeDetail" n={3}>
-          <CubeDetail cube={cube} monitor={MONS[mon]} last="메모장" fix={fix} programs={PROGRAMS} onFix={setFix}>
-            {cube.win ? (
-              <>
-                <MiniButton label="창 켜기·끄기" on={cube.state !== "off"}>
-                  <Icon name="power" size={12} stroke={2.2} />
-                </MiniButton>
-                <MiniButton label="다른 창으로 바꾸기">⇄</MiniButton>
-                <MiniButton label="묶음 풀기">✕</MiniButton>
-              </>
-            ) : (
-              <MiniButton label="무엇을 열지 고르기" on={cube.state === "pick"}>
-                ＋
-              </MiniButton>
-            )}
-          </CubeDetail>
+          <CubeDetail cube={cube} monitor={MONS[mon]} last="메모장" fix={fix} programs={PROGRAMS} onFix={setFix} />
         </Card>
       </Column>
     </Board>
