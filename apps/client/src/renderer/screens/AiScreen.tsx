@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { USAGE_SAMPLES, type Cube, type Usage } from "@cubespace/protocol";
+import { USAGE_SAMPLES, type Cube, type Usage, type UsageDraft } from "@cubespace/protocol";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { TextArea } from "../components/TextArea";
@@ -13,6 +13,7 @@ import type { Effort } from "../model/ai";
 import { AdvPanel } from "./ai/AdvPanel";
 import { AssignDialog } from "./ai/AssignDialog";
 import { emptyBrief, type Brief } from "./ai/BriefTool";
+import { SetBuilder } from "./ai/SetBuilder";
 import { UsageList } from "./ai/UsageList";
 import { UsagePreviewDialog } from "./ai/UsagePreviewDialog";
 import "./AiScreen.css";
@@ -26,6 +27,7 @@ export function AiScreen() {
   const [target, setTarget] = useState<Usage | null>(null);
   const [preview, setPreview] = useState<Usage | null>(null);
   const [adv, setAdv] = useState(false);
+  const [build, setBuild] = useState(0); // 세팅 만들기가 열려 있으면 0이 아닌 번호(다시 누르면 처음부터)
   const [brief, setBrief] = useState<Brief>(() => emptyBrief(""));
   const toast = useToast();
   const { show } = toast;
@@ -37,6 +39,16 @@ export function AiScreen() {
     void api.addCubeSetting(c.slot, { usage: target.id, stage });
     show(`${target.name} · 큐브 ${c.name}`);
     setTarget(null);
+  };
+
+  const save = async (d: UsageDraft) => {
+    try {
+      await api.saveUsage(d);
+      show(`‘${d.name}’ 묶음 저장 · 단계 파일 ${d.stages.length}개. 큐브에 담을 때 단계 하나 또는 전부를 골라요.`);
+      setBuild(0);
+    } catch (e) {
+      show(e instanceof Error ? e.message : String(e));
+    }
   };
 
   return (
@@ -62,6 +74,9 @@ export function AiScreen() {
               </button>
             </div>
           </div>
+          {build > 0 && (
+            <SetBuilder key={build} purpose={goal} onClose={() => setBuild(0)} onSave={(d) => void save(d)} />
+          )}
           <section className="asec" aria-label="저장한 용도">
             <h3>저장한 용도</h3>
             <UsageList
@@ -75,7 +90,7 @@ export function AiScreen() {
             />
           </section>
           <div className="aibar" style={{ justifyContent: "flex-end" }}>
-            <Button variant="primary" disabled>
+            <Button variant="primary" onClick={() => setBuild(build + 1)}>
               ✦ 세팅 만들기
             </Button>
           </div>

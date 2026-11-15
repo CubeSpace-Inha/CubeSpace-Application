@@ -85,7 +85,7 @@ test("예시 버튼이 용도 칸을 채우고 상태 줄이 바뀐다", async (
   fireEvent.click(screen.getByRole("button", { name: "웹 앱 개발" }));
   expect((screen.getByRole("textbox", { name: "용도" }) as HTMLTextAreaElement).value).toContain("웹 앱 개발");
   expect(screen.getByText("준비됐어요 · ✦ 세팅 만들기를 눌러 주세요")).toBeTruthy();
-  expect((screen.getByRole("button", { name: "✦ 세팅 만들기" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "✦ 세팅 만들기" }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 test("옛 흐름은 없다", async () => {
