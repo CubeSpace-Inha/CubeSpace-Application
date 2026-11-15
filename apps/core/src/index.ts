@@ -1,13 +1,13 @@
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createApi } from "./api";
 import { createPadLink } from "./padLink";
-import { seedPairedCubes } from "./seed";
+import { seedDev } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
 import { supervise } from "./supervisor";
 import { createWinLink } from "./winLink";
 
-// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <pad-sim.cjs | gateway.exe>]
+// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--dev-seed]
 // 하위 프로그램을 주지 않으면 띄우지 않고 그 pipe에 붙기만 한다.
 // Electron이 ELECTRON_RUN_AS_NODE=1로 띄운다. .cjs는 같은 실행 파일(process.execPath)로 띄운다.
 
@@ -24,8 +24,9 @@ function command(path: string | undefined) {
 }
 
 async function main() {
+  void arg("data"); // 저장 폴더(저장은 이후 작업에서 쓴다)
   const store = createStore();
-  seedPairedCubes(store); // 임시(MVP): 큐브 6개 페어링된 가정
+  if (process.argv.includes("--dev-seed")) seedDev(store);
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),

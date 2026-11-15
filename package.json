@@ -6,7 +6,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @cubespace/core --filter @cubespace/pad-sim build && pnpm --filter @cubespace/client dev",
+    "dev": "pnpm --filter @cubespace/core build && pnpm --filter @cubespace/client dev",
     "build": "pnpm -r build",
     "build:win": "dotnet build drivers/win-driver -c Release",
     "check": "prettier --check . && pnpm -r --workspace-concurrency=1 check",

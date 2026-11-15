@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { connect, keepAlive, type Conn } from "@cubespace/protocol/pipe";
 
 // 하위 프로그램 하나를 띄우고 그 pipe에 붙는다. 죽거나 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 한다.
-// cmd가 없으면 띄우지 않고 붙기만 한다(개발 중 따로 켠 pad-sim 등).
+// cmd가 없으면 띄우지 않고 붙기만 한다(따로 켠 패드 프로그램 등).
 export type Child = {
   name: string;
   pipe: string;
@@ -13,6 +13,12 @@ export type Child = {
 };
 
 const MAX_BACKOFF = 30_000;
+const MAX_ATTACH_BACKOFF = 2_000;
+
+// 붙기만 하는 자식은 따로 켜질 때를 빨리 잡으려 상한을 낮춘다
+export function nextBackoff(cur: number, attachOnly: boolean) {
+  return Math.min(cur * 2, attachOnly ? MAX_ATTACH_BACKOFF : MAX_BACKOFF);
+}
 
 export function supervise(o: Child) {
   const log = o.log ?? (() => {});
@@ -28,7 +34,7 @@ export function supervise(o: Child) {
     if (stopped) return;
     log(`${o.name}: ${backoff / 1000}초 뒤 다시`);
     timer = setTimeout(start, backoff);
-    backoff = Math.min(backoff * 2, MAX_BACKOFF);
+    backoff = nextBackoff(backoff, !o.cmd);
   }
 
   // 막 띄운 프로그램은 pipe를 여는 데 시간이 걸리므로 5초 동안 붙어 본다

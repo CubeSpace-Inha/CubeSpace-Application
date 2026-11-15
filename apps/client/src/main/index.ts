@@ -4,7 +4,6 @@ import { join } from "node:path";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
-import { readSource } from "./source";
 import { createTray } from "./tray";
 
 let win: BrowserWindow | null = null;
@@ -54,8 +53,10 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // 창 위 File · Edit · View · Window 메뉴 막대를 없앤다
-    const dir = app.getPath("userData");
-    const core = createCoreClient(app.getAppPath(), () => readSource(dir));
+    // electron-vite 개발 실행에만 있는 값으로 개발 견본 · 개발용 데이터 폴더를 가른다
+    const devSeed = !!process.env["ELECTRON_RENDERER_URL"];
+    const dataDir = devSeed ? join(app.getAppPath(), "../../.dev-data") : app.getPath("userData");
+    const core = createCoreClient(app.getAppPath(), { dataDir, devSeed });
     relay(core);
     createWindow();
     const { show } = createTray(

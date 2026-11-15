@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { createPadLink } from "../src/padLink";
+import { seedDev } from "../src/seed";
 import { computeLayout, createStore } from "../src/store";
 import { createWinLink } from "../src/winLink";
 import { fakeConn } from "./fakeConn";
@@ -48,6 +49,12 @@ describe("core", () => {
     expect(s.cubes).toEqual([]);
     expect(s.pad.session).toBe("lost");
     expect(s.notices).toEqual([{ code: "padLost" }]);
+  });
+
+  it("seedDev는 큐브 6개를 mac4 A2:F0~A2:F5로 등록한다", () => {
+    const store = createStore();
+    seedDev(store);
+    expect(store.get().cubes.map((c) => c.mac4)).toEqual(["A2:F0", "A2:F1", "A2:F2", "A2:F3", "A2:F4", "A2:F5"]);
   });
 
   it("패드가 붙으면 알림이 사라지고, 확인점에 올린 순서로 등록된다", async () => {

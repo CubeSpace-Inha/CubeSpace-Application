@@ -3,7 +3,7 @@ import { PAD_CHECK, type CubeSpaceApi, type PadCube, type PadToCore } from "@cub
 import { battLevel } from "./api";
 import type { Store } from "./store";
 
-// 패드 프로그램(pad-gateway · pad-sim) 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
+// 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 미정: 큐브 상태 기계(들림 대기 · 끊김 보류 …)와 LED 명령은 아직 없다. 자리 · 연결 · 배터리만 옮긴다.
 export function createPadLink(store: Store, api: CubeSpaceApi) {
   const known = new Map<string, PadCube>();

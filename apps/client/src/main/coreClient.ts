@@ -2,26 +2,25 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
-import type { ApiMethod, Snapshot, Source } from "@cubespace/protocol";
+import type { ApiMethod, Snapshot } from "@cubespace/protocol";
 
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
 // core는 client와 따로 산다(client가 죽어도 상태 · 창 배치는 이어진다).
 
+export type CoreOpts = { dataDir: string; devSeed: boolean };
+
 // 개발 중 위치(저장소 안). 설치본 경로는 패키징 때 정한다
-function coreArgs(appPath: string, source: Source) {
+export function coreArgs(appPath: string, opts: CoreOpts) {
   const repo = join(appPath, "../..");
   const core = join(repo, "apps/core/dist/core.cjs");
-  const padSim = join(repo, "apps/pad-sim/dist/pad-sim.cjs");
   const win = ["Release", "Debug"]
     .map((c) => join(repo, `drivers/win-driver/bin/${c}/net8.0-windows/WinDriver.exe`))
     .find(existsSync);
-  // HW 통합 후 제거(SW 분기): SW면 가상 패드 pad-sim. HW(pad-gateway)는 아직 없어 --pad 없이 띄운다(패드 끊김으로 보임)
-  const pad = source === "sw" ? ["--pad", padSim] : [];
-  return [core, ...pad, ...(win ? ["--win", win] : [])];
+  return [core, "--data", opts.dataDir, ...(opts.devSeed ? ["--dev-seed"] : []), ...(win ? ["--win", win] : [])];
 }
 
-function launchCore(appPath: string, source: Source) {
-  const args = coreArgs(appPath, source);
+function launchCore(appPath: string, opts: CoreOpts) {
+  const args = coreArgs(appPath, opts);
   if (!existsSync(args[0]!)) throw new Error(`core가 빌드되지 않음: ${args[0]} (pnpm build)`);
   // Electron 실행 파일을 Node로 돌린다
   spawn(process.execPath, args, {
@@ -32,7 +31,7 @@ function launchCore(appPath: string, source: Source) {
   }).unref();
 }
 
-export function createCoreClient(appPath: string, getSource: () => Source, log: (m: string) => void = console.log) {
+export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: string) => void = console.log) {
   let conn: Conn | null = null;
   let last: Snapshot | null = null;
   let backoff = 1000;
@@ -47,7 +46,7 @@ export function createCoreClient(appPath: string, getSource: () => Source, log: 
       c = await connect(path);
     } catch {
       // 없으면 띄우고 5초 동안 붙어 본다
-      launchCore(appPath, getSource());
+      launchCore(appPath, opts);
       for (let i = 0; ; i++) {
         await new Promise((r) => setTimeout(r, 200));
         try {

@@ -1,9 +1,9 @@
 import type { Server } from "node:net";
 import { listen, type Conn } from "@cubespace/protocol/pipe";
-import type { PadCube, SimControl, Xy } from "@cubespace/protocol";
+import type { PadCube, Xy } from "@cubespace/protocol";
 
-// 가상 패드. pad pipe로는 core에 pad-gateway와 같은 메시지를 보내고,
-// sim pipe(또는 stdin)로 받은 조작으로 가상 큐브를 움직인다.
+// 가상 패드. pad pipe로 core에 실물 패드와 같은 메시지를 보내고,
+// ops로 받은 조작으로 가상 큐브를 움직인다.
 
 export const SIM_CUBES: PadCube[] = [
   { id: "A2:F0", xy: null, link: "up", battPct: 82 },
@@ -14,7 +14,7 @@ export const SIM_CUBES: PadCube[] = [
   { id: "A2:F5", xy: null, link: "up", battPct: 73 },
 ];
 
-export async function startSim(padPath: string, simPath: string, log: (m: string) => void = () => {}) {
+export async function startSim(padPath: string, log: (m: string) => void = () => {}) {
   const cubes = new Map(SIM_CUBES.map((c) => [c.id, { ...c }]));
   const cores = new Set<Conn>();
   const toCore = (type: string, payload: unknown) => cores.forEach((c) => c.send(type, payload));
@@ -41,10 +41,6 @@ export async function startSim(padPath: string, simPath: string, log: (m: string
       get(id).link = link;
       sync();
     },
-    // HW 통합 후 제거: 패드 끊김 흉내. core supervisor가 pad-sim을 다시 띄우므로 약 1초 뒤 돌아온다
-    dropPad() {
-      cores.forEach((c) => c.close());
-    },
     state: () => [...cubes.values()],
   };
 
@@ -61,61 +57,13 @@ export async function startSim(padPath: string, simPath: string, log: (m: string
     log("core 연결됨");
   });
 
-  const sim: Server = await listen(simPath, (c) =>
-    c.onMessage((raw) => {
-      const e = raw as SimControl;
-      try {
-        let value: unknown = null;
-        if (e.type === "simCube") ops.cube(e.payload.id, e.payload.xy);
-        else if (e.type === "simButton") ops.button(e.payload.id, e.payload.press);
-        else if (e.type === "simLink") ops.link(e.payload.id, e.payload.link);
-        else if (e.type === "simState") value = ops.state();
-        else if (e.type === "simPad") ops.dropPad();
-        else return;
-        c.reply(e.id, { ok: true, value });
-      } catch (err) {
-        c.reply(e.id, { ok: false, error: (err as Error).message });
-      }
-    }),
-  );
-
   return {
     ops,
     close() {
       cores.forEach((c) => c.close());
       pad.close();
-      sim.close();
     },
   };
 }
 
 export type Ops = Awaited<ReturnType<typeof startSim>>["ops"];
-
-// stdin 한 줄 → 조작. 예: "move A2:F0 40 60" · "lift A2:F0" · "press A2:F0 long" · "link A2:F0 down" · "drop" · "list"
-export function runLine(ops: Ops, line: string): string {
-  const [cmd, id = "", a, b] = line.trim().split(/\s+/);
-  switch (cmd) {
-    case "move":
-      ops.cube(id, [Number(a), Number(b)]);
-      return "ok";
-    case "lift":
-      ops.cube(id, null);
-      return "ok";
-    case "press":
-      ops.button(id, a === "long" ? "long" : "short");
-      return "ok";
-    case "link":
-      ops.link(id, a === "down" ? "down" : "up");
-      return "ok";
-    case "drop":
-      ops.dropPad();
-      return "ok";
-    case "list":
-      return ops
-        .state()
-        .map((c) => `${c.id} ${c.link} ${c.xy ? c.xy.join(",") : "패드 밖"} ${c.battPct}%`)
-        .join("\n");
-    default:
-      return "명령: move <id> <x> <y> · lift <id> · press <id> [long] · link <id> up|down · drop · list";
-  }
-}

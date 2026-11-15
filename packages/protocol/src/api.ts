@@ -25,6 +25,3 @@ export type CubeSpaceApi = {
 
 // 열린 창 버튼: 왼쪽 · 오른쪽 절반, 최소화 · 올리기, 항상 위, 닫기
 export type WindowCommand = "left" | "right" | "min" | "top" | "close";
-
-// HW 통합 후 제거: core가 붙을 패드(hw = pad-gateway, sw = 가상 패드 pad-sim)
-export type Source = "hw" | "sw";
