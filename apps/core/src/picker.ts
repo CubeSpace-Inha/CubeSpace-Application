@@ -7,6 +7,7 @@ import {
   type WindowId,
 } from "@cubespace/protocol";
 import { bindWindow, unbind } from "./bind";
+import { notify } from "./notice";
 import type { Store } from "./store";
 
 // 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 담아 둔 세팅을 고른다.
@@ -56,7 +57,12 @@ export function turn(s: Snapshot, mac4: string, dir: "cw" | "ccw", now: number):
   s.picker = null;
   const kind = c.mode === "window" ? "window" : "usage";
   const items = itemsOf(s, c, kind);
-  if (items.length < 2) return; // 창: 묶지 않음 말고 후보가 없다. 세팅: 고를 것이 하나 이하
+  if (items.length < 2) {
+    // 창: 묶지 않음 말고 후보가 없다. 세팅: 고를 것이 하나 이하
+    notify(s, c.slot, kind === "window" ? "noWindows" : items.length ? "oneSetting" : "noSettings", now);
+    return;
+  }
+  s.notice = null;
   const set = c.settings[c.current];
   const cur = kind === "window" ? c.window : set && settingId(set);
   const at = items.findIndex((i) => i.id === cur);

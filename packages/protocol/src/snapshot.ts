@@ -129,6 +129,10 @@ export type Profile = {
 
 export type Notice = { code: "iconFailed"; slot: Slot } | { code: "padLost" };
 
+// 안 될 때 이유 한 줄. 정하는 것은 core, 글은 화면이 붙인다
+export type NoticeKind = "noWindows" | "noSettings" | "oneSetting" | "full4" | "cantMove";
+export type ReasonNotice = { slot: Slot; kind: NoticeKind; until: number }; // until = 사라질 시각(ms, Date.now 기준)
+
 // ---- 설정
 
 // 큐브별 설정. 큐브 상태(Cube)와 따로 저장한다.
@@ -183,5 +187,6 @@ export type Snapshot = {
   monitor: { no: number; count: number }; // 창을 둘 모니터(1부터). 못 읽으면 count 0
   // 장치 추가 중일 때만 값이 있다: 등록할 큐브 수와 이번에 등록한 슬롯(순서대로). 확인점에 올린 순서로 core가 등록한다
   pairing: { total: number; done: Slot[] } | null;
+  notice: ReasonNotice | null; // 안 될 때 이유. 2.5초 뒤 core가 지운다
   picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
 };

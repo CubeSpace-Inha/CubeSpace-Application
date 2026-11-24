@@ -5,6 +5,7 @@ import { ICON_ROWS, toPixels } from "../cube/led";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { readSaved } from "../hooks/useTheme";
 import { appIcon, cubeLine, NEUTRAL } from "../model/home";
+import { noticeText } from "../model/notice";
 import { HOLD_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";
 
@@ -23,6 +24,7 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   const { snapshot } = useSnapshot(api);
   const [now, setNow] = useState(() => Date.now());
   const open = !!snapshot?.picker;
+  const note = snapshot && !snapshot.picker ? noticeText(snapshot) : null;
   // 목록이 떠 있는 동안만 남은 시간을 다시 계산한다(창은 숨겨도 살아 있다)
   useEffect(() => {
     if (!open) return;
@@ -51,6 +53,14 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
     lab.style.left = `${Math.max(0, Math.min(mid - lab.offsetWidth / 2, cap.clientWidth - lab.offsetWidth))}px`;
   });
 
+  if (snapshot && note)
+    return (
+      <div className="picklist">
+        <p className="pnote" role="status">
+          {note}
+        </p>
+      </div>
+    );
   if (!snapshot || !picker || !view) return null;
   const cube = snapshot.cubes.find((c) => c.slot === picker.slot)!;
   const crowded = view.more.before + view.more.after > 0;

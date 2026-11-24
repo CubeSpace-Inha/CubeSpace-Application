@@ -50,3 +50,14 @@ test("picker가 null이면 목록이 없다", async () => {
   await Promise.resolve();
   expect(screen.queryByRole("listbox")).toBeNull();
 });
+
+test("알림만 있으면 한 줄 글이 status로 보이고 목록은 없다", async () => {
+  const { api } = createFakeApi({
+    ...OK,
+    picker: null,
+    notice: { slot: 0, kind: "noWindows", until: Date.now() + 2500 },
+  });
+  render(<PickerScreen api={api} />);
+  expect((await screen.findByRole("status")).textContent).toBe("큐브 A · 고를 창이 없어요");
+  expect(screen.queryByRole("listbox")).toBeNull();
+});

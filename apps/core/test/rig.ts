@@ -1,6 +1,7 @@
 import type { ItemResult, LayoutItem, WinInfo, WindowCommand } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { bindWindow } from "../src/bind";
+import { attachNotices } from "../src/notice";
 import { createPadLink } from "../src/padLink";
 import { attachPicker } from "../src/picker";
 import { seedDev, seedUsages } from "../src/seed";
@@ -21,6 +22,7 @@ export function setup() {
   const pad = createPadLink(store, { command });
   const win = createWinLink(store);
   attachPicker(store, { command });
+  attachNotices(store);
   return { store, api, pad, win, calls };
 }
 

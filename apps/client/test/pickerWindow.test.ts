@@ -83,3 +83,18 @@ test("더 돌리면 숨기는 시각도 미뤄진다", () => {
   vi.advanceTimersByTime(1500);
   expect(made[0]!.calls).toEqual(["show", "show"]);
 });
+
+test("알림만 있어도 보이고, 알림 시각 + 0.5초 뒤 스스로 숨긴다", () => {
+  const noting = (until: number) => ({
+    ...OK,
+    picker: null,
+    notice: { slot: 0 as const, kind: "full4" as const, until },
+  });
+  expect(pickerShown(noting(0))).toBe(true);
+  const p = createPickerWindow(vi.fn());
+  p.update(noting(Date.now() + 2500));
+  vi.advanceTimersByTime(2999);
+  expect(made[0]!.calls).toEqual(["show"]);
+  vi.advanceTimersByTime(1);
+  expect(made[0]!.calls).toEqual(["show", "hide"]);
+});

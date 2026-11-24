@@ -29,15 +29,20 @@ export function emptySnapshot(): Snapshot {
     monitor: { no: 1, count: 0 },
     pairing: null,
     picker: null,
+    notice: null,
   };
+}
+
+// 배치에 들 자격이 있는 큐브: 연결됨 · 패드 위 · 켜져 있는 창을 맡음
+export function placeable(s: Snapshot): Snapshot["cubes"] {
+  return s.cubes
+    .filter((c) => c.link === "up" && c.xy && c.window)
+    .filter((c) => s.windows.some((w) => w.id === c.window && w.status === "linked"));
 }
 
 // 패드 위에 있고 창이 켜져 있는 큐브의 창을 규칙대로 나눈다(4개까지)
 export function computeLayout(s: Snapshot): Placement[] {
-  const placed = s.cubes
-    .filter((c) => c.link === "up" && c.xy && c.window)
-    .filter((c) => s.windows.some((w) => w.id === c.window && w.status === "linked"))
-    .slice(0, 4);
+  const placed = placeable(s).slice(0, 4);
   const rects = splitRects(placed as { xy: [number, number] }[], s.settings.rules);
   return placed.map((c, i) => {
     const [x, y, w, h] = rects[i]!;

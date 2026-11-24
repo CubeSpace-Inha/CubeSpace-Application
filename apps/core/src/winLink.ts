@@ -10,6 +10,7 @@ import type {
   WinToCore,
 } from "@cubespace/protocol";
 import { SELF_EXES, appOf } from "./apps";
+import { notify } from "./notice";
 import { prune } from "./picker";
 import type { Store } from "./store";
 
@@ -38,7 +39,10 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         if (r.ok) {
           if (w.status === "noResponse") w.status = "linked";
         } else {
+          const was = w.status;
           w.status = r.error === "관리자 권한 창" ? "excluded" : "noResponse";
+          const owner = s.cubes.find((c) => c.name === w.owner);
+          if (owner && w.status !== was) notify(s, owner.slot, "cantMove", Date.now());
           log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
         }
       }
