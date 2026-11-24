@@ -1,0 +1,115 @@
+html.picker,
+html.picker body {
+  background: transparent;
+  pointer-events: none;
+}
+html.picker #root {
+  display: grid;
+  place-items: center;
+}
+.picklist {
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 18px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 28px 60px -16px var(--shadow);
+}
+.picklist .ptrack {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.picklist .ptiles {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+.picklist .ptiles li {
+  position: relative;
+  width: 112px;
+  aspect-ratio: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 26px;
+}
+.picklist .ptiles .aic {
+  padding: 12px;
+  border-radius: 20px;
+}
+.picklist .ptiles .aic .ledm {
+  gap: 3px;
+}
+.picklist .ptiles li.none::before {
+  content: "";
+  width: 88px;
+  height: 88px;
+  border-radius: 20px;
+  border: 2px dashed var(--faint);
+}
+.picklist .ptiles li.on {
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.picklist .pmore {
+  width: 28px;
+  flex: none;
+  text-align: center;
+  color: var(--muted);
+}
+.picklist .pcap {
+  position: relative;
+  height: 30px;
+  margin: 8px 0 0;
+}
+.picklist .pcap > span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.picklist .pcap b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+}
+.picklist .pcap small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 14px;
+}
+.picklist .pbar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 5px;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+.picklist .pbar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent);
+}

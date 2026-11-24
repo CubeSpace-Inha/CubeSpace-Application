@@ -1,0 +1,48 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import type { Snapshot } from "@cubespace/protocol";
+import { afterEach, expect, test } from "vitest";
+import { OK } from "../src/renderer/dev/fixtures";
+import { PickerScreen } from "../src/renderer/screens/PickerScreen";
+import { createFakeApi } from "./fakeApi";
+
+afterEach(cleanup);
+
+const withList: Snapshot = {
+  ...OK,
+  picker: {
+    slot: 0,
+    kind: "window",
+    index: 1,
+    until: Date.now() + 1000,
+    items: [
+      { id: "w1", title: "cube-space", sub: "VS Code", app: "VS Code" },
+      { id: "w2", title: "데이터시트", sub: "Edge", app: "Edge" },
+      { id: "w3", title: "todo.txt", sub: "메모장", app: "메모장" },
+      { id: "none", title: "묶지 않음", sub: "" },
+    ],
+  },
+};
+
+test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄과 남은 시간 막대", async () => {
+  const { container } = render(<PickerScreen api={createFakeApi(withList).api} />);
+  const options = await screen.findAllByRole("option");
+  expect(options).toHaveLength(4);
+  expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
+  expect(options[3]!.getAttribute("aria-label")).toBe("묶지 않음");
+  expect(container.querySelector(".pcap b")!.textContent).toBe("데이터시트");
+  expect(screen.getByRole("progressbar")).toBeTruthy();
+  expect(screen.getByRole("listbox").getAttribute("aria-label")).toBe("큐브 A · 창 고르기");
+});
+
+test("버튼이 하나도 없다", async () => {
+  render(<PickerScreen api={createFakeApi(withList).api} />);
+  await screen.findByRole("listbox");
+  expect(screen.queryAllByRole("button")).toHaveLength(0);
+});
+
+test("picker가 null이면 목록이 없다", async () => {
+  const { api } = createFakeApi({ ...OK, picker: null });
+  render(<PickerScreen api={api} />);
+  await Promise.resolve();
+  expect(screen.queryByRole("listbox")).toBeNull();
+});

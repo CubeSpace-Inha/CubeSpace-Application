@@ -4,6 +4,7 @@ import { join } from "node:path";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
+import { createPickerWindow } from "./pickerWindow";
 import { createTray } from "./tray";
 
 let win: BrowserWindow | null = null;
@@ -54,16 +55,24 @@ else
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // 창 위 File · Edit · View · Window 메뉴 막대를 없앤다
     // electron-vite 개발 실행에만 있는 값으로 개발 견본 · 개발용 데이터 폴더를 가른다
-    const devSeed = !!process.env["ELECTRON_RENDERER_URL"];
+    const devUrl = process.env["ELECTRON_RENDERER_URL"];
+    const devSeed = !!devUrl;
     const dataDir = devSeed ? join(app.getAppPath(), "../../.dev-data") : app.getPath("userData");
     const core = createCoreClient(app.getAppPath(), { dataDir, devSeed });
     relay(core);
+    // 고르기 목록 창: 같은 화면 묶음을 ?picker=1로 열어 목록만 그린다
+    const picker = createPickerWindow((w) => {
+      if (devUrl) void w.loadURL(`${devUrl}?picker=1`);
+      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: "picker=1" });
+    });
+    core.onSnapshot(picker.update);
     createWindow();
     const { show } = createTray(
       icon,
       () => win ?? createWindow(),
       () => {
         quitting = true;
+        picker.destroy();
         core.shutdown();
         app.quit();
       },
