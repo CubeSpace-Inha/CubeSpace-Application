@@ -18,9 +18,11 @@ export const PICKER_WINDOW_OPTS: BrowserWindowConstructorOptions = {
 };
 
 export const pickerShown = (s: Snapshot): boolean => s.picker !== null;
+const STALE_MS = 500; // 확정 시각 뒤에도 소식이 없을 때 기다리는 시간
 
 export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s: Snapshot): void; destroy(): void } {
   let win: BrowserWindow | null = null;
+  let stale: ReturnType<typeof setTimeout> | undefined;
 
   function ensure(): BrowserWindow {
     if (win && !win.isDestroyed()) return win;
@@ -37,12 +39,21 @@ export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s
     return w;
   }
 
+  const hide = () => {
+    if (win && !win.isDestroyed()) win.hide();
+  };
+  ensure(); // 첫 돌리기의 확정 시간 안에 목록이 보이도록 화면을 미리 실어 둔다
+
   return {
     update(s) {
-      if (pickerShown(s)) ensure().showInactive();
-      else if (win && !win.isDestroyed()) win.hide();
+      clearTimeout(stale);
+      if (!s.picker) return hide();
+      ensure().showInactive();
+      // core가 끊기면 닫으라는 소식이 오지 않는다. 확정 시각이 지나면 스스로 숨긴다
+      stale = setTimeout(hide, Math.max(0, s.picker.until - Date.now()) + STALE_MS);
     },
     destroy() {
+      clearTimeout(stale);
       if (win && !win.isDestroyed()) win.destroy();
       win = null;
     },

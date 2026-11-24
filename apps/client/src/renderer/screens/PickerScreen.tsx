@@ -3,6 +3,7 @@ import type { CubeSpaceApi, PickerItem, Snapshot } from "@cubespace/protocol";
 import { LedIcon } from "../cube/LedIcon";
 import { ICON_ROWS, toPixels } from "../cube/led";
 import { useSnapshot } from "../hooks/useSnapshot";
+import { readSaved } from "../hooks/useTheme";
 import { appIcon, cubeLine, NEUTRAL } from "../model/home";
 import { HOLD_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";
@@ -21,10 +22,19 @@ function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
 export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   const { snapshot } = useSnapshot(api);
   const [now, setNow] = useState(() => Date.now());
+  const open = !!snapshot?.picker;
+  // 목록이 떠 있는 동안만 남은 시간을 다시 계산한다(창은 숨겨도 살아 있다)
   useEffect(() => {
+    if (!open) return;
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
-  }, []);
+  }, [open]);
+  // 앱에서 고른 테마를 따른다. 목록이 열릴 때마다 다시 읽는다
+  useEffect(() => {
+    const saved = readSaved();
+    if (saved) document.documentElement.dataset.theme = saved;
+    else delete document.documentElement.dataset.theme;
+  }, [open]);
 
   const capRef = useRef<HTMLParagraphElement>(null);
   const view = snapshot ? pickerView(snapshot, now) : null;

@@ -6,7 +6,7 @@ export type Theme = "light" | "dark";
 const KEY = "cs-theme";
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 
-function readSaved(): Theme | null {
+export function readSaved(): Theme | null {
   try {
     const v = localStorage.getItem(KEY);
     return v === "light" || v === "dark" ? v : null;

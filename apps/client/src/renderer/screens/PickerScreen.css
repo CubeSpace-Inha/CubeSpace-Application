@@ -1,9 +1,9 @@
-html.picker,
-html.picker body {
+html.pickhost,
+html.pickhost body {
   background: transparent;
   pointer-events: none;
 }
-html.picker #root {
+html.pickhost #root {
   display: grid;
   place-items: center;
 }

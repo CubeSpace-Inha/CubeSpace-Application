@@ -20,7 +20,7 @@ if (!bridge) throw new Error("Electron에서만 실행돼요(window.cubeSpace �
 
 // 고르기 목록 창은 ?picker=1로 열려 목록만 그린다
 const picker = new URLSearchParams(location.search).has("picker");
-if (picker) document.documentElement.classList.add("picker");
+if (picker) document.documentElement.classList.add("pickhost");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
