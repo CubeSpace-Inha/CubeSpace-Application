@@ -33,7 +33,7 @@ test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄
   // 남은 시간은 강조 칸 둘레를 도는 테두리다(막대 없음)
   const ring = screen.getByRole("progressbar");
   expect(options[1]!.contains(ring)).toBe(true);
-  expect(ring.querySelector("rect")).toBeTruthy();
+  expect(ring.querySelector("path")!.getAttribute("d")).toMatch(/^M56 1\.5/); // 위쪽 가운데에서 시작
   expect(container.querySelector(".pbar")).toBeNull();
   expect(screen.getByRole("listbox").getAttribute("aria-label")).toBe("큐브 A · 창 고르기");
 });

@@ -96,7 +96,7 @@ html.pickhost #root {
   font-size: 11px;
   line-height: 14px;
 }
-/* 남은 시간: 강조 칸 둘레를 큐브 색 테두리가 돌아 한 바퀴를 채우면 확정이다. dashoffset = 남은 비율 */
+/* 남은 시간: 강조 칸 둘레를 큐브 색 테두리가 위쪽 가운데에서 시계 방향으로 돌아 한 바퀴를 채우면 확정이다. dashoffset = 남은 비율 */
 .picklist .pring {
   position: absolute;
   inset: 0;
@@ -105,7 +105,7 @@ html.pickhost #root {
   overflow: visible;
   pointer-events: none;
 }
-.picklist .pring rect {
+.picklist .pring path {
   fill: none;
   stroke: var(--c);
   stroke-width: 3;

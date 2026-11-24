@@ -87,14 +87,10 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
                     aria-label="남은 시간"
                     aria-valuemin={0}
                     aria-valuemax={HOLD_MS / 1000}
-                    aria-valuenow={Math.ceil(view.left * (HOLD_MS / 1000))}
+                    aria-valuenow={Math.round(view.left * (HOLD_MS / 100)) / 10}
                   >
-                    <rect
-                      x="1.5"
-                      y="1.5"
-                      width="109"
-                      height="109"
-                      rx="24.5"
+                    <path
+                      d="M56 1.5H86A24.5 24.5 0 0 1 110.5 26V86A24.5 24.5 0 0 1 86 110.5H26A24.5 24.5 0 0 1 1.5 86V26A24.5 24.5 0 0 1 26 1.5Z"
                       pathLength={1}
                       style={{ strokeDashoffset: view.left }}
                     />

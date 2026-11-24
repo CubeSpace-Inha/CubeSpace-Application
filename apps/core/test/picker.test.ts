@@ -36,18 +36,18 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(p.index).toBe(0); // 지금 묶인 창
   });
 
-  it("돌릴 때마다 강조가 옮겨 가고 2초를 다시 센다. 끝에서 반대쪽으로 넘어간다", () => {
+  it("돌릴 때마다 강조가 옮겨 가고 1.5초를 다시 센다. 끝에서 반대쪽으로 넘어간다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "ccw" });
     expect(store.get().picker!.index).toBe(3);
-    vi.advanceTimersByTime(1500);
+    vi.advanceTimersByTime(1000);
     pad.send("turn", { id: A, dir: "cw" });
     expect(store.get().picker!.index).toBe(0);
-    vi.advanceTimersByTime(1999);
+    vi.advanceTimersByTime(1499);
     expect(store.get().picker).not.toBeNull();
   });
 
-  it("2초 멈추면 그 창에 묶이고 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
+  it("1.5초 멈추면 그 창에 묶이고 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
     const rectOf = (hwnd: string) =>
       win
         .sent("applyLayout")
@@ -57,7 +57,7 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(before).toBeDefined();
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" }); // w3
-    vi.advanceTimersByTime(1999);
+    vi.advanceTimersByTime(1499);
     expect(cube(A).window).toBe("w1");
     vi.advanceTimersByTime(1);
     expect(store.get().picker).toBeNull();
@@ -71,7 +71,7 @@ describe("큐브를 돌려 창 고르기", () => {
     store.change((s) => void (s.windows.find((w) => w.id === "w1")!.status = "noResponse"));
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).not.toBe("w1");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "noResponse" });
     expect(win.sent("command")).toEqual([]);
@@ -87,7 +87,7 @@ describe("큐브를 돌려 창 고르기", () => {
     );
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).not.toBeNull();
     expect(win.sent("command")).toEqual([]);
   });
@@ -96,7 +96,7 @@ describe("큐브를 돌려 창 고르기", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" }); // w3
     vi.setSystemTime(Date.now() - 5); // 벽시계가 타이머보다 5 ms 늦다
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(store.get().picker).not.toBeNull();
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(5);
@@ -104,18 +104,18 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(cube(A).window).toBe("w3");
   });
 
-  it("지금 묶인 창에서 2초가 지나면 아무것도 바뀌지 않는다", () => {
+  it("지금 묶인 창에서 1.5초가 지나면 아무것도 바뀌지 않는다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     const before = win.sent("applyLayout").length;
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBe("w1");
     expect(win.sent("applyLayout")).toHaveLength(before);
   });
 
-  it("묶지 않음에서 2초면 묶임을 풀고 그 창을 최소화한다", () => {
+  it("묶지 않음에서 1.5초면 묶임을 풀고 그 창을 최소화한다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "ccw" }); // none
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBeNull();
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
@@ -125,7 +125,7 @@ describe("큐브를 돌려 창 고르기", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("cube", { id: A, xy: null });
     expect(store.get().picker).toBeNull();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBe("w1");
   });
 
@@ -134,7 +134,7 @@ describe("큐브를 돌려 창 고르기", () => {
     pad.send("turn", { id: A, dir: "cw" }); // w3
     pad.send("cube", { id: A, xy: [60, 70] });
     expect(store.get().picker!.index).toBe(1);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBe("w3");
   });
 
@@ -148,17 +148,17 @@ describe("큐브를 돌려 창 고르기", () => {
       ],
     });
     expect(store.get().picker).toBeNull();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBe("w1");
   });
 
-  it("강조된 창이 닫히면 그 줄이 빠지고 2초를 다시 센다. 후보가 없어지면 닫는다", () => {
+  it("강조된 창이 닫히면 그 줄이 빠지고 1.5초를 다시 센다. 후보가 없어지면 닫는다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" }); // w3
     vi.advanceTimersByTime(1000);
     win.send("windowClosed", { hwnd: "w3" });
     expect(store.get().picker!.items.map((i) => i.id)).toEqual(["w1", "w4", "none"]);
-    vi.advanceTimersByTime(1999);
+    vi.advanceTimersByTime(1499);
     expect(store.get().picker).not.toBeNull();
 
     // 남은 후보 창이 모두 닫혀 "묶지 않음"만 남으면 닫힌다
@@ -167,14 +167,14 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(store.get().picker).toBeNull();
   });
 
-  it("강조 줄보다 앞의 창이 닫혀도 강조는 같은 창에 남고 2초를 다시 세지 않는다", () => {
+  it("강조 줄보다 앞의 창이 닫혀도 강조는 같은 창에 남고 1.5초를 다시 세지 않는다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" }); // w3
     vi.advanceTimersByTime(1000);
     win.send("windowClosed", { hwnd: "w1" });
     const p = store.get().picker!;
     expect(p.items[p.index]!.id).toBe("w3");
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(500);
     expect(cube(A).window).toBe("w3");
   });
 
@@ -183,7 +183,7 @@ describe("큐브를 돌려 창 고르기", () => {
     pad.send("turn", { id: A, dir: "cw" }); // w3 (앱 "메모장")
     await api.setRules({ skipApps: ["메모장"] });
     expect(store.get().picker!.items.some((i) => i.id === "w3")).toBe(false);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).not.toBe("w3");
   });
 
@@ -200,7 +200,7 @@ describe("큐브를 돌려 창 고르기", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: B, dir: "cw" });
     expect(store.get().picker!.slot).toBe(cube(B).slot);
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).window).toBe("w1");
   });
 
@@ -212,7 +212,7 @@ describe("큐브를 돌려 창 고르기", () => {
 });
 
 describe("AI 모드 큐브는 세팅을 고른다", () => {
-  it("AI 모드 큐브는 담아 둔 세팅을 고른다. 2초 뒤 current가 바뀐다", () => {
+  it("AI 모드 큐브는 담아 둔 세팅을 고른다. 1.5초 뒤 current가 바뀐다", () => {
     aiCube(THREE);
     pad.send("turn", { id: A, dir: "cw" });
     expect(store.get().picker!.kind).toBe("usage");
@@ -223,7 +223,7 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     ]);
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(1500);
     expect(cube(A).current).toBe(2);
     expect(cube(A).window).toBe("w1"); // 창은 그대로
   });

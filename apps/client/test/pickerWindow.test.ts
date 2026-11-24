@@ -59,17 +59,17 @@ test("창 옵션: 테두리·배경 없음, 항상 위, 초점·작업 표시줄
 test("창은 미리 만들어 화면을 실어 두고, 목록이 생기면 보이고 사라지면 숨긴다", () => {
   const load = vi.fn();
   const p = createPickerWindow(load);
-  expect(made).toHaveLength(1); // 첫 돌리기의 2초 안에 화면이 뜨도록 미리 만든다
+  expect(made).toHaveLength(1); // 첫 돌리기의 1.5초 안에 화면이 뜨도록 미리 만든다
   expect(load).toHaveBeenCalledTimes(1);
-  p.update(picking(Date.now() + 2000));
+  p.update(picking(Date.now() + 1500));
   p.update({ ...OK, picker: null });
   expect(made[0]!.calls).toEqual(["show", "hide"]);
 });
 
 test("확정 시각이 지나도 소식이 없으면(core 끊김) 스스로 숨긴다", () => {
   const p = createPickerWindow(vi.fn());
-  p.update(picking(Date.now() + 2000));
-  vi.advanceTimersByTime(2000);
+  p.update(picking(Date.now() + 1500));
+  vi.advanceTimersByTime(1500);
   expect(made[0]!.calls).toEqual(["show"]);
   vi.advanceTimersByTime(500);
   expect(made[0]!.calls).toEqual(["show", "hide"]);
@@ -77,9 +77,9 @@ test("확정 시각이 지나도 소식이 없으면(core 끊김) 스스로 숨�
 
 test("더 돌리면 숨기는 시각도 미뤄진다", () => {
   const p = createPickerWindow(vi.fn());
-  p.update(picking(Date.now() + 2000));
+  p.update(picking(Date.now() + 1500));
+  vi.advanceTimersByTime(1000);
+  p.update(picking(Date.now() + 1500));
   vi.advanceTimersByTime(1500);
-  p.update(picking(Date.now() + 2000));
-  vi.advanceTimersByTime(2000);
   expect(made[0]!.calls).toEqual(["show", "show"]);
 });

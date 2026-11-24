@@ -12,7 +12,7 @@ import type { Store } from "./store";
 // 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 담아 둔 세팅을 고른다.
 // 마지막 돌리기에서 PICK_HOLD_MS가 지나면 확정한다. 스냅샷 초안을 고치는 함수와 확정 타이머(attachPicker)로 나뉜다.
 
-export const PICK_HOLD_MS = 2000;
+export const PICK_HOLD_MS = 1500;
 export const NONE = "none"; // 묶지 않음 줄
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
