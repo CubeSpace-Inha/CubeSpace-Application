@@ -12,7 +12,7 @@ import type { Store } from "./store";
 // 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 담아 둔 세팅을 고른다.
 // 마지막 돌리기에서 PICK_HOLD_MS가 지나면 확정한다. 스냅샷 초안을 고치는 함수와 확정 타이머(attachPicker)로 나뉜다.
 
-export const PICK_HOLD_MS = 3000;
+export const PICK_HOLD_MS = 2000;
 export const NONE = "none"; // 묶지 않음 줄
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
@@ -87,7 +87,7 @@ export function prune(s: Snapshot, now: number): void {
   if (p.items.length < 2) s.picker = null;
 }
 
-// 강조 줄로 확정하고 목록을 닫는다. 최소화를 시킬 창 id를 돌려준다(묶지 않음으로 풀었을 때)
+// 강조 줄로 확정하고 목록을 닫는다. 최소화를 시킬 창 id를 돌려준다(묶지 않음으로 풀었거나 다른 창으로 바꿨을 때의 앞 창)
 export function commit(s: Snapshot): WindowId | null {
   const p = s.picker;
   s.picker = null;
@@ -101,8 +101,11 @@ export function commit(s: Snapshot): WindowId | null {
     return null;
   }
   if (id === NONE) return c.window ? unbind(s, c) : null;
+  const prev = s.windows.find((w) => w.id === c.window);
   bindWindow(s, c, id); // 지금 묶인 창이면 아무 일도 없다
-  return null;
+  if (!prev || prev.id === id) return null;
+  prev.status = "minimized"; // 앞 창을 그 칸에 두면 새 창이 뒤에 가려질 수 있다
+  return prev.id;
 }
 
 // picker.until마다 타이머 하나를 걸고, 울리면 확정한다. 창 명령은 store.change가 끝난 뒤 보낸다

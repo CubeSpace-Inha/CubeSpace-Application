@@ -56,7 +56,7 @@ it("가상 패드에서 큐브를 놓고 돌리면 core에 고르기 목록이 �
   sim.ops.turn("A2:F0", "cw");
   await until(() => store.get().picker?.slot === 0);
   expect(store.get().picker!.items.some((i) => i.id === "1008")).toBe(false); // 관리자 권한 창(taskmgr)은 후보에 없다
-  store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 3초 확정은 core 고르기 시험이 가짜 시계로 본다
+  store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 2초 확정은 core 고르기 시험이 가짜 시계로 본다
   await until(() => fake.layout().some((i) => i.hwnd === "1001"));
 });
 

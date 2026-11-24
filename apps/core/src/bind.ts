@@ -2,7 +2,7 @@ import type { Cube, Snapshot, WindowId } from "@cubespace/protocol";
 
 // 창을 큐브에 묶거나 푸는 규칙. 스냅샷 초안(store.change 안)을 고친다.
 
-// 다른 큐브의 창이면 맞바꾼다. 아니면 지금 창은 담당 없는 창이 된다(최소화하지 않는다)
+// 다른 큐브의 창이면 맞바꾼다. 아니면 지금 창은 담당 없는 창이 된다(최소화는 부르는 쪽 일이다)
 export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   const w = s.windows.find((x) => x.id === id);
   if (!w || c.window === id) return;
