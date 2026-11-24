@@ -23,14 +23,18 @@ const withList: Snapshot = {
   },
 };
 
-test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄과 남은 시간 막대", async () => {
+test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄과 남은 시간 테두리", async () => {
   const { container } = render(<PickerScreen api={createFakeApi(withList).api} />);
   const options = await screen.findAllByRole("option");
   expect(options).toHaveLength(4);
   expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
   expect(options[3]!.getAttribute("aria-label")).toBe("묶지 않음");
   expect(container.querySelector(".pcap b")!.textContent).toBe("데이터시트");
-  expect(screen.getByRole("progressbar")).toBeTruthy();
+  // 남은 시간은 강조 칸 둘레를 도는 테두리다(막대 없음)
+  const ring = screen.getByRole("progressbar");
+  expect(options[1]!.contains(ring)).toBe(true);
+  expect(ring.querySelector("rect")).toBeTruthy();
+  expect(container.querySelector(".pbar")).toBeNull();
   expect(screen.getByRole("listbox").getAttribute("aria-label")).toBe("큐브 A · 창 고르기");
 });
 

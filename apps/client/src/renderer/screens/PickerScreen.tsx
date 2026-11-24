@@ -80,16 +80,25 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
               >
                 {pixels && <LedIcon pixels={pixels} size={88} />}
                 {on && (
-                  <span
-                    className="pbar"
+                  <svg
+                    className="pring"
+                    viewBox="0 0 112 112"
                     role="progressbar"
                     aria-label="남은 시간"
                     aria-valuemin={0}
                     aria-valuemax={HOLD_MS / 1000}
                     aria-valuenow={Math.ceil(view.left * (HOLD_MS / 1000))}
                   >
-                    <i style={{ width: `${view.left * 100}%` }} />
-                  </span>
+                    <rect
+                      x="1.5"
+                      y="1.5"
+                      width="109"
+                      height="109"
+                      rx="24.5"
+                      pathLength={1}
+                      style={{ strokeDashoffset: view.left }}
+                    />
+                  </svg>
                 )}
               </li>
             );

@@ -96,20 +96,21 @@ html.pickhost #root {
   font-size: 11px;
   line-height: 14px;
 }
-.picklist .pbar {
+/* 남은 시간: 강조 칸 둘레를 큐브 색 테두리가 돌아 한 바퀴를 채우면 확정이다. dashoffset = 남은 비율 */
+.picklist .pring {
   position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 5px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--ink) 12%, transparent);
-  overflow: hidden;
-}
-.picklist .pbar i {
-  display: block;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  border-radius: inherit;
-  background: var(--c);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent);
+  overflow: visible;
+  pointer-events: none;
+}
+.picklist .pring rect {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 55%, transparent));
+  transition: stroke-dashoffset 0.1s linear; /* 0.1초마다 오는 값 사이를 잇는다 */
 }
