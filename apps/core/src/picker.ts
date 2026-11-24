@@ -103,8 +103,9 @@ export function commit(s: Snapshot): WindowId | null {
   if (id === NONE) return c.window ? unbind(s, c) : null;
   const prev = s.windows.find((w) => w.id === c.window);
   bindWindow(s, c, id); // 지금 묶인 창이면 아무 일도 없다
-  if (!prev || prev.id === id) return null;
-  prev.status = "minimized"; // 앞 창을 그 칸에 두면 새 창이 뒤에 가려질 수 있다
+  // 앞 창을 그 칸에 두면 새 창이 뒤에 가려질 수 있다. 옮길 수 없는 창(관리자 권한 · 응답 없음)은 상태를 그대로 둔다
+  if (!prev || prev.id === id || prev.status !== "linked") return null;
+  prev.status = "minimized";
   return prev.id;
 }
 

@@ -67,6 +67,16 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
 
+  it("앞 창이 옮길 수 없는 창이면 상태를 그대로 두고 최소화하지 않는다", () => {
+    store.change((s) => void (s.windows.find((w) => w.id === "w1")!.status = "noResponse"));
+    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("turn", { id: A, dir: "cw" });
+    vi.advanceTimersByTime(2000);
+    expect(cube(A).window).not.toBe("w1");
+    expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "noResponse" });
+    expect(win.sent("command")).toEqual([]);
+  });
+
   it("앞 창이 없던 큐브가 고르면 최소화 명령을 보내지 않는다", () => {
     store.change(
       (s) =>
