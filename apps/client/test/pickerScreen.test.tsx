@@ -61,3 +61,10 @@ test("알림만 있으면 한 줄 글이 status로 보이고 목록은 없다", 
   expect((await screen.findByRole("status")).textContent).toBe("큐브 A · 고를 창이 없어요");
   expect(screen.queryByRole("listbox")).toBeNull();
 });
+
+test("목록이 떠 있는 중에 온 알림은 목록 아래에 함께 보인다", async () => {
+  const { api } = createFakeApi({ ...withList, notice: { slot: 0, kind: "cantMove", until: Date.now() + 2500 } });
+  render(<PickerScreen api={api} />);
+  expect((await screen.findByRole("status")).textContent).toBe("큐브 A · 옮길 수 없는 창이에요");
+  expect(screen.getByRole("listbox")).toBeTruthy();
+});

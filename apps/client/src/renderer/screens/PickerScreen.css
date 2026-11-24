@@ -114,6 +114,10 @@ html.pickhost #root {
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 55%, transparent));
   transition: stroke-dashoffset 0.1s linear; /* 0.1초마다 오는 값 사이를 잇는다 */
 }
+.picklist .pcap + .pnote {
+  margin-top: 8px;
+  text-align: center;
+}
 .picklist .pnote {
   margin: 0;
   padding: 0 6px;

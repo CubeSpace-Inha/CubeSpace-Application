@@ -24,19 +24,20 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   const { snapshot } = useSnapshot(api);
   const [now, setNow] = useState(() => Date.now());
   const open = !!snapshot?.picker;
-  const note = snapshot && !snapshot.picker ? noticeText(snapshot) : null;
+  const note = snapshot ? noticeText(snapshot) : null;
+  const shown = open || !!note;
   // 목록이 떠 있는 동안만 남은 시간을 다시 계산한다(창은 숨겨도 살아 있다)
   useEffect(() => {
     if (!open) return;
     const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, [open]);
-  // 앱에서 고른 테마를 따른다. 목록이 열릴 때마다 다시 읽는다
+  // 앱에서 고른 테마를 따른다. 목록이나 알림이 뜰 때마다 다시 읽는다
   useEffect(() => {
     const saved = readSaved();
     if (saved) document.documentElement.dataset.theme = saved;
     else delete document.documentElement.dataset.theme;
-  }, [open]);
+  }, [shown]);
 
   const capRef = useRef<HTMLParagraphElement>(null);
   const view = snapshot ? pickerView(snapshot, now) : null;
@@ -53,7 +54,7 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
     lab.style.left = `${Math.max(0, Math.min(mid - lab.offsetWidth / 2, cap.clientWidth - lab.offsetWidth))}px`;
   });
 
-  if (snapshot && note)
+  if (snapshot && note && !picker)
     return (
       <div className="picklist">
         <p className="pnote" role="status">
@@ -118,6 +119,11 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
           {sub && <small>{sub}</small>}
         </span>
       </p>
+      {note && (
+        <p className="pnote" role="status">
+          {note}
+        </p>
+      )}
     </div>
   );
 }

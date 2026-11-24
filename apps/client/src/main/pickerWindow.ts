@@ -4,7 +4,7 @@ import type { Snapshot } from "@cubespace/protocol";
 
 // 큐브를 돌릴 때 주 화면 가운데에 뜨는 고르기 목록 창. 초점을 가져가지 않고 입력도 받지 않는다.
 export const PICKER_W = 940;
-export const PICKER_H = 210;
+export const PICKER_H = 240; // 목록 + 알림 한 줄
 export const PICKER_WINDOW_OPTS: BrowserWindowConstructorOptions = {
   width: PICKER_W,
   height: PICKER_H,
@@ -17,7 +17,8 @@ export const PICKER_WINDOW_OPTS: BrowserWindowConstructorOptions = {
   show: false,
 };
 
-export const pickerShown = (s: Snapshot): boolean => s.picker !== null || s.notice !== null;
+// != null: 알림 칸이 없는 예전 core의 스냅샷도 "없음"으로 본다
+export const pickerShown = (s: Snapshot): boolean => s.picker != null || s.notice != null;
 const STALE_MS = 500; // 확정 시각 뒤에도 소식이 없을 때 기다리는 시간
 
 export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s: Snapshot): void; destroy(): void } {

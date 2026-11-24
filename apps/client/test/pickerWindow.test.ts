@@ -98,3 +98,9 @@ test("알림만 있어도 보이고, 알림 시각 + 0.5초 뒤 스스로 숨긴
   vi.advanceTimersByTime(1);
   expect(made[0]!.calls).toEqual(["show", "hide"]);
 });
+
+test("알림 칸이 없는 예전 core의 스냅샷이면 숨긴 채로 둔다", () => {
+  const old = { ...OK, picker: null } as Record<string, unknown>;
+  delete old["notice"];
+  expect(pickerShown(old as never)).toBe(false);
+});
