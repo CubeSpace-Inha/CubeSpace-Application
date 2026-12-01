@@ -4,6 +4,7 @@ import {
   PAD_H,
   PAD_W,
   type Cube,
+  type DialLevel,
   type CubeRunState,
   type PadCube,
   type PadToCore,
@@ -16,7 +17,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
-import { dial, windowItems } from "./picker";
+import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
@@ -34,6 +35,9 @@ export function createPadLink(
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
+  // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
+  const levels = new Map<string, DialLevel>();
+  let quiet: ReturnType<typeof setTimeout> | undefined;
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
@@ -58,6 +62,20 @@ export function createPadLink(
       sentFrame = cells;
       padConn.send("padFrame", { cells });
     }
+  }
+
+  // 넘기는 중(0이 아님)에 그 큐브의 다이얼 소식이 2.5 s 없으면 0이 빠진 것으로 보고 확정 없이 닫는다(되풀이는 1 s마다)
+  function watchDial() {
+    clearTimeout(quiet);
+    quiet = undefined;
+    const p = store.get().picker;
+    if (!p || p.level === 0) return;
+    quiet = setTimeout(() => {
+      quiet = undefined;
+      store.change((s) => {
+        if (s.picker?.slot === p.slot && s.picker.level !== 0) s.picker = null;
+      });
+    }, DIAL_QUIET_MS);
   }
 
   // 살짝 뜬 동안 고르기로 창을 묶었으면 run으로(bindWindow 규칙), 풀었으면 unbind가 둔 idle을 그대로 둔다
@@ -142,9 +160,9 @@ export function createPadLink(
         }
       }
       if (shifted.some(({ c, was }) => was || inLayout(s, c))) relayout(s);
-      // 고르던 큐브를 뺐거나 무선이 끊기면 아무것도 바꾸지 않고 목록을 닫는다. 살짝 뜬 동안은 남긴다
+      // 고르던 큐브를 들었거나(살짝 뜸 포함) 뺐거나 무선이 끊기면 아무것도 바꾸지 않고 목록을 닫는다(12/01)
       const pc = s.picker && s.cubes.find((c) => c.slot === s.picker!.slot);
-      if (pc && (pc.link === "down" || !pc.xy)) s.picker = null;
+      if (pc && (pc.link === "down" || !pc.xy || pc.state === "lifted")) s.picker = null;
     });
     for (const hwnd of lower) side.command(hwnd, lift === "min" ? "minOnly" : "close");
   }
@@ -260,9 +278,18 @@ export function createPadLink(
           if (hwnd) side.command(hwnd, "minOnly");
           break;
         }
-        case "dial":
-          store.change((s) => dial(s, e.payload.id, e.payload.level, Date.now()));
+        case "dial": {
+          const { id, level } = e.payload;
+          const prev = levels.get(id) ?? 0;
+          levels.set(id, level);
+          const slot = store.get().cubes.find((c) => c.mac4 === id)?.slot;
+          const mine = slot !== undefined && store.get().picker?.slot === slot;
+          // 같은 단계의 되풀이는 그 큐브의 목록이 열려 있을 때만 받는다(취소됐거나 다른 큐브에 넘어간 목록을 다시 열지 않는다)
+          if (level !== 0 && level === prev && !mine) break;
+          store.change((s) => dial(s, id, level, Date.now()));
+          if (slot !== undefined && store.get().picker?.slot === slot) watchDial();
           break;
+        }
         case "tap3":
           break; // 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
       }
@@ -272,6 +299,7 @@ export function createPadLink(
       sentLed.clear();
       sentFrame = "";
       known.clear();
+      levels.clear();
       store.change((s) => {
         s.pad.session = "lost";
         s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
@@ -285,6 +313,11 @@ export function createPadLink(
 
   // 4개 안에 못 드는 큐브가 새로 생기면 그 큐브를 깜빡여 알린다(화면 알림 full4는 notice.ts)
   store.subscribe((s, prev) => {
+    // 목록이 닫혔거나 0으로 세워졌으면(확정 대기) 다이얼 감시를 멈춘다
+    if (quiet && (!s.picker || s.picker.level === 0 || s.picker.slot !== prev.picker?.slot)) {
+      clearTimeout(quiet);
+      quiet = undefined;
+    }
     redraw();
     const before = leftOut(prev);
     for (const slot of leftOut(s)) if (!before.includes(slot)) find(s.cubes.find((c) => c.slot === slot)!.mac4);

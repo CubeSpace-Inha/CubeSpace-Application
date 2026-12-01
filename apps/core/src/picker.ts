@@ -17,6 +17,7 @@ import type { Store } from "./store";
 // 단계 크기별 한 칸 간격(ms): 조금(±1)은 1 s, 많이(±2)는 0.5 s
 export const STEP_MS = { 1: 1000, 2: 500 } as const;
 export const CONFIRM_MS = 1000; // 0으로 세운 뒤 확정까지
+export const DIAL_QUIET_MS = 2500; // 넘기는 중 다이얼 소식이 이만큼 없으면 취소(큐브는 1 s마다 되풀이, 둘을 잃으면 끊긴 것)
 export const NONE = "none"; // 묶지 않음 줄
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
@@ -51,7 +52,8 @@ const stepMs = (level: Exclude<DialLevel, 0>) => STEP_MS[Math.abs(level) as 1 | 
 // 큐브의 다이얼 단계가 바뀌었다. 확정은 여기서 하지 않고 0으로 세운 뒤 1 s가 지나면 step이 한다
 export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): void {
   const c = s.cubes.find((x) => x.mac4 === mac4);
-  if (!c || c.link === "down" || !c.xy) return;
+  // 살짝 뜬(바닥 스위치가 떨어진) 큐브는 고르지 않는다: 들면 고르기를 취소한다(12/01)
+  if (!c || c.link === "down" || !c.xy || c.state === "lifted") return;
   const p = s.picker;
   if (p?.slot === c.slot) {
     // 단계가 바뀌면 그때부터 새 간격(0이면 확정까지 1 s)으로 센다. 같은 단계가 다시 와도 박자는 그대로 둔다

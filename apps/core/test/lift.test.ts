@@ -59,17 +59,18 @@ it("다시 닿으면 앞 상태로 돌아간다", () => {
   expect(cmds()).toEqual([]);
 });
 
-it("살짝 뜬 동안 고르기로 묶임을 풀면 다시 닿아도 idle이다", () => {
+it("살짝 뜬 동안 다이얼을 돌려도 고르지 않고, 다시 닿으면 앞 상태 그대로다(12/01: 들면 고르기 취소)", () => {
   pad.send("cube", LIFT);
   pad.send("dial", { id: A, level: -1 });
-  vi.advanceTimersByTime(1000); // 묶지 않음
+  vi.advanceTimersByTime(1000);
   pad.send("dial", { id: A, level: 0 });
   vi.advanceTimersByTime(1000);
+  expect(store.get().picker).toBeNull();
   pad.send("cube", { id: A, xy: [40, 60] });
-  expect(cube(A)).toMatchObject({ window: null, state: "idle" });
+  expect(cube(A)).toMatchObject({ window: "w1", state: "run" });
 });
 
-it("살짝 뜬 동안 고르기로 창을 묶으면 다시 닿을 때 run이다", () => {
+it("안 묶인 큐브가 살짝 떴다 닿으면 idle 그대로다", () => {
   store.change(
     (s) =>
       void unbind(
@@ -78,12 +79,10 @@ it("살짝 뜬 동안 고르기로 창을 묶으면 다시 닿을 때 run이다"
       ),
   );
   pad.send("cube", LIFT);
-  pad.send("dial", { id: A, level: 1 }); // 첫 줄 w1
-  pad.send("dial", { id: A, level: 0 });
-  vi.advanceTimersByTime(1000);
-  expect(cube(A)).toMatchObject({ window: "w1", state: "lifted" });
+  pad.send("dial", { id: A, level: 1 });
+  expect(cube(A)).toMatchObject({ window: null, state: "lifted" });
   pad.send("cube", { id: A, xy: [40, 60] });
-  expect(cube(A).state).toBe("run");
+  expect(cube(A)).toMatchObject({ window: null, state: "idle" });
 });
 
 it("살짝 뜬 뒤 사라지면 내린다", () => {

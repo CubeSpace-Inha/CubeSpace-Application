@@ -55,6 +55,7 @@ describe("안 될 때 이유 알림", () => {
       { usage: "u1", stage: "all" },
       { usage: "u2", stage: "all" },
     ]);
+    pad.send("dial", { id: A, level: 0 }); // 되돌렸다가 다시 돌린다(같은 단계의 되풀이는 닫힌 목록을 열지 않는다)
     pad.send("dial", { id: A, level: 1 });
     expect(store.get().picker).not.toBeNull();
     expect(store.get().notice).toBeNull();
@@ -65,6 +66,7 @@ describe("안 될 때 이유 알림", () => {
     pad.send("dial", { id: A, level: 1 });
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "noSettings" });
     aiCube([{ usage: "u1", stage: "all" }]);
+    pad.send("dial", { id: A, level: 0 });
     pad.send("dial", { id: A, level: 1 });
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "oneSetting" });
     expect(store.get().picker).toBeNull();
@@ -72,7 +74,7 @@ describe("안 될 때 이유 알림", () => {
 
   it("패드 밖 · 끊긴 큐브를 돌려도 알림은 없다", () => {
     aiCube([]);
-    pad.send("cube", { id: B, xy: null }); // 패드에서 뺐다(살짝 뜬 큐브는 돌리기를 받는다)
+    pad.send("cube", { id: B, xy: null }); // 패드에서 뺐다
     for (const id of [C_OFF_PAD, D_DOWN, B]) pad.send("dial", { id, level: 1 });
     expect(store.get().notice).toBeNull();
   });
