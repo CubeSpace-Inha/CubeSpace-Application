@@ -1,5 +1,5 @@
-import { useState } from "react";
 import type { Skill } from "@cubespace/protocol";
+import { useSkillInstall } from "../../hooks/useSkillInstall";
 import { skillKind } from "../../model/skills";
 import { SkillInstallAsk } from "../../parts/SkillInstallAsk";
 
@@ -15,32 +15,19 @@ export function SkillPicker({
   askInstall: boolean;
   onPick: (k: Skill, install: boolean) => Promise<void>;
 }) {
-  const [asking, setAsking] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = (k: Skill, install: boolean) => {
-    setBusy(true);
-    void onPick(k, install).finally(() => setBusy(false));
-  };
-  const ask = asking ? skills.find((k) => k.id === asking) : undefined;
+  const inst = useSkillInstall(askInstall, onPick);
+  const ask = inst.asking ? skills.find((k) => k.id === inst.asking) : undefined;
+  const busy = inst.anyBusy;
 
   if (ask)
     return (
-      <SkillInstallAsk skill={ask} busy={busy} onInstall={() => run(ask, true)} onCancel={() => setAsking(null)} />
+      <SkillInstallAsk skill={ask} busy={busy} onInstall={() => void inst.start(ask, true)} onCancel={inst.cancel} />
     );
   return (
     <div className="pick" role="group" aria-label="넣을 스킬">
       {skills.length === 0 && <p className="note">넣을 수 있는 스킬이 더 없어요.</p>}
       {skills.map((k) => (
-        <button
-          key={k.id}
-          type="button"
-          disabled={busy}
-          onClick={() => {
-            if (k.installed || k.source === "pc") return run(k, false);
-            if (askInstall) return setAsking(k.id);
-            run(k, true);
-          }}
-        >
+        <button key={k.id} type="button" disabled={busy} onClick={() => void inst.choose(k)}>
           <b>
             {k.name}
             <small>{skillKind(k)}</small>

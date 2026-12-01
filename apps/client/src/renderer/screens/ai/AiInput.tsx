@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import type { CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
 import type { ShellApi } from "../../../shell";
 import type { AiView } from "../../model/aiWindow";
+import { useSkillInstall } from "../../hooks/useSkillInstall";
 import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../../model/aiSkillToken";
 import { errText } from "../../model/errText";
 import { AiSkillMenu } from "./AiSkillMenu";
@@ -30,6 +31,8 @@ export function AiInput({
   const box = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const place = useRef<number | null>(null); // 고른 뒤 캐럿을 둘 자리
+  // 받는 중인 스킬 · 받기 확인은 목록이 닫혀도 남도록 목록 위(여기)에서 쥔다
+  const inst = useSkillInstall(askInstall, (k, install) => (install ? api.installSkill(k.id) : Promise.resolve()));
   const tok = dollarToken(text, caret);
   const open = view.skills.length > 0 && (mode === "btn" || (mode === "dollar" && !!tok));
 
@@ -42,14 +45,21 @@ export function AiInput({
     t.focus();
     t.setSelectionRange(at, at);
   }, [text]);
-  // 바깥을 누르면 닫힌다
+  // 바깥을 누르거나 Esc를 치면 닫힌다(초점이 단추에 있어도)
   useEffect(() => {
     if (!open) return;
     const down = (e: MouseEvent) => {
       if (!root.current?.contains(e.target as Node)) setMode(null);
     };
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape") setMode(null);
+    };
     document.addEventListener("mousedown", down);
-    return () => document.removeEventListener("mousedown", down);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", esc);
+    };
   }, [open]);
   const choose = (name: string) => {
     const r = mode === "dollar" && tok ? replaceToken(text, caret, tok, name) : appendMention(text, name);
@@ -77,10 +87,6 @@ export function AiInput({
       .finally(() => setSending(false));
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Escape" && open) {
-      setMode(null);
-      return;
-    }
     // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
     e.preventDefault();
@@ -123,10 +129,9 @@ export function AiInput({
       />
       {open && (
         <AiSkillMenu
-          api={api}
           rows={view.skills}
           catalog={catalog}
-          askInstall={askInstall}
+          inst={inst}
           query={mode === "dollar" && tok ? tok.query : null}
           onChoose={choose}
         />

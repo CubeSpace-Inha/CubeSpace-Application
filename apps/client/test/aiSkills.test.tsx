@@ -207,3 +207,32 @@ it("스냅샷이 와도 열린 목록 · 거른 글 · 입력 글 · 초점이 �
   expect(t.value).toBe("가 $the");
   expect(document.activeElement).toBe(t);
 });
+
+it("단추로 연 목록은 초점이 단추에 있어도 Esc로 닫힌다", async () => {
+  mount(scene([FD]));
+  await box();
+  const b = screen.getByRole("button", { name: "스킬 1개" });
+  fireEvent.click(b);
+  b.focus();
+  expect(screen.getByRole("menu")).toBeTruthy();
+  fireEvent.keyDown(b, { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("받는 중에 목록을 닫았다 다시 열어도 그 스킬의 받기는 잠겨 있다", async () => {
+  const { install } = mount(scene([FD, TF], false));
+  await box();
+  let done!: () => void;
+  install.mockImplementationOnce(() => new Promise<void>((r) => (done = r)));
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "스킬 2개 중 1개" }));
+  const get = () => within(screen.getByRole("group", { name: "theme-factory" })).getByRole("button", { name: "받기" });
+  open();
+  fireEvent.click(get());
+  await waitFor(() => expect((get() as HTMLButtonElement).disabled).toBe(true));
+  open(); // 닫기
+  expect(screen.queryByRole("menu")).toBeNull();
+  open();
+  expect((get() as HTMLButtonElement).disabled).toBe(true);
+  act(() => done());
+  await waitFor(() => expect((get() as HTMLButtonElement).disabled).toBe(false));
+});
