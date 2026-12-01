@@ -19,7 +19,7 @@
   ```
 - core는 client 창을 닫아도 계속 돈다(트레이 "종료"에서만 꺼진다). `apps/core` · `packages/protocol`을 고친 뒤에는 트레이 "종료"로 core까지 끄고 `pnpm dev`로 다시 띄운다. 그래야 바뀐 코드가 돈다. `apps/pad-sim`을 고쳤으면 시뮬레이터 창을 닫고 `pnpm sim`으로 다시 켠다(core가 몇 초 안에 다시 붙는다).
 - 시뮬레이터(`apps/pad-sim`)는 앱과 따로 켜는 프로그램이다. 앱(`apps/client` · `apps/core`)에는 가상 패드를 띄우거나 시뮬레이터를 아는 코드를 넣지 않는다. 하드웨어가 오면 시뮬레이터만 켜지 않는다. 시뮬레이터에서는 큐브마다 돌리기 · 살짝 들기 · 도크 스위치를, 도크 전원 스위치 하나를 조작한다.
-- AI 모드 큐브마다 AI 창(`apps/client/src/main/aiWindows.ts`)이 하나 뜬다. 큐브의 작업은 `Cube.ai`에 있고 화면 API는 `startAi` · `stopAi` · `answerAi`, 계정은 `connectAccount` · `disconnectAccount`다. Codex는 core가 `codex app-server`로 띄운다(`--codex <경로>`로 위치를 준다). 시험은 `apps/core/test/fakeCodex.mjs` · `codexDouble.ts`로만 하고 진짜 `codex`는 부르지 않는다.
+- AI 모드 큐브마다 AI 창(`apps/client/src/main/aiWindows.ts`)이 하나 뜬다. 큐브의 작업은 `Cube.ai`에 있고 화면 API는 `startAi` · `stopAi` · `answerAi`, 계정은 `connectAccount` · `disconnectAccount`다. Codex는 core가 `codex app-server`로 띄운다(앱은 PATH의 `codex`를 쓴다. `--codex <경로>`는 core를 손으로 띄울 때만 쓰는 인자이고 앱은 넘기지 않는다). 시험은 `apps/core/test/fakeCodex.mjs` · `codexDouble.ts`로만 하고 진짜 `codex`는 부르지 않는다.
 - 화면만 볼 때는 `pnpm --filter @cubespace/client preview:web`(가짜 API, `http://127.0.0.1:5199/`). 개발 도구라 배포 빌드에는 들어가지 않는다.
 
 ## [PREFERRED] 권장
