@@ -4,8 +4,9 @@ import { shell } from "electron";
 // 열지 못했거나 https가 아니면 false
 export async function openLogin(url: string): Promise<boolean> {
   try {
-    if (new URL(url).protocol !== "https:") return false;
-    await shell.openExternal(url);
+    const u = new URL(url);
+    if (u.protocol !== "https:") return false;
+    await shell.openExternal(u.href);
     return true;
   } catch {
     return false;

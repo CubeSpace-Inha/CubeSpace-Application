@@ -44,9 +44,14 @@ beforeEach(() => {
 
 test("openLogin은 https 주소만 시스템 브라우저로 연다", async () => {
   expect(await openLogin("https://a.test")).toBe(true);
-  expect(opened).toEqual(["https://a.test"]);
+  expect(opened).toEqual(["https://a.test/"]);
   for (const url of ["file:///x", "javascript:1", "http://a.test", ""]) expect(await openLogin(url)).toBe(false);
-  expect(opened).toEqual(["https://a.test"]);
+  expect(opened).toEqual(["https://a.test/"]);
+});
+
+test("openLogin은 앞뒤 공백을 걷어 낸 주소(href)를 연다", async () => {
+  expect(await openLogin("  https://a.test/x y \n")).toBe(true);
+  expect(opened).toEqual(["https://a.test/x%20y"]);
 });
 
 test("openLogin은 브라우저가 열리지 않으면 false", async () => {

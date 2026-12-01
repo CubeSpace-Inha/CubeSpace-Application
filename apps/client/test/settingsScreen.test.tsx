@@ -242,3 +242,58 @@ it("테마는 시스템 · 밝게 · 어둡게다", async () => {
   expect(localStorage.getItem("cs-theme")).toBeNull();
   expect(within(theme).getByRole("button", { name: "시스템" }).getAttribute("aria-pressed")).toBe("true");
 });
+
+const acct = (scn: string) => renderSettings(scn, "/settings?group=ai");
+
+it("계정 off: 연결을 누르면 connectAccount를 한 번만 부르고 끝날 때까지 단추가 잠긴다", async () => {
+  const t = acct("noAccount");
+  const open = vi.spyOn(window, "open");
+  let done!: () => void;
+  const spy = vi.spyOn(t.api, "connectAccount").mockReturnValue(new Promise<string>((r) => (done = () => r(""))));
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText(/연결하면 쓰고 있는 ChatGPT 요금제로 일해요/)).toBeTruthy();
+  const btn = within(r).getByRole("button", { name: "연결" }) as HTMLButtonElement;
+  fireEvent.click(btn);
+  expect(btn.disabled).toBe(true);
+  fireEvent.click(btn);
+  expect(spy).toHaveBeenCalledTimes(1);
+  await act(async () => done());
+  await waitFor(() => expect(btn.disabled).toBe(false));
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+it("계정 off: 연결이 거절되면 알림에 까닭이 뜬다", async () => {
+  const t = acct("noAccount");
+  vi.spyOn(t.api, "connectAccount").mockRejectedValue(new Error("브라우저를 열지 못했어요"));
+  fireEvent.click(within(await row("ChatGPT 계정")).getByRole("button", { name: "연결" }));
+  expect(await screen.findByText("브라우저를 열지 못했어요")).toBeTruthy();
+});
+
+it("계정 wait: 기다리는 글과 그만두기, 누르면 disconnectAccount", async () => {
+  const t = acct("waitAccount");
+  const spy = vi.spyOn(t.api, "disconnectAccount");
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText(/브라우저에서 로그인을 기다리고 있어요/)).toBeTruthy();
+  expect(within(r).queryByRole("button", { name: "연결" })).toBeNull();
+  fireEvent.click(within(r).getByRole("button", { name: "그만두기" }));
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+it("계정 on: 요금제 글과 연결 끊기", async () => {
+  const t = acct("good");
+  const spy = vi.spyOn(t.api, "disconnectAccount");
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText(/plus 요금제로 연결됐어요/i)).toBeTruthy();
+  fireEvent.click(within(r).getByRole("button", { name: "연결 끊기" }));
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+it("계정 none: Codex 없음 글만 있고 단추가 없다", async () => {
+  acct("noCodex");
+  const r = await row("ChatGPT 계정");
+  expect(
+    within(r).getByText("이 PC에 Codex가 없어서 연결할 수 없어요. Codex를 깐 뒤 앱을 다시 열어 주세요."),
+  ).toBeTruthy();
+  expect(within(r).queryByRole("button")).toBeNull();
+});

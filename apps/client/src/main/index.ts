@@ -29,6 +29,9 @@ function createWindow(): BrowserWindow {
     },
   });
 
+  // 화면은 새 창을 열 수 없다(로그인 주소는 main이 ipc.ts · shell.ts에서 연다)
+  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+
   // 개발: electron-vite 개발 서버, 배포: 빌드된 파일
   const devUrl = process.env["ELECTRON_RENDERER_URL"];
   if (devUrl) {
