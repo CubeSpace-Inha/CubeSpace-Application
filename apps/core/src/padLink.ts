@@ -5,6 +5,7 @@ import {
   PAD_W,
   cellOf,
   dialAi,
+  isAiCell,
   tapAi,
   type Cube,
   type DialLevel,
@@ -146,6 +147,9 @@ export function createPadLink(
   function windowUnder(s: Snapshot, c: Cube): WindowId | undefined {
     const x = c.xy![0] / PAD_W;
     const y = c.xy![1] / PAD_H;
+    const inside = ([x0, y0, x1, y1]: [number, number, number, number]) => x0 <= x && x <= x1 && y0 <= y && y <= y1;
+    // AI 칸은 패드가 맨 앞에 그린다(display.ts). 그 안에 놓으면 칸에 가려 보이지 않는 창을 묶지 않는다
+    if (s.layout.some((p) => isAiCell(p.window) && inside(p.rect))) return undefined;
     const geo = side.geometry();
     const ok = new Set(windowItems(s, c).map((i) => i.id));
     let best: { id: WindowId; z: number } | undefined;
@@ -153,8 +157,7 @@ export function createPadLink(
       const g = geo.get(w.id);
       // 최소화는 250 ms마다 읽은 값으로 본다(스냅샷 status는 붙을 때 값이라 사용자가 다시 띄워도 그대로다)
       if (!g || g.minimized || !ok.has(w.id) || w.owner !== null) continue;
-      const [x0, y0, x1, y1] = g.rect;
-      if (x0 <= x && x <= x1 && y0 <= y && y <= y1 && (!best || g.z < best.z)) best = { id: w.id, z: g.z };
+      if (inside(g.rect) && (!best || g.z < best.z)) best = { id: w.id, z: g.z };
     }
     return best?.id;
   }

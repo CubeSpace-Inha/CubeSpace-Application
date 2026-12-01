@@ -113,6 +113,17 @@ describe("AI 모드 큐브의 칸", () => {
     expect(cmds()).toEqual([]);
   });
 
+  it("AI 칸 안에 놓은 안 묶인 창 모드 큐브는 패드가 가린 그 밑의 창에 묶지 않고, 칸 밖에 놓으면 지금처럼 묶는다", async () => {
+    await r.api.setMode(1, "ai");
+    // 창은 모두 화면 전체라 안 묶인 메모장(w3)이 B의 칸도 덮는다
+    expect(rectOf("ai:A2:F1")).toEqual([0.475, 0, 1, 1]);
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [170, 60] }); // (0.85, 0.45): B의 칸 안
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ mode: "window", window: null });
+    r.pad.send("cube", { id: C_OFF_PAD, xy: null });
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [20, 60] }); // (0.1, 0.45): 칸 밖(A의 칸)
+    expect(r.cube(C_OFF_PAD).window).toBe("w3");
+  });
+
   it("패드 위 큐브가 다섯(창 + AI)이면 넷만 칸을 갖고 다섯째에 full4 알림과 깜빡임", async () => {
     r.store.change((s) => {
       s.windows.find((w) => w.id === "w4")!.status = "linked";
