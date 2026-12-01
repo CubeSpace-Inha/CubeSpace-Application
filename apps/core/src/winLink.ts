@@ -6,6 +6,7 @@ import type {
   MonitorInfo,
   Snapshot,
   WinInfo,
+  WindowId,
   WindowCommand,
   WinToCore,
 } from "@cubespace/protocol";
@@ -14,10 +15,14 @@ import { notify } from "./notice";
 import { prune } from "./picker";
 import type { Store } from "./store";
 
+const POLL_MS = 250;
+
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
 export function createWinLink(store: Store, log: (m: string) => void = () => {}) {
   let conn: Conn | null = null;
+  let latest: WinInfo[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
@@ -64,10 +69,32 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     if (JSON.stringify(s.layout) !== JSON.stringify(prev.layout) || s.monitor.no !== prev.monitor.no) applyLayout(s);
   });
 
+  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다. 한 번이 2 ms를 넘으면 주기를 늘려 부담을 줄인다
+  function poll(c: Conn, wait = POLL_MS) {
+    timer = setTimeout(() => {
+      const t0 = performance.now();
+      c.request<WinInfo[]>("listWindows", {})
+        .then((list) => {
+          if (conn !== c) return;
+          latest = list.filter((w) => !isSelf(w));
+          poll(c, performance.now() - t0 > 2 ? Math.min(wait * 2, 1000) : POLL_MS);
+        })
+        .catch((e: Error) => {
+          log(`창 자리 읽기 실패: ${e.message}`);
+          if (conn === c) poll(c, wait);
+        });
+    }, wait);
+    timer.unref?.();
+  }
+
   async function attach(c: Conn) {
+    clearTimeout(timer);
     conn = c;
     c.onClose(() => {
-      if (conn === c) conn = null;
+      if (conn === c) {
+        conn = null;
+        clearTimeout(timer);
+      }
     });
     c.onMessage((raw) => {
       const e = raw as WinToCore;
@@ -88,6 +115,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     try {
       const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
       const list = (await c.request<WinInfo[]>("listWindows", {})).filter((w) => !isSelf(w));
+      latest = list;
       store.change((s) => {
         s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
         s.windows = list.map((w) => toWindow(s, w));
@@ -99,6 +127,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);
     }
+    if (conn === c) poll(c);
   }
 
   const send = (type: string, payload: unknown) =>
@@ -106,6 +135,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   return {
     attach,
+    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number }> =>
+      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z }])),
     command(hwnd: string, cmd: WindowCommand) {
       void send("command", { hwnd, cmd, monitor: store.get().monitor.no });
     },
