@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useContext, type CSSProperties, type ReactNode } from "react";
+import { NowUi } from "./NowUi";
 
 // 연결 줄의 장치 한 칸(시안 .node): 그림, 이름, 상태 글자. i는 처음 나타날 때 차례
 export function RailNode(p: {
@@ -12,12 +13,15 @@ export function RailNode(p: {
   dev?: string;
   cube?: string;
 }) {
+  const ui = useContext(NowUi);
+  const key = p.dev ?? p.cube;
+  const cls = ["node", p.className, p.cube && ui.hot.has(p.cube) && "hot", key === ui.sel && "sel"];
   return (
     <button
       type="button"
-      className={`node ${p.className}`}
+      className={cls.filter(Boolean).join(" ")}
       style={{ "--i": p.i } as CSSProperties}
-      data-dev={p.dev}
+      data-dev={key}
       data-cube={p.cube}
       aria-label={p.label}
     >

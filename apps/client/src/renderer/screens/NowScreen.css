@@ -13,12 +13,143 @@
   margin-inline: auto;
   padding: 34px 40px 38px;
 }
-/* 오른쪽 프리셋 바 자리(Task 24가 채운다) */
+/* 오른쪽 프리셋 바: 세로 목록이라 프리셋이 늘어도 첫 화면 높이가 그대로이고, 넘치면 바 안에서만 굴린다 */
 .pside {
   contain: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
+  padding: 30px 12px 16px;
   border-left: 1px solid var(--line);
   background: var(--side);
+}
+.pscroll {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  overflow-y: auto;
+  margin-right: -6px;
+  padding-right: 6px;
+  scrollbar-width: thin;
+}
+.psh {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 10px 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.psh i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+/* 쓰지 않는 프리셋: 어느 큐브의 전환 목록에도 없는 것. 구분선 아래에 흐린 한 줄로 따로 묶는다 */
+.psh.un {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line2);
+  color: var(--muted);
+}
+.plist {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+.prow {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 0 11px;
+  width: 100%;
+  min-height: 38px;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  transition: background 0.15s;
+}
+.prow:hover,
+.prow.hot {
+  background: var(--sunk);
+}
+.prow .face {
+  width: 28px;
+  height: 28px;
+  grid-row: span 3;
+  transition: transform 0.15s var(--p1o);
+}
+.prow:hover .face {
+  transform: translateY(-1px);
+}
+.prow b {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pmeta {
+  grid-column: 2;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pcus {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  min-width: 0;
+  margin-top: 7px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pcu {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.pcu .ct {
+  width: 18px;
+  height: 18px;
+  font-size: 10.5px;
+  border-radius: 4.5px;
+}
+.pcu em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+}
+.prow.un {
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px 4px 14px;
+}
+.prow.un .face {
+  width: 20px;
+  height: 20px;
+  grid-row: auto;
+}
+.prow.un b {
+  font-weight: 500;
+  color: var(--muted);
+}
+.prow.un:hover b {
+  color: var(--ink);
+}
+.pnone {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--muted);
 }
 .verdict h2 {
   font-size: 27px;
@@ -163,10 +294,16 @@
   transform-origin: 50% 88%;
   transition: transform 0.25s var(--p2o);
 }
-.node:hover {
+/* 다른 곳(패드 위 큐브, 프리셋 줄)에서 가리킨 장치는 살짝만 커지고, 올리거나 창이 떠 있으면 1.5배가 된다 */
+.node.hot .tile {
+  transform: scale(1.06);
+}
+.node:hover,
+.node.sel {
   z-index: 1;
 }
-.node:hover .tile {
+.node:hover .tile,
+.node.sel .tile {
   transform: scale(1.5);
 }
 .node.cn .tile {
@@ -353,6 +490,8 @@
   transition: opacity 0.15s;
   pointer-events: none;
 }
+.cube.hot::after,
+.cube.sel::after,
 .cube:focus-visible::after {
   opacity: 0.9;
 }
@@ -365,6 +504,14 @@
 .cube.lift {
   transform: scale(1.08);
   box-shadow: 0 calc(6 * var(--mm)) calc(9 * var(--mm)) rgba(0, 0, 0, 0.55);
+}
+.cube.find {
+  animation: find 0.42s ease-in-out 5;
+}
+@keyframes find {
+  50% {
+    filter: brightness(2.4);
+  }
 }
 .cap {
   position: absolute;
@@ -615,7 +762,19 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .pside {
-    display: none;
+    contain: none;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 20px 28px 26px;
+  }
+  .pscroll {
+    overflow: visible;
+    margin: 0;
+    padding: 0;
+  }
+  .pside .plist {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0 16px;
   }
 }
 @container app (max-width: 860px) {
@@ -635,4 +794,263 @@
   .verdict h2 {
     font-size: 23px;
   }
+  .pside {
+    padding: 18px 14px 22px;
+  }
+  .pop,
+  .pop.wide {
+    width: auto;
+    left: 10px !important;
+    right: 10px;
+  }
+}
+
+/* 장치 창 안(시안 .pop 안쪽): 맡은 것 줄 · 열린 창 줄 · 사실 목록. 말풍선 안(.thead · .pst · .pcl)도 같이 둔다.
+   고른 줄의 바탕 조각은 ::before로 그려 모드가 바뀌면 조각만 미끄러진다 */
+.mrow {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 22px 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.pop .mrow.now::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sunk);
+}
+.mrow u {
+  text-decoration: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--faint);
+}
+.mrow .face,
+.mrow .nof {
+  width: 20px;
+  height: 20px;
+}
+.mrow .nof {
+  border-radius: 5px;
+  border: 1px dashed var(--line2);
+}
+.mrow p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mrow p b {
+  font-weight: 600;
+}
+.mrow p span {
+  color: var(--muted);
+  margin-left: 7px;
+}
+.mrow small {
+  font-size: 11.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.mrow:not(.now) p b {
+  font-weight: 500;
+  color: var(--muted);
+}
+.mrow.sub {
+  min-height: 30px;
+  font-size: 12.5px;
+}
+.mrow.now small {
+  color: var(--ink);
+  font-weight: 600;
+}
+button.mrow:not(.now):hover {
+  background: var(--sunk);
+}
+button.mrow:not(.now):hover p b {
+  color: var(--ink);
+}
+.mlist {
+  display: grid;
+  gap: 2px;
+}
+.wl {
+  display: grid;
+}
+.wrow {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 8px;
+  margin-inline: -8px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.wrow + .wrow {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.wrow.hot {
+  background: var(--sunk);
+  box-shadow: none;
+}
+.wrow.hot + .wrow {
+  box-shadow: none;
+}
+.wrow .face {
+  width: 20px;
+  height: 20px;
+}
+.wrow p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wrow p b {
+  font-weight: 600;
+}
+.wrow p span {
+  color: var(--muted);
+  margin-left: 7px;
+}
+.wrow .own {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.wrow .own.has {
+  color: var(--muted);
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 16px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.facts dt {
+  color: var(--muted);
+}
+.facts dd {
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pop > .acts {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.note {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.pop > .note {
+  padding: 0 4px;
+}
+.thead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 9px 3px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.thead b {
+  font-weight: 600;
+}
+.thead > span:not(.bat) {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.thead .bat {
+  margin-left: auto;
+  padding-left: 18px;
+}
+.thead .ver {
+  margin-left: auto;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.zd {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--z);
+  box-shadow: 0 0 8px var(--z);
+}
+.hov .mrow {
+  min-height: 32px;
+  padding: 0 9px;
+}
+.pst {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 3px 9px 5px;
+}
+.pst li {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  padding: 13px 8px 0 0;
+  font-size: 12.5px;
+}
+.pst li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 3px;
+  height: 1.5px;
+  background: var(--line2);
+}
+.pst li:last-child::before {
+  display: none;
+}
+.pst li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.pst b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pst small {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pcl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 5px 9px 7px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--muted);
 }

@@ -1,0 +1,202 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { Snapshot } from "@cubespace/protocol";
+import { MemoryRouter, useLocation } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/renderer/App";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
+import { FIXTURES } from "../src/renderer/dev/fixtures";
+
+afterEach(cleanup);
+
+function Where() {
+  const l = useLocation();
+  return <output aria-label="경로">{l.pathname + l.search}</output>;
+}
+
+function renderNow(scn: string | Snapshot) {
+  const fake = createFakeApi(typeof scn === "string" ? FIXTURES[scn]! : scn);
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={fake.api} />
+      <Where />
+    </MemoryRouter>,
+  );
+  return fake.api;
+}
+// 책상 판의 큐브 단추(연결 줄의 칸과 이름표가 같아서 판 안에서 찾는다)
+const cubeButton = async (name: string) =>
+  within(await screen.findByRole("region", { name: "책상" })).getByRole("button", {
+    name: new RegExp(`^큐브 ${name}, `),
+  });
+const dialog = () => screen.getByRole("dialog", { name: "장치 정보" });
+
+it("큐브를 누르면 모드 두 줄과 전환 목록의 나머지가 뜬다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("B"));
+  const pop = dialog();
+  const modes = within(pop).getAllByRole("radio");
+  expect(modes.map((m) => m.getAttribute("aria-checked"))).toEqual(["false", "true"]); // 창, AI
+  expect(within(pop).getByText("버그 고치기")).toBeTruthy(); // AI 줄 아래 나머지 줄
+  expect(within(pop).getByText(/AI 줄 아래는 큐브를 돌려 바꿀 수 있는 프리셋이에요/)).toBeTruthy();
+  // 누를 수 있는 것은 모드 두 줄 · 큐브 찾기 · 프리셋 담기 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
+  expect(
+    within(pop)
+      .getAllByRole("button")
+      .map((b) => b.textContent || b.getAttribute("aria-label")),
+  ).toEqual(["닫기", "큐브 찾기", "프리셋 담기"]);
+});
+
+it("전환 목록이 하나뿐인 큐브에는 나머지 줄 설명이 없다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("F"));
+  const pop = dialog();
+  expect(within(pop).getAllByRole("radio")).toHaveLength(2);
+  expect(within(pop).queryByText(/AI 줄 아래는/)).toBeNull();
+  expect(pop.querySelectorAll(".mrow.sub")).toHaveLength(0);
+});
+
+it("모드 줄을 누르면 setMode를 부른다", async () => {
+  const api = renderNow("good");
+  const spy = vi.spyOn(api, "setMode");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getAllByRole("radio")[0]!); // 창 줄
+  expect(spy).toHaveBeenCalledWith(1, "window");
+  await waitFor(() =>
+    expect(
+      within(dialog())
+        .getAllByRole("radio")
+        .map((m) => m.getAttribute("aria-checked")),
+    ).toEqual(["true", "false"]),
+  );
+});
+
+it("큐브 찾기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 까닭을 알린다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("C"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "큐브 찾기" }));
+  expect(await screen.findByText("큐브 C의 윗면이 깜빡여요")).toBeTruthy();
+  expect((await cubeButton("C")).classList.contains("find")).toBe(true);
+  cleanup();
+
+  renderNow("lost");
+  fireEvent.click(await cubeButton("F"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "큐브 찾기" }));
+  expect(await screen.findByText("큐브 F와 연결이 끊겨 있어 찾을 수 없어요")).toBeTruthy();
+  expect((await cubeButton("F")).classList.contains("find")).toBe(false);
+});
+
+it("프리셋 담기를 누르면 프리셋 화면으로 간다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 담기" }));
+  expect(screen.getByLabelText("경로").textContent).toBe("/presets");
+});
+
+it("PC를 누르면 열린 창 목록이 보기만으로 뜬다", async () => {
+  renderNow("good");
+  fireEvent.click(await screen.findByRole("button", { name: "이 PC" }));
+  const pop = dialog();
+  expect(within(pop).getByText("보기만 해요. 창을 묶고 바꾸는 일은 큐브로 해요.")).toBeTruthy();
+  expect(
+    within(pop)
+      .queryAllByRole("button")
+      .map((b) => b.getAttribute("aria-label")),
+  ).toEqual(["닫기"]);
+  expect(within(pop).getByText("열린 창 8개 가운데 2개를 큐브가 맡았어요")).toBeTruthy();
+  // 맡은 창이 먼저, 옮길 수 없는 창이 마지막
+  const rows = [...pop.querySelectorAll(".wrow")].map((r) => r.querySelector("b")!.textContent);
+  expect(rows[0]).toBe("cube-space");
+  expect(rows.at(-1)).toBe("작업 관리자");
+  expect(within(pop).getByText("옮길 수 없는 창")).toBeTruthy();
+  expect(within(pop).getByText("기억 중")).toBeTruthy(); // 도크의 D가 기억하는 Chrome
+});
+
+it("패드를 누르면 연결과 센서, 밝기가 뜨고 패드 설정은 설정으로 간다", async () => {
+  renderNow("good");
+  fireEvent.click(await screen.findByRole("button", { name: "패드, USB 연결됨" }));
+  const pop = dialog();
+  expect(within(pop).getByText("USB로 PC에 연결됨")).toBeTruthy();
+  expect(within(pop).getByText("큐브 연결").nextElementSibling!.textContent).toBe("6 / 6");
+  expect(within(pop).getByText("77개 모두 정상")).toBeTruthy();
+  expect(within(pop).getByText("24 × 16칸, 밝기 60%")).toBeTruthy();
+  fireEvent.click(within(pop).getByRole("button", { name: "패드 설정" }));
+  expect(screen.getByLabelText("경로").textContent).toBe("/settings?group=device");
+  expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
+});
+
+it("패드가 빠지면 패드 창은 연결 0개와 알 수 없음을 적는다", async () => {
+  renderNow("usb");
+  fireEvent.click(await screen.findByRole("button", { name: "패드, USB 빠짐" }));
+  const pop = dialog();
+  expect(within(pop).getByText("USB가 빠져 있어요")).toBeTruthy();
+  expect(within(pop).getByText("큐브 연결").nextElementSibling!.textContent).toBe("0 / 6");
+  expect(within(pop).getByText("알 수 없음")).toBeTruthy();
+});
+
+it("Esc와 바깥을 누르면 닫히고, 연결 줄의 칸을 다시 누르면 닫힌다", async () => {
+  renderNow("good");
+  const pc = await screen.findByRole("button", { name: "이 PC" });
+  fireEvent.click(pc);
+  expect(dialog()).toBeTruthy();
+  fireEvent.keyDown(document, { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(pc);
+  fireEvent.click(document.body);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(pc);
+  fireEvent.click(within(dialog()).getByText("보기만 해요. 창을 묶고 바꾸는 일은 큐브로 해요.")); // 안쪽은 닫지 않는다
+  expect(dialog()).toBeTruthy();
+  fireEvent.click(pc);
+  expect(screen.queryByRole("dialog")).toBeNull();
+
+  fireEvent.click(pc);
+  fireEvent.click(within(dialog()).getByRole("button", { name: "닫기" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("창이 떠 있는 장치에는 sel이 붙는다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("A"));
+  expect((await cubeButton("A")).classList.contains("sel")).toBe(true);
+  expect(document.querySelector('.node[data-dev="A"]')!.classList.contains("sel")).toBe(true);
+});
+
+it("큐브에 초점이 가면 말풍선이 뜬다", async () => {
+  renderNow("good");
+  const a = await cubeButton("A");
+  act(() => a.focus());
+  const tip = await screen.findByRole("tooltip");
+  expect(within(tip).getByText("큐브 A")).toBeTruthy();
+  expect(within(tip).getByText("패드 위")).toBeTruthy();
+  expect(within(tip).getByText("창")).toBeTruthy();
+  expect(within(tip).getByText("cube-space")).toBeTruthy(); // 맡은 창
+  expect(within(tip).queryByRole("radio")).toBeNull(); // 보기만 한다
+  act(() => a.blur());
+  expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
+it("큐브에 올린 뒤 130ms가 지나면 말풍선이 뜨고, 그 큐브를 가리키는 칸이 함께 밝아진다", async () => {
+  vi.useFakeTimers();
+  try {
+    renderNow("good");
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10)));
+    const desk = screen.getByRole("region", { name: "책상" });
+    const b = within(desk).getByRole("button", { name: /^큐브 B, / });
+    fireEvent.mouseOver(b);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(b.classList.contains("hot")).toBe(true);
+    expect(document.querySelector('.node[data-dev="B"]')!.classList.contains("hot")).toBe(true);
+    expect(screen.getByRole("button", { name: /^웹 앱 개발 프리셋/ }).classList.contains("hot")).toBe(true);
+    await act(async () => void (await vi.advanceTimersByTimeAsync(130)));
+    const tip = screen.getByRole("tooltip");
+    expect(within(tip).getByText("웹 앱 개발")).toBeTruthy();
+    expect(within(tip).queryByText("버그 고치기")).toBeNull(); // 전환 목록의 나머지 줄은 누른 창에서만
+    fireEvent.mouseOut(b, { relatedTarget: document.body });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(b.classList.contains("hot")).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});

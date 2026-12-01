@@ -171,8 +171,146 @@
   padding: 0 11px;
   font-size: 12.5px;
 }
+.btn.ghost {
+  background: none;
+  color: var(--muted);
+}
+.btn.ghost:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
 .btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
   transform: none;
+}
+
+/* 장치 정보가 뜨는 면(시안 .pop · .hov): 마우스를 올리면 뜨는 말풍선과 눌렀을 때 뜨는 창. 둘 다 테마를 따르는 재질이고(뒤가 흐리게 비친다),
+   꼬리가 가리키는 장치의 것이다. 테두리는 바깥 그림자 한 줄로 긋고 꼬리는 바깥쪽 절반만 그린다(비치는 면이 겹쳐 꼬리 자리만 진해지는 일을 막는다) */
+.pop,
+.hov {
+  position: absolute;
+  color: var(--ink);
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    var(--pop-shadow);
+}
+.pop::before,
+.hov::before {
+  content: "";
+  position: absolute;
+  left: var(--ox, 50%);
+  top: -5.5px;
+  width: 11px;
+  height: 11px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: var(--mat);
+  border: 1px solid var(--mat-line);
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 3px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.hov.up::before {
+  top: auto;
+  bottom: -5.5px;
+  rotate: 225deg;
+}
+.hov.side::before {
+  left: auto;
+  right: -5.5px;
+  top: var(--oy, 50%);
+  translate: 0 -50%;
+  rotate: 135deg;
+}
+.pop {
+  z-index: 20;
+  width: 316px;
+  padding: 14px;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  animation: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  transform-origin: var(--ox, 50%) 0;
+}
+.pop.wide {
+  width: 388px;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+.pop header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-left: 2px;
+}
+.pop header .tile {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.pop header > div {
+  flex: 1;
+  min-width: 0;
+}
+.pop header b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pop header small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pop .x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--muted);
+}
+.pop .x:hover {
+  background: var(--sunk2);
+  color: var(--ink);
+}
+.ic {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hov {
+  z-index: 15;
+  min-width: 224px;
+  max-width: 336px;
+  padding: 11px 5px 5px;
+  border-radius: 14px;
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+  animation: hov 0.14s ease-out;
+}
+@keyframes hov {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
 }
