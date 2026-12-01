@@ -741,3 +741,43 @@ describe("검토 1차 수정", () => {
       expect(first(s, 1)).toBeUndefined();
     });
 });
+
+describe("검토 2차(앱 감사)", () => {
+  const first = (s: Sim, slot: number) => s.cubes().find((c) => c.payload.id === idOf(slot) && c.payload.xy !== null);
+
+  for (const at of [300, 600, 1000, 1400])
+    it(`I2 책상 큐브 A가 놓인 ${at} ms 뒤 연결 전 B의 빛이 나타나도 A가 가져가지 않는다`, () => {
+      const s = new Sim();
+      s.link(1);
+      s.ev(1, "placed"); // A: 책상
+      s.run(at);
+      s.light(2, P2); // B: 아직 무선 없음
+      s.run(8000);
+      expect(first(s, 1)).toBeUndefined();
+      // B가 뒤늦게 붙어 놓임을 알리면 식별로 B 자리가 된다
+      s.link(2);
+      s.ev(2, "placed");
+      s.run(6000);
+      expect(first(s, 1)).toBeUndefined();
+      expect(s.id.seated(2)).toBe(idOf(2));
+      expect(near(first(s, 2)!.payload.xy, P2)).toBe(true);
+    });
+
+  for (const [label, lightFirst, gap] of [
+    ["placed 뒤 100 ms", false, 100],
+    ["placed 뒤 200 ms", false, 200],
+    ["빛 뒤 100 ms에 placed", true, 100],
+  ] as const)
+    it(`I2 ${label}의 빛은 식별 없이 바로 짝짓는다`, () => {
+      const s = new Sim();
+      s.link(1);
+      if (lightFirst) s.light(1, P1);
+      else s.ev(1, "placed");
+      s.run(gap);
+      if (lightFirst) s.ev(1, "placed");
+      else s.light(1, P1);
+      s.run(1500);
+      expect(s.id.seated(1)).toBe(idOf(1));
+      expect(s.pad().some((l) => l.startsWith("ident"))).toBe(false);
+    });
+});

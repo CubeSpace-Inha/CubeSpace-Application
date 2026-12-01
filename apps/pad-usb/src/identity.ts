@@ -26,6 +26,8 @@ export type Out =
     };
 
 const PAIR_WINDOW_MS = 1500;
+// 놓으면 빛은 0.1~0.15 s 안에 보인다. 이보다 벌어진 빛 하나 + placed 하나는 다른 큐브(책상 큐브 + 아직 무선 없는 큐브)일 수 있어 식별한다
+const PAIR_DIRECT_MS = 250;
 const PAIR_SETTLE_MS = 300;
 const IDENT_OFF_MS = 200;
 // 한 번에 한 큐브만 끄고, 줄이 늦게 닿아도(1 s까지) 꺼졌다 돌아오는 것을 이 창 안에서 보도록 기다린다.
@@ -284,7 +286,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         !r.needIdent &&
         !s.merged &&
         c.spotKey === null &&
-        Math.abs(s.since - r.since) <= PAIR_WINDOW_MS
+        Math.abs(s.since - r.since) <= PAIR_DIRECT_MS
       ) {
         seat(slotNo, key, o);
         return;
