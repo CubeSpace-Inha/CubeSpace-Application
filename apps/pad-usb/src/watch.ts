@@ -29,6 +29,18 @@ export function createPortWatch(openedAt: number) {
   };
 }
 
+// 앱(core)이 붙어 있는 동안 1 s마다 ping을 보낼 때인지. 앱이 꺼지거나 PC가 잠들면 ping이 끊겨
+// 패드가 큐브 인식을 풀고, 큐브는 적외선을 끄고 잠든다(패드만 켜진 채 방전하지 않게)
+export const PING_MS = 1000;
+export function createPinger() {
+  let last = -Infinity;
+  return (now: number, appUp: boolean): boolean => {
+    if (!appUp || now - last < PING_MS) return false;
+    last = now;
+    return true;
+  };
+}
+
 // 다음에 열 포트. 패드가 아니었으면 목록에서 그다음, 패드였던 포트가 끊겼으면 그 포트를 먼저
 export function nextPort(list: string[], last: string | null, end: SessionEnd | null): string | undefined {
   const at = last === null ? -1 : list.indexOf(last);

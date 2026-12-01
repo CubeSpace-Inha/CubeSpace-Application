@@ -8,7 +8,7 @@ import { DEFAULT_CONFIG_PATH, loadConfig } from "./config";
 import type { Out } from "./identity";
 import { out, parseLine } from "./lines";
 import { createRunner } from "./runner";
-import { createPortWatch, nextPort, type SessionEnd } from "./watch";
+import { createPinger, createPortWatch, nextPort, type SessionEnd } from "./watch";
 
 const RETRY_MS = 1000;
 const WATCH_MS = 250;
@@ -26,6 +26,7 @@ if (recordPath) writeFileSync(recordPath, "");
 let write: (line: string) => void = () => {}; // 열린 포트에 쓴다. 닫혀 있으면 버린다
 let server: Server | null = null;
 const conns = new Set<Conn>();
+const pingDue = createPinger();
 
 const toCore = (type: string, payload: unknown) => conns.forEach((c) => c.send(type, payload));
 const runner = createRunner(
@@ -45,6 +46,7 @@ const runner = createRunner(
 // core가 붙으면 hello + sync. core의 요청은 받았다고만 답한다(pad-sim과 같다)
 function onCore(c: Conn) {
   conns.add(c);
+  write(out.ping()); // 앱이 붙었다: 패드가 곧바로 명령을 받게(첫 주기까지 기다리지 않는다)
   c.onClose(() => conns.delete(c));
   keepAlive(c, () => c.close());
   c.onMessage((e) => {
@@ -109,8 +111,10 @@ async function session(path: string): Promise<SessionEnd> {
       }
       write = (line) => port.write(line);
       write(out.hello());
+      write(out.ping()); // 패드의 앱 감시를 켠다: 그 뒤 앱이 5 s 안에 안 붙으면 패드가 큐브 인식을 푼다
       console.log(`포트 열림: ${path}`);
       timer = setInterval(() => {
+        if (pingDue(Date.now(), conns.size > 0)) write(out.ping());
         const v = watch.check(Date.now());
         if (v === "hello") write(out.hello());
         if (v !== "notPad" && v !== "stale") return;

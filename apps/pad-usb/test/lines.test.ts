@@ -57,6 +57,7 @@ describe("parseLine", () => {
 describe("out", () => {
   it("PC → 패드 줄", () => {
     expect(out.hello()).toBe("hello\n");
+    expect(out.ping()).toBe("ping\n");
     expect(out.ack(2)).toBe("ack,2\n");
     expect(out.unlink(3)).toBe("unlink,3\n");
     expect(out.ident(1, 800)).toBe("ident,1,800\n");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPortWatch, nextPort } from "../src/watch";
+import { createPinger, createPortWatch, nextPort } from "../src/watch";
 
 describe("포트 지켜보기", () => {
   it("H가 1 s 안에 없으면 hello를 한 번 더, 2 s 안에 없으면 패드가 아니다(같은 칩을 쓰는 큐브 등)", () => {
@@ -40,5 +40,17 @@ describe("다음 포트", () => {
     expect(nextPort(["a", "c"], "b", "notPad")).toBe("a");
     expect(nextPort([], "b", "closed")).toBeUndefined();
     expect(nextPort(["a"], null, null)).toBe("a");
+  });
+});
+
+describe("앱이 살아 있다는 ping", () => {
+  it("앱이 붙어 있는 동안 1 s마다, 없으면 보내지 않는다(패드가 5 s 뒤 큐브 인식을 푼다)", () => {
+    const due = createPinger();
+    expect(due(0, false)).toBe(false);
+    expect(due(100, true)).toBe(true);
+    expect(due(600, true)).toBe(false);
+    expect(due(1100, true)).toBe(true);
+    expect(due(2200, false)).toBe(false);
+    expect(due(2300, true)).toBe(true);
   });
 });

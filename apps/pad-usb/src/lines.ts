@@ -101,6 +101,7 @@ export function parseLine(raw: string): PadLine | null {
 
 export const out = {
   hello: () => "hello\n",
+  ping: () => "ping\n", // 앱이 살아 있다는 신호. 패드는 5 s 동안 없으면 그림을 지우고 큐브 인식을 푼다
   ack: (slot: number) => `ack,${slot}\n`,
   unlink: (slot: number) => `unlink,${slot}\n`,
   ident: (slot: number, ms: number) => `ident,${slot},${ms}\n`,
