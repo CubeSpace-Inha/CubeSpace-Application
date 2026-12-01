@@ -46,7 +46,7 @@ const itemsOf = (s: Snapshot, c: Cube, kind: "window" | "usage") =>
 
 export function turn(s: Snapshot, mac4: string, dir: "cw" | "ccw", now: number): void {
   const c = s.cubes.find((x) => x.mac4 === mac4);
-  if (!c || c.link === "down" || !c.xy || c.state === "lifted") return;
+  if (!c || c.link === "down" || !c.xy) return; // 살짝 뜬 동안에도 받는다
   const p = s.picker;
   if (p?.slot === c.slot) {
     p.index = (p.index + (dir === "cw" ? 1 : p.items.length - 1)) % p.items.length;

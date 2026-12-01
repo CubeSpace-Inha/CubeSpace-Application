@@ -6,6 +6,7 @@ import type { ApiMethod, CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 const METHODS: Record<ApiMethod, true> = {
   getSnapshot: true,
   setMode: true,
+  findCube: true,
   draftUsage: true,
   saveUsage: true,
   deleteUsage: true,

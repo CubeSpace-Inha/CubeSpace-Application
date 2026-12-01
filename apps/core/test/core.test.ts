@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
 import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
 import { computeLayout, createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { setup } from "./rig";
+import { A, B, rig, setup } from "./rig";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -74,13 +74,10 @@ describe("core", () => {
       ["B", "A2:F1", "low30"],
     ]);
 
-    // 큐브를 들면 유예 동안 자리는 그대로이고 들림, 유예가 지나면 패드 밖.
+    // 큐브를 빼면 기다리지 않고 바로 패드 밖이고 들림 상태는 거치지 않는다.
     // 패드가 끊기면 lost: 판정을 멈추고 큐브는 그대로 둔다
-    vi.useFakeTimers();
     p.emit("cube", { id: "A2:F0", xy: null });
-    expect(store.get().cubes[0]).toMatchObject({ state: "lifted", xy: [40, 60] });
-    vi.advanceTimersByTime(store.get().settings.rules.backSec * 1000);
-    expect(store.get().cubes[0]!.xy).toBeNull();
+    expect(store.get().cubes[0]).toMatchObject({ state: "idle", xy: null });
     p.conn.close();
     expect(store.get().pad.session).toBe("lost");
     expect(store.get().notices).toEqual([{ code: "padLost" }]);
@@ -384,5 +381,120 @@ describe("core", () => {
     await api.startPairing();
     p.conn.close();
     expect(store.get().pairing).toBeNull();
+  });
+});
+
+// 큐브 A(슬롯 0)는 패드 위에서 창 w1을, B(슬롯 1)는 w2를 맡는다. F(슬롯 5)는 무선이 끊겨 있다(rig)
+describe("모드별 기억과 큐브 찾기", () => {
+  let r: Awaited<ReturnType<typeof rig>>;
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    r = await rig();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const win = (id: string) => r.store.get().windows.find((w) => w.id === id)!;
+  const cmds = () => r.win.sent("command").map((c) => [c.hwnd, c.cmd]);
+  const placed = (id: string) => r.store.get().layout.some((p) => p.window === id);
+
+  it("AI 모드 큐브의 창은 배치에 들지 않는다", () => {
+    expect(placed("w1")).toBe(true);
+    r.store.change((s) => (s.cubes[0]!.mode = "ai"));
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(false);
+  });
+
+  it("창에서 AI로 바꾸면 맡은 창을 최소화하고 묶임은 남긴다", async () => {
+    await r.api.setMode(0, "ai");
+    expect(win("w1")).toMatchObject({ status: "minimized", owner: "A" });
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+    expect(r.cube(A).window).toBe("w1");
+  });
+
+  it("AI에서 창으로 바꾸면 기억한 창이 배치로 돌아온다", async () => {
+    await r.api.setMode(0, "ai");
+    await r.api.setMode(0, "window");
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(true);
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+  });
+
+  it("패드 밖 큐브는 창으로 바꿔도 창이 올라오지 않는다", async () => {
+    await r.api.setMode(0, "ai");
+    r.pad.send("cube", { id: A, xy: null });
+    await r.api.setMode(0, "window");
+    expect(win("w1").status).toBe("minimized");
+    expect(placed("w1")).toBe(false);
+  });
+
+  it("같은 모드로 다시 정하면 창과 고르기 목록을 건드리지 않는다", async () => {
+    r.pad.send("turn", { id: A, dir: "cw" });
+    await r.api.setMode(0, "window");
+    expect(r.store.get().picker?.slot).toBe(0);
+    expect(cmds()).toEqual([]);
+  });
+
+  it("닫기 규칙에서 창 → AI → 빼기 → 다시 놓기 → 창이어도 닫지 않고 창이 배치로 돌아온다", async () => {
+    await r.api.setRules({ lift: "close" });
+    await r.api.setMode(0, "ai");
+    r.pad.send("cube", { id: A, xy: null });
+    r.pad.send("cube", { id: A, xy: [40, 60] });
+    expect(win("w1").status).toBe("minimized"); // AI 모드 큐브는 다시 놓아도 창을 올리지 않는다
+    await r.api.setMode(0, "window");
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(true);
+  });
+
+  it("고르는 중에 모드를 바꾸면 목록이 닫히고 고르던 창으로 바뀌지 않는다", async () => {
+    r.pad.send("turn", { id: A, dir: "cw" });
+    r.pad.send("turn", { id: A, dir: "cw" }); // w3
+    await r.api.setMode(0, "ai");
+    expect(r.store.get().picker).toBeNull();
+    vi.advanceTimersByTime(1500);
+    expect(r.cube(A).window).toBe("w1");
+  });
+
+  it("프리셋을 고르는 중에 창 모드로 바꾸면 목록이 닫히고 current가 그대로다", async () => {
+    r.store.change((s) => {
+      Object.assign(s.cubes[0]!, {
+        mode: "ai",
+        settings: [
+          { usage: "u1", stage: "all" },
+          { usage: "u2", stage: "all" },
+        ],
+        current: 0,
+      });
+    });
+    r.pad.send("turn", { id: A, dir: "cw" });
+    r.pad.send("turn", { id: A, dir: "cw" });
+    expect(r.store.get().picker).toMatchObject({ slot: 0, kind: "usage", index: 1 });
+    await r.api.setMode(0, "window");
+    expect(r.store.get().picker).toBeNull();
+    vi.advanceTimersByTime(1500);
+    expect(r.cube(A).current).toBe(0);
+  });
+
+  it("다른 큐브가 고르는 중이면 모드를 바꿔도 그 목록은 남는다", async () => {
+    r.pad.send("turn", { id: B, dir: "cw" });
+    await r.api.setMode(0, "ai");
+    expect(r.store.get().picker?.slot).toBe(1);
+  });
+
+  it("큐브 찾기는 패드에 find를 보낸다", async () => {
+    await r.api.findCube(0);
+    expect(r.pad.sent("find")).toEqual([{ cubeId: A }]);
+  });
+
+  it("그 큐브의 무선이 끊겨 있으면 찾기를 거절하고 패드에 보내지 않는다", async () => {
+    await expect(r.api.findCube(5)).rejects.toThrow("연결이 끊겨 있어 찾을 수 없어요");
+    expect(r.pad.sent("find")).toEqual([]);
+  });
+
+  it("패드가 붙어 있지 않으면 찾기를 거절한다", async () => {
+    r.pad.close();
+    expect(r.cube(A).link).toBe("up"); // 큐브는 연결된 채로 보이지만 보낼 곳이 없다
+    await expect(r.api.findCube(0)).rejects.toThrow("연결이 끊겨 있어 찾을 수 없어요");
+    expect(r.pad.sent("find")).toEqual([]);
   });
 });

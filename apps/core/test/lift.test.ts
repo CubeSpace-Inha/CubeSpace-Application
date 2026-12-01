@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { unbind } from "../src/bind";
 import { A, B, C_OFF_PAD, rig } from "./rig";
 
 let r: Awaited<ReturnType<typeof rig>>;
 let store: typeof r.store, api: typeof r.api, pad: typeof r.pad, win: typeof r.win, cube: typeof r.cube;
 
-// rules.backSec은 기본값 2
+// 큐브 A는 패드 위 [40, 60]에서 창 w1을 맡는다(state "run"). 빼면 기다리지 않고 바로 내린다
 beforeEach(async () => {
   vi.useFakeTimers();
   r = await rig();
@@ -13,120 +14,133 @@ beforeEach(async () => {
 afterEach(() => vi.useRealTimers());
 
 const w1 = () => store.get().windows.find((w) => w.id === "w1")!;
+const cmds = () => win.sent("command").map((c) => [c.hwnd, c.cmd]);
+const placed = () => store.get().layout.some((p) => p.window === "w1");
+const LIFT = { id: A, xy: [42, 61], lifted: true };
 
-it("들어도 2초 안에 다시 놓으면 배치를 다시 보내지 않는다", () => {
-  const n = win.sent("applyLayout").length;
+it("패드에서 사라지면 기다리지 않고 바로 내린다", () => {
   pad.send("cube", { id: A, xy: null });
-  expect(cube(A).state).toBe("lifted");
-  expect(cube(A).xy).not.toBeNull();
-  vi.advanceTimersByTime(1999);
-  pad.send("cube", { id: A, xy: [40, 60] });
-  vi.advanceTimersByTime(5000);
-  expect(cube(A).state).toBe("run");
-  expect(win.sent("applyLayout")).toHaveLength(n);
-  expect(win.sent("command")).toEqual([]);
+  expect(cube(A)).toMatchObject({ xy: null, state: "run" });
+  expect(w1().status).toBe("minimized");
+  expect(cmds()).toEqual([["w1", "minOnly"]]);
+  expect(cube(A).window).toBe("w1"); // 묶임은 남는다
+  expect(placed()).toBe(false);
 });
 
-it("2초가 지나면 그 창을 최소화하고 배치에서 뺀다. 묶임은 남는다", () => {
-  pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(2000);
-  expect(cube(A).xy).toBeNull();
-  expect(cube(A).window).toBe("w1");
-  expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
-  expect(store.get().layout.some((p) => p.window === "w1")).toBe(false);
-});
-
-it("내릴 때 닫기로 정해 두었으면 2초 뒤 그 창을 닫게 한다", async () => {
+it("내렸을 때 규칙이 닫기면 닫는다", async () => {
   await api.setRules({ lift: "close" });
   pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(2000);
-  expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "close" })]);
+  expect(cmds()).toEqual([["w1", "close"]]);
 });
 
-it("유예 중에 다른 큐브가 움직이거나 배터리 값이 와도 든 큐브의 자리는 남는다", () => {
-  pad.send("cube", { id: A, xy: null });
-  pad.send("cube", { id: B, xy: [150, 60] });
+it("살짝 뜨면 자리와 배치가 그대로이고 창 명령이 없다", () => {
+  const before = store.get().layout;
+  const n = win.sent("applyLayout").length;
+  pad.send("cube", LIFT);
+  expect(cube(A)).toMatchObject({ state: "lifted", xy: [40, 60] });
+  expect(store.get().layout).toEqual(before);
+  expect(win.sent("applyLayout")).toHaveLength(n);
+  expect(cmds()).toEqual([]);
+});
+
+it("살짝 뜬 동안 배터리 값이나 다른 큐브의 움직임이 와도 들림과 자리가 남는다", () => {
+  pad.send("cube", LIFT);
   pad.send("diag", { id: A, rssi: null, battPct: 50 });
-  expect(cube(A).xy).not.toBeNull();
-  expect(cube(A).state).toBe("lifted");
-});
-
-it("유예 중에는 든 큐브의 자리가 빈 스냅샷이 한 번도 나가지 않는다(sync가 와도)", () => {
-  const seen: (readonly number[] | null)[] = [];
-  store.subscribe((s) => void seen.push(s.cubes.find((c) => c.mac4 === A)!.xy));
-  pad.send("cube", { id: A, xy: null });
   pad.send("cube", { id: B, xy: [150, 70] });
-  pad.send("diag", { id: B, rssi: null, battPct: 40 });
-  pad.send("sync", {
-    cubes: [
-      { id: A, xy: null, link: "up", battPct: 80 },
-      { id: B, xy: [150, 70], link: "up", battPct: 40 },
-      { id: C_OFF_PAD, xy: null, link: "up", battPct: 80 },
-    ],
-  });
-  vi.advanceTimersByTime(1999);
-  expect(seen.length).toBeGreaterThan(3);
-  expect(seen.every((xy) => xy !== null)).toBe(true);
-  vi.advanceTimersByTime(1);
-  expect(seen.at(-1)).toBeNull();
+  expect(cube(A)).toMatchObject({ state: "lifted", xy: [40, 60], battPct: 50 });
 });
 
-it("유예 중에 null이 또 와도 유예가 늘어나지 않고, 다시 놓으면 돌리기가 된다", () => {
-  pad.send("cube", { id: A, xy: null });
+it("다시 닿으면 앞 상태로 돌아간다", () => {
+  pad.send("cube", LIFT);
+  pad.send("cube", LIFT); // 살짝 뜸이 또 와도 앞 상태는 처음 것
+  expect(cube(A).state).toBe("lifted");
+  pad.send("cube", { id: A, xy: [41, 60] });
+  expect(cube(A)).toMatchObject({ state: "run", xy: [41, 60] });
+  expect(cmds()).toEqual([]);
+});
+
+it("살짝 뜬 동안 고르기로 묶임을 풀면 다시 닿아도 idle이다", () => {
+  pad.send("cube", LIFT);
+  pad.send("turn", { id: A, dir: "cw" });
+  pad.send("turn", { id: A, dir: "ccw" }); // 묶지 않음
   vi.advanceTimersByTime(1500);
-  pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(500);
-  expect(cube(A).xy).toBeNull();
+  pad.send("cube", { id: A, xy: [40, 60] });
+  expect(cube(A)).toMatchObject({ window: null, state: "idle" });
+});
+
+it("살짝 뜬 동안 고르기로 창을 묶으면 다시 닿을 때 run이다", () => {
+  store.change(
+    (s) =>
+      void unbind(
+        s,
+        s.cubes.find((c) => c.mac4 === A)!,
+      ),
+  );
+  pad.send("cube", LIFT);
+  pad.send("turn", { id: A, dir: "cw" }); // 첫 줄 w1
+  vi.advanceTimersByTime(1500);
+  expect(cube(A)).toMatchObject({ window: "w1", state: "lifted" });
   pad.send("cube", { id: A, xy: [40, 60] });
   expect(cube(A).state).toBe("run");
-  pad.send("turn", { id: A, dir: "cw" });
-  expect(store.get().picker).not.toBeNull();
 });
 
-it("이미 최소화된 창이면 최소화 명령을 보내지 않는다", () => {
+it("살짝 뜬 뒤 사라지면 내린다", () => {
+  pad.send("cube", LIFT);
+  pad.send("cube", { id: A, xy: null });
+  expect(cube(A)).toMatchObject({ state: "run", xy: null });
+  expect(w1().status).toBe("minimized");
+  expect(cmds()).toEqual([["w1", "minOnly"]]);
+});
+
+it("패드 밖이던 큐브가 살짝 뜸을 알려도 패드 밖에 남는다", () => {
+  pad.send("cube", { id: C_OFF_PAD, xy: [100, 50], lifted: true });
+  expect(cube(C_OFF_PAD)).toMatchObject({ xy: null, state: "idle" });
+});
+
+it("살짝 뜬 채 패드가 끊기면 자리는 두고 상태만 되돌린다", () => {
+  pad.send("cube", LIFT);
+  pad.close();
+  expect(cube(A)).toMatchObject({ state: "run", xy: [40, 60] });
+  expect(cmds()).toEqual([]);
+});
+
+it("이미 최소화된 창에는 최소화를 다시 보내지 않는다", () => {
   store.change((s) => (s.windows.find((w) => w.id === "w1")!.status = "minimized"));
   pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(2000);
   expect(cube(A).xy).toBeNull();
-  expect(win.sent("command")).toEqual([]);
+  expect(cmds()).toEqual([]);
 });
 
 it("다시 놓으면 같은 창이 배치에 돌아온다. 응답 없음도 풀린다", () => {
   pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(2000);
   pad.send("cube", { id: A, xy: [40, 60] });
   expect(w1().status).toBe("linked");
-  expect(store.get().layout.some((p) => p.window === "w1")).toBe(true);
+  expect(placed()).toBe(true);
 
   // 패드 밖에 있는 동안 응답 없음이 된 창도 다시 놓으면 linked로 돌아와 배치를 다시 시도한다
   pad.send("cube", { id: A, xy: null });
-  vi.advanceTimersByTime(2000);
   store.change((s) => (s.windows.find((w) => w.id === "w1")!.status = "noResponse"));
   pad.send("cube", { id: A, xy: [40, 60] });
   expect(w1().status).toBe("linked");
-  expect(store.get().layout.some((p) => p.window === "w1")).toBe(true);
+  expect(placed()).toBe(true);
 });
 
-it("들었다 놓기를 빠르게 되풀이해도 타이머가 겹치지 않는다", () => {
-  for (let i = 0; i < 3; i++) {
-    pad.send("cube", { id: A, xy: null });
-    vi.advanceTimersByTime(500);
-    pad.send("cube", { id: A, xy: [40, 60] });
-  }
-  vi.advanceTimersByTime(5000);
-  expect(cube(A).xy).toEqual([40, 60]);
-  expect(win.sent("command")).toEqual([]);
+it("도크와 충전을 큐브에 옮긴다", () => {
+  pad.send("diag", { id: A, rssi: null, battPct: 92, docked: true, charging: true });
+  expect(cube(A)).toMatchObject({ docked: true, charging: true, battPct: 92 });
+  pad.send("sync", { cubes: [{ id: B, xy: [150, 60], link: "up", battPct: 80, docked: true, charging: false }] });
+  expect(cube(B)).toMatchObject({ docked: true, charging: false });
 });
 
-it("유예 중인 큐브의 돌리기는 무시한다", () => {
-  pad.send("cube", { id: A, xy: null });
-  pad.send("turn", { id: A, dir: "cw" });
-  expect(store.get().picker).toBeNull();
+it("diag에 도크 · 충전이 없으면 거짓이다", () => {
+  pad.send("diag", { id: A, rssi: null, battPct: 92, docked: true, charging: true });
+  expect(cube(A).docked).toBe(true);
+  pad.send("diag", { id: A, rssi: null, battPct: 91 });
+  expect(cube(A)).toMatchObject({ docked: false, charging: false, battPct: 91 });
 });
 
-it("유예 중에 패드가 끊겨도 뒤늦은 타이머가 최소화 명령을 보내지 않는다", () => {
-  pad.send("cube", { id: A, xy: null });
-  pad.close();
-  vi.advanceTimersByTime(5000);
-  expect(win.sent("command")).toEqual([]);
+it("무선이 끊겨도 도크와 충전의 마지막 값이 남는다", () => {
+  pad.send("diag", { id: A, rssi: null, battPct: 92, docked: true, charging: true });
+  pad.send("sync", { cubes: [{ id: B, xy: [150, 60], link: "up", battPct: 80 }] }); // A가 빠졌다
+  expect(cube(A)).toMatchObject({ link: "down", docked: true, charging: true });
 });

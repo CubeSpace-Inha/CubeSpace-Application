@@ -25,6 +25,7 @@ import type { Store } from "./store";
 export type Side = {
   padCubes(): PadCube[]; // 패드가 아는 큐브(등록 여부와 상관없이)
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
+  find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
   command(hwnd: string, cmd: WindowCommand): void;
 };
 
@@ -52,7 +53,30 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
   return {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
-    setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
+    // 맡은 창은 묶임째 기억한다. AI로 가면 내리고, 창으로 오면 패드 위일 때 큐브를 다시 놓을 때처럼 올린다(applyLayout)
+    setMode(slot, mode) {
+      let hwnd = null as string | null;
+      const result = change(slot, (s, c) => {
+        if (c.mode === mode) return;
+        c.mode = mode;
+        if (s.picker?.slot === slot) s.picker = null; // 고르던 것은 바꾸지 않고 닫는다
+        const w = s.windows.find((x) => x.id === c.window);
+        if (mode === "ai" && w?.status === "linked") {
+          w.status = "minimized";
+          hwnd = w.id;
+        } else if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse")) {
+          w.status = "linked";
+        }
+      });
+      if (hwnd) side.command(hwnd, "minOnly");
+      return result;
+    },
+    findCube(slot) {
+      const c = store.get().cubes.find((x) => x.slot === slot);
+      if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
+      if (c.link === "down" || !side.find(c.mac4)) return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
+      return Promise.resolve();
+    },
     draftUsage: (purpose) => Promise.resolve(draftFromSample(purpose)),
     saveUsage(draft, id) {
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";

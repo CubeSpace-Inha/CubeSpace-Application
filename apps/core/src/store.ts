@@ -16,7 +16,6 @@ export function emptySnapshot(): Snapshot {
         split3: "big",
         split4: "grid",
         lift: "min",
-        backSec: 2,
         stayMm: 10,
         topSkip: true,
         skipApps: [],
@@ -33,10 +32,10 @@ export function emptySnapshot(): Snapshot {
   };
 }
 
-// 배치에 들 자격이 있는 큐브: 연결됨 · 패드 위 · 켜져 있는 창을 맡음
+// 배치에 들 자격이 있는 큐브: 창 모드 · 연결됨 · 패드 위 · 켜져 있는 창을 맡음(AI 모드 큐브는 창을 기억만 한다)
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   return s.cubes
-    .filter((c) => c.link === "up" && c.xy && c.window)
+    .filter((c) => c.mode === "window" && c.link === "up" && c.xy && c.window)
     .filter((c) => s.windows.some((w) => w.id === c.window && w.status === "linked"));
 }
 

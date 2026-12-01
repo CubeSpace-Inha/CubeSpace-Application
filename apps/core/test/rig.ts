@@ -17,6 +17,7 @@ export function setup() {
   const api = createApi(store, {
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
+    find: (mac4) => pad.find(mac4),
     command,
   });
   const pad = createPadLink(store, { command });
@@ -89,7 +90,11 @@ export async function rig() {
   return {
     store,
     api,
-    pad: { send: p.emit, close: () => p.conn.close() },
+    pad: {
+      send: p.emit,
+      close: () => p.conn.close(),
+      sent: (type: string) => p.sent.filter((x) => x.type === type).map((x) => x.payload),
+    },
     win: {
       send: w.emit,
       sent: <K extends keyof Sent>(type: K) => w.sent.filter((x) => x.type === type).map((x) => x.payload as Sent[K]),

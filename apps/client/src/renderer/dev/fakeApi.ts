@@ -38,7 +38,23 @@ export function createFakeApi(initial: Snapshot = OK) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
+    // core와 같은 모드별 기억: AI로 가면 맡은 창을 내리고, 창으로 오면 패드 위일 때 올린다(배치는 견본 그대로)
+    setMode: (slot, mode) =>
+      change(slot, (s, c) => {
+        if (c.mode === mode) return;
+        c.mode = mode;
+        const w = s.windows.find((x) => x.id === c.window);
+        if (mode === "ai" && w?.status === "linked") w.status = "minimized";
+        else if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse"))
+          w.status = "linked";
+      }),
+    findCube(slot) {
+      const c = current.cubes.find((x) => x.slot === slot);
+      if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
+      if (c.link === "down" || current.pad.session === "lost")
+        return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
+      return Promise.resolve();
+    },
     draftUsage: (purpose) => Promise.resolve(draftFromSample(purpose)),
     saveUsage(draft, id) {
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";

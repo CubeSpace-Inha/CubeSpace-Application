@@ -28,7 +28,7 @@ export type CubeRunState =
   | "idle" // 미배정
   | "run" // 가동
   | "protected" // 보호(배정 해제 막힘)
-  | "lifted" // 들림 대기: `rules.backSec`초 안에 다시 놓으면 무시
+  | "lifted" // 살짝 뜸: 자리와 배치는 그대로, 다시 닿으면 앞 상태로
   | "recog" // 재인식 대기
   | "hold" // 끊김 보류: 5초 안에 돌아오면 담당 유지
   | "protectedAway" // 보호 부재
@@ -141,7 +141,6 @@ export type Rules = {
   split3: "big" | "col"; // 3개: 왼쪽 크게 · 세로 3칸
   split4: "grid" | "col"; // 4개: 4칸 · 세로 4칸
   lift: "min" | "close"; // 큐브를 내렸을 때 묶인 창
-  backSec: number; // 되돌리는 시간(초): 이 안에 제자리에 다시 놓으면 그대로
   stayMm: number; // 제자리로 볼 거리
   topSkip: boolean; // 항상 위 창은 묶지 않기
   skipApps: string[]; // 묶지 않을 앱

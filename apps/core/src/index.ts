@@ -40,6 +40,7 @@ async function main() {
   const api = createApi(store, {
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
+    find: (mac4) => pad.find(mac4),
     command: (hwnd, cmd) => win.command(hwnd, cmd),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };

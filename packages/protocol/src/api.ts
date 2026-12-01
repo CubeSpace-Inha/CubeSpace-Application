@@ -6,7 +6,8 @@ import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, Usag
 export type CubeSpaceApi = {
   getSnapshot(): Promise<Snapshot>;
   onSnapshot(listener: (s: Snapshot) => void): () => void; // 돌려받은 함수로 구독을 끊는다
-  setMode(slot: Slot, mode: CubeMode): Promise<void>;
+  setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
+  findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
   draftUsage(purpose: string): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
   saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절

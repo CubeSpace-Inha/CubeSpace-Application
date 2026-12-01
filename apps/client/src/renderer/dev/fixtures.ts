@@ -128,7 +128,6 @@ export const OK: Snapshot = {
       split3: "big",
       split4: "grid",
       lift: "min",
-      backSec: 2,
       stayMm: 10,
       topSkip: true,
       skipApps: [],

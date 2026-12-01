@@ -70,9 +70,9 @@ describe("안 될 때 이유 알림", () => {
     expect(store.get().picker).toBeNull();
   });
 
-  it("패드 밖 · 끊긴 · 들린 큐브를 돌려도 알림은 없다", () => {
+  it("패드 밖 · 끊긴 큐브를 돌려도 알림은 없다", () => {
     aiCube([]);
-    store.change((s) => (s.cubes.find((c) => c.mac4 === B)!.state = "lifted"));
+    pad.send("cube", { id: B, xy: null }); // 패드에서 뺐다(살짝 뜬 큐브는 돌리기를 받는다)
     for (const id of [C_OFF_PAD, D_DOWN, B]) pad.send("turn", { id, dir: "cw" });
     expect(store.get().notice).toBeNull();
   });

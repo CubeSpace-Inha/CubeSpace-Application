@@ -21,7 +21,7 @@ import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
 import { setup } from "./rig";
 
-const side: Side = { padCubes: () => [], tryPair() {}, command() {} };
+const side: Side = { padCubes: () => [], tryPair() {}, find: () => false, command() {} };
 
 function draft(name: string, frame: FrameId = "dev"): UsageDraft {
   return {

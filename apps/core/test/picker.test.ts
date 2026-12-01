@@ -120,9 +120,28 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
 
-  it("고르는 중에 큐브를 들면 바로 닫히고 아무것도 바뀌지 않는다", () => {
+  it("고르는 중에 큐브를 패드에서 빼면 바로 닫히고 묶임은 바뀌지 않는다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" });
+    pad.send("cube", { id: A, xy: null });
+    expect(store.get().picker).toBeNull();
+    vi.advanceTimersByTime(1500);
+    expect(cube(A).window).toBe("w1");
+  });
+
+  it("살짝 뜬 동안에도 돌리기를 받는다", () => {
+    pad.send("cube", { id: A, xy: [42, 61], lifted: true });
+    expect(cube(A).state).toBe("lifted");
+    pad.send("turn", { id: A, dir: "cw" });
+    expect(store.get().picker).toMatchObject({ slot: cube(A).slot, kind: "window" });
+  });
+
+  it("고르는 중에 살짝 떠도 목록이 남고, 사라지면 닫힌다", () => {
+    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("turn", { id: A, dir: "cw" }); // w3
+    pad.send("cube", { id: A, xy: [42, 61], lifted: true });
+    expect(cube(A).state).toBe("lifted");
+    expect(store.get().picker).toMatchObject({ slot: cube(A).slot, index: 1 });
     pad.send("cube", { id: A, xy: null });
     expect(store.get().picker).toBeNull();
     vi.advanceTimersByTime(1500);
@@ -187,7 +206,7 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(cube(A).window).not.toBe("w3");
   });
 
-  it("패드 밖 · 들린 · 끊긴 큐브와 모르는 큐브의 돌리기는 무시한다", () => {
+  it("패드 밖(빼낸 큐브 포함) · 끊긴 큐브와 모르는 큐브의 돌리기는 무시한다", () => {
     pad.send("turn", { id: "ZZ:99", dir: "cw" });
     pad.send("turn", { id: C_OFF_PAD, dir: "cw" });
     pad.send("turn", { id: D_DOWN, dir: "cw" });
