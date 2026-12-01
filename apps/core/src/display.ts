@@ -27,7 +27,8 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   });
   if (c.mode === "ai") return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
   const w = s.windows.find((x) => x.id === c.window);
-  if (!w) return led("?", WHITE);
+  // 안 묶인 큐브: 빈 도안을 보내면 큐브가 미지정 눈을 그린다
+  if (!w) return led("none", WHITE);
   return led(
     (Object.hasOwn(APP_ICON_KEY, w.app) ? ICON_ROWS[APP_ICON_KEY[w.app]!] : undefined) ?? REG_ICONS[c.icon] ?? "?",
     WHITE,

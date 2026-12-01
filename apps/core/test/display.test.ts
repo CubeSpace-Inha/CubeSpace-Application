@@ -165,8 +165,8 @@ describe("cubeLed", () => {
     expect(set("q")).toEqual(REG_ICONS.heart);
   });
 
-  it("안 묶인 큐브는 ?", () => {
-    expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "?", color: "#FFFFFF", blink: false });
+  it("안 묶인 큐브는 빈 도안(큐브가 미지정 눈을 그린다)", () => {
+    expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "none", color: "#FFFFFF", blink: false });
   });
 });
 

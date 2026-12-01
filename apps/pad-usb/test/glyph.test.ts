@@ -19,6 +19,13 @@ describe("glyph", () => {
     expect(glyphRows("8").slice(1, 6)).toEqual([0x38, 0x28, 0x38, 0x28, 0x38]);
     expect(glyphRows(["#.......", ...Array(7).fill("........")])[0]).toBe(0x80);
   });
+  it("none은 빈 도안(8줄 0), 잘못된 값은 ? 도안", () => {
+    expect(glyphRows("none")).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(glyphRows("none")).not.toEqual(glyphRows("?"));
+    expect(ledLine(3, { cubeId: "E5:F6", glyph: "none", color: "#FFFFFF", blink: false }, 0)).toBe(
+      "led,3,FFFFFF,0,0000000000000000\n",
+    );
+  });
   it("led 줄", () => {
     expect(ledLine(2, { cubeId: "E5:F6", glyph: "1", color: "#FFDC00", blink: false }, 0)).toMatch(
       /^led,2,FFDC00,0,[0-9A-F]{16}\n$/,

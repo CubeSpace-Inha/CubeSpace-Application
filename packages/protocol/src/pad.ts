@@ -44,7 +44,8 @@ export type PadToCore =
       }
     >;
 
-// 큐브 8 × 8 LED (앱 설계 명세 4장). glyph: "1".."9" | "on" | "off" | "?" | 8줄 도안
+// 큐브 8 × 8 LED (앱 설계 명세 4장). glyph: "1".."9" | "on" | "off" | "?" | "none" | 8줄 도안
+// "none" = 빈 도안: 큐브가 미지정 눈을 그린다
 export type LedCommand = {
   cubeId: string;
   glyph: string | string[];

@@ -17,6 +17,8 @@ export function glyphRows(g: LedCommand["glyph"]): number[] {
   if (Array.isArray(g)) return fromText(Array.from({ length: 8 }, (_, i) => g[i] ?? ""));
   if (g === "on") return fromText(ON);
   if (g === "off") return fromText(OFF);
+  // 빈 도안: 큐브가 미지정 눈을 그린다
+  if (g === "none") return Array<number>(8).fill(0);
   if (g === "?") return fromText(ICON_ROWS.q);
   if (!/^[0-9]$/.test(g)) return fromText(ICON_ROWS.q);
   const rows = Array<number>(8).fill(0);
