@@ -94,6 +94,23 @@ describe("놓아 묶기", () => {
     r.pad.send("cube", { id: C_OFF_PAD, xy: TOP_LEFT });
     expect(r.cube(C_OFF_PAD).window).toBeNull();
   });
+
+  it("지금 최소화된 창 위에 놓으면 묶지 않는다", async () => {
+    r = await rig({ w3: { rect: [0.9, 0.9, 1, 1] }, w4: { rect: [0, 0, 1, 1] } }); // w4는 최소화
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD).window).toBeNull();
+  });
+
+  it("붙을 때 최소화였다가 사용자가 다시 띄운 창에도 묶는다(250 ms 자리 읽기 기준)", async () => {
+    const over = { w3: { rect: [0.9, 0.9, 1, 1] as [number, number, number, number] }, w4: { minimized: true } };
+    r = await rig(over);
+    expect(win("w4").status).toBe("minimized");
+    over.w4.minimized = false;
+    await vi.advanceTimersByTimeAsync(300);
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD).window).toBe("w4");
+    expect(win("w4")).toMatchObject({ owner: "C", status: "linked" });
+  });
 });
 
 describe("배터리 · 무선 · 잠듦 (스펙 6.7)", () => {
@@ -125,6 +142,34 @@ describe("배터리 · 무선 · 잠듦 (스펙 6.7)", () => {
     r.pad.send("cube", { id: B, xy: [150, 70] });
     expect(layouts()).toHaveLength(n + 1);
     expect(layouts().at(-1)!.items).toEqual([{ hwnd: "w2", rect: [0, 0, 1, 1] }]);
+  });
+
+  it("저전압 큐브를 아직 연결로 적은 sync 뒤 빛이 사라져도 끊김으로 보고 배치를 다시 하지 않는다", () => {
+    const n = layouts().length;
+    const before = placed();
+    r.pad.send("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 2, lowVolt: true },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
+    expect(r.cube(A)).toMatchObject({ link: "down", downReason: "lowVolt" });
+    r.pad.send("cube", { id: A, xy: null });
+    expect(r.cube(A)).toMatchObject({ link: "down", downReason: "lowVolt" });
+    expect(layouts()).toHaveLength(n);
+    expect(placed()).toEqual(before);
+    expect(cmds()).toEqual([]);
+  });
+
+  it("잠듦을 연결로 적은 sync가 와도 끊김(sleep)으로 본다", () => {
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 60, asleep: true },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
+    expect(r.cube(A)).toMatchObject({ link: "down", downReason: "sleep", window: "w1" });
   });
 
   it("저전압 큐브의 빛이 사라져도 배치를 다시 하지 않는다", () => {

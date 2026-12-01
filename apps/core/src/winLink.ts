@@ -142,8 +142,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   return {
     attach,
-    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number }> =>
-      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z }])),
+    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
+      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),
     command(hwnd: string, cmd: WindowCommand) {
       void send("command", { hwnd, cmd, monitor: store.get().monitor.no });
     },

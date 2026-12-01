@@ -26,7 +26,7 @@ export function createPadLink(
   store: Store,
   side: {
     command(hwnd: string, cmd: WindowCommand): void;
-    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number }>; // 창 자리 · 앞뒤(winLink)
+    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
   },
 ) {
   const known = new Map<string, PadCube>();
@@ -51,8 +51,8 @@ export function createPadLink(
     let best: { id: WindowId; z: number } | undefined;
     for (const w of s.windows) {
       const g = geo.get(w.id);
-      // 최소화된 창의 자리는 믿지 않는다(화면 밖 값)
-      if (!g || !ok.has(w.id) || w.status !== "linked" || w.owner !== null) continue;
+      // 최소화는 250 ms마다 읽은 값으로 본다(스냅샷 status는 붙을 때 값이라 사용자가 다시 띄워도 그대로다)
+      if (!g || g.minimized || !ok.has(w.id) || w.owner !== null) continue;
       const [x0, y0, x1, y1] = g.rect;
       if (x0 <= x && x <= x1 && y0 <= y && y <= y1 && (!best || g.z < best.z)) best = { id: w.id, z: g.z };
     }
@@ -67,7 +67,8 @@ export function createPadLink(
     store.change((s) => {
       for (const c of s.cubes) {
         const p = known.get(c.mac4);
-        c.link = p?.link ?? "down";
+        // 저전압 · 잠듦은 BLE가 아직 붙어 있다고 패드가 적어도 끊김으로 본다
+        c.link = p?.lowVolt || p?.asleep ? "down" : (p?.link ?? "down");
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
         if (p) {
           c.battPct = p.battPct;

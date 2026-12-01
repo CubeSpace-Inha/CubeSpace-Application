@@ -21,17 +21,17 @@ describe("winLink 창 자리", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("listWindows의 rect · z를 geometry()로 내주고 250 ms마다 갱신한다", async () => {
+  it("listWindows의 rect · z · 최소화를 geometry()로 내주고 250 ms마다 갱신한다", async () => {
     const { win } = setup();
     let list = [info("w1", { rect: [0, 0, 0.5, 1], z: 1 }), info("w2", { z: 0 })];
     const w = fakeConn((type) => (type === "listWindows" ? list : []));
     await win.attach(w.conn);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0, 0, 0.5, 1], z: 1 });
-    expect(win.geometry().get("w2")).toEqual({ rect: [0, 0, 1, 1], z: 0 });
+    expect(win.geometry().get("w1")).toEqual({ rect: [0, 0, 0.5, 1], z: 1, minimized: false });
+    expect(win.geometry().get("w2")).toEqual({ rect: [0, 0, 1, 1], z: 0, minimized: false });
 
-    list = [info("w1", { rect: [0.5, 0, 1, 1], z: 0 })];
+    list = [info("w1", { rect: [0.5, 0, 1, 1], z: 0, minimized: true })];
     await vi.advanceTimersByTimeAsync(250);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0.5, 0, 1, 1], z: 0 });
+    expect(win.geometry().get("w1")).toEqual({ rect: [0.5, 0, 1, 1], z: 0, minimized: true });
     expect(win.geometry().has("w2")).toBe(false);
   });
 
