@@ -130,6 +130,8 @@ export const OK: Snapshot = {
     { window: "w1", rect: [0, 0, 0.5, 1] },
     { window: "w3", rect: [0.5, 0.5, 1, 1] },
   ],
+  split: null,
+  pushLimit: null,
   skills: [
     skill("anthropics-skills-frontend-design", "frontend-design", "list", true),
     skill("anthropics-skills-theme-factory", "theme-factory", "list", false),

@@ -16,7 +16,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { turn, windowItems } from "./picker";
-import { relayout, type Store } from "./store";
+import { pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
@@ -89,9 +89,11 @@ export function createPadLink(
         }
         const wasOff = c.xy === null;
         const xy = p?.xy ?? null;
-        // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다
+        // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다.
+        // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다(놓기 · 빼기만 새로 나눈다)
         const shown = s.layout.some((l) => l.window === c.window);
-        if (JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown)) relayout(s);
+        if (JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown) && !(xy && pushLines(s, c, xy)))
+          relayout(s);
         c.xy = xy;
         restore(c);
         // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)

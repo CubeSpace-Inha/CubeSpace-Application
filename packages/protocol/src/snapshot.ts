@@ -165,6 +165,18 @@ export type Settings = {
   favs: string[]; // 즐겨찾기 프로그램
 };
 
+// ---- 선 밀기
+
+// 정해진 나누기의 경계선. 놓기 · 빼기 때 나누기가 새로 정해지고, 그 뒤 큐브 움직임은 선만 옮긴다(split.ts)
+export type SplitLine = {
+  axis: "x" | "y"; // x = 세로선(위치는 가로 비율)
+  pos: number; // 조작 영역 0~1
+  span: [number, number]; // 선이 닿은 구간(수직 축, 0~1)
+  before: WindowId[]; // 선 앞(작은 쪽) 창
+  after: WindowId[]; // 선 뒤(큰 쪽) 창
+};
+export type SplitState = { lines: SplitLine[]; owner: Record<WindowId, string> }; // owner = 그 창 칸을 고정한 큐브 mac4
+
 // ---- 큐브로 고르기
 
 // window: id = 창 id 또는 "none"(묶지 않음), title = 창 제목(없으면 앱 이름), sub = 앱 이름, app = 앱 이름(아이콘용)
@@ -185,6 +197,8 @@ export type Snapshot = {
   cubes: Cube[];
   windows: AppWindow[];
   layout: Placement[];
+  split: SplitState | null; // 큐브 둘 이상이 나눈 배치의 선. 없으면 null
+  pushLimit: { line: number } | null; // 선(split.lines 번호)이 밀 수 있는 끝에 걸려 큐브가 더 밀고 있을 때
   skills: Skill[];
   usages: Usage[];
   settings: Settings;

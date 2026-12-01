@@ -1,4 +1,13 @@
-import { DEFAULT_PREFS, splitRects, type Placement, type Snapshot } from "@cubespace/protocol";
+import {
+  DEFAULT_PREFS,
+  linesFromRects,
+  pushLine,
+  rectsFromLines,
+  splitRects,
+  type Cube,
+  type Placement,
+  type Snapshot,
+} from "@cubespace/protocol";
 
 // 상태 한 장을 쥐고, 바뀌면 구독자에게 알린다. 상태를 쓰는 곳은 core뿐이다.
 
@@ -8,6 +17,8 @@ export function emptySnapshot(): Snapshot {
     cubes: [],
     windows: [],
     layout: [],
+    split: null,
+    pushLimit: null,
     skills: [],
     usages: [],
     settings: {
@@ -49,28 +60,63 @@ export function relayout(s: Snapshot): void {
   dirty.add(s);
 }
 
-// 패드 위에 있고 창이 켜져 있는 큐브의 창을 규칙대로 나눈다(4개까지)
-export function computeLayout(s: Snapshot): Placement[] {
-  // 고른 넷은 슬롯 순서로 둔다(배치 줄 순서가 넣은 순서에 따라 흔들리지 않게)
-  const placed = placeable(s)
+// 고른 넷은 슬롯 순서로 둔다(배치 줄 순서가 넣은 순서에 따라 흔들리지 않게)
+function placedFour(s: Snapshot): Cube[] {
+  return placeable(s)
     .slice(0, 4)
     .sort((a, b) => a.slot - b.slot);
+}
+
+// 패드 위에 있고 창이 켜져 있는 큐브의 창을 규칙대로 나눈다(4개까지). 나눈 모양의 선과 칸을 고정한 큐브도 함께 돌려준다
+function arrange(s: Snapshot): Pick<Snapshot, "layout" | "split"> {
+  const placed = placedFour(s);
   const rects = splitRects(placed as { xy: [number, number] }[], s.settings.rules);
-  return placed.map((c, i) => {
+  const layout = placed.map((c, i): Placement => {
     const [x, y, w, h] = rects[i]!;
     return { window: c.window!, rect: [x, y, x + w, y + h] };
   });
+  const owner = Object.fromEntries(placed.map((c) => [c.window!, c.mac4]));
+  return { layout, split: layout.length ? { lines: linesFromRects(layout), owner } : null };
+}
+
+export function computeLayout(s: Snapshot): Placement[] {
+  return arrange(s).layout;
+}
+
+// 놓인 큐브가 움직이면 나누기는 그대로 두고 그 큐브 앞면이 닿는 선만 옮긴다. 선을 쥔 큐브가 아니면 false(새로 나눠야 한다)
+export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
+  const sp = s.split;
+  if (!sp || !c.window || sp.owner[c.window] !== c.mac4 || !c.xy) return false;
+  // 배치에 드는 큐브가 나눌 때와 달라졌으면(저전압으로 풀림 등) 이번 움직임이 새로 나누는 계기다
+  const now = placedFour(s);
+  if (now.length !== Object.keys(sp.owner).length || now.some((o) => sp.owner[o.window!] !== o.mac4)) return false;
+  // 끊긴 큐브는 위치를 몰라 못 막는다(배정과는 무관)
+  const blockers = s.cubes.filter((o) => o.slot !== c.slot && o.xy && o.link === "up").map((o) => o.xy!);
+  let limited: number | null = null;
+  const mine: number[] = [];
+  sp.lines.forEach((l, i) => {
+    const dir = l.before.includes(c.window!) ? 1 : l.after.includes(c.window!) ? -1 : 0;
+    if (!dir) return;
+    mine.push(i);
+    const r = pushLine(sp.lines, i, xy, dir, blockers);
+    l.pos = r.pos;
+    if (r.limited) limited ??= i;
+  });
+  if (limited !== null) s.pushLimit = { line: limited };
+  else if (s.pushLimit && mine.includes(s.pushLimit.line)) s.pushLimit = null;
+  s.layout = rectsFromLines(s.layout, sp.lines);
+  return true;
 }
 
 export type Store = ReturnType<typeof createStore>;
 
 export function createStore(initial: Snapshot = emptySnapshot()) {
-  let current = { ...initial, layout: computeLayout(initial) };
+  let current = { ...initial, ...arrange(initial) };
   const listeners = new Set<(s: Snapshot, prev: Snapshot) => void>();
 
   function set(next: Snapshot) {
     const prev = current;
-    current = dirty.has(next) ? { ...next, layout: computeLayout(next) } : next;
+    current = dirty.has(next) ? { ...next, ...arrange(next), pushLimit: null } : next;
     for (const l of listeners) l(current, prev);
   }
 
