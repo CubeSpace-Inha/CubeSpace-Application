@@ -538,4 +538,53 @@ describe("검토 1차 수정", () => {
       expect(first(s, 1)).toBeUndefined();
       expect(near(s.cubes().findLast((c) => c.payload.id === idOf(2))?.payload.xy ?? null, P2)).toBe(true);
     });
+
+  for (const liftAt of [2300, 2400, 2500, 2600, 2700])
+    it(`B1 아직 연결 안 된 B를 A의 확인 식별 중 +${liftAt} ms에 들어내도 A가 가져가지 않는다`, () => {
+      const s = new Sim();
+      s.link(1);
+      s.ev(1, "placed");
+      s.run(1900);
+      s.light(2, P2);
+      s.run(liftAt - 1900);
+      s.light(2, null);
+      s.run(4000);
+      expect(first(s, 1)).toBeUndefined();
+    });
+
+  it("B1b 연결된 B의 placed가 늦고 확인 식별 중 removed + 들어냄 → A가 가져가지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.run(1900);
+    s.light(2, P2);
+    s.run(300);
+    s.ev(2, "placed");
+    s.run(200);
+    s.ev(2, "removed");
+    s.light(2, null);
+    s.run(4000);
+    expect(first(s, 1)).toBeUndefined();
+  });
+
+  for (const liftAt of [400, 700, 1000, 1500, 2000])
+    it(`B2 연결 끊긴 D를 C가 놓인 ${liftAt} ms 뒤 들어내도 책상 큐브가 가져가지 않는다`, () => {
+      const s = new Sim();
+      s.link(1);
+      s.link(3);
+      s.link(4);
+      s.ev(4, "placed");
+      s.light(4, P3);
+      s.run(1500);
+      s.feed(s.id.link(4, null, s.t));
+      s.ev(1, "placed");
+      s.run(8000);
+      s.ev(3, "placed");
+      s.light(3, P1);
+      s.run(liftAt);
+      s.light(4, null);
+      s.run(5000);
+      expect(first(s, 1)).toBeUndefined();
+    });
 });

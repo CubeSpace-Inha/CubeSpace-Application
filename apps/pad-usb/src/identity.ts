@@ -63,7 +63,7 @@ type Slot = {
   tries: number; // 실패한 식별 횟수
   retryAt: number;
   liftedAt: number; // 빛을 모른 채 뗀 때(0 = 아님)
-  confirm: boolean; // 새 빛 하나만 보여 확인 식별 중: 그 빛이 꺼졌다 돌아와야 짝
+  confirm: number | null; // 새 빛 하나만 보여 확인 식별 중인 그 빛의 key: 같은 빛이 꺼졌다 돌아와야 짝
 };
 type Orphan = { since: number; needIdent: boolean };
 type Ident = {
@@ -163,19 +163,22 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     }
     // 꺼졌다 돌아온 빛만 증거다. 새로 나타난 빛 하나만 보이면 다른 큐브의 빛일 수 있어 한 번 더 식별해 그 빛이 꺼지는지 본다
     const free = (set: Set<number>) => [...set].filter((k) => spots.has(k) && isFree(k));
-    const dark = free(id.dark);
-    if (dark.length === 1) {
-      seat(id.slot, dark[0]!, o);
+    // 꺼졌다가 창이 끝날 때 다시 보이는 빛만 돌아온 것으로 본다(들려 나간 빛은 안 돌아온다)
+    const dark = free(id.dark).filter((k) => spots.get(k)!.seen);
+    const key = dark[0];
+    if (dark.length === 1 && (s.confirm === null || s.confirm === key)) {
+      seat(id.slot, key!, o);
       s.tries = 0;
-      s.confirm = false;
+      s.confirm = null;
       return;
     }
-    if (!dark.length && !s.confirm && free(id.born).length === 1) {
-      s.confirm = true;
+    const born = free(id.born);
+    if (!dark.length && s.confirm === null && born.length === 1) {
+      s.confirm = born[0]!;
       s.retryAt = now;
       return;
     }
-    s.confirm = false;
+    s.confirm = null;
     if (++s.tries < MAX_TRIES) s.retryAt = now + RETRY_GAP_MS;
     else s.parked = true;
   }
@@ -256,7 +259,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       if (c.slot !== null) slots.delete(c.slot);
       c.slot = slotNo;
       c.docked = c.charging = c.lowVolt = c.asleep = false;
-      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false, tries: 0, retryAt: 0, liftedAt: 0, confirm: false });
+      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false, tries: 0, retryAt: 0, liftedAt: 0, confirm: null });
       const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
       st.lastSeq = null;
       stat.set(slotNo, st);
@@ -286,7 +289,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
           s.tries = 0;
           s.retryAt = 0;
           s.liftedAt = 0;
-          s.confirm = false;
+          s.confirm = null;
           if (s.seated && c.lifted) {
             c.lifted = false;
             o.push(cubeMsg(c, c.sentXy));
@@ -297,6 +300,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
           }
           break;
         case "removed":
+          if (ident && ident.slot !== slotNo) ident.dirty = true;
           s.pressed = false;
           s.parked = false;
           if (!s.seated) {
