@@ -763,6 +763,29 @@ describe("검토 2차(앱 감사)", () => {
       expect(near(first(s, 2)!.payload.xy, P2)).toBe(true);
     });
 
+  it("I3 빛을 잃은 순간(S1 눌림)의 다이얼 0도 core에 간다. 0이 아닌 단계는 자리 잡은 큐브만", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    const dials = () =>
+      s.outs.filter((x) => x.to === "core" && x.type === "dial").map((x) => (x as { payload: object }).payload);
+    s.feed(s.id.dial(1, 10, 1, s.t));
+    s.light(1, null); // 빛만 사라짐(합쳐짐 등): 자리를 잃는다
+    s.run(200);
+    expect(s.id.seated(1)).toBeNull();
+    s.feed(s.id.dial(1, 11, 2, s.t)); // 누구 빛인지 모르는 동안 목록을 열거나 넘기지 않는다
+    s.feed(s.id.dial(1, 12, 0, s.t));
+    expect(dials()).toEqual([
+      { id: idOf(1), level: 1 },
+      { id: idOf(1), level: 0 },
+    ]);
+    s.feed(s.id.dial(5, 1, 0, s.t)); // 모르는 슬롯
+    expect(dials()).toHaveLength(2);
+  });
+
   for (const [label, lightFirst, gap] of [
     ["placed 뒤 100 ms", false, 100],
     ["placed 뒤 200 ms", false, 200],

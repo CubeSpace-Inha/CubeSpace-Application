@@ -444,13 +444,14 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     return o;
   }
 
-  // 자리 잡은 큐브만: 누구인지 모르는 빛의 큐브가 목록을 열면 안 된다
+  // 0이 아닌 단계는 자리 잡은 큐브만(누구인지 모르는 빛의 큐브가 목록을 열면 안 된다).
+  // 0은 연결된 큐브면 늘 보낸다: 넘기는 중에 자리를 잃은 큐브의 0이 빠지면 목록이 끝없이 넘어간다
   function dialed(slotNo: number, seq: number, level: DialLevel, nowMs: number): Out[] {
     now = nowMs;
     const o: Out[] = [];
     counted(slotNo, seq);
     const s = slots.get(slotNo);
-    if (s?.seated) o.push({ to: "core", type: "dial", payload: { id: s.id, level } });
+    if (s && (s.seated || level === 0)) o.push({ to: "core", type: "dial", payload: { id: s.id, level } });
     resolve(o);
     return o;
   }
