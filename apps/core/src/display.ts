@@ -1,0 +1,73 @@
+import { ICON_ROWS, REG_ICONS, type Cube, type LedCommand, type Snapshot, type WinInfo } from "@cubespace/protocol";
+import { NONE, pickable } from "./picker";
+
+// 큐브 윗면 도안과 패드 LED 그림을 상태에서 계산한다(보내기는 padLink). W 줄 글자는 스펙 7.3절.
+
+const COLS = 24;
+const ROWS = 16;
+const AI_COLOR = "#FFDC00";
+const WHITE = "#FFFFFF";
+
+type Geo = Pick<WinInfo, "hwnd" | "rect" | "z" | "minimized">;
+
+// 앱 이름을 도안 키로("VS Code" → vscode). 표에 없으면 undefined
+const iconOf = (app: string) => {
+  const k = app.toLowerCase().replace(/\s+/g, "");
+  return Object.hasOwn(ICON_ROWS, k) ? ICON_ROWS[k as keyof typeof ICON_ROWS] : undefined;
+};
+
+export function cubeLed(s: Snapshot, c: Cube): LedCommand {
+  const led = (glyph: LedCommand["glyph"], color: string): LedCommand => ({
+    cubeId: c.mac4,
+    glyph,
+    color,
+    blink: false,
+  });
+  if (c.mode === "ai") return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
+  const w = s.windows.find((x) => x.id === c.window);
+  if (!w) return led("?", WHITE);
+  return led(iconOf(w.app) ?? REG_ICONS[c.icon] ?? "?", WHITE);
+}
+
+// 정규화 값 → 칸 번호. hi는 창 끝 칸(맥 pad_windows.py와 같은 올림), lo는 시작 칸. 선은 두 창이 마주한 칸을 모두 칠한다
+const lo = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v * n)));
+const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n - 1e-6) - 1));
+
+// 주 모니터를 24 × 16칸(행 우선, 첫 행 = 화면 위)에 늘려 그린다. wins = 창 자리 · 앞뒤(winLink)
+export function padCells(s: Snapshot, wins: Geo[]): string {
+  const cell = Array.from({ length: ROWS }, () => Array<string>(COLS).fill("."));
+  const taken = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+  const pick = s.picker?.kind === "window" ? s.picker : null;
+  const lit = pick?.items[pick.index]?.id;
+  // 앞 창부터 그려 앞 창이 덮은 칸은 뒤 창이 쓰지 않는다(안쪽 칸도 덮는다)
+  const front = [...wins].sort((a, b) => a.z - b.z);
+  for (const g of front) {
+    const w = s.windows.find((x) => x.id === g.hwnd);
+    if (!w || g.minimized || !pickable(s, w)) continue;
+    const owner = s.cubes.find((c) => c.window === w.id && c.mode === "window");
+    const letter =
+      pick && lit !== NONE && lit === w.id ? String.fromCharCode(65 + pick.slot) : owner ? String(owner.slot + 1) : "w";
+    const [x0, y0, x1, y1] = g.rect;
+    const c0 = Math.max(0, Math.floor(x0 * COLS));
+    const r0 = Math.max(0, Math.floor(y0 * ROWS));
+    const c1 = Math.min(COLS - 1, Math.ceil(x1 * COLS - 1e-6) - 1);
+    const r1 = Math.min(ROWS - 1, Math.ceil(y1 * ROWS - 1e-6) - 1);
+    if (c1 < c0 || r1 < r0) continue; // 주 모니터 밖
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        if (taken[r]![c]) continue;
+        if (r === r0 || r === r1 || c === c0 || c === c1) cell[r]![c] = letter;
+        taken[r]![c] = true;
+      }
+  }
+  const line = s.pushLimit && s.split?.lines[s.pushLimit.line];
+  if (line) {
+    // x = 세로선(위치는 칸 열, 구간은 행), y = 가로선
+    const [nPos, nSpan] = line.axis === "x" ? [COLS, ROWS] : [ROWS, COLS];
+    for (const p of new Set([hi(line.pos, nPos), lo(line.pos, nPos)]))
+      for (let q = lo(line.span[0], nSpan); q <= hi(line.span[1], nSpan); q++)
+        if (line.axis === "x") cell[q]![p] = "r";
+        else cell[p]![q] = "r";
+  }
+  return cell.map((row) => row.join("")).join("");
+}

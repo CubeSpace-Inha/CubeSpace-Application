@@ -25,6 +25,7 @@ export function setup() {
   });
   const pad = createPadLink(store, { command, geometry: () => win.geometry() });
   const win = createWinLink(store);
+  win.onGeometry(() => pad.redraw());
   attachPicker(store, { command });
   attachNotices(store);
   return { store, api, pad, win, calls };
@@ -96,6 +97,7 @@ export async function rig(over: Record<string, Partial<WinInfo>> = {}) {
   return {
     store,
     api,
+    link: pad,
     pad: {
       send: p.emit,
       close: () => p.conn.close(),

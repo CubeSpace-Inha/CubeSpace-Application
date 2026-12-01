@@ -66,6 +66,7 @@ async function main() {
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
   const win = createWinLink(store, log);
+  win.onGeometry(() => pad.redraw());
   attachPicker(store, side);
   attachNotices(store);
 

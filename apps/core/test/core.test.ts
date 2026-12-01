@@ -96,8 +96,8 @@ describe("core", () => {
         ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
         : type === "listWindows"
           ? [
-              { hwnd: "11", exe: "code.exe", title: "a", minimized: false },
-              { hwnd: "22", exe: "notepad.exe", title: "b", minimized: false },
+              { hwnd: "11", exe: "code.exe", title: "a", minimized: false, rect: [0, 0, 1, 1], z: 0 },
+              { hwnd: "22", exe: "notepad.exe", title: "b", minimized: false, rect: [0, 0, 1, 1], z: 1 },
             ]
           : [],
     );

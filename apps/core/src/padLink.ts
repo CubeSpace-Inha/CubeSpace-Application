@@ -15,13 +15,14 @@ import {
 import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
+import { cubeLed, padCells } from "./display";
 import { turn, windowItems } from "./picker";
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
 // 안 묶인 창 모드 큐브를 놓으면 밑의 보이는 안 묶인 창에 묶고, 저전압이면 창은 둔 채 묶임만 푼다(스펙 6.2 · 6.7).
-// 미정: 끊김 보류 같은 나머지 상태 기계와 LED 명령은 아직 없다.
+// 윗면 led와 패드 창 그림은 상태가 바뀔 때 바뀐 것만 보낸다(display.ts). 미정: 끊김 보류 같은 나머지 상태 기계는 아직 없다.
 export function createPadLink(
   store: Store,
   side: {
@@ -33,6 +34,31 @@ export function createPadLink(
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
+  // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
+  const sentLed = new Map<string, string>();
+  let sentFrame = "";
+
+  // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
+  function redraw() {
+    if (!padConn) return;
+    const s = store.get();
+    for (const c of s.cubes) {
+      const led = cubeLed(s, c);
+      const key = JSON.stringify(led);
+      if (sentLed.get(c.mac4) === key) continue;
+      sentLed.set(c.mac4, key);
+      padConn.send("led", led);
+    }
+    const geo = side.geometry();
+    const cells = padCells(
+      s,
+      [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+    );
+    if (cells !== sentFrame) {
+      sentFrame = cells;
+      padConn.send("padFrame", { cells });
+    }
+  }
 
   // 살짝 뜬 동안 고르기로 창을 묶었으면 run으로(bindWindow 규칙), 풀었으면 unbind가 둔 idle을 그대로 둔다
   function restore(c: Cube) {
@@ -177,6 +203,9 @@ export function createPadLink(
 
   function attach(conn: Conn) {
     padConn = conn;
+    sentLed.clear();
+    sentFrame = "";
+    redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     conn.onMessage((raw) => {
       const e = raw as PadToCore;
       switch (e.type) {
@@ -238,6 +267,8 @@ export function createPadLink(
     });
     conn.onClose(() => {
       if (padConn === conn) padConn = null;
+      sentLed.clear();
+      sentFrame = "";
       known.clear();
       store.change((s) => {
         s.pad.session = "lost";
@@ -252,9 +283,10 @@ export function createPadLink(
 
   // 4개 안에 못 드는 큐브가 새로 생기면 그 큐브를 깜빡여 알린다(화면 알림 full4는 notice.ts)
   store.subscribe((s, prev) => {
+    redraw();
     const before = leftOut(prev);
     for (const slot of leftOut(s)) if (!before.includes(slot)) find(s.cubes.find((c) => c.slot === slot)!.mac4);
   });
 
-  return { attach, cubes: () => [...known.values()], tryPair, find };
+  return { attach, cubes: () => [...known.values()], tryPair, find, redraw };
 }

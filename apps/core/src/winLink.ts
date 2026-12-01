@@ -23,6 +23,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
   let conn: Conn | null = null;
   let latest: WinInfo[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
+  const geoChanged = () => geoListeners.forEach((f) => f());
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
@@ -78,6 +80,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         .then((list) => {
           if (conn !== c) return;
           latest = list.filter((w) => !isSelf(w));
+          geoChanged();
           poll(c, performance.now() - t0 > 2 ? Math.min(wait * 2, 1000) : POLL_MS);
         })
         .catch((e: Error) => {
@@ -95,6 +98,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       if (conn === c) {
         conn = null;
         latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
+        geoChanged();
         clearTimeout(timer);
       }
     });
@@ -122,6 +126,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
       const list = (await c.request<WinInfo[]>("listWindows", {})).filter((w) => !isSelf(w));
       latest = list;
+      geoChanged();
       store.change((s) => {
         s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
         s.windows = list.map((w) => toWindow(s, w));
@@ -142,6 +147,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   return {
     attach,
+    onGeometry: (f: () => void) => void geoListeners.push(f),
     geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
       new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),
     command(hwnd: string, cmd: WindowCommand) {

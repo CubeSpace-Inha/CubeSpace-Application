@@ -18,17 +18,16 @@ export const NONE = "none"; // 묶지 않음 줄
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
 
+// 고르기 후보가 될 수 있는 창(소유자는 따지지 않는다). 패드 그림도 같은 거르기를 쓴다
+export function pickable(s: Snapshot, w: Snapshot["windows"][number]): boolean {
+  const r = s.settings.rules;
+  return (w.status === "linked" || w.status === "minimized") && !(r.topSkip && w.top) && !r.skipApps.includes(w.app);
+}
+
 // 묶을 수 있는 창(s.windows 순서) + 맨 끝 묶지 않음
 export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
-  const r = s.settings.rules;
   const items = s.windows
-    .filter(
-      (w) =>
-        (w.status === "linked" || w.status === "minimized") &&
-        (w.owner === null || w.owner === c.name) &&
-        !(r.topSkip && w.top) &&
-        !r.skipApps.includes(w.app),
-    )
+    .filter((w) => pickable(s, w) && (w.owner === null || w.owner === c.name))
     .map((w) => ({ id: w.id, title: w.title || w.app, sub: w.app, app: w.app }));
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
