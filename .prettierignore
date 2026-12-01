@@ -3,4 +3,5 @@ pnpm-lock.yaml
 **/out
 drivers
 docs/pad-home.html
+docs/app-screens.html
 packages/protocol/fixtures

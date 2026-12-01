@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { CubeSpaceApi } from "@cubespace/protocol";
-import { createFakeApi } from "./fakeApi";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { OK, PAD_LOST } from "../src/renderer/dev/fixtures";
 import { useSnapshot } from "../src/renderer/hooks/useSnapshot";
 

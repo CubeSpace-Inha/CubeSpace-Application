@@ -4,7 +4,7 @@ import { LedIcon } from "../cube/LedIcon";
 import { ICON_ROWS, toPixels } from "../cube/led";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { readSaved } from "../hooks/useTheme";
-import { appIcon, cubeLine, NEUTRAL } from "../model/home";
+import { appIcon, cubeLine, NEUTRAL } from "../model/cubeColor";
 import { noticeText } from "../model/notice";
 import { HOLD_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";

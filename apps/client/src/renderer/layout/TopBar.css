@@ -1,0 +1,133 @@
+/* 탭 줄: 시안 app-screens.html .tb 값 그대로(그려 넣은 창 단추 .wc는 뺐다) */
+.tb {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  height: 50px;
+  padding: 0 6px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.brand svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.tabs {
+  display: flex;
+  gap: 2px;
+}
+.tabs button {
+  position: relative;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tabs button:hover {
+  color: var(--ink);
+  background: var(--sunk);
+}
+.tabs button[aria-current="page"] {
+  color: var(--ink);
+}
+.tabs button[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  bottom: -8.5px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.tools {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.mini {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  margin-right: 4px;
+  border-radius: 8px;
+}
+.mini:hover {
+  background: var(--sunk);
+}
+.mini i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--ok-l);
+}
+.mini i.p {
+  width: 13px;
+  margin-right: 3px;
+}
+.mini i.off,
+.mini i.unk {
+  background: none;
+  box-shadow: inset 0 0 0 1.2px var(--faint);
+}
+.mini i.lost {
+  background: var(--bad-l);
+}
+.mini i.hold,
+.mini i.lift {
+  background: var(--warn-l);
+}
+.tool {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+.tool:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.tool svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@container app (max-width: 860px) {
+  .tb {
+    grid-template-columns: auto 1fr auto;
+    padding-left: 12px;
+  }
+  .brand span,
+  .mini {
+    display: none;
+  }
+  .tabs {
+    justify-self: center;
+  }
+}
+@container app (max-width: 620px) {
+  .tabs button {
+    padding: 0 10px;
+  }
+}

@@ -3,7 +3,7 @@ import type { Snapshot } from "@cubespace/protocol";
 import { afterEach, expect, test } from "vitest";
 import { OK } from "../src/renderer/dev/fixtures";
 import { PickerScreen } from "../src/renderer/screens/PickerScreen";
-import { createFakeApi } from "./fakeApi";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
 
 afterEach(cleanup);
 

@@ -298,3 +298,6 @@ export const PAD_LOST: Snapshot = {
   pad: { ...OK.pad, session: "lost" },
   notices: [{ code: "padLost" }, ...OK.notices],
 };
+
+// 개발용 미리보기의 ?scn= 견본(없거나 모르는 이름이면 good)
+export const FIXTURES: Record<string, Snapshot> = { good: OK, usb: PAD_LOST };
