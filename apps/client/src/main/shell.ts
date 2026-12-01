@@ -1,4 +1,4 @@
-import { BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { BrowserWindow, dialog, ipcMain, shell, type WebContents } from "electron";
 
 // 계정 로그인 주소를 시스템 브라우저로 연다. https만 연다(file: · javascript: 같은 주소로 PC의 것을 열지 않게).
 // 열지 못했거나 https가 아니면 false
@@ -24,15 +24,37 @@ export function registerShell(getMain: () => BrowserWindow) {
     const r = from ? await dialog.showOpenDialog(from, opts) : await dialog.showOpenDialog(opts);
     return r.canceled ? null : (r.filePaths[0] ?? null);
   });
+  // 본 창 화면이 shell:go를 듣고 있는지(ready)와 아직 못 보낸 경로(pending). 보내는 쪽이 듣는 쪽보다 먼저일 수 있어 약속으로 맞춘다
+  const states = new WeakMap<WebContents, { ready: boolean; pending: string | null }>();
+  const stateOf = (wc: WebContents) => {
+    let s = states.get(wc);
+    if (!s) {
+      const st = { ready: false, pending: null as string | null };
+      s = st;
+      states.set(wc, st);
+      wc.on("did-start-loading", () => (st.ready = false)); // 다시 실리면 화면이 새로 듣기 시작할 때까지 기다린다
+      wc.on("destroyed", () => (st.ready = false));
+    }
+    return s;
+  };
+  ipcMain.handle("shell:ready", (e): string | null => {
+    const s = stateOf(e.sender);
+    s.ready = true;
+    const p = s.pending;
+    s.pending = null;
+    return p;
+  });
+  ipcMain.handle("shell:unready", (e) => {
+    stateOf(e.sender).ready = false;
+  });
   ipcMain.handle("shell:openMain", (_, path: unknown) => {
     if (typeof path !== "string" || !MAIN_PATHS.includes(path)) throw new Error("열 수 없는 화면이에요");
     const w = getMain();
     if (w.isMinimized()) w.restore();
     w.show();
     w.focus();
-    // 새로 만든 창이면 화면이 다 실린 뒤에 보낸다
-    const go = () => w.webContents.send("shell:go", path);
-    if (w.webContents.isLoading()) w.webContents.once("did-finish-load", go);
-    else go();
+    const s = stateOf(w.webContents);
+    if (s.ready) w.webContents.send("shell:go", path);
+    else s.pending = path; // 더 나중 경로가 앞의 것을 대신한다
   });
 }

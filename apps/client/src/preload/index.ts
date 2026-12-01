@@ -49,12 +49,21 @@ contextBridge.exposeInMainWorld("cubeSpace", {
 } satisfies CubeSpaceApi);
 
 // 앱 main이 맡는 일(폴더 고르기 · 본 창 열기)
+let listeners = 0;
 contextBridge.exposeInMainWorld("cubeShell", {
   pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
   openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
   onGo(listener) {
     const fn = (_: unknown, path: string) => listener(path);
     ipcRenderer.on("shell:go", fn);
-    return () => void ipcRenderer.off("shell:go", fn);
+    listeners++;
+    // 듣기 시작한 뒤에 main에 알린다. 그 전에 온 경로는 답으로 받는다
+    void (ipcRenderer.invoke("shell:ready") as Promise<string | null>).then((path) => {
+      if (path) listener(path);
+    });
+    return () => {
+      ipcRenderer.off("shell:go", fn);
+      if (--listeners === 0) void ipcRenderer.invoke("shell:unready");
+    };
   },
 } satisfies ShellApi);

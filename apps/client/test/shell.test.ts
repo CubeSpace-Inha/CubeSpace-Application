@@ -103,28 +103,30 @@ test("다른 호출은 core의 답을 그대로 넘긴다", async () => {
   expect(opened).toEqual([]);
 });
 
-// 본 창 대역: 부른 일과 보낸 소식을 적는다
-function fakeMain(loading: boolean) {
+// 본 창 대역: 부른 일과 보낸 소식을 적는다. load()는 페이지가 다시 실리기 시작한 것
+function fakeMain() {
   const calls: string[] = [];
-  let finished: (() => void) | undefined;
+  const on: Record<string, () => void> = {};
+  const wc = {
+    on: (ev: string, fn: () => void) => (on[ev] = fn),
+    send: (channel: string, path: string) => calls.push(`${channel} ${path}`),
+  };
   const w = {
     isMinimized: () => true,
     restore: () => calls.push("restore"),
     show: () => calls.push("show"),
     focus: () => calls.push("focus"),
-    webContents: {
-      isLoading: () => loading,
-      once: (_: string, fn: () => void) => (finished = fn),
-      send: (channel: string, path: string) => calls.push(`${channel} ${path}`),
-    },
+    webContents: wc,
   };
-  return { w, calls, finish: () => finished?.() };
+  return { w, wc, calls, load: () => on["did-start-loading"]!() };
 }
 const invoke = (channel: string, ...a: unknown[]) =>
   (handlers[channel] as (...x: unknown[]) => unknown)({ sender: {} }, ...a);
+const ready = (wc: unknown) => (handlers["shell:ready"] as (e: unknown) => unknown)({ sender: wc });
+const open = (path: unknown) => (handlers["shell:openMain"] as (e: unknown, p: unknown) => unknown)({}, path);
 
 test("shell:pickFolder는 그 창을 부모로 폴더 고르기를 열고 첫 경로를 돌려준다", async () => {
-  registerShell(() => fakeMain(false).w as never);
+  registerShell(() => fakeMain().w as never);
   dialogArgs.length = 0;
   picked = { canceled: false, filePaths: ["/Users/me/a", "/Users/me/b"] };
   expect(await invoke("shell:pickFolder")).toBe("/Users/me/a");
@@ -133,29 +135,59 @@ test("shell:pickFolder는 그 창을 부모로 폴더 고르기를 열고 첫 �
 });
 
 test("shell:pickFolder는 그만두면 null", async () => {
-  registerShell(() => fakeMain(false).w as never);
+  registerShell(() => fakeMain().w as never);
   picked = { canceled: true, filePaths: [] };
   expect(await invoke("shell:pickFolder")).toBeNull();
 });
 
-test("shell:openMain은 본 창을 앞으로 가져와 shell:go를 보낸다", async () => {
-  const m = fakeMain(false);
+test("shell:openMain은 화면이 듣기 전이면 보내지 않고 shell:ready가 오면 그 경로를 답으로 준다", () => {
+  const m = fakeMain();
   registerShell(() => m.w as never);
-  await invoke("shell:openMain", "/settings?group=ai");
-  expect(m.calls).toEqual(["restore", "show", "focus", "shell:go /settings?group=ai"]);
+  open("/settings?group=ai");
+  expect(m.calls).toEqual(["restore", "show", "focus"]);
+  expect(ready(m.wc)).toBe("/settings?group=ai");
+  expect(ready(m.wc)).toBeNull(); // 한 번만 준다
 });
 
-test("shell:openMain은 새로 만든 창이면 화면이 다 실린 뒤에 shell:go를 보낸다", async () => {
-  const m = fakeMain(true);
+test("shell:openMain은 화면이 이미 듣고 있으면 바로 보낸다", () => {
+  const m = fakeMain();
   registerShell(() => m.w as never);
-  await invoke("shell:openMain", "/home");
-  expect(m.calls).toEqual(["restore", "show", "focus"]);
-  m.finish();
-  expect(m.calls.at(-1)).toBe("shell:go /home");
+  expect(ready(m.wc)).toBeNull();
+  open("/presets");
+  expect(m.calls).toEqual(["restore", "show", "focus", "shell:go /presets"]);
+});
+
+test("듣기 전에 두 번 열면 마지막 경로만 한 번 전한다", () => {
+  const m = fakeMain();
+  registerShell(() => m.w as never);
+  open("/home");
+  open("/presets");
+  expect(ready(m.wc)).toBe("/presets");
+  expect(ready(m.wc)).toBeNull();
+  expect(m.calls.filter((c) => c.startsWith("shell:go"))).toEqual([]);
+});
+
+test("페이지가 다시 실리기 시작하면 다음 shell:ready까지 기다린다", () => {
+  const m = fakeMain();
+  registerShell(() => m.w as never);
+  ready(m.wc);
+  m.load();
+  open("/home");
+  expect(m.calls.filter((c) => c.startsWith("shell:go"))).toEqual([]);
+  expect(ready(m.wc)).toBe("/home");
+});
+
+test("shell:unready 뒤에도 듣기 전으로 돌아간다", () => {
+  const m = fakeMain();
+  registerShell(() => m.w as never);
+  ready(m.wc);
+  (handlers["shell:unready"] as (e: unknown) => unknown)({ sender: m.wc });
+  open("/home");
+  expect(m.calls.filter((c) => c.startsWith("shell:go"))).toEqual([]);
 });
 
 test("shell:openMain은 표 밖의 경로를 거절하고 창을 건드리지 않는다", async () => {
-  const m = fakeMain(false);
+  const m = fakeMain();
   registerShell(() => m.w as never);
   for (const p of ["/windows", "/settings", "file:///x", 3, undefined])
     expect(() => invoke("shell:openMain", p)).toThrow();

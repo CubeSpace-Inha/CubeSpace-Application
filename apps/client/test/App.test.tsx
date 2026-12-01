@@ -62,3 +62,24 @@ it("shell.onGo로 설정의 AI 묶음 경로가 오면 그 묶음이 열린다",
   expect(await screen.findByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "AI" }).getAttribute("aria-current")).toBe("true");
 });
+
+it("onGo가 듣기 시작한 뒤 그때그때 오는 경로와 시작할 때 전달받는 경로 모두로 화면을 옮긴다", async () => {
+  let go: (path: string) => void = () => {};
+  const shell: ShellApi = {
+    pickFolder: () => Promise.resolve(null),
+    openMain: () => Promise.resolve(),
+    onGo: (l) => {
+      go = l;
+      l("/presets"); // preload가 ready 답으로 받은 밀린 경로
+      return () => {};
+    },
+  };
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi().api} shell={shell} />
+    </MemoryRouter>,
+  );
+  expect(await screen.findByRole("heading", { level: 1, name: "프리셋" })).toBeTruthy();
+  act(() => go("/home"));
+  expect(await screen.findByRole("heading", { level: 1, name: "지금" })).toBeTruthy();
+});
