@@ -17,3 +17,9 @@ export function rise(els: Iterable<Element>, delay = 0, gap = 30): void {
     });
   }
 }
+
+// 시작 모습만 주고 끝은 지금 모습에 맡긴다(시안 from). 마우스를 올린 채로 끝나도 튀지 않는다
+export function from(el: Element | null, kf: Keyframe, o: KeyframeAnimationOptions = {}): void {
+  if (!el?.animate || calm()) return;
+  el.animate([{ offset: 0, ...kf }], { duration: 300, easing: ease("p1o"), fill: "backwards", ...o });
+}
