@@ -73,7 +73,8 @@ export function verdict(s: Snapshot): Verdict {
   }
   const lifted = s.cubes.filter((c) => c.state === "lifted");
   if (lifted.length > 0) {
-    const w = lifted.length === 1 ? winOf(s, lifted[0]!) : null;
+    // AI 모드 큐브의 창은 내려 둔 채 기억만 하므로 창 이름을 말하지 않는다
+    const w = lifted.length === 1 && lifted[0]!.mode === "window" ? winOf(s, lifted[0]!) : null;
     return {
       level: "warn",
       title: `큐브 ${names(lifted).join(", ")}가 살짝 떴어요`,

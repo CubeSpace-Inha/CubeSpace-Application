@@ -107,6 +107,13 @@ it("살짝 뜬 큐브에 맡은 창이 없으면 창 이름 없이 말한다", (
   expect(verdict(s).body).toBe("3초 안에 다시 닿으면 그대로예요.");
 });
 
+it("살짝 뜬 큐브가 AI 모드면 기억만 하는 창 이름을 말하지 않는다", () => {
+  const s = structuredClone(FIXTURES.lift!);
+  at(s, "C").mode = "ai";
+  expect(at(s, "C").window).not.toBeNull(); // 창은 기억하고 있다
+  expect(verdict(s).body).toBe("3초 안에 다시 닿으면 그대로예요.");
+});
+
 it("배터리를 모르는 큐브는 배터리 안내에서 뺀다", () => {
   const s = scene((x) => (at(x, "F").battPct = null));
   expect(verdict(s).tip).toBeUndefined();
