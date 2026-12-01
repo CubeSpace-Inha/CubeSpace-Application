@@ -124,6 +124,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
           for (const cube of s.cubes)
             if (cube.window === e.payload.hwnd) {
               cube.window = null;
+              if (cube.state === "run") cube.state = "idle";
               relayout(s); // 맡은 창이 닫히면 묶임이 풀린다
             }
           prune(s);

@@ -219,12 +219,48 @@ describe("배터리 · 무선 · 잠듦 (스펙 6.7)", () => {
     expect(r.cube(A)).toMatchObject({ link: "down", downReason: "dock" });
   });
 
-  it("다시 놓이면 연결로 돌아온다", () => {
+  it("깨어 다시 붙으면(pad-usb의 sync) 연결로 돌아온다", () => {
     r.pad.send("diag", { id: A, rssi: null, battPct: 60, asleep: true });
-    r.pad.send("cube", { id: A, xy: [40, 60] });
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 60 },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
     expect(r.cube(A).link).toBe("up");
     expect(r.cube(A).downReason).toBeUndefined();
   });
+
+  it("무선이 끊긴 큐브의 빛이 움직여도(cube xy) 연결로 보지 않고, 저전압 큐브의 저전압도 지우지 않는다", () => {
+    r.pad.send("cube", { id: D_DOWN, xy: [110, 100] });
+    expect(r.cube(D_DOWN)).toMatchObject({ link: "down", downReason: "link", xy: [110, 100] });
+    r.pad.send("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
+    r.pad.send("cube", { id: A, xy: [44, 60] }); // 꺼지기 직전 빛이 아직 보인다
+    expect(r.cube(A)).toMatchObject({ link: "down", downReason: "lowVolt" });
+  });
+
+  it("무선이 끊긴 채 빛이 사라지면(lowbatt가 빠진 채 꺼짐 등) 창을 내리지도 옮기지도 않는다", () => {
+    const n = layouts().length;
+    const before = placed();
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "down", battPct: null },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
+    r.pad.send("cube", { id: A, xy: null });
+    expect(r.cube(A)).toMatchObject({ xy: null, window: "w1" });
+    expect(cmds()).toEqual([]);
+    expect(layouts()).toHaveLength(n);
+    expect(placed()).toEqual(before);
+  });
+});
+
+it("맡은 창이 닫히면 큐브는 미배정(idle)이 된다", async () => {
+  r = await rig();
+  expect(r.cube(A).state).toBe("run");
+  r.win.send("windowClosed", { hwnd: "w1" });
+  expect(r.cube(A)).toMatchObject({ window: null, state: "idle" });
 });
 
 it("묶인 창 모드 큐브 5개째를 놓으면 배치는 그대로, full4 알림과 그 큐브 깜빡임", async () => {

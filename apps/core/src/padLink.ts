@@ -165,7 +165,9 @@ export function createPadLink(
         // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다.
         // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다. 배치에 들지 않는 큐브는 자리만 바꾼다(막기는 한다)
         const shown = s.layout.some((l) => l.window === c.window);
-        const moved = JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
+        // 무선이 끊긴 채 빛이 사라지면 뺐는지 꺼졌는지(lowbatt를 못 받음) 모른다: 자리만 비우고 창은 내리지도 옮기지도 않는다
+        const lost = gone.includes(c.mac4) && c.link === "down";
+        const moved = !lost && JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
         const was = inLayout(s, c);
         const pushed = moved && !!xy && pushLines(s, c, xy);
         c.xy = xy;
@@ -182,7 +184,7 @@ export function createPadLink(
         // 패드 밖이던 큐브를 다시 놓으면 묶인 창이 배치에 돌아온다(applyLayout이 올린다)
         if (wasOff && c.xy && (w.status === "minimized" || w.status === "noResponse")) w.status = "linked";
         // 패드에서 사라지면 묶인 창을 바로 내린다. 이미 최소화된 창에는 최소화를 보내지 않는다
-        if (!wasOff && gone.includes(c.mac4) && !(lift === "min" && w.status === "minimized")) {
+        if (!wasOff && gone.includes(c.mac4) && !lost && !(lift === "min" && w.status === "minimized")) {
           if (lift === "min") w.status = "minimized";
           lower.push(w.id);
         }
@@ -272,16 +274,8 @@ export function createPadLink(
           break;
         }
         case "cube":
-          // 빼기(xy: null)는 연결을 되살리지 않는다(저전압으로 꺼진 큐브의 빛이 사라질 때도 온다)
-          update(
-            e.payload.id,
-            {
-              xy: e.payload.xy,
-              lifted: e.payload.lifted ?? false,
-              ...(e.payload.xy && { link: "up" as const, lowVolt: false, asleep: false }),
-            },
-            e.payload.id,
-          );
+          // 빛의 자리만 바꾼다. 연결 · 저전압 · 잠듦은 sync · diag만 바꾼다(끊긴 채 밀리거나 꺼지기 직전인 큐브의 빛도 온다)
+          update(e.payload.id, { xy: e.payload.xy, lifted: e.payload.lifted ?? false }, e.payload.id);
           tryPair();
           break;
         case "diag": {
