@@ -107,7 +107,11 @@ export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
     mine.push(i);
     // 시작 조건(6절): 중심이 자기 쪽에 있고 선 쪽으로 움직일 때만 민다. 아니면 선도 한계 표시도 그대로
     const [a, S] = l.axis === "x" ? [0, PAD_W] : [1, PAD_H];
-    if ((c.xy![a]! / S - l.pos) * dir > 0 || (xy[a]! - c.xy![a]!) * dir <= 0) return;
+    if ((c.xy![a]! / S - l.pos) * dir > 0 || (xy[a]! - c.xy![a]!) * dir <= 0) {
+      // 옆으로만 움직여도 앞면이 아직 한계 밖이면 표시를 둔다(안 그러면 빨강 점멸이 깜빡인다)
+      if (s.pushLimit?.line === i && pushLine(sp.lines, i, xy, dir, blockers).limited) limited ??= i;
+      return;
+    }
     const r = pushLine(sp.lines, i, xy, dir, blockers);
     l.pos = r.pos;
     if (r.limited) limited ??= i;

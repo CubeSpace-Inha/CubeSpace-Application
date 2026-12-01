@@ -164,3 +164,16 @@ describe("배치에 들지 않는 큐브와 시작 조건", () => {
     expect(lines()[0]!.pos).toBe(pos);
   });
 });
+
+describe("한계 표시 유지", () => {
+  it("한계에 걸린 큐브가 옆으로만 움직이거나 살짝 물러서도 앞면이 선에서 2 mm 넘게 앞이면 표시를 둔다", () => {
+    move(A, [150, 60]);
+    expect(r.store.get().pushLimit).toEqual({ line: 0 }); // 선 0.7(140 mm), 앞면 167.5 mm
+    move(A, [150, 70]); // 옆으로만
+    expect(r.store.get().pushLimit).toEqual({ line: 0 });
+    move(A, [140, 70]); // 앞면 157.5 mm, 아직 2 mm 넘게 앞
+    expect(r.store.get().pushLimit).toEqual({ line: 0 });
+    move(A, [120, 70]); // 앞면 137.5 mm, 선 안쪽
+    expect(r.store.get().pushLimit).toBeNull();
+  });
+});
