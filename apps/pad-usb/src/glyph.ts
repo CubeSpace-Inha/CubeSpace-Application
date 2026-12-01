@@ -13,10 +13,12 @@ const ON = ["..####..", ".#....#.", "#..##..#", "#.#..#.#", "#.#..#.#", "#..##..
 const OFF = ["#......#", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "#......#"];
 
 export function glyphRows(g: LedCommand["glyph"]): number[] {
-  if (Array.isArray(g)) return fromText(g);
+  // 장치는 정확히 8줄(16자)만 받으므로 줄 수를 맞춘다
+  if (Array.isArray(g)) return fromText(Array.from({ length: 8 }, (_, i) => g[i] ?? ""));
   if (g === "on") return fromText(ON);
   if (g === "off") return fromText(OFF);
   if (g === "?") return fromText(ICON_ROWS.q);
+  if (!/^[0-9]$/.test(g)) return fromText(ICON_ROWS.q);
   const rows = Array<number>(8).fill(0);
   const d = Number(g);
   for (let y = 0; y < 5; y++) rows[1 + y] = ((DIGITS[d] >> (12 - y * 3)) & 7) << 3;
