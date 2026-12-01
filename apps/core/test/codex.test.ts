@@ -218,6 +218,23 @@ describe("openCodex", () => {
     await c.exited;
   });
 
+  it("알림 함수 하나가 던져도 다른 함수는 알림을 받고 연결은 계속 답한다", async () => {
+    const c = await open({
+      turns: [{ events: [[0, "item/started", { item: { id: "i1", type: "agentMessage" } }]], end: "completed" }],
+    });
+    let thrown = 0;
+    c.onNote(() => {
+      thrown++;
+      throw new Error("듣는 함수의 버그");
+    });
+    await c.call("thread/start", {});
+    expect(await runTurn(c, "T1")).toEqual(["item/started", "turn/completed"]);
+    expect(thrown).toBe(2);
+    expect(await c.call("account/read", {})).toEqual({ account: null });
+    c.close();
+    await c.exited;
+  });
+
   it("모르는 메서드는 서버의 오류 글로 거절된다", async () => {
     const c = await open({});
     await expect(c.call("nope/x", {})).rejects.toThrow("unknown method: nope/x");

@@ -136,7 +136,13 @@ function wire(child: ChildProcess) {
       if (DECLINE.has(method)) send({ id, result: { decision: "decline" } });
       else send({ id, error: { code: -32601, message: `not supported: ${method}` } });
     } else if (typeof method === "string") {
-      for (const fn of [...listeners]) fn(method, m.params);
+      // 듣는 함수 하나의 오류가 이 줄 처리 밖으로 새면 core가 죽고 다른 함수도 알림을 못 받는다
+      for (const fn of [...listeners])
+        try {
+          fn(method, m.params);
+        } catch {
+          // 그 함수의 몫이라 버린다
+        }
     } else if (typeof id === "number") {
       const w = waiting.get(id);
       if (!w) return;
