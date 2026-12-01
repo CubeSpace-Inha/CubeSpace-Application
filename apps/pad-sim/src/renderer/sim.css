@@ -1030,5 +1030,5 @@ select.tx {
   animation: find 0.5s ease-in-out 4;
 }
 .cube.lifted .body {
-  transform: translateY(-6px);
+  --lift: 14px;
 }
