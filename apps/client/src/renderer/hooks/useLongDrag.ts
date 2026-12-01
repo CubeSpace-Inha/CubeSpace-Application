@@ -40,7 +40,7 @@ export function useLongDrag(opts: LongDragOpts) {
       document.removeEventListener("pointermove", move);
       document.removeEventListener("pointerup", up);
       document.removeEventListener("pointercancel", cancel);
-      document.removeEventListener("keydown", key_);
+      document.removeEventListener("keydown", esc);
       off.current = null;
       setNow(null);
     };
@@ -67,17 +67,29 @@ export function useLongDrag(opts: LongDragOpts) {
         });
       }
     };
+    const reset = () => setTimeout(() => (skip.current = false));
     const cancel = () => {
       const was = on;
       end();
-      if (was) o.current.onCancel();
+      if (was) {
+        o.current.onCancel();
+        reset(); // pointercancel: 따라오는 click이 없다
+      }
     };
-    const key_ = (ev: KeyboardEvent) => ev.key === "Escape" && cancel();
+    // Esc: 손은 아직 누르고 있으니 뗄 때까지 기다렸다가 따라오는 click을 삼킨 뒤 푼다
+    const esc = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape") return;
+      const was = on;
+      end();
+      if (!was) return;
+      o.current.onCancel();
+      document.addEventListener("pointerup", reset, { once: true });
+    };
     off.current = end;
     document.addEventListener("pointermove", move);
     document.addEventListener("pointerup", up);
     document.addEventListener("pointercancel", cancel);
-    document.addEventListener("keydown", key_);
+    document.addEventListener("keydown", esc);
     setNow({ key, phase: "press", x, y, at: null });
   }, []);
 

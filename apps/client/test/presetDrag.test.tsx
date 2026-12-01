@@ -166,3 +166,15 @@ it("지금 화면: 짧게 누르면 그 프리셋이 열린 프리셋 화면으�
   fireEvent.click(r);
   expect(where()).toBe("/presets?open=u4");
 });
+
+it("Esc로 그만둔 뒤 다른 곳에서 손을 떼도 그다음 보통 누름은 열린다", async () => {
+  await open("/presets");
+  const r = row(/^발표 자료 프리셋/);
+  const other = row(/^버그 고치기 프리셋/);
+  hold(r);
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.pointerUp(document.body, { clientX: 400, clientY: 400 });
+  await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+  fireEvent.click(other);
+  expect(other.getAttribute("aria-current")).toBe("true");
+});
