@@ -1,4 +1,5 @@
 import type { Skill } from "@cubespace/protocol";
+import "./SkillInstallAsk.css";
 
 // 스킬 받기 확인(이름 · 출처 주소 · 라이선스). 프리셋 화면의 스킬 넣기와 AI 창의 스킬 목록이 같이 쓴다
 export function SkillInstallAsk({
