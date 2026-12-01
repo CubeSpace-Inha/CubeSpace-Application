@@ -2,10 +2,14 @@
 .aiv {
   display: grid;
   grid-template-columns: 236px minmax(0, 1fr) 452px;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
   min-height: 742px;
 }
 .aiv > * {
   min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
 }
 .lib {
   border-right: 1px solid var(--line);
@@ -100,6 +104,7 @@
 .talk {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
 }
 .msgs {
   display: flex;
@@ -107,7 +112,7 @@
   gap: 20px;
   padding: 28px clamp(20px, 5cqw, 56px) 20px;
   overflow-y: auto;
-  max-height: 640px;
+  min-height: 0;
 }
 .msgs > * {
   flex: none;
@@ -356,6 +361,12 @@
 @container app (max-width: 1140px) {
   .aiv {
     grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-rows: auto;
+    height: auto;
+    min-height: 100%;
+  }
+  .aiv > * {
+    overflow-y: visible;
   }
   .sheet {
     grid-column: 1 / -1;
