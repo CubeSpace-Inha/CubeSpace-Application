@@ -82,6 +82,8 @@ else
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
     });
     core.onSnapshot(aiWindows.update);
+    // core가 꺼지면 AI 창을 거둔다(닫기 단추가 없는 창이라). 다시 붙으면 오는 스냅샷이 다시 띄운다
+    core.onDown(aiWindows.clear);
     registerShell(() => win ?? createWindow());
     core.onSnapshot((s) => {
       prefs = s.settings.prefs;
@@ -89,7 +91,7 @@ else
     quit = () => {
       quitting = true;
       picker.destroy();
-      aiWindows.destroy();
+      aiWindows.clear();
       core.shutdown();
       app.quit();
     };

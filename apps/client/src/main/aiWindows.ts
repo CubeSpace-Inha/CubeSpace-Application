@@ -48,7 +48,7 @@ const same = (a: Area, b: Area) => a.x === b.x && a.y === b.y && a.width === b.w
 
 export function createAiWindows(load: (w: BrowserWindow, slot: Slot) => void): {
   update(s: Snapshot): void;
-  destroy(): void;
+  clear(): void; // 창을 모두 없앤다. 그 뒤에도 update가 다시 만든다
 } {
   const wins = new Map<Slot, { win: BrowserWindow; bounds: Area }>();
 
@@ -84,7 +84,7 @@ export function createAiWindows(load: (w: BrowserWindow, slot: Slot) => void): {
         }
       }
     },
-    destroy() {
+    clear() {
       for (const slot of [...wins.keys()]) drop(slot);
     },
   };

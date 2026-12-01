@@ -56,6 +56,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
   let backoff = 1000;
   let quitting = false;
   const listeners = new Set<(s: Snapshot) => void>();
+  const downs = new Set<() => void>(); // core 연결이 끊길 때
   let waiters: ((c: Conn) => void)[] = [];
 
   async function attach() {
@@ -87,6 +88,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
     });
     c.onClose(() => {
       conn = null;
+      for (const d of downs) d();
       if (quitting) return;
       log("core 끊김");
       retry();
@@ -117,6 +119,11 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
       listeners.add(fn);
       if (last) fn(last);
       return () => void listeners.delete(fn);
+    },
+    // core가 꺼지면 마지막 스냅샷이 더 오지 않으므로, 그것에 기대어 띄운 것을 거둘 때 쓴다
+    onDown(fn: () => void) {
+      downs.add(fn);
+      return () => void downs.delete(fn);
     },
     // 트레이 "종료": core가 하위 프로그램까지 끈다
     shutdown() {

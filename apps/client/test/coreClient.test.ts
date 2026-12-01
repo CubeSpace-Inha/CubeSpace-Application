@@ -12,15 +12,16 @@ const old = (): Partial<Snapshot> => {
   return s;
 };
 
-// 소켓 대신 붙자마자 쓸 수 있는 가짜 연결. 받은 메시지 함수를 시험이 부른다
+// 소켓 대신 붙자마자 쓸 수 있는 가짜 연결. 받은 메시지 함수 · 닫힘 함수를 시험이 부른다
 let receive: ((e: { type: string; payload: unknown }) => void) | undefined;
+let close: (() => void) | undefined;
 vi.mock("@cubespace/protocol/pipe", () => ({
   pipePath: () => "core-test",
   connect: () =>
     Promise.resolve({
       send() {},
       onMessage: (fn: typeof receive) => (receive = fn),
-      onClose() {},
+      onClose: (fn: typeof close) => (close = fn),
       request: () => Promise.resolve(old()),
     }),
 }));
@@ -73,4 +74,18 @@ test("작업 폴더가 없으면 빈 글을 채우고, 이 화면이 읽는 칸(
   // 다 갖춘 스냅샷은 그대로 넘긴다
   receive!({ type: "snapshot", payload: FIXTURES.aiRun });
   expect(got.at(-1)).toEqual(FIXTURES.aiRun);
+});
+
+test("core 연결이 끊기면 onDown 함수를 부른다(끊은 함수는 부르지 않는다)", async () => {
+  close = undefined;
+  const core = createCoreClient("/app", { dataDir: "/d", devSeed: false }, () => {});
+  await vi.waitFor(() => expect(close).toBeDefined());
+  const down = vi.fn();
+  const gone = vi.fn();
+  core.onDown(down);
+  core.onDown(gone)();
+  core.shutdown(); // 다시 붙기를 멈춘다(시험이 끝난 뒤 붙지 않게)
+  close!();
+  expect(down).toHaveBeenCalledTimes(1);
+  expect(gone).not.toHaveBeenCalled();
 });

@@ -42,6 +42,7 @@ function relayTo(answer: string) {
       );
     },
     onSnapshot: () => () => {},
+    onDown: () => () => {},
     shutdown() {},
   };
   relay(core as CoreClient);

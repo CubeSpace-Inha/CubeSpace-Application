@@ -118,15 +118,27 @@ test("같은 스냅샷이 또 오면 setBounds를 다시 부르지 않고, 사�
   expect(made[0]!.calls.slice(2)).toEqual([["setBounds", { x: 720, y: 25, width: 720, height: 875 }]]);
 });
 
-test("칸이 없어지면 그 창을 destroy하고, destroy()는 남은 창을 모두 없앤다", () => {
+test("칸이 없어지면 그 창을 destroy하고, clear()는 남은 창을 모두 없앤다", () => {
   const a = createAiWindows(vi.fn());
   a.update(OK);
   a.update({ ...OK, layout: [] });
   expect(made[0]!.calls.at(-1)).toEqual(["destroy"]);
   a.update(OK);
   expect(made).toHaveLength(2);
-  a.destroy();
+  a.clear();
   expect(made[1]!.calls.at(-1)).toEqual(["destroy"]);
+});
+
+test("clear() 뒤에도 쓸 수 있다: 다음 update가 창을 새로 만든다(core가 다시 붙은 뒤의 스냅샷)", () => {
+  const load = vi.fn();
+  const a = createAiWindows(load);
+  a.update(OK);
+  a.clear();
+  expect(made[0]!.calls.at(-1)).toEqual(["destroy"]);
+  a.update(OK);
+  expect(made).toHaveLength(2);
+  expect(load).toHaveBeenLastCalledWith(made[1], 1);
+  expect(made[1]!.calls).toEqual([["setBounds", { x: 720, y: 25, width: 720, height: 438 }], ["show"]]);
 });
 
 test("work가 둘째 모니터이면 그 화면에 놓이고, 화면 목록 차례가 뒤집혀도 같다", () => {
