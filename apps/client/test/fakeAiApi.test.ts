@@ -29,6 +29,10 @@ it("창 모드 · 패드 밖 · 연결 끊김 큐브는 이유와 함께 거절�
   await expect(t.api.startAi(0, "일")).rejects.toThrow("AI 모드에서만");
   await expect(t.api.startAi(5, "일")).rejects.toThrow("패드 위에");
   await expect(t.api.startAi(9 as 0, "일")).rejects.toThrow("슬롯 9에 큐브 없음");
+  // 패드가 PC와 끊겨도 큐브 B의 자리 · 연결은 남아 있다
+  const usb = createFakeApi(FIXTURES.usb);
+  await expect(usb.api.startAi(1, "일")).rejects.toThrow("패드가 연결돼 있지 않아요");
+  expect((await cubeB(usb)).ai).toBeUndefined();
 });
 
 it("core와 같은 차례로 빈 글 · 계정 · 작업 폴더를 거절한다", async () => {

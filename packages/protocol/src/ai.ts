@@ -24,6 +24,8 @@ const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
 // 지금 줄의 프리셋 이름과 범위의 과정을 함께 담는다. 과정의 권한은 저장된 값이 아니라 틀의 것이다(stageAccess)
 export function startAi(s: Snapshot, c: Cube, task: string): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
+  // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
+  if (s.pad.session !== "up") throw new Error("패드가 연결돼 있지 않아요");
   if (!c.xy) throw new Error("패드 위에 올려야 작업을 시킬 수 있어요");
   if (c.link === "down") throw new Error("연결이 끊겨 있어 작업을 시킬 수 없어요");
   if (c.ai?.phase === "run" || c.ai?.phase === "ask") throw new Error("이미 일하는 중이에요");

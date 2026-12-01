@@ -11,6 +11,7 @@ const usage = (id: string, ...stages: [string, "read" | "write", string[]?][]) =
     stages: stages.map(([key, access, skills]) => ({ key, title: `제목 ${key}`, access, skills: skills ?? [] })),
   }) as Usage;
 const s = {
+  pad: { session: "up", fw: "", badSensors: [] } as Snapshot["pad"],
   usages: [
     usage("u1", ["plan", "read"], ["implement", "write", ["k1"]]),
     usage("u2", ["plan", "read"]),
@@ -89,6 +90,12 @@ describe("startAi", () => {
   ])("%s 이유를 적어 거절한다", (_, more, why) => {
     const c = cube(more);
     expect(() => startAi(s, c, "일")).toThrow(why);
+    expect(c.ai).toBeUndefined();
+  });
+
+  it("패드가 PC와 끊겼으면 거절한다(큐브 자리 · 연결은 끊기기 전 값이 남아 있다)", () => {
+    const c = cube();
+    expect(() => startAi({ ...s, pad: { ...s.pad, session: "lost" } }, c, "일")).toThrow("패드가 연결돼 있지 않아요");
     expect(c.ai).toBeUndefined();
   });
 

@@ -75,6 +75,13 @@ describe("startAi API", () => {
     expect(a().ai).toMatchObject({ phase: "run", task: "일", usage: "u1", stage: "plan", name: "웹 앱 개발" });
   });
 
+  it("패드가 PC와 끊겼으면 거절한다(큐브 자리 · 연결은 끊기기 전 값이 남아 있다)", async () => {
+    r.store.change((s) => (s.pad.session = "lost"));
+    expect(a()).toMatchObject({ xy: expect.any(Array), link: "up" });
+    await expect(r.api.startAi(0, "일")).rejects.toThrow("패드가 연결돼 있지 않아요");
+    expect(a().ai).toBeUndefined();
+  });
+
   it("같은 큐브에 둘을 동시에 시키면 하나만 통과한다", async () => {
     const got = await Promise.allSettled([r.api.startAi(0, "첫 일"), r.api.startAi(0, "둘째 일")]);
     expect(got.map((x) => x.status)).toEqual(["fulfilled", "rejected"]);
