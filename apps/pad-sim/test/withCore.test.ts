@@ -18,7 +18,7 @@ seedDev(store);
 const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
 const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
 const win = createWinLink(store);
-const picker = attachPicker(store);
+const picker = attachPicker(store, (h) => win.command(h, "minOnly"));
 let kids: { stop(): void }[] = [];
 let sim: Awaited<ReturnType<typeof startSim>>;
 let fake: Awaited<ReturnType<typeof startFakeWin>>;

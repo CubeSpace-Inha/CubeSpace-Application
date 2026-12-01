@@ -13,7 +13,7 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-// 큐브 다이얼 단계(셔틀): 0이 아니면 열기 · 넘기기, 0이면 확정
+// 큐브 다이얼 단계(셔틀): 0이 아니면 열기 · 넘기기, 0으로 세우면 1 s 뒤 확정
 const dial = (id: string, level: -2 | -1 | 0 | 1 | 2) => pad.send("dial", { id, level });
 
 // 큐브 A를 AI 모드로 하고 세팅을 담는다
@@ -86,6 +86,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     vi.advanceTimersByTime(1000); // w3
     expect(cube(A).window).toBe("w1");
     dial(A, 0);
+    vi.advanceTimersByTime(1000); // 세운 뒤 1 s
     expect(store.get().picker).toBeNull();
     expect(cube(A).window).toBe("w3");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
@@ -99,6 +100,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     dial(A, 1);
     vi.advanceTimersByTime(1000);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).not.toBe("w1");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "noResponse" });
     expect(win.sent("command")).toEqual([]);
@@ -115,6 +117,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     dial(A, 1);
     vi.advanceTimersByTime(1000);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).not.toBeNull();
     expect(win.sent("command")).toEqual([]);
   });
@@ -133,6 +136,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     dial(A, 1);
     const before = win.sent("applyLayout").length;
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(store.get().picker).toBeNull();
     expect(cube(A).window).toBe("w1");
     expect(win.sent("applyLayout")).toHaveLength(before);
@@ -142,6 +146,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     dial(A, -1);
     vi.advanceTimersByTime(1000); // none
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).toBeNull();
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
@@ -186,6 +191,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     pad.send("cube", { id: A, xy: [60, 70] });
     expect(store.get().picker!.index).toBe(1);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).toBe("w3");
   });
 
@@ -227,6 +233,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     const p = store.get().picker!;
     expect(p.items[p.index]!.id).toBe("w3");
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).toBe("w3");
   });
 
@@ -236,6 +243,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     await api.setRules({ skipApps: ["메모장"] });
     expect(store.get().picker!.items.some((i) => i.id === "w3")).toBe(false);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).window).not.toBe("w3");
   });
 
@@ -268,6 +276,64 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
   });
 });
 
+describe("0으로 세운 뒤 1 s 확정(12/01 결정)", () => {
+  const p = () => store.get().picker;
+  const cmds = () => win.sent("command").map((c) => `${c.cmd} ${c.hwnd}`);
+
+  it("0이 되면 넘기기를 멈추고 999 ms까지는 확정하지 않다가 1000 ms에 강조 줄로 확정한다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
+    dial(A, 0);
+    expect(p()).toMatchObject({ index: 1, level: 0, until: Date.now() + 1000 });
+    vi.advanceTimersByTime(999);
+    expect(p()).toMatchObject({ index: 1, level: 0 });
+    expect(cube(A).window).toBe("w1");
+    expect(cmds()).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(p()).toBeNull();
+    expect(cube(A).window).toBe("w3");
+    expect(cmds()).toEqual(["minOnly w1"]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("0 뒤 500 ms에 다시 +1이면 확정하지 않고 그때부터 1000 ms 뒤 한 칸 넘긴다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
+    dial(A, 0);
+    vi.advanceTimersByTime(500);
+    dial(A, 1);
+    expect(p()).toMatchObject({ index: 1, level: 1 });
+    vi.advanceTimersByTime(999);
+    expect(p()!.index).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(p()!.index).toBe(2);
+    expect(cube(A).window).toBe("w1");
+  });
+
+  it("+1 → 0 → −1을 1 s 안에 하면 거꾸로 넘기고 확정하지 않는다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
+    dial(A, 0);
+    vi.advanceTimersByTime(300);
+    dial(A, -1);
+    vi.advanceTimersByTime(1000);
+    expect(p()).toMatchObject({ index: 0, level: -1 });
+    expect(cube(A).window).toBe("w1");
+    expect(cmds()).toEqual([]);
+  });
+
+  it("0이 또 와도(펌웨어가 한 번 더 보냄) 확정 시각을 다시 세지 않는다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000);
+    dial(A, 0);
+    vi.advanceTimersByTime(300);
+    dial(A, 0);
+    vi.advanceTimersByTime(700);
+    expect(p()).toBeNull();
+    expect(cube(A).window).toBe("w3");
+  });
+});
+
 describe("AI 모드 큐브는 세팅을 고른다", () => {
   it("AI 모드 큐브는 담아 둔 세팅을 고른다. 0이 되면 current가 바뀐다", () => {
     aiCube(THREE);
@@ -280,6 +346,7 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     ]);
     vi.advanceTimersByTime(2000);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).current).toBe(2);
     expect(cube(A).window).toBe("w1"); // 창은 그대로
   });
@@ -306,6 +373,7 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     const p = store.get().picker!;
     expect(p.items[p.index]!.id).toBe(`${row.usage}|${row.stage}`);
     dial(A, 0);
+    vi.advanceTimersByTime(1000);
     expect(cube(A).settings[cube(A).current]).toEqual(row);
   });
 

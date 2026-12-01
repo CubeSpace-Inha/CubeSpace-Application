@@ -187,8 +187,8 @@ export type Picker = {
   kind: "window" | "usage";
   items: PickerItem[];
   index: number; // 강조 자리
-  level: -2 | -1 | 1 | 2; // 그 큐브의 다이얼 단계. 0이 되면 core가 확정하고 닫는다
-  until: number; // 다음 칸으로 넘어갈 시각(ms, Date.now 기준). 확정 시각은 없다
+  level: -2 | -1 | 0 | 1 | 2; // 그 큐브의 다이얼 단계. 0 = 세워 둠: 넘기기를 멈추고 1 s 뒤 확정한다(그 안에 다시 돌리면 이어 고른다)
+  until: number; // 0이 아니면 다음 칸으로 넘어갈 시각, 0이면 확정할 시각(ms, Date.now 기준)
 };
 
 // ---- 한 장

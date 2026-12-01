@@ -111,8 +111,8 @@ it("끌고 있는 막대와 방금 누른 스위치는 늦게 온 옛 상태로 
 
 it("값만 보이는 줄은 값을 적는다", async () => {
   renderSettings("good");
-  expect(await rowValue("넘기는 간격")).toBe("1초 · 0.5초");
-  expect((await row("넘기는 간격")).textContent).toContain("조금 돌리면 · 많이 돌리면");
+  expect(await rowValue("넘기는 간격")).toBe("1초 · 0.5초 · 1초");
+  expect((await row("넘기는 간격")).textContent).toContain("조금 돌리면 · 많이 돌리면 · 세운 뒤 확정");
   expect(await rowValue("살짝 떴을 때 기다리기")).toBe("3초");
   expect(await rowValue("묶지 않을 앱")).toBe("0개");
   group("장치");

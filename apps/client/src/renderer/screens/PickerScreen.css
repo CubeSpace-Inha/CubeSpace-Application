@@ -132,6 +132,24 @@ html.pickhost #root {
   font-size: 11px;
   line-height: 14px;
 }
+/* 0으로 세워 확정을 기다리는 1초: 강조 칸 둘레를 큐브 색 테두리가 위쪽 가운데에서 시계 방향으로 돌아 한 바퀴를 채우면 확정이다. dashoffset = 남은 비율 */
+.picklist .pring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.picklist .pring path {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 55%, transparent));
+  transition: stroke-dashoffset 0.1s linear; /* 0.1초마다 오는 값 사이를 잇는다 */
+}
 .picklist .pcap + .pnote {
   margin-top: 8px;
   text-align: center;

@@ -1,4 +1,4 @@
-import { STEP_MS } from "../../model/picker";
+import { CONFIRM_MS, STEP_MS } from "../../model/picker";
 import { LIFT_HOLD_SEC, type Rules } from "@cubespace/protocol";
 import { Switch } from "../../parts/Switch";
 import { Choice } from "./Choice";
@@ -77,8 +77,8 @@ export function CubeGroup({ s, api, fail }: GroupProps) {
       <h3>돌려서 고르기</h3>
       <Row
         title="넘기는 간격"
-        desc="조금 돌리면 · 많이 돌리면"
-        value={`${STEP_MS[1] / 1000}초 · ${STEP_MS[2] / 1000}초`}
+        desc="조금 돌리면 · 많이 돌리면 · 세운 뒤 확정"
+        value={`${STEP_MS[1] / 1000}초 · ${STEP_MS[2] / 1000}초 · ${CONFIRM_MS / 1000}초`}
       />
       <Row title="묶지 않을 앱" desc="고르기 바에 나오지 않아요" value={`${r.skipApps.length}개`} />
       <Row title="항상 위 창은 건너뛰기">

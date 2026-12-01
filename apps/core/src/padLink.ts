@@ -260,12 +260,9 @@ export function createPadLink(
           if (hwnd) side.command(hwnd, "minOnly");
           break;
         }
-        case "dial": {
-          let hwnd = null as WindowId | null;
-          store.change((s) => (hwnd = dial(s, e.payload.id, e.payload.level, Date.now())));
-          if (hwnd) side.command(hwnd, "minOnly");
+        case "dial":
+          store.change((s) => dial(s, e.payload.id, e.payload.level, Date.now()));
           break;
-        }
         case "tap3":
           break; // 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
       }

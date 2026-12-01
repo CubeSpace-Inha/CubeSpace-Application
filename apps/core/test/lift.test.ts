@@ -64,6 +64,7 @@ it("살짝 뜬 동안 고르기로 묶임을 풀면 다시 닿아도 idle이다"
   pad.send("dial", { id: A, level: -1 });
   vi.advanceTimersByTime(1000); // 묶지 않음
   pad.send("dial", { id: A, level: 0 });
+  vi.advanceTimersByTime(1000);
   pad.send("cube", { id: A, xy: [40, 60] });
   expect(cube(A)).toMatchObject({ window: null, state: "idle" });
 });
@@ -79,6 +80,7 @@ it("살짝 뜬 동안 고르기로 창을 묶으면 다시 닿을 때 run이다"
   pad.send("cube", LIFT);
   pad.send("dial", { id: A, level: 1 }); // 첫 줄 w1
   pad.send("dial", { id: A, level: 0 });
+  vi.advanceTimersByTime(1000);
   expect(cube(A)).toMatchObject({ window: "w1", state: "lifted" });
   pad.send("cube", { id: A, xy: [40, 60] });
   expect(cube(A).state).toBe("run");
