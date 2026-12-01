@@ -451,6 +451,21 @@ describe("사건과 전지", () => {
     expect(s.id.cubes()[0]).toMatchObject({ lowVolt: true, asleep: true, docked: true, link: "up" });
   });
 
+  it("diag는 늘 그 큐브의 표시를 모두 싣는다: 저전압 뒤 B 줄 · 도크 뒤 잠듦이 앞 표시를 지우지 않는다", () => {
+    const s = one();
+    const last = () =>
+      (s.outs.filter((x) => x.to === "core" && x.type === "diag").at(-1) as Extract<Out, { type: "diag" }>).payload;
+    s.ev(1, "lowbatt");
+    s.feed(s.id.battery(1, 50, 3, 0));
+    expect(last()).toEqual({ id: idOf(1), rssi: null, battPct: 3, lowVolt: true });
+    const t = new Sim();
+    t.link(1);
+    t.ev(1, "dock");
+    t.ev(1, "sleep");
+    const d = t.outs.filter((x) => x.to === "core" && x.type === "diag").at(-1) as Extract<Out, { type: "diag" }>;
+    expect(d.payload).toEqual({ id: idOf(1), rssi: null, battPct: null, docked: true, charging: true, asleep: true });
+  });
+
   it("B 줄의 %를 그대로 battPct로, 상태 1(도크)이면 docked · charging", () => {
     const s = one();
     let seq = 1;

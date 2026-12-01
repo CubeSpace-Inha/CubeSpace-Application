@@ -117,10 +117,19 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     type: "cube",
     payload: { id: c.id, xy, ...(lifted ? { lifted: true as const } : {}) },
   });
-  const diag = (c: Cube, flags: { docked?: true; charging?: true; lowVolt?: true; asleep?: true }): Out => ({
+  // 늘 그 큐브의 표시를 모두 싣는다: core는 없는 표시를 거짓으로 읽으므로 B 줄 하나가 저전압 · 도크를 지우면 안 된다
+  const diag = (c: Cube): Out => ({
     to: "core",
     type: "diag",
-    payload: { id: c.id, rssi: null, battPct: c.battPct, ...flags },
+    payload: {
+      id: c.id,
+      rssi: null,
+      battPct: c.battPct,
+      ...(c.docked ? { docked: true } : {}),
+      ...(c.charging ? { charging: true } : {}),
+      ...(c.lowVolt ? { lowVolt: true } : {}),
+      ...(c.asleep ? { asleep: true } : {}),
+    },
   });
   const arrive = () => {
     lastArrival = now;
@@ -442,15 +451,15 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         case "dock":
           // 큐브는 잠들어 충전 끝을 모르므로 도크 위 = 충전 중
           c.docked = c.charging = true;
-          o.push(diag(c, { docked: true, charging: true }));
+          o.push(diag(c));
           break;
         case "lowbatt":
           c.lowVolt = true;
-          o.push(diag(c, { lowVolt: true }));
+          o.push(diag(c));
           break;
         case "sleep":
           c.asleep = true;
-          o.push(diag(c, { asleep: true }));
+          o.push(diag(c));
           break;
       }
     }
@@ -476,7 +485,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     const c = cubes.get(s.id)!;
     c.battPct = pct;
     c.docked = c.charging = state === 1;
-    return [diag(c, state === 1 ? { docked: true, charging: true } : {})];
+    return [diag(c)];
   }
 
   function frame(ms: number, mv: number[]): Out[] {
