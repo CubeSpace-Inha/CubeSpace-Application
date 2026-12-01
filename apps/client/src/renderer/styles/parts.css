@@ -25,6 +25,15 @@
     transform: translateY(12px) scale(0.96);
   }
 }
+/* 사라질 때는 0.15초에 흐려진다(useToast가 0.15초 뒤에 떼어 낸다) */
+.toast.leaving {
+  animation: toast-out 0.15s var(--io) forwards;
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
 
 /* 도는 표시: 상태를 받기 전(시안 만드는 과정의 도는 표시와 같은 모양) */
 .spin {

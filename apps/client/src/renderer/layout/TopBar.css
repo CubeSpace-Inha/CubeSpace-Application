@@ -57,6 +57,10 @@
   background: var(--thumb);
   box-shadow: var(--thumb-shadow);
 }
+.tabs button:active,
+.tool:active {
+  transform: scale(0.96);
+}
 .tools {
   justify-self: end;
   display: flex;
@@ -104,6 +108,12 @@
   height: 32px;
   border-radius: 999px;
   color: var(--muted);
+  transition:
+    transform 0.15s var(--p1o),
+    translate 0.12s var(--p1o),
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
 }
 .tool:hover {
   background: var(--sunk);

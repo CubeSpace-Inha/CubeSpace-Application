@@ -30,7 +30,7 @@ export function AppLayout({ api }: { api: CubeSpaceApi }) {
           <span className="spin" role="status" aria-label="불러오는 중" />
         )}
       </main>
-      {toast.visible && <Toast text={toast.text} />}
+      {toast.visible && <Toast text={toast.text} leaving={toast.leaving} />}
     </div>
   );
 }
