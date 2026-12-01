@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
 import type { ApiMethod, Snapshot } from "@cubespace/protocol";
+import { callTimeout } from "./callTimeout";
 
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
 // core는 client와 따로 산다(client가 죽어도 상태 · 창 배치는 이어진다).
@@ -90,7 +91,8 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
 
   return {
     // 붙을 때까지 기다렸다가 부른다
-    call: async (method: ApiMethod, args: unknown[]) => (await ready()).request("call", { method, args }, 10_000),
+    call: async (method: ApiMethod, args: unknown[]) =>
+      (await ready()).request("call", { method, args }, callTimeout(method)),
     onSnapshot(fn: (s: Snapshot) => void) {
       listeners.add(fn);
       if (last) fn(last);

@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createApi } from "./api";
@@ -5,6 +6,7 @@ import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { attachPersist } from "./persist";
 import { attachPicker } from "./picker";
+import { createSkills } from "./skills";
 import { seedDev, seedUsages } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
@@ -36,12 +38,30 @@ async function main() {
     seedDev(store);
     seedUsages(store);
   }
+  // 스킬 받기 · 불러오기는 저장 폴더가 있을 때만 된다
+  const skills = data
+    ? createSkills({
+        dataDir: data,
+        home: homedir(),
+        fetchText: (u) =>
+          fetch(u).then((r) => {
+            if (!r.ok) throw new Error(String(r.status));
+            return r.text();
+          }),
+        store,
+      })
+    : null;
+  skills?.refresh();
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command: (hwnd, cmd) => win.command(hwnd, cmd),
+    skills: skills ?? {
+      install: () => Promise.reject(new Error("지금은 받을 수 없어요")),
+      importLocal: () => 0,
+    },
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, side);

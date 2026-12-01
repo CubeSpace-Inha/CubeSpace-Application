@@ -5,6 +5,7 @@ import type { Snapshot } from "@cubespace/protocol";
 import { createApi } from "../src/api";
 import { serveClients } from "../src/server";
 import { createStore } from "../src/store";
+import { noSkills } from "./rig";
 
 let server: Server | undefined;
 let client: Conn | undefined;
@@ -15,7 +16,13 @@ afterEach(() => {
 
 it("client pipe: 붙으면 스냅샷을 받고, call로 화면 API를 부른다", async () => {
   const store = createStore();
-  const api = createApi(store, { padCubes: () => [], tryPair: () => {}, find: () => false, command: () => {} });
+  const api = createApi(store, {
+    padCubes: () => [],
+    tryPair: () => {},
+    find: () => false,
+    command: () => {},
+    skills: noSkills,
+  });
   const path = pipePath("core", `srv${process.pid}`);
   let down = false;
   server = await serveClients(path, api, () => (down = true));

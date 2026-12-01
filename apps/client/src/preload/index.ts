@@ -12,6 +12,8 @@ const METHODS: Record<ApiMethod, true> = {
   deleteUsage: true,
   addCubeSetting: true,
   removeCubeSetting: true,
+  installSkill: true,
+  importLocalSkills: true,
   setMonitor: true,
   setRules: true,
   setPrefs: true,

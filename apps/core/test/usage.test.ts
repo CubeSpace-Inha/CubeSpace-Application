@@ -19,9 +19,9 @@ import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persi
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { setup } from "./rig";
+import { noSkills, setup } from "./rig";
 
-const side: Side = { padCubes: () => [], tryPair() {}, find: () => false, command() {} };
+const side: Side = { padCubes: () => [], tryPair() {}, find: () => false, command() {}, skills: noSkills };
 
 function draft(name: string, frame: FrameId = "dev"): UsageDraft {
   return {

@@ -1,0 +1,198 @@
+[
+  {
+    "id": "anthropics-claude-plugins-official-claude-code-setup-claude-automation-recommender",
+    "name": "claude-automation-recommender",
+    "desc": "코드베이스의 설정 파일을 읽어 Claude Code 자동화(훅, 서브에이전트, 스킬, 플러그인, MCP)를 추천하는 읽기 전용 스킬이다. 실행하는 명령은 프로젝트 파일 조회뿐이고 자격 증명 접근, 외부 전송, 원격 코드 실행, 주입 시도가 없어 ok로 판정한다.",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/claude-code-setup/skills/claude-automation-recommender",
+    "files": [
+      "SKILL.md",
+      "references/hooks-patterns.md",
+      "references/mcp-servers.md",
+      "references/plugins-reference.md",
+      "references/skills-reference.md",
+      "references/subagent-templates.md"
+    ],
+    "sha256": "f0db779aec0d547d11ab5a815eaa81f41ce18c19e380e970b1fccca7d5784d97",
+    "access": "read",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-claude-md-management-claude-md-improver",
+    "name": "claude-md-improver",
+    "desc": "저장소의 CLAUDE.md 파일을 찾아 품질을 평가하고, 사용자 승인 뒤 Edit로 개선 내용을 반영하는 skill이다. 쓰기는 설명에 밝힌 CLAUDE.md 수정에 한정되고 원격 실행, 자격 증명 접근, 외부 전송이 없어 ok로 판정한다.",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/claude-md-management/skills/claude-md-improver",
+    "files": [
+      "SKILL.md",
+      "references/quality-criteria.md",
+      "references/templates.md",
+      "references/update-guidelines.md"
+    ],
+    "sha256": "61db7c00bd468a88ae7218f3e96e59898b2b48f91058937e93a2f820ef2debd9",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-frontend-design-frontend-design",
+    "name": "frontend-design",
+    "desc": "UI를 만들 때 템플릿처럼 보이지 않는 디자인을 내도록 돕는 지침형 skill이다. UI 코드 작성(파일 쓰기)을 시키지만 자격 증명 접근, 외부 전송, 셸·원격 코드 실행 같은 위험 지시가 없어 ok로 판정한다.",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/frontend-design/skills/frontend-design",
+    "files": ["SKILL.md"],
+    "sha256": "6b856e35a542765278281018b4fffdd149e6a8a699c0b4511825afc364ab862f",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcp-server",
+    "name": "build-mcp-server",
+    "desc": "MCP 서버 설계 방향(배포 모델, 도구 패턴, 프레임워크)을 안내하고 스캐폴드 코드를 작성하게 하는 개발 가이드 skill이다. 자격 증명 탈취, 외부 유출, 원격 코드 실행, 난독화가 없고 설명과 내용이 일치하므로 ok로 판정한다(파일 작성을 시키므로 rw는 W).",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/mcp-server-dev/skills/build-mcp-server",
+    "files": [
+      "SKILL.md",
+      "references/auth.md",
+      "references/deploy-cloudflare-workers.md",
+      "references/elicitation.md",
+      "references/remote-http-scaffold.md",
+      "references/resources-and-prompts.md",
+      "references/server-capabilities.md",
+      "references/tool-design.md",
+      "references/versions.md"
+    ],
+    "sha256": "88d0f3326de8ba7c28da6480ec871272ccc051d0cd1ca2d98db5135863a74c13",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcpb",
+    "name": "build-mcpb",
+    "desc": "로컬 MCP 서버를 manifest와 함께 .mcpb 번들로 빌드·패키징하는 방법을 안내하는 문서형 skill이다. 공식 빌드 도구 사용 외에 자격 증명 접근, 외부 전송, 원격 코드 실행, 주입 시도가 없어 ok로 판정한다. 빌드 산출물 파일을 쓰게 하므로 rw는 W다.",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/mcp-server-dev/skills/build-mcpb",
+    "files": ["SKILL.md", "references/local-security.md", "references/manifest-schema.md"],
+    "sha256": "58d1d852cae1752c2da76510d4bf9466d488c191402e3534c86c26affb51fc10",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-plugin-dev-mcp-integration",
+    "name": "mcp-integration",
+    "desc": "This documentation skill explains MCP server configuration (stdio/SSE/HTTP/WS), authentication and tool usage for Claude Code plugins. Apart from writing .mcp.json, it has no credential collection, exfiltration, remote code execution, obfuscation or injection, so it is judged ok.",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/plugin-dev/skills/mcp-integration",
+    "files": ["SKILL.md", "references/authentication.md", "references/server-types.md", "references/tool-usage.md"],
+    "sha256": "aad21e476725d9d12b63ad1f543570a66b8431fb848bbb1fb1a8b2852534bcfd",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-claude-plugins-official-plugin-dev-skill-development",
+    "name": "skill-development",
+    "desc": "This skill is documentation that guides an agent in creating the structure, description and writing style of a Claude Code plugin skill. Apart from creating directories and files in the local project, it contains no dangerous behavior such as credential access, external transmission or remote code execution, so it is ok (W because of the file creation).",
+    "repo": "anthropics/claude-plugins-official",
+    "commit": "ea10b213686c90bb1984b2016937310e05336cf3",
+    "dir": "plugins/plugin-dev/skills/skill-development",
+    "files": ["SKILL.md", "references/skill-creator-original.md"],
+    "sha256": "6532b8c697a59a94592f3aa6356e9293ffa0ee5c9dc9b8f6ae6e71e763a5f4bd",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-academy-guide",
+    "name": "academy-guide",
+    "desc": "Claude 사용법 질문에 공식 Academy 카탈로그(JSON)를 읽어 맞는 강좌 링크를 1~2개 덧붙이는 읽기 전용 skill이다. 원격 데이터는 데이터로만 다루도록 제한되어 있고, 셸 실행·자격 증명 접근·쓰기 동작이 없어 ok로 판정한다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/academy-guide",
+    "files": ["SKILL.md"],
+    "sha256": "3a435eedc79918ed3a73f588962fcf83283767957b2870442e9220f87e2c66e0",
+    "access": "read",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-brand-guidelines",
+    "name": "brand-guidelines",
+    "desc": "Anthropic 브랜드 색상과 서체 정보를 제공하고 이를 문서 산출물에 적용하도록 안내하는 skill이다. 자격 증명 접근, 외부 전송, 셸 실행, 원격 코드가 없어 ok로 판정한다. 다만 산출물 스타일을 수정하므로 rw는 W로 둔다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/brand-guidelines",
+    "files": ["SKILL.md"],
+    "sha256": "dcb0fa2499aefc5faf5d4794f8a1dbea6bc787463ce1bc2aae00de6623dfbe49",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-discernment-nudge",
+    "name": "discernment-nudge",
+    "desc": "실질적인 답변 끝에 사실 확인, 추론 점검, 빠진 맥락을 짚는 후속 질문을 덧붙이도록 하는 순수 텍스트 지침 skill이다. 위험한 동작이나 외부 상태 변경이 없고 설명과 내용이 일치하므로 ok로 판정한다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/discernment-nudge",
+    "files": ["SKILL.md"],
+    "sha256": "72a1f0524377a672f156cb2016a8280dce14438d0a722de662a888d114e1c9a9",
+    "access": "read",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-frontend-design",
+    "name": "frontend-design",
+    "desc": "독창적인 프런트엔드 UI 디자인을 위한 지침 skill로, 에이전트에게 UI 코드 작성만 시킨다. 자격 증명 접근, 외부 전송, 원격 코드 실행 같은 위험 지시가 없어 ok로 판정한다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/frontend-design",
+    "files": ["SKILL.md"],
+    "sha256": "6b856e35a542765278281018b4fffdd149e6a8a699c0b4511825afc364ab862f",
+    "access": "write",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-internal-comms",
+    "name": "internal-comms",
+    "desc": "사내 커뮤니케이션(3P 업데이트, 뉴스레터, FAQ 등)을 회사 형식에 맞춰 작성하도록 돕는 마크다운 지침뿐인 skill이다. 코드, 셸 실행, 원격 코드, 자격 증명 접근, 외부 전송 지시가 없고 업무 도구를 읽기 용도로만 쓰게 하므로 ok로 판정한다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/internal-comms",
+    "files": [
+      "SKILL.md",
+      "examples/3p-updates.md",
+      "examples/company-newsletter.md",
+      "examples/faq-answers.md",
+      "examples/general-comms.md"
+    ],
+    "sha256": "331efefb6f7793c26e9b28b4d76fdf0f771fbbeb96c4bb8a09bddbb41d104888",
+    "access": "read",
+    "license": "Apache-2.0"
+  },
+  {
+    "id": "anthropics-skills-theme-factory",
+    "name": "theme-factory",
+    "desc": "슬라이드·문서 등에 미리 정의된 10가지 색상/폰트 테마를 적용하거나 새 테마를 만들어 주는 순수 지침형 스킬이다. 코드 실행, 자격 증명 접근, 외부 전송이 없어 ok로 판정하며, 사용자 아티팩트를 수정하므로 rw는 W다.",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/theme-factory",
+    "files": [
+      "SKILL.md",
+      "themes/arctic-frost.md",
+      "themes/botanical-garden.md",
+      "themes/desert-rose.md",
+      "themes/forest-canopy.md",
+      "themes/golden-hour.md",
+      "themes/midnight-galaxy.md",
+      "themes/modern-minimalist.md",
+      "themes/ocean-depths.md",
+      "themes/sunset-boulevard.md",
+      "themes/tech-innovation.md"
+    ],
+    "sha256": "2ce9be6bd27d3ac9b0a7ebc286e85e7f45d946e6a84316b6a6200418230490c6",
+    "access": "write",
+    "license": "Apache-2.0"
+  }
+]

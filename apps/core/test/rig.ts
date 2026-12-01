@@ -9,6 +9,8 @@ import { createStore } from "../src/store";
 import { createWinLink } from "../src/winLink";
 import { fakeConn } from "./fakeConn";
 
+export const noSkills: Side["skills"] = { install: () => Promise.resolve(), importLocal: () => 0 };
+
 // store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다
 export function setup() {
   const store = createStore();
@@ -19,6 +21,7 @@ export function setup() {
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command,
+    skills: noSkills,
   });
   const pad = createPadLink(store, { command });
   const win = createWinLink(store);

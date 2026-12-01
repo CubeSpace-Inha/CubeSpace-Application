@@ -14,6 +14,9 @@ export type CubeSpaceApi = {
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 전환 목록 끝에 덧붙인다. 같은 것이 있으면 그대로
   removeCubeSetting(slot: Slot, usage: string): Promise<void>; // 그 프리셋의 줄을 모두 전환 목록에서 뺀다(프리셋은 남는다)
+  // 스킬
+  installSkill(id: string): Promise<void>; // 목록 스킬을 받아 둔다. 받은 파일이 목록과 다르거나 받지 못하면 거절. 이미 받았거나 받는 중이면 다시 받지 않는다
+  importLocalSkills(): Promise<number>; // 내 PC(~/.claude/skills)의 스킬을 불러온다. 불러온 개수
   // 창 화면(창은 큐브를 돌려서 고르므로 화면에서 배정 · 조작하지 않는다)
   setMonitor(no: number): Promise<void>;
   // 설정 화면

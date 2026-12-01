@@ -5,6 +5,7 @@ import {
   PRESET_SAMPLES,
   type AppWindow,
   type Cube,
+  type Skill,
   type Slot,
   type Snapshot,
   type Usage,
@@ -49,6 +50,21 @@ const cube = (slot: Slot, mac4: string, icon: string, more: Partial<Cube>): Cube
   settings: [],
   current: 0,
   ...more,
+});
+
+// 견본 스킬: 목록 것은 출처 주소가 있고, 내 PC 것은 없다
+const skill = (id: string, name: string, source: Skill["source"], installed: boolean): Skill => ({
+  id,
+  name,
+  desc: `${name} 견본 설명`,
+  source,
+  url:
+    source === "list"
+      ? `https://github.com/anthropics/skills/tree/dbd4588f9e1033efb41dad4bef2f7947c8993d44/skills/${name}`
+      : null,
+  installed,
+  access: "write",
+  license: source === "list" ? "Apache-2.0" : null,
 });
 
 const win = (id: string, app: string, title: string, owner: string | null = null): AppWindow => ({
@@ -114,7 +130,12 @@ export const OK: Snapshot = {
     { window: "w1", rect: [0, 0, 0.5, 1] },
     { window: "w3", rect: [0.5, 0.5, 1, 1] },
   ],
-  skills: [],
+  skills: [
+    skill("anthropics-skills-frontend-design", "frontend-design", "list", true),
+    skill("anthropics-skills-theme-factory", "theme-factory", "list", false),
+    skill("anthropics-skills-brand-guidelines", "brand-guidelines", "list", false),
+    skill("pc-my-notes", "my-notes", "pc", true),
+  ],
   usages: [
     preset("u1", "웹 앱 개발", 0, 2, 24),
     preset("u2", "강의 슬라이드", 1, 1, 22),

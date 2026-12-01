@@ -94,6 +94,13 @@ export function createFakeApi(initial: Snapshot = OK) {
       });
     },
     removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
+    installSkill(id) {
+      const k = current.skills.find((x) => x.id === id);
+      if (!k) return Promise.reject(new Error("목록에 없는 스킬이에요"));
+      push({ ...current, skills: current.skills.map((x) => (x === k ? { ...x, installed: true } : x)) });
+      return Promise.resolve();
+    },
+    importLocalSkills: () => Promise.resolve(0),
     setMonitor(no) {
       push({ ...current, monitor: { ...current.monitor, no } });
       return Promise.resolve();

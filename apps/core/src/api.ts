@@ -27,6 +27,7 @@ export type Side = {
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
   find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
   command(hwnd: string, cmd: WindowCommand): void;
+  skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -133,6 +134,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         filterSettings(c, (x) => x.usage !== usage);
         prune(s, Date.now());
       }),
+    installSkill: (id) => side.skills.install(id),
+    importLocalSkills: () => Promise.resolve(side.skills.importLocal()),
     setMonitor: (no) => done(() => store.change((s) => (s.monitor.no = no))),
     setRules: (patch) =>
       done(() =>
