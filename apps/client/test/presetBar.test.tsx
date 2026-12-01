@@ -115,3 +115,19 @@ it("프리셋 줄에 올리면 담긴 큐브가 밝아진다", async () => {
     vi.useRealTimers();
   }
 });
+
+it("저장한 작은 작업 프리셋은 틀 글이 간단이고 큰 작업은 개발 틀 그대로다", async () => {
+  const s = good();
+  const u = structuredClone(s.usages[0]!);
+  u.id = "u9";
+  u.name = "오타 고치기";
+  u.frame = "quick";
+  u.stages = [{ ...u.stages[0]!, key: "do", title: "바로 하기" }];
+  s.usages.push(u);
+  s.cubes[3]!.settings.push({ usage: "u9", stage: "all" });
+  renderNow(s);
+  const b = await bar();
+  const row = within(b).getByRole("button", { name: /^오타 고치기 프리셋/ });
+  expect(within(row).getByText("간단, 2판")).toBeTruthy();
+  expect(within(within(b).getByRole("button", { name: /^웹 앱 개발 프리셋/ })).getByText("개발 틀, 2판")).toBeTruthy();
+});

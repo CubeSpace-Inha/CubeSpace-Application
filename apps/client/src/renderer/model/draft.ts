@@ -1,4 +1,4 @@
-import { NAME_MAX, type Slot, type Usage, type UsageDraft } from "@cubespace/protocol";
+import { isSmall, KEYWORD_MAX, NAME_MAX, type Slot, type Usage, type UsageDraft } from "@cubespace/protocol";
 
 export const LIMITS = { name: NAME_MAX, priority: 16, task: 60 };
 
@@ -64,10 +64,26 @@ export function toggleSkill(d: Draft, stage: number, skill: string): Draft {
   };
 }
 
-// 시안 send()의 초안 규칙: 글에 과정 이름이 있으면 그 과정의 할 일로, 없으면 일하는 태도로 넣는다
+// 작은 작업의 할 일 키워드 더하기: 한 과정뿐이고 글자 수 한도에서 자른다. 이미 있으면 그대로 둔다
+export function addKeyword(d: Draft, text: string): Draft {
+  const k = text.trim().slice(0, KEYWORD_MAX);
+  if (!k || !d.stages[0] || d.stages[0].tasks.includes(k)) return d;
+  return withStage(d, 0, (tasks) => [...tasks, k]);
+}
+
+// 초안을 다 만들기까지의 걸음 수: 용도 읽기와 과정마다 하나. 초안을 받는 중(draft가 없음)이거나 비어 있으면 5로 둔다
+export const stepsOf = (d: Draft | null): number => (d ? d.stages.length + 1 : 5);
+
+// 만드는 중인가(progress가 걸음 수에 못 미침)
+export const isBuilding = (s: { draft: Draft | null; progress: number }): boolean => s.progress < stepsOf(s.draft);
+
+// 시안 send()의 초안 규칙: 작은 작업이면 글을 키워드로 넣는다. 큰 작업이면 글에 과정 이름이 있을 때 그 과정의 할 일로, 없으면 일하는 태도로 넣는다
 export function applyText(d: Draft, text: string): { draft: Draft; reply: string; stage: number | null } {
   const t = text.trim();
   if (!t) return { draft: d, reply: "", stage: null };
+  if (isSmall(d.frame)) {
+    return { draft: addKeyword(d, t), reply: "할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.", stage: 0 };
+  }
   const i = d.stages.findIndex((s) => t.includes(s.title));
   if (i >= 0) {
     return {
@@ -94,7 +110,11 @@ export function toUsageDraft(d: Draft): UsageDraft {
 
 // 담을 범위 글. 저장한 프리셋은 settingLabel을 쓰지만 초안은 Usage가 아니라서 같은 글을 과정 목록에서 만든다
 export const scopeText = (d: { stages: { key: string; title: string }[] }, stage: string): string =>
-  stage === "all" ? "전체 과정" : `${d.stages.find((s) => s.key === stage)?.title ?? stage}만`;
+  stage === "all"
+    ? d.stages.length === 1
+      ? d.stages[0]!.title
+      : "전체 과정"
+    : `${d.stages.find((s) => s.key === stage)?.title ?? stage}만`;
 
 // 새 프리셋을 시작할 때 대화의 첫 말
 export const GREET =

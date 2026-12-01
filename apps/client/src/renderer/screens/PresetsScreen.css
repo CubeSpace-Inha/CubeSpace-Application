@@ -213,11 +213,11 @@
   gap: 8px;
 }
 .composer {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
+  position: relative;
+  display: grid;
+  gap: 2px;
   margin: 0 clamp(20px, 5cqw, 56px) 24px;
-  padding: 8px 8px 8px 14px;
+  padding: 10px 8px 8px 14px;
   max-width: 600px;
   border-radius: 22px;
   border: 1px solid var(--line2);
@@ -231,14 +231,146 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 25%, transparent);
 }
 .composer textarea {
-  flex: 1;
+  width: 100%;
   min-width: 0;
   resize: none;
   border: 0;
   outline: 0;
   background: none;
-  padding: 6px 0;
+  padding: 2px 6px 2px 0;
   line-height: 1.5;
+}
+.cbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.szwrap {
+  display: contents;
+}
+.szb {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  margin-left: -8px;
+  padding: 0 9px 0 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    transform 0.15s var(--p1o),
+    background 0.15s,
+    color 0.15s;
+}
+.szb:hover,
+.szb[aria-expanded="true"] {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.szb:active {
+  transform: scale(0.96);
+}
+/* 초안이 생기거나 저장한 프리셋을 열면 크기는 보이기만 한다 */
+.szb:disabled {
+  cursor: default;
+  background: none;
+  color: var(--faint);
+  transform: none;
+}
+.chev {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.2s var(--p2o);
+}
+.szb[aria-expanded="true"] .chev {
+  rotate: 180deg;
+}
+/* 작업 크기 그림: 큰 작업은 이어진 점 넷(과정 넷), 작은 작업은 점 하나 */
+.szg {
+  flex: none;
+}
+.szg circle {
+  fill: currentColor;
+}
+.szg path {
+  stroke: currentColor;
+  stroke-width: 1.4;
+  opacity: 0.45;
+}
+.szm {
+  position: absolute;
+  z-index: 12;
+  left: 6px;
+  bottom: 44px;
+  width: min(312px, calc(100% - 12px));
+  display: grid;
+  gap: 1px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    var(--pop-shadow);
+  transform-origin: 28px 100%;
+  animation: szm 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes szm {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(4px);
+  }
+}
+.szm button {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 14px;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  text-align: left;
+}
+.szm button:hover,
+.szm button:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  outline: none;
+}
+.szm b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.szm small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.szm button:hover small,
+.szm button:focus-visible small {
+  color: rgba(255, 255, 255, 0.82);
+}
+.ck {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .composer textarea::placeholder,
 .tin::placeholder {

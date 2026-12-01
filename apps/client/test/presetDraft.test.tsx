@@ -657,3 +657,191 @@ it("스킬 넣기 목록은 말을 보내면 닫힌다", async () => {
   press("보내기");
   expect(screen.queryByRole("group", { name: "넣을 스킬" })).toBeNull();
 });
+
+// ---- 작은 작업
+const SMALL = "문서와 주석의 오타 고치기";
+const sizeBtn = () => screen.getByRole("button", { name: /작업 크기/ }) as HTMLButtonElement;
+const pickSize = (name: string) => {
+  fireEvent.click(sizeBtn());
+  fireEvent.click(screen.getByRole("menuitemradio", { name: new RegExp(`^${name}`) }));
+};
+async function smallFinished(scn: string | Snapshot = "good", text = SMALL) {
+  const fake = await renderPresets(scn);
+  press("새 프리셋");
+  pickSize("작은 작업");
+  type("용도", text);
+  press("보내기");
+  await settle();
+  await lines(2);
+  return fake;
+}
+
+it("[새 프리셋] 뒤 입력칸 아래에 작업 크기 단추가 있고 처음은 큰 작업이다", async () => {
+  await renderPresets();
+  press("새 프리셋");
+  expect(sizeBtn().textContent).toBe("큰 작업");
+  expect(sizeBtn().disabled).toBe(false);
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("크기 단추를 누르면 둘을 고르는 메뉴가 뜨고 고른 것에 표시가 있다", async () => {
+  await renderPresets();
+  press("새 프리셋");
+  fireEvent.click(sizeBtn());
+  const menu = screen.getByRole("menu", { name: "작업 크기" });
+  const items = within(menu).getAllByRole("menuitemradio");
+  expect(items.map((x) => x.textContent)).toEqual([
+    "큰 작업기획부터 검토까지 과정 넷을 차례로 거쳐요",
+    "작은 작업한 번에 끝내요. 할 일은 키워드로 정해요",
+  ]);
+  expect(items.map((x) => x.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+  fireEvent.click(items[1]!);
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(sizeBtn().textContent).toBe("작은 작업");
+  fireEvent.click(sizeBtn());
+  expect(screen.getAllByRole("menuitemradio").map((x) => x.getAttribute("aria-checked"))).toEqual(["false", "true"]);
+});
+
+it("메뉴는 Esc와 바깥 누름으로 닫힌다", async () => {
+  await renderPresets();
+  press("새 프리셋");
+  fireEvent.click(sizeBtn());
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+  expect(screen.queryByRole("menu")).toBeNull();
+  fireEvent.click(sizeBtn());
+  fireEvent.pointerDown(document.body);
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("스냅샷이 와도 고른 크기와 열린 메뉴가 그대로다", async () => {
+  const { push } = await renderPresets();
+  press("새 프리셋");
+  pickSize("작은 작업");
+  fireEvent.click(sizeBtn());
+  const next = structuredClone(FIXTURES.good!);
+  next.cubes[0]!.battPct = 55;
+  act(() => push(next));
+  expect(screen.getByRole("menu", { name: "작업 크기" })).toBeTruthy();
+  expect(screen.getByRole("menuitemradio", { name: /^작은 작업/ }).getAttribute("aria-checked")).toBe("true");
+  expect(sizeBtn().textContent).toBe("작은 작업");
+});
+
+it("작은 작업으로 보내면 draftUsage가 (글, small)로 불리고 초안이 생기면 크기가 잠긴다", async () => {
+  const fake = await renderPresets();
+  const spy = vi.spyOn(fake.api, "draftUsage");
+  press("새 프리셋");
+  pickSize("작은 작업");
+  type("용도", SMALL);
+  press("보내기");
+  await settle();
+  expect(spy).toHaveBeenCalledWith(SMALL, "small");
+  expect(sizeBtn().disabled).toBe(true);
+  expect(sizeBtn().textContent).toBe("작은 작업");
+});
+
+it("큰 작업으로 보내면 (글, big)이고 잠긴 단추는 큰 작업이다", async () => {
+  const fake = await renderPresets();
+  const spy = vi.spyOn(fake.api, "draftUsage");
+  press("새 프리셋");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  expect(spy).toHaveBeenCalledWith(PURPOSE, "big");
+  expect(sizeBtn().disabled).toBe(true);
+  expect(sizeBtn().textContent).toBe("큰 작업");
+});
+
+it("작은 작업 초안은 두 걸음(용도 읽기, 바로 하기) 뒤에 고칠 수 있다", async () => {
+  await renderPresets();
+  press("새 프리셋");
+  pickSize("작은 작업");
+  type("용도", SMALL);
+  press("보내기");
+  await settle();
+  expect(steps().map((li) => li.querySelector("b")!.textContent)).toEqual(["용도 읽기", "바로 하기"]);
+  expect(done()).toBe(0);
+  await tick(750);
+  expect(done()).toBe(1);
+  expect((screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).disabled).toBe(true);
+  await tick(750);
+  expect(done()).toBe(2);
+  expect((screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(false);
+  expect(within(sheet()).getByRole("heading", { name: "큐브에 담기" })).toBeTruthy();
+  // 고른 과정은 0번에 머문다
+  expect(within(within(sheet()).getByRole("group", { name: "과정" })).getAllByRole("button")).toHaveLength(1);
+  expect(within(sheet()).getByText("바로 하기", { selector: ".sdh b" })).toBeTruthy();
+});
+
+it("작은 작업 초안의 말풍선은 작은 작업이라고 쓴다", async () => {
+  await smallFinished();
+  expect(screen.getByText(/작은 작업으로 만들어요/)).toBeTruthy();
+  expect(screen.getByText(/할 일 키워드 3개/)).toBeTruthy();
+  expect(screen.getByText("오른쪽에서 키워드와 스킬을 넣거나 빼세요. 더할 키워드를 아래에 적어도 돼요.")).toBeTruthy();
+});
+
+it("작은 작업 칸은 할 일이 키워드 칩이고 키워드 더하기는 16자에서 잘린다", async () => {
+  await smallFinished();
+  const sh = within(sheet());
+  expect(sh.queryByRole("textbox", { name: /할 일 1/ })).toBeNull();
+  expect(sh.getByText("오타 찾기", { selector: ".chipx" })).toBeTruthy();
+  const add = sh.getByRole("textbox", { name: "할 일 키워드 더하기" }) as HTMLInputElement;
+  expect(add.maxLength).toBe(16);
+  fireEvent.keyDown(add, { key: "Enter", target: { value: "가나다라마바사아자차카타파하가나다라마바" } });
+  expect(sh.getByText("가나다라마바사아자차카타파하가나", { selector: ".chipx" })).toBeTruthy();
+  fireEvent.click(sh.getByRole("button", { name: "오타 찾기 빼기" }));
+  expect(sh.queryByText("오타 찾기", { selector: ".chipx" })).toBeNull();
+});
+
+it("작은 작업 초안에 글을 보내면 키워드로 더한다", async () => {
+  await smallFinished();
+  type("바꿀 것", "맞춤법 보기 그리고 아주아주아주 긴 키워드 문장입니다");
+  press("보내기");
+  await settle();
+  expect(screen.getByText("할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.")).toBeTruthy();
+  expect(within(sheet()).getByText("맞춤법 보기 그리고 아주아주아", { selector: ".chipx" })).toBeTruthy();
+  expect(sizeBtn().textContent).toBe("작은 작업");
+});
+
+it("작은 작업을 담을 때는 범위 고르기가 없고 전체 과정으로 담긴다", async () => {
+  const fake = await smallFinished();
+  expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
+  const add = vi.spyOn(fake.api, "addCubeSetting");
+  press("큐브 C");
+  press("저장");
+  await settle();
+  expect(add).toHaveBeenCalledWith(2, { usage: "u6", stage: "all" });
+  expect(status()).toBe("‘오타 고치기’ 프리셋을 저장하고 큐브 C에 담았어요");
+});
+
+it("큰 작업 초안에는 담을 범위가 있다", async () => {
+  await finished();
+  expect(within(sheet()).getByRole("group", { name: "담을 범위" })).toBeTruthy();
+});
+
+it("견본 용도는 고른 크기의 것만 보인다", async () => {
+  await renderPresets();
+  press("새 프리셋");
+  const chips = () =>
+    screen
+      .getAllByRole("button")
+      .filter((b) => b.className === "btn sm")
+      .map((b) => b.textContent);
+  expect(chips()).toHaveLength(3);
+  expect(chips()).not.toContain(SMALL);
+  pickSize("작은 작업");
+  expect(chips()).toEqual([SMALL]);
+  pickSize("큰 작업");
+  expect(chips()).toHaveLength(3);
+});
+
+it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 잠겨 있고 담을 범위가 없다", async () => {
+  await smallFinished();
+  press("저장");
+  await settle();
+  expect(sizeBtn().disabled).toBe(true);
+  expect(sizeBtn().textContent).toBe("작은 작업");
+  expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
+  expect(within(sheet()).getByText("간단")).toBeTruthy();
+  expect(within(lib()).getByRole("button", { name: /^오타 고치기 프리셋, 간단 1판/ })).toBeTruthy();
+});

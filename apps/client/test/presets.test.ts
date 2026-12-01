@@ -16,8 +16,8 @@ it("어느 큐브든 전환 목록에 든 프리셋이 사용할 프리셋이다
 });
 
 it("줄마다 틀 이름, 담긴 큐브와 범위, 지금 줄인지를 싣는다", () => {
-  expect(row(good, "웹 앱 개발").frame).toBe("개발");
-  expect(row(good, "강의 슬라이드").frame).toBe("강의자료");
+  expect(row(good, "웹 앱 개발").frame).toBe("개발 틀");
+  expect(row(good, "강의 슬라이드").frame).toBe("강의자료 틀");
   expect(row(good, "웹 앱 개발").holders.map((h) => [h.cube.name, h.label, h.now])).toEqual([
     ["B", "기획만", true],
     ["F", "전체 과정", true],

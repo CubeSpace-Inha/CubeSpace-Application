@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  FRAMES,
+  isSmall,
   settingLabel,
   type Cube,
   type CubeSpaceApi,
@@ -10,8 +10,10 @@ import {
 } from "@cubespace/protocol";
 import { useArrive } from "../../hooks/useArrive";
 import {
+  addKeyword,
   addPriority,
   addTask,
+  isBuilding,
   LIMITS,
   removeTask,
   scopeText,
@@ -23,7 +25,7 @@ import {
 } from "../../model/draft";
 import { errText } from "../../model/errText";
 import { frameIcon } from "../../model/held";
-import { isUsed } from "../../model/presets";
+import { frameLabel, isUsed } from "../../model/presets";
 import { Face } from "../../parts/Face";
 import { Seg } from "../../parts/Seg";
 import { AddInput } from "./AddInput";
@@ -100,13 +102,14 @@ export function Sheet({
 
   const d = draft?.draft;
   const src = (d ?? preset)!;
-  const busy = !!draft && draft.progress < 5;
+  const busy = !!draft && isBuilding({ draft: draft.draft, progress: draft.progress });
+  const small = isSmall(src.frame); // 작은 작업: 과정이 하나라 할 일은 키워드 칩이고 담을 범위를 고르지 않는다
   // 저장을 기다리는 동안은 초안을 고칠 수 없다(저장이 끝나면 초안을 비우므로 그사이 고친 것이 버려진다)
   const locked = !!draft?.saving;
   const built = draft ? Math.max(0, draft.progress - 1) : src.stages.length;
   const si = Math.min(draft ? draft.stage : savedStage, src.stages.length - 1);
   const st = src.stages[si]!;
-  const range = src.stages.some((x) => x.key === scope) ? scope : "all";
+  const range = !small && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
 
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
@@ -140,7 +143,10 @@ export function Sheet({
       void api
         .addCubeSetting(c.slot, { usage: live.id, stage: range })
         .then(
-          () => toast(`큐브 ${c.name}에 ‘${live.name}’ 프리셋을 담았어요. 범위는 ${settingLabel(live, range)}`),
+          () =>
+            toast(
+              `큐브 ${c.name}에 ‘${live.name}’ 프리셋을 담았어요${small ? "" : `. 범위는 ${settingLabel(live, range)}`}`,
+            ),
           fail,
         );
     }
@@ -196,6 +202,12 @@ export function Sheet({
   const edit = draft && {
     onTask: (i: number, text: string) => draft.onEdit((x) => setTask(x, si, i, text)),
     onAddTask: (text: string) => {
+      if (small) {
+        const before = draft.draft;
+        if (addKeyword(before, text) === before) return false;
+        draft.onEdit((x) => addKeyword(x, text));
+        return true;
+      }
       const t = text.trim().slice(0, LIMITS.task);
       if (!t) return false;
       draft.onEdit((x) => addTask(x, si, t));
@@ -223,7 +235,7 @@ export function Sheet({
           )}
           <small>
             {preset && (isUsed(s, preset.id) ? <i className="tag use">사용 중</i> : <i className="tag">쓰지 않음</i>)}
-            {FRAMES[src.frame].name} 틀
+            {frameLabel(src.frame)}
             {preset && (
               <span>
                 {preset.version}판, {day(preset.savedAt)} 저장
@@ -287,6 +299,7 @@ export function Sheet({
           stage={st}
           skills={s.skills}
           askInstall={s.settings.prefs.askInstall}
+          keywords={small}
           building={si >= built}
           locked={locked || savingSkill}
           closeKey={draft?.sent}
@@ -298,14 +311,16 @@ export function Sheet({
       {!busy && (
         <div className="blk">
           <h4>큐브에 담기</h4>
-          <div className="scope">
-            <Seg
-              label="담을 범위"
-              options={[["all", "전체 과정"], ...src.stages.map((x) => [x.key, x.title] as const)]}
-              value={range}
-              onChange={onScope}
-            />
-          </div>
+          {!small && (
+            <div className="scope">
+              <Seg
+                label="담을 범위"
+                options={[["all", "전체 과정"], ...src.stages.map((x) => [x.key, x.title] as const)]}
+                value={range}
+                onChange={onScope}
+              />
+            </div>
+          )}
           <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked} onToggle={toggle} />
           <p className="note">
             담으면 그 큐브의 전환 목록에 들어가요. AI 모드에서 큐브를 돌리면 이 목록에서 골라요. 어느 큐브에도 담지 않은

@@ -3,7 +3,7 @@ import type { Usage } from "@cubespace/protocol";
 import { useOutletContext, useSearchParams } from "react-router";
 import { NO_DRAFT, useDraft, type DraftState } from "../layout/DraftContext";
 import type { LayoutContext } from "../layout/AppLayout";
-import { applyText, GREET, LIMITS, toDraft, toUsageDraft, type Draft } from "../model/draft";
+import { applyText, GREET, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, type Draft } from "../model/draft";
 import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
 import { rise } from "../parts/motion";
@@ -51,13 +51,14 @@ export function PresetsScreen() {
   }, [id]);
 
   // 초안의 과정이 하나 끝날 때마다 0.75초 뒤에 다음 줄로 간다. 화면을 떠나면(unmount) 멈추고, 돌아오면 이어서 간다. 새 초안이면 처음부터다
-  const building = !!state.draft && state.progress < 5;
+  const building = !!state.draft && isBuilding(state);
   useEffect(() => {
     if (!building) return;
     const t = setTimeout(() => {
       const cur = get();
       const progress = cur.progress + 1;
-      set({ ...cur, progress, stage: progress >= 2 ? progress - 2 : cur.stage });
+      const last = (cur.draft?.stages.length ?? 1) - 1; // 작은 작업은 과정이 하나라 고른 과정은 0번에 머문다
+      set({ ...cur, progress, stage: progress >= 2 ? Math.min(progress - 2, last) : cur.stage });
     }, 750);
     return () => clearTimeout(t);
   }, [building, state.progress, get, set]);
@@ -74,16 +75,18 @@ export function PresetsScreen() {
     wantFocus.current = true;
   };
   const startEdit = (p: Usage) => {
+    const draft = toDraft(p);
     set({
-      draft: toDraft(p),
+      draft,
       msgs: [
         {
           who: "a",
           text: `‘${p.name}’ ${p.version}판을 불러왔어요. 바꿀 것을 적거나 오른쪽에서 고친 뒤 저장하면 ${p.version + 1}판이 돼요.`,
         },
       ],
-      progress: 5,
+      progress: stepsOf(draft),
       stage: 0,
+      size: get().size,
     });
     setPicked("draft");
     wantFocus.current = true;
@@ -95,25 +98,26 @@ export function PresetsScreen() {
   };
   const send = (text: string) => {
     const t = text.trim();
-    if (!t || get().progress < 5) return;
+    if (!t || isBuilding(get())) return;
     const base = u ? startEdit(u) : get(); // 저장한 프리셋에서 보내면 그 프리셋을 초안으로 불러와 고친다
     if (base.draft) {
       const r = applyText(base.draft, t);
       set({
         draft: r.draft,
         msgs: [...base.msgs, { who: "u", text: t }, { who: "a", text: r.reply }],
-        progress: 5,
+        progress: stepsOf(r.draft),
         stage: r.stage ?? base.stage,
+        size: base.size,
       });
       return;
     }
     // 새 초안: 받는 동안 첫 줄만 돌고, 받으면 0.75초마다 한 줄씩 끝난다. 그 사이 다른 대화가 시작됐으면 늦게 온 응답은 버린다
     const msgs: DraftState["msgs"] = [...base.msgs, { who: "u", text: t }, { who: "a", kind: "draft" }];
-    set({ draft: null, msgs, progress: 0, stage: 0 });
+    set({ draft: null, msgs, progress: 0, stage: 0, size: base.size });
     setPicked("draft");
-    api.draftUsage(t, "big").then(
+    api.draftUsage(t, base.size).then(
       (d) => {
-        if (get().msgs === msgs) set({ draft: { ...d, loads: [] }, msgs, progress: 0, stage: 0 });
+        if (get().msgs === msgs) set({ ...get(), draft: { ...d, loads: [] }, progress: 0, stage: 0 });
       },
       (e: unknown) => {
         if (get().msgs !== msgs) return;
@@ -123,6 +127,7 @@ export function PresetsScreen() {
           msgs: [...base.msgs, { who: "u", text: t }, { who: "a", text: "초안을 만들지 못했어요. 다시 보내 주세요." }],
           progress: 5,
           stage: 0,
+          size: base.size,
         });
       },
     );
@@ -131,7 +136,7 @@ export function PresetsScreen() {
   const save = async () => {
     const cur = get();
     const d = cur.draft;
-    if (!d || cur.progress < 5 || saving) return;
+    if (!d || isBuilding(cur) || saving) return;
     setSaving(true);
     try {
       // 알릴 판 번호는 저장을 기다리기 전에 잡는다(스냅샷은 응답과 따로 와서, 기다린 뒤에는 아직 옛 판일 수 있다)
@@ -196,6 +201,7 @@ export function PresetsScreen() {
           draftMode={isDraft}
           scope={id ?? ""}
           onSend={send}
+          onSize={(size) => set({ ...get(), size })}
           onStage={(i) => set({ ...get(), stage: i })}
         />
         {isDraft && state.draft ? (
@@ -235,7 +241,7 @@ export function PresetsScreen() {
           <aside className="sheet" aria-label="프리셋">
             <p className="note">
               {isDraft
-                ? state.progress < 5
+                ? isBuilding(state)
                   ? "초안을 만들고 있어요."
                   : "왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요."
                 : "왼쪽에서 저장한 프리셋을 골라 보세요."}

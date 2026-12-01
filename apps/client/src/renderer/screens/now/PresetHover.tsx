@@ -9,7 +9,7 @@ export function PresetHover({ row }: { row: PresetRow }) {
     <>
       <div className="thead">
         <b>{u.name}</b>
-        <span>{frame} 틀</span>
+        <span>{frame}</span>
         <span className="ver">{u.version}판</span>
       </div>
       <ol className="pst">

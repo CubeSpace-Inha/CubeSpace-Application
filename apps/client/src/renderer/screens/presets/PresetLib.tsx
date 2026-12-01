@@ -1,9 +1,9 @@
 import { useRef } from "react";
-import { FRAMES, type Snapshot } from "@cubespace/protocol";
+import type { Snapshot } from "@cubespace/protocol";
 import { useGlide } from "../../hooks/useGlide";
 import type { Draft } from "../../model/draft";
 import { frameIcon } from "../../model/held";
-import { presetGroups, type PresetRow } from "../../model/presets";
+import { frameLabel, presetGroups, type PresetRow } from "../../model/presets";
 import { CubeTile } from "../../parts/CubeTile";
 import { Face } from "../../parts/Face";
 
@@ -27,7 +27,7 @@ export function PresetLib({
   const { used, unused } = presetGroups(s);
   const row = ({ u, frame, holders }: PresetRow, un: boolean) => {
     const names = [...new Set(holders.map((h) => h.cube.name))];
-    const label = `${u.name} 프리셋, ${frame} 틀 ${u.version}판, ${un ? "쓰지 않음" : `큐브 ${names.join(", ")}에 담김`}`;
+    const label = `${u.name} 프리셋, ${frame} ${u.version}판, ${un ? "쓰지 않음" : `큐브 ${names.join(", ")}에 담김`}`;
     return (
       <button
         key={u.id}
@@ -43,7 +43,7 @@ export function PresetLib({
           {names.map((n) => (
             <CubeTile key={n} name={n} />
           ))}
-          {frame} 틀, {u.version}판
+          {frame}, {u.version}판
         </small>
       </button>
     );
@@ -63,7 +63,7 @@ export function PresetLib({
             type="button"
             className="pitem"
             aria-current={selected === "draft"}
-            aria-label={`${draft.name || "이름 없음"} 초안, ${FRAMES[draft.frame].name} 틀`}
+            aria-label={`${draft.name || "이름 없음"} 초안, ${frameLabel(draft.frame)}`}
             onClick={() => onSelect("draft")}
           >
             <Face icon={frameIcon(draft.frame)} tiny />
@@ -72,7 +72,7 @@ export function PresetLib({
               {draft.loads.map((l) => (
                 <CubeTile key={l.slot} name={s.cubes.find((c) => c.slot === l.slot)?.name ?? "ABCDEF"[l.slot]!} />
               ))}
-              {FRAMES[draft.frame].name} 틀
+              {frameLabel(draft.frame)}
             </small>
           </button>
         </>

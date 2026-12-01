@@ -229,3 +229,32 @@ it("열어 둔 프리셋이 밖에서 지워지면 안내로 돌아간다", asyn
   act(() => push(next));
   expect(within(await sheet()).getByText("프리셋을 골라 보세요", { exact: false })).toBeTruthy();
 });
+
+it("저장한 작은 작업 프리셋은 목록 줄 이름에 간단이 들어간다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  const u = structuredClone(s.usages[0]!);
+  u.id = "u9";
+  u.name = "오타 고치기";
+  u.frame = "quick";
+  u.stages = [{ ...u.stages[0]!, key: "do", title: "바로 하기" }];
+  s.usages.push(u);
+  renderPresets(s);
+  const l = await lib();
+  expect(within(l).getByRole("button", { name: "오타 고치기 프리셋, 간단 2판, 쓰지 않음" })).toBeTruthy();
+  expect(within(l).getByRole("button", { name: /^웹 앱 개발 프리셋, 개발 틀 2판/ })).toBeTruthy();
+});
+
+it("저장한 작은 작업 프리셋의 칸에는 과정이 하나이고 범위 고르기가 없다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  const u = structuredClone(s.usages[0]!);
+  u.id = "u9";
+  u.name = "오타 고치기";
+  u.frame = "quick";
+  u.stages = [{ ...u.stages[0]!, key: "do", title: "바로 하기" }];
+  s.usages.push(u);
+  renderPresets(s, "/presets?open=u9");
+  const sh = await sheet();
+  expect(within(sh).getByText("간단")).toBeTruthy();
+  expect(within(sh).queryByRole("group", { name: "담을 범위" })).toBeNull();
+  expect(within(await pipe()).getAllByRole("button")).toHaveLength(1);
+});

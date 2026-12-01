@@ -40,7 +40,7 @@ export function PresetBar({ s }: { s: Snapshot }) {
           <b>{u.name}</b>
           {!un && (
             <span className="pmeta">
-              {frame} 틀, {u.version}판
+              {frame}, {u.version}판
             </span>
           )}
           {!un && (

@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import type { WorkSize } from "@cubespace/protocol";
 import type { Draft } from "../model/draft";
 
 export type Msg = { who: "a" | "u"; text: string } | { who: "a"; kind: "draft" };
-// progress 0~5: 5면 다 만든 것. draft가 null이고 progress가 0이면 초안을 받는 중이다
-export type DraftState = { draft: Draft | null; msgs: Msg[]; progress: number; stage: number };
+// progress: 용도 읽기 + 과정마다 한 걸음(model/draft.ts의 stepsOf). 다 만들었으면 걸음 수와 같다. draft가 null이고 progress가 0이면 초안을 받는 중이다
+// size = 새 프리셋 입력칸 아래에서 고른 작업 크기(초안이 생기기 전까지만 쓴다). 스냅샷이 와도 남도록 여기에 둔다
+export type DraftState = { draft: Draft | null; msgs: Msg[]; progress: number; stage: number; size: WorkSize };
 
-export const NO_DRAFT: DraftState = { draft: null, msgs: [], progress: 5, stage: 0 };
+export const NO_DRAFT: DraftState = { draft: null, msgs: [], progress: 5, stage: 0, size: "big" };
 
 type Ctl = { state: DraftState; set(next: DraftState): void; get(): DraftState };
 const Ctx = createContext<Ctl | null>(null);
