@@ -1087,4 +1087,41 @@ describe("검토 3차(웨이브 재검토)", () => {
     s.run(15_000);
     expect(s.pad().filter((l) => l.startsWith("unlink"))).toEqual([]);
   });
+
+  it("책상으로 쉬던 큐브의 표지 빛(2 s)이 패드에 보이면 그 안에 식별을 보내고 자리를 잡는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed"); // 패드 가장자리: 빛 없음
+    s.run(15_000); // 식별이 쉬고 인식을 풂
+    const idents = () => s.pad().filter((l) => l.startsWith("ident,1,")).length;
+    const before = idents();
+    // 들지 않고 밀어 넣은 뒤 큐브의 표지 빛(10 s마다 2 s)이 켜짐: placed는 다시 오지 않는다
+    s.light(1, P1);
+    s.run(2000);
+    expect(idents()).toBeGreaterThan(before); // 표지 빛이 꺼지기 전에 식별이 나간다(큐브는 식별을 받으면 5 s 더 켜 둔다)
+    s.run(2000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+  });
+
+  it("앱이 없던 동안 패드가 인식을 풀어 빛이 꺼졌다가, 앱이 돌아와 C,up · placed · 빛이 다시 오면 다시 자리를 잡는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(3000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    // 패드가 큐브 인식을 풂(ping 5 s 없음): 큐브는 S1이 눌린 채 적외선을 끈다
+    s.light(1, null);
+    s.run(10_000);
+    const acks = () => s.pad().filter((l) => l === "ack,1\n").length;
+    const before = acks();
+    // 앱이 돌아옴: 패드가 H · C,up을 다시 내고, 큐브는 CMD_ASSIGN에 적외선을 켜고 placed를 다시 보낸다
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(3000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    expect(acks()).toBe(before + 1);
+    expect(near(s.cubes().at(-1)!.payload.xy, P1)).toBe(true);
+  });
 });
