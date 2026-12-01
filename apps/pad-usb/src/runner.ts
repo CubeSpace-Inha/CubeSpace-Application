@@ -13,6 +13,8 @@ const STILL_FRAMES = 3; // 빛이 이만큼 프레임 동안 2 mm 안 움직이�
 const KEEP_A_MS = 5000;
 const KEEP_POINTS = 200;
 const A_MARGIN_MS = 150;
+const WRAP = 2 ** 32; // 패드 millis()는 uint32라 약 49.7일마다 0으로 돈다
+const WRAP_SLACK_MS = 1000; // 넘어간 ms 차가 받은 시각 차와 이만큼 안에서 맞으면 넘어감, 아니면 재시작
 
 type Xy = [number, number];
 type Track = { pad: { ms: number; xy: Xy }[]; still: number };
@@ -37,7 +39,15 @@ export function createRunner(
   let lastFrame: string | null = null;
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
-  let padMs = 0;
+  let padMs = 0; // 넘어감을 이어 붙인 패드 시계
+  let epoch = 0; // 지금까지 넘어간 만큼(WRAP의 배수)
+  let lastRecv = 0; // 마지막 F를 받은 시각
+
+  // A 줄의 패드 ms를 넘어감을 이어 붙인 시계로. F 직전 · 직후에 온 줄도 가장 가까운 쪽으로 붙인다
+  const extend = (raw: number) => {
+    const ms = raw + epoch;
+    return ms > padMs + WRAP / 2 ? ms - WRAP : ms < padMs - WRAP / 2 ? ms + WRAP : ms;
+  };
 
   const slotFor = (id: string) => [...slotOf].find(([, v]) => v === id)?.[0];
   const toPad = (line: string) => send({ to: "pad", line });
@@ -139,8 +149,9 @@ export function createRunner(
       case "A": {
         const id = slotOf.get(l.slot);
         if (!id) break;
-        const a = (accs.get(id) ?? []).filter((x) => x.ms > l.ms - KEEP_A_MS);
-        a.push({ ms: l.ms, ax: l.ax, ay: l.ay });
+        const ms = extend(l.ms);
+        const a = (accs.get(id) ?? []).filter((x) => x.ms > ms - KEEP_A_MS);
+        a.push({ ms, ax: l.ax, ay: l.ay });
         accs.set(id, a);
         break;
       }
@@ -158,6 +169,7 @@ export function createRunner(
     gotFrame = false;
     offset = 0;
     padMs = 0;
+    epoch = 0;
   }
 
   function resendAll() {
@@ -178,17 +190,29 @@ export function createRunner(
         return;
       }
       if (l.k === "F") {
-        // millis()가 뒤로 갔으면 패드가 다시 켜진 것: 시계에 매인 상태를 새로 만든다
+        // millis()가 뒤로 갔으면 패드가 다시 켜진 것: 시계에 매인 상태를 새로 만든다.
+        // 다만 uint32가 넘어간 것(받은 시각 간격만큼 이어짐)은 재시작이 아니라 이어 붙인다
         const queued = pending;
-        const restarted = l.ms < padMs;
-        if (restarted) clearClockState();
-        pending = [];
-        offset = l.ms - recvMs;
-        padMs = l.ms;
-        gotFrame = true;
-        for (const q of queued) handle(parseLine(q.text)!, q.recvMs + offset);
-        handle(l, l.ms);
+        let ms = l.ms + epoch;
+        if (ms < padMs && Math.abs(ms + WRAP - padMs - (recvMs - lastRecv)) < WRAP_SLACK_MS) {
+          epoch += WRAP;
+          ms += WRAP;
+        }
+        const restarted = ms < padMs;
         if (restarted) {
+          clearClockState();
+          ms = l.ms;
+        }
+        pending = [];
+        offset = ms - recvMs;
+        padMs = ms;
+        lastRecv = recvMs;
+        gotFrame = true;
+        for (const q of queued) handle(parseLine(q.text) as Exclude<PadLine, { k: "H" | "#" }>, q.recvMs + offset);
+        handle({ ...l, ms }, ms);
+        if (restarted) {
+          // 재시작한 패드에 C · placed를 다시 내게 한다(부팅 H를 놓쳤을 수 있다)
+          toPad(out.hello());
           resendAll();
           onRestart();
         }

@@ -175,6 +175,61 @@ describe("방향·재시작", () => {
   });
 });
 
+describe("패드 시계(millis) 넘어감", () => {
+  const C = "C,1,up,aa:bb:cc:dd:e1:f1";
+  const id = "E1:F1";
+  // 빛 하나가 P에 켜진 F 줄
+  const P = sensorXy(2, 2);
+  const lit = (ms: number) => {
+    const mv: number[] = [];
+    for (let r = 0; r < 7; r++)
+      for (let c = 0; c < 11; c++) {
+        const [x, y] = sensorXy(r, c);
+        mv.push(Math.round(500 / (1 + (Math.hypot(x - P[0], y - P[1]) / 18) ** 2) ** 2));
+      }
+    return `F,${ms},${mv.join(",")}`;
+  };
+  const dark = (ms: number) => `F,${ms},${Array(77).fill(0).join(",")}`;
+
+  it("I8 49.7일에 F의 ms가 0으로 돌아도 재시작이 아니다: 큐브 · 두드림이 그대로 간다", () => {
+    const outs: Out[] = [];
+    let restarts = 0;
+    const r = createRunner(
+      (o) => outs.push(o),
+      {},
+      () => restarts++,
+    );
+    const base = 2 ** 32 - 10_000;
+    r.line(0, "H,1.0,aa:bb:cc:dd:ee:ff,0,0,0,0,0,0,0");
+    r.line(0, dark(base));
+    r.line(10, C);
+    r.line(20, "E,1,1,placed");
+    for (let k = 1; k <= 400; k++) r.line(k * 50, lit((base + k * 50) % 2 ** 32));
+    expect(restarts).toBe(0);
+    expect(r.cubes()).toEqual([expect.objectContaining({ id, link: "up", xy: expect.any(Array) })]);
+    r.line(20_010, "E,1,2,tap2");
+    expect(outs).toContainEqual({ to: "core", type: "tap", payload: { id } });
+    expect(outs.filter((o) => o.to === "pad" && o.line === "hello\n")).toHaveLength(0);
+  });
+
+  it("I8 진짜 재시작(F의 ms가 뒤로 가고 받은 시각 간격과 안 맞음)이면 시계 상태를 새로 만들고 hello를 다시 보낸다", () => {
+    const outs: Out[] = [];
+    let restarts = 0;
+    const r = createRunner(
+      (o) => outs.push(o),
+      {},
+      () => restarts++,
+    );
+    r.line(0, "H,1.0,aa:bb:cc:dd:ee:ff,0,0,0,0,0,0,0");
+    r.line(0, dark(2 ** 32 - 1000)); // 넘어가기 1 s 전에 다시 켜짐
+    r.line(10, C);
+    r.line(3000, dark(800));
+    expect(restarts).toBe(1);
+    expect(outs.filter((o) => o.to === "pad" && o.line === "hello\n")).toHaveLength(1);
+    expect(r.cubes()).toEqual([]);
+  });
+});
+
 describe("parseConfig", () => {
   it("빈 설정은 기본값", () => {
     expect(parseConfig("{}")).toEqual({ vendorId: "303a", tracker: DEFAULTS });
