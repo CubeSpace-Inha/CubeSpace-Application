@@ -29,12 +29,13 @@ function command(path: string | undefined) {
 
 async function main() {
   const store = createStore();
-  const devSeed = process.argv.includes("--dev-seed");
-  // 큐브가 먼저 있어야 저장된 큐브 세팅이 mac4로 얹힌다
-  if (devSeed) seedDev(store);
   const data = arg("data");
-  if (data) attachPersist(store, data);
-  if (devSeed) seedUsages(store);
+  const restored = data ? attachPersist(store, data) : false;
+  // 읽을 수 있는 저장 파일이 있으면 그 내용을 빈 목록까지 그대로 쓴다(등록 해제한 견본 큐브 · 지운 프리셋이 살아나지 않게)
+  if (process.argv.includes("--dev-seed") && !restored) {
+    seedDev(store);
+    seedUsages(store);
+  }
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),

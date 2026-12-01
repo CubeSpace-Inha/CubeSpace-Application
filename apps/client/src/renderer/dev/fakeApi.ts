@@ -1,10 +1,10 @@
-import type { CubeSpaceApi } from "@cubespace/protocol";
+import { buildStages, NAME_MAX, type CubeSpaceApi } from "@cubespace/protocol";
 import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
 import { OK } from "./fixtures";
 
 // 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
 // 조작은 시안 pad-home.html의 swapWindow · swapAI 규칙으로 견본 상태만 바꾼다.
-// 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열지 않아 늘 null이고, 그래서 core API의 고르기 정리(prune)도 없다.
+// 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
 export function createFakeApi(initial: Snapshot = OK) {
   let current = initial;
   const listeners = new Set<(s: Snapshot) => void>();
@@ -31,15 +31,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       return () => listeners.delete(listener);
     },
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    assignAi: (slot, id) =>
-      change(slot, (s, c) => {
-        const other = id && s.cubes.find((x) => x !== c && x.ai === id);
-        if (other) other.ai = c.ai;
-        c.ai = id;
-      }),
-    setAiChoices: (slot, ids) => change(slot, (_, c) => (c.aiChoices = [...ids])),
     saveUsage(draft) {
-      const name = draft.name.trim().slice(0, 40);
+      const name = draft.name.trim().slice(0, NAME_MAX);
       if (!name) return Promise.reject(new Error("묶음 이름을 적어 주세요"));
       if (!draft.stages.length) return Promise.reject(new Error("단계가 없어요"));
       const s = structuredClone(current);
@@ -47,7 +40,7 @@ export function createFakeApi(initial: Snapshot = OK) {
       let n = s.usages.length + 1;
       while (s.usages.some((u) => u.id === `u${n}`)) n++;
       const id = old?.id ?? `u${n}`;
-      const stages = draft.stages.map((x) => ({ ...x, sha256: "test" }));
+      const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
       const next: Usage = { ...draft, name, stages, id, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
       if (old) s.usages[s.usages.indexOf(old)] = next;
       else s.usages.push(next);
@@ -83,14 +76,6 @@ export function createFakeApi(initial: Snapshot = OK) {
     },
     setMonitor(no) {
       push({ ...current, monitor: { ...current.monitor, no } });
-      return Promise.resolve();
-    },
-    setCubeSettings(slot, patch) {
-      const s = structuredClone(current);
-      const c = s.settings.cubes.find((x) => x.slot === slot);
-      if (c) Object.assign(c, patch);
-      else s.settings.cubes.push({ slot, fix: null, ...patch });
-      push(s);
       return Promise.resolve();
     },
     setRules(patch) {

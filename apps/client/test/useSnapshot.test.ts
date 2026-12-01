@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { expect, test } from "vitest";
 import type { CubeSpaceApi } from "@cubespace/protocol";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
-import { OK, PAD_LOST } from "../src/renderer/dev/fixtures";
+import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 import { useSnapshot } from "../src/renderer/hooks/useSnapshot";
 
 test("처음 한 장을 받아 오고, push한 상태로 바뀐다", async () => {
@@ -11,8 +11,8 @@ test("처음 한 장을 받아 오고, push한 상태로 바뀐다", async () =>
   expect(result.current.snapshot).toBeNull();
 
   await waitFor(() => expect(result.current.snapshot).toBe(OK));
-  act(() => push(PAD_LOST));
-  expect(result.current.snapshot).toBe(PAD_LOST);
+  act(() => push(FIXTURES.usb!));
+  expect(result.current.snapshot).toBe(FIXTURES.usb);
 });
 
 test("처음 응답보다 바뀐 상태가 먼저 오면 늦은 처음 응답은 버린다", async () => {
@@ -24,9 +24,9 @@ test("처음 응답보다 바뀐 상태가 먼저 오면 늦은 처음 응답은
   };
   const { result } = renderHook(() => useSnapshot(slow));
 
-  act(() => push(PAD_LOST));
+  act(() => push(FIXTURES.usb!));
   await act(async () => resolve(OK));
-  expect(result.current.snapshot).toBe(PAD_LOST);
+  expect(result.current.snapshot).toBe(FIXTURES.usb);
 });
 
 test("받아 오기에 실패하면 error에 담는다", async () => {

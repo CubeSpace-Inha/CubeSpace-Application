@@ -6,13 +6,10 @@ import type { ApiMethod, CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 const METHODS: Record<ApiMethod, true> = {
   getSnapshot: true,
   setMode: true,
-  assignAi: true,
-  setAiChoices: true,
   saveUsage: true,
   deleteUsage: true,
   addCubeSetting: true,
   setMonitor: true,
-  setCubeSettings: true,
   setRules: true,
   startPairing: true,
   stopPairing: true,

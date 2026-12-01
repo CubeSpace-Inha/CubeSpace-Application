@@ -1,26 +1,46 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CubeSetting, Snapshot, Usage } from "@cubespace/protocol";
-import { pruneSettings } from "./api";
+import type { CubeMode, CubeSetting, Prefs, Rules, Skill, Slot, Snapshot, Usage } from "@cubespace/protocol";
+import { battLevel } from "./api";
 import type { Store } from "./store";
 
-// 용도와 큐브 세팅 전환 목록만 --data 폴더의 JSON 파일에 저장한다. 창 · 창 제목은 넣지 않는다(REQ-018).
+// 프리셋 · 큐브 등록과 전환 목록 · rules · prefs · 내 PC 스킬을 --data 폴더의 JSON 파일에 저장한다.
+// 창 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(REQ-018, 패드가 다시 알려 준다).
 
-export type Persisted = { v: 1; usages: Usage[]; cubes: { mac4: string; settings: CubeSetting[]; current: number }[] };
+export type Persisted = {
+  v: 2;
+  usages: Usage[];
+  rules: Rules;
+  prefs: Prefs;
+  skills: Skill[]; // 내 PC에서 불러온 것만
+  cubes: { slot: Slot; name: string; mac4: string; mode: CubeMode; settings: CubeSetting[]; current: number }[];
+};
 export const DATA_FILE = "cubespace.json";
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
 const readable = (d: unknown): d is Persisted =>
   isObj(d) &&
-  d.v === 1 &&
+  d.v === 2 &&
   Array.isArray(d.usages) &&
-  d.usages.every((u) => isObj(u) && typeof u.id === "string" && Array.isArray(u.stages)) &&
+  d.usages.every(
+    (u) => isObj(u) && typeof u.id === "string" && Array.isArray(u.priorities) && Array.isArray(u.stages),
+  ) &&
+  isObj(d.rules) &&
+  isObj(d.prefs) &&
+  Array.isArray(d.skills) &&
   Array.isArray(d.cubes) &&
   d.cubes.every(
-    (c) => isObj(c) && typeof c.mac4 === "string" && Array.isArray(c.settings) && typeof c.current === "number",
+    (c) =>
+      isObj(c) &&
+      [0, 1, 2, 3, 4, 5].includes(c.slot as number) &&
+      typeof c.name === "string" &&
+      typeof c.mac4 === "string" &&
+      (c.mode === "window" || c.mode === "ai") &&
+      Array.isArray(c.settings) &&
+      typeof c.current === "number",
   );
 
-// 없으면 null. 못 읽는 파일은 .bad로 옮기고 null
+// 없으면 null. 못 읽는 파일(1판 포함)은 .bad로 옮기고 null
 export function loadData(dir: string): Persisted | null {
   const file = join(dir, DATA_FILE);
   if (!existsSync(file)) return null;
@@ -39,48 +59,67 @@ export function loadData(dir: string): Persisted | null {
 }
 
 export const persistOf = (s: Snapshot): Persisted => ({
-  v: 1,
+  v: 2,
   usages: s.usages,
-  cubes: s.cubes.map((c) => ({ mac4: c.mac4, settings: c.settings, current: c.current })),
+  rules: s.settings.rules,
+  prefs: s.settings.prefs,
+  skills: s.skills.filter((k) => k.source === "pc"),
+  cubes: s.cubes.map((c) => ({
+    slot: c.slot,
+    name: c.name,
+    mac4: c.mac4,
+    mode: c.mode,
+    settings: c.settings,
+    current: c.current,
+  })),
 });
 
-type Saved = Persisted["cubes"][number];
-
-export function attachPersist(store: Store, dir: string) {
+// 저장 파일을 읽어 store에 되살리고, 그 뒤 바뀔 때마다 쓴다. 읽을 수 있는 2판 파일을 찾았으면 true
+export function attachPersist(store: Store, dir: string): boolean {
   mkdirSync(dir, { recursive: true });
   const loaded = loadData(dir);
-  // 아직 등록되지 않은 큐브의 저장 세팅. 그 mac4의 큐브가 생기면 얹는다
-  const pending = new Map<string, Saved>();
 
-  function applyPending() {
-    for (const x of pending.values()) pruneSettings(store.get().usages, x); // 용도가 바뀐 만큼 등록 전 세팅도 정리
-    if (!store.get().cubes.some((c) => pending.has(c.mac4))) return;
+  if (loaded) {
     store.change((s) => {
-      for (const c of s.cubes) {
-        const x = pending.get(c.mac4);
-        if (!x) continue;
-        c.settings = x.settings;
-        c.current = x.current;
-        pending.delete(c.mac4);
+      s.usages = loaded.usages;
+      s.settings.rules = { ...s.settings.rules, ...loaded.rules };
+      s.settings.prefs = { ...s.settings.prefs, ...loaded.prefs };
+      s.skills = loaded.skills;
+      for (const x of loaded.cubes) {
+        // 같은 mac4의 큐브가 이미 있으면(개발 견본) 저장한 것만 얹는다
+        const same = s.cubes.find((c) => c.mac4 === x.mac4);
+        if (same) {
+          Object.assign(same, { mode: x.mode, settings: x.settings, current: x.current });
+          continue;
+        }
+        // 패드가 붙어 알려 줄 때까지 끊긴 채로 둔다
+        s.cubes.push({
+          slot: x.slot,
+          name: x.name,
+          mac4: x.mac4,
+          mode: x.mode,
+          settings: x.settings,
+          current: x.current,
+          link: "down",
+          downReason: "link",
+          battPct: null,
+          battLevel: battLevel(null),
+          state: "idle",
+          xy: null,
+          window: null,
+          icon: "heart",
+          docked: false,
+          charging: false,
+        });
       }
+      s.cubes.sort((a, b) => a.slot - b.slot);
     });
   }
 
-  if (loaded) {
-    for (const x of loaded.cubes) pending.set(x.mac4, x);
-    store.change((s) => (s.usages = loaded.usages));
-    applyPending();
-  }
-
-  const text = () => {
-    const p = persistOf(store.get());
-    const on = new Set(p.cubes.map((c) => c.mac4));
-    return JSON.stringify({ ...p, cubes: [...p.cubes, ...[...pending.values()].filter((x) => !on.has(x.mac4))] });
-  };
+  const text = () => JSON.stringify(persistOf(store.get()));
   let last = loaded ? text() : "";
 
   store.subscribe(() => {
-    applyPending();
     const t = text();
     if (t === last) return;
     last = t;
@@ -93,4 +132,5 @@ export function attachPersist(store: Store, dir: string) {
       last = "";
     }
   });
+  return loaded !== null;
 }

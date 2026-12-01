@@ -1,6 +1,9 @@
-import type { FrameId, Usage } from "./snapshot";
+import type { UsageDraft } from "./api";
+import type { FrameId, Prefs, Usage, UsageStage } from "./snapshot";
 
 // 용도(Usage)의 틀 · 견본 · 단계 파일 본문. 값은 시안 pad-home.html의 SETB_SAMPLES · sbFinish를 옮겼다.
+
+export const NAME_MAX = 20; // 프리셋 이름 글자 수 한도(화면 · core 같이)
 
 export const ACCESS_TEXT = { read: "읽기", write: "쓰기" } as const;
 
@@ -543,6 +546,120 @@ export const USAGE_SAMPLES: Record<FrameId, UsageSample> = {
   },
 };
 
-// 큐브 세팅 칸의 이름: 단계 전체면 "사이클 전체", 아니면 단계 title(모르는 key는 그대로)
+// 전환 목록 한 줄의 범위 글: 과정 전체면 "전체 과정", 아니면 "기획만"처럼 과정 title + "만"(모르는 key는 key 그대로)
 export const settingLabel = (u: Usage, stage: string) =>
-  stage === "all" ? "사이클 전체" : (u.stages.find((s) => s.key === stage)?.title ?? stage);
+  stage === "all" ? "전체 과정" : `${u.stages.find((s) => s.key === stage)?.title ?? stage}만`;
+
+// 초안의 과정마다 맡는 AI와 단계 파일 본문을 채운다. 역할 · 하지 말 것 · 결과 형식은 그 틀 견본의 같은 과정에서, 할 일은 초안에서
+export function buildStages(d: UsageDraft): Omit<UsageStage, "sha256">[] {
+  return d.stages.map((x) => {
+    const smp = USAGE_SAMPLES[d.frame].stages.find((y) => y.key === x.key);
+    const md = stageMd(d.frame, {
+      ...x,
+      role: smp?.role ?? "",
+      dont: smp?.dont ?? [],
+      result: smp?.result ?? [],
+    });
+    return { ...x, provider: providerOf(x.access), md };
+  });
+}
+
+export type PresetSample = {
+  name: string;
+  frame: FrameId;
+  purpose: string;
+  priorities: string[]; // 일하는 태도
+  stages: { tasks: string[]; skills: string[] }[]; // 틀의 과정 순서
+};
+
+// 프리셋 견본 셋: 시안 app-screens.html의 SAMPLES. 스킬은 검증 목록에 있는 것만 단다
+export const PRESET_SAMPLES: PresetSample[] = [
+  {
+    name: "웹 앱 개발",
+    frame: "dev",
+    purpose: "React와 TypeScript로 만드는 웹 앱 개발",
+    priorities: ["타입 안전성", "작은 단위로", "기존 규칙 존중"],
+    stages: [
+      {
+        tasks: [
+          "요청을 사용자가 보는 동작 한 줄로 정리한다",
+          "관련 컴포넌트와 타입 파일을 찾아 경로를 적는다",
+          "린트와 테스트 관례를 읽고 근거 파일을 적는다",
+        ],
+        skills: [],
+      },
+      {
+        tasks: [
+          "컴포넌트 구조와 상태 흐름을 정한다",
+          "외부 입력이 들어오는 타입 경계를 정한다",
+          "새로 쓰는 라이브러리의 최신 사용법을 확인한다",
+        ],
+        skills: [],
+      },
+      {
+        tasks: ["작은 단위로 나눠 하나씩 구현한다", "단위마다 테스트를 먼저 쓴다", "타입 검사와 린트를 통과시킨다"],
+        skills: ["anthropics-skills-frontend-design"],
+      },
+      {
+        tasks: ["바뀐 파일을 읽고 요청과 다른 곳을 찾는다", "기존 규칙을 어긴 곳을 찾는다", "빠진 테스트를 적는다"],
+        skills: [],
+      },
+    ],
+  },
+  {
+    name: "강의 슬라이드",
+    frame: "lecture",
+    purpose: "대학 강의에 쓸 슬라이드 자료 만들기",
+    priorities: ["쉬운 말", "출처 표기", "한 장에 한 가지"],
+    stages: [
+      { tasks: ["강의 목표와 듣는 사람을 한 줄로 정한다", "한 차시를 장 단위 목차로 나눈다"], skills: [] },
+      { tasks: ["목차마다 근거 자료를 찾아 출처와 함께 적는다", "자료끼리 서로 다른 내용을 표시한다"], skills: [] },
+      {
+        tasks: ["한 장에 한 가지 내용만 담아 슬라이드를 쓴다", "Markdown 원본을 함께 쓴다"],
+        skills: ["anthropics-skills-theme-factory"],
+      },
+      { tasks: ["슬라이드와 원본의 내용이 같은지 본다", "출처 없는 주장을 찾는다"], skills: [] },
+    ],
+  },
+  {
+    name: "데이터 분석",
+    frame: "dev",
+    purpose: "Python으로 하는 데이터 분석",
+    priorities: ["다시 돌려도 같게", "가정 밝히기", "작은 단위로"],
+    stages: [
+      {
+        tasks: [
+          "분석으로 답할 질문을 한 줄로 정한다",
+          "데이터 파일과 열의 뜻을 확인한다",
+          "결과물의 형태(표, 그래프, 보고서)를 정한다",
+        ],
+        skills: [],
+      },
+      { tasks: ["전처리 순서를 정한다", "확인할 가정을 적는다", "질문마다 맞는 그래프를 고른다"], skills: [] },
+      {
+        tasks: ["작은 단계로 나눠 하나씩 돌린다", "단계마다 중간 결과를 확인한다", "난수 시드를 고정한다"],
+        skills: [],
+      },
+      {
+        tasks: [
+          "숫자와 그래프가 서로 맞는지 본다",
+          "빠진 값을 어떻게 다뤘는지 확인한다",
+          "결론이 데이터로 뒷받침되는지 본다",
+        ],
+        skills: [],
+      },
+    ],
+  },
+];
+
+// 설정 값의 처음 값(시안과 같다)
+export const DEFAULT_PREFS: Prefs = {
+  dropBind: true,
+  askInstall: true,
+  webTools: false,
+  autoStart: true,
+  tray: true,
+  usageLog: false,
+  padLed: 60,
+  cubeLed: 80,
+};

@@ -28,8 +28,8 @@ test("남은 시간 비율은 0과 1 사이", () => {
   expect(pickerView(s, 750)!.left).toBe(0.5);
   expect(pickerView(s, 9000)!.left).toBe(0);
 });
-test("머리 글: 창 고르기 · 세팅 고르기. 목록이 없으면 null", () => {
+test("머리 글: 창 고르기 · 프리셋 고르기. 목록이 없으면 null", () => {
   expect(pickerView(withPicker({ kind: "window" }), 0)!.head).toBe("큐브 A · 창 고르기");
-  expect(pickerView(withPicker({ kind: "usage" }), 0)!.head).toBe("큐브 A · 세팅 고르기");
+  expect(pickerView(withPicker({ kind: "usage" }), 0)!.head).toBe("큐브 A · 프리셋 고르기");
   expect(pickerView({ ...OK, picker: null }, 0)).toBeNull();
 });

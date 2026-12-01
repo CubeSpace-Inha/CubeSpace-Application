@@ -121,8 +121,8 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
         xy: p.xy,
         window: null,
         icon: "heart",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
         settings: [],
         current: 0,
       });

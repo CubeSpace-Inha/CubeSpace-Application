@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import {
+  buildStages,
+  NAME_MAX,
   type BattLevel,
   type Cube,
   type CubeSetting,
@@ -57,18 +59,11 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    assignAi: (slot, id) =>
-      change(slot, (s, c) => {
-        const other = id && s.cubes.find((x) => x !== c && x.ai === id);
-        if (other) other.ai = c.ai;
-        c.ai = id;
-      }),
-    setAiChoices: (slot, ids) => change(slot, (_, c) => (c.aiChoices = [...ids])),
     saveUsage(draft) {
-      const name = draft.name.trim().slice(0, 40);
+      const name = draft.name.trim().slice(0, NAME_MAX);
       if (!name) return Promise.reject(new Error("묶음 이름을 적어 주세요"));
       if (!draft.stages.length) return Promise.reject(new Error("단계가 없어요"));
-      const stages = draft.stages.map((x) => ({ ...x, sha256: sha256(x.md) }));
+      const stages = buildStages(draft).map((x) => ({ ...x, sha256: sha256(x.md) }));
       let id = "";
       store.change((s) => {
         const old = s.usages.find((u) => u.name === name);
@@ -104,14 +99,6 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       });
     },
     setMonitor: (no) => done(() => store.change((s) => (s.monitor.no = no))),
-    setCubeSettings: (slot, patch) =>
-      done(() =>
-        store.change((s) => {
-          const c = s.settings.cubes.find((x) => x.slot === slot);
-          if (c) Object.assign(c, patch);
-          else s.settings.cubes.push({ slot, fix: null, ...patch });
-        }),
-      ),
     setRules: (patch) =>
       done(() =>
         store.change((s) => {

@@ -7,8 +7,8 @@ const at = (kind: NoticeKind, slot: 0 | 5 = 0): Snapshot => ({ ...OK, notice: { 
 
 test("다섯 가지 이유마다 큐브 이름과 글이 붙는다", () => {
   expect(noticeText(at("noWindows"))).toBe("큐브 A · 고를 창이 없어요");
-  expect(noticeText(at("noSettings"))).toBe("큐브 A · 담아 둔 세팅이 없어요");
-  expect(noticeText(at("oneSetting"))).toBe("큐브 A · 세팅이 하나뿐이에요");
+  expect(noticeText(at("noSettings"))).toBe("큐브 A · 전환 목록이 비어 있어요");
+  expect(noticeText(at("oneSetting"))).toBe("큐브 A · 프리셋이 하나뿐이에요");
   expect(noticeText(at("full4"))).toBe("큐브 A · 화면은 네 칸까지예요");
   expect(noticeText(at("cantMove"))).toBe("큐브 A · 옮길 수 없는 창이에요");
 });

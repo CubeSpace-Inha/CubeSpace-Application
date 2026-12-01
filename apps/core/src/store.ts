@@ -1,4 +1,4 @@
-import { splitRects, type Placement, type Snapshot } from "@cubespace/protocol";
+import { DEFAULT_PREFS, splitRects, type Placement, type Snapshot } from "@cubespace/protocol";
 
 // 상태 한 장을 쥐고, 바뀌면 구독자에게 알린다. 상태를 쓰는 곳은 core뿐이다.
 
@@ -8,10 +8,9 @@ export function emptySnapshot(): Snapshot {
     cubes: [],
     windows: [],
     layout: [],
-    profiles: [],
+    skills: [],
     usages: [],
     settings: {
-      cubes: [],
       rules: {
         split2: "pos",
         split3: "big",
@@ -23,6 +22,7 @@ export function emptySnapshot(): Snapshot {
         skipApps: [],
         order: "recent",
       },
+      prefs: { ...DEFAULT_PREFS },
       favs: [],
     },
     notices: [{ code: "padLost" }],

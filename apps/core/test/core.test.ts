@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
 import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
-import { computeLayout, createStore } from "../src/store";
+import { computeLayout, createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
 import { setup } from "./rig";
 
@@ -34,6 +34,23 @@ describe("core", () => {
     expect(s.cubes).toEqual([]);
     expect(s.pad.session).toBe("lost");
     expect(s.notices).toEqual([{ code: "padLost" }]);
+  });
+
+  it("빈 스냅샷에 설정 값의 처음 값이 있고 profiles는 없다", () => {
+    const s = emptySnapshot();
+    expect(s.settings.prefs).toEqual({
+      dropBind: true,
+      askInstall: true,
+      webTools: false,
+      autoStart: true,
+      tray: true,
+      usageLog: false,
+      padLed: 60,
+      cubeLed: 80,
+    });
+    expect(s.skills).toEqual([]);
+    expect("profiles" in s).toBe(false);
+    expect("cubes" in s.settings).toBe(false);
   });
 
   it("seedDev는 큐브 6개를 mac4 A2:F0~A2:F5로 등록한다", () => {
@@ -248,8 +265,8 @@ describe("core", () => {
         xy: [40, 60],
         window: "a",
         icon: "",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
         settings: [],
         current: 0,
       },
@@ -265,8 +282,8 @@ describe("core", () => {
         xy: null,
         window: "b",
         icon: "",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
         settings: [],
         current: 0,
       },
@@ -301,8 +318,8 @@ describe("core", () => {
           xy: null,
           window: null,
           icon: "heart",
-          ai: null,
-          aiChoices: [],
+          docked: false,
+          charging: false,
           settings: [],
           current: 0,
         });
@@ -324,6 +341,7 @@ describe("core", () => {
     });
     await api.startPairing();
     expect(store.get().cubes.map((c) => [c.name, c.mac4])).toEqual([["A", "A2:F0"]]);
+    expect(store.get().cubes[0]).toMatchObject({ docked: false, charging: false });
     expect(store.get().pairing).toEqual({ total: 2, done: [0] });
 
     p.emit("cube", { id: "A2:F1", xy: [cx + PAD_CHECK.r + 5, cy] }); // 확인점 밖

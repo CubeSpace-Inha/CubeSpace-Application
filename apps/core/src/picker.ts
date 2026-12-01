@@ -10,7 +10,7 @@ import { bindWindow, unbind } from "./bind";
 import { notify } from "./notice";
 import type { Store } from "./store";
 
-// 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 담아 둔 세팅을 고른다.
+// 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 전환 목록의 프리셋을 고른다.
 // 마지막 돌리기에서 PICK_HOLD_MS가 지나면 확정한다. 스냅샷 초안을 고치는 함수와 확정 타이머(attachPicker)로 나뉜다.
 
 export const PICK_HOLD_MS = 1500;
@@ -33,7 +33,7 @@ export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
 
-// 담아 둔 세팅마다 한 줄. 용도가 사라진 세팅은 뺀다
+// 전환 목록의 줄마다 한 줄. 프리셋이 사라진 줄은 뺀다
 export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
   return c.settings.flatMap((x) => {
     const u = s.usages.find((y) => y.id === x.usage);

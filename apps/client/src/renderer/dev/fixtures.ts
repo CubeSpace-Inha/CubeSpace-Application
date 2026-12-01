@@ -1,290 +1,141 @@
-import { providerOf, stageMd, USAGE_SAMPLES, type FrameId, type Snapshot, type Usage } from "@cubespace/protocol";
+import {
+  buildStages,
+  DEFAULT_PREFS,
+  FRAMES,
+  PRESET_SAMPLES,
+  type AppWindow,
+  type Cube,
+  type Slot,
+  type Snapshot,
+  type Usage,
+  type UsageDraft,
+} from "@cubespace/protocol";
 
-// 견본 용도: 단계는 견본과 stageMd로 만든다(sha256은 core가 채우므로 견본은 빈 값).
-function sampleUsage(id: string, name: string, frame: FrameId, flags: Usage["flags"]): Usage {
-  const smp = USAGE_SAMPLES[frame];
-  return {
-    id,
+// 견본 프리셋: 시안 presets의 다섯(판 · 저장 날짜도 시안). sha256은 core가 채우므로 견본은 빈 값
+function preset(id: string, name: string, k: number, version: number, day: number, purpose?: string): Usage {
+  const smp = PRESET_SAMPLES[k]!;
+  const d: UsageDraft = {
     name,
-    purpose: smp.purpose,
-    frame,
-    stages: smp.stages.map((x) => ({
-      key: x.key,
-      title: x.title,
-      access: x.access,
-      provider: providerOf(x.access),
-      md: stageMd(frame, { ...x, tasks: x.tasks.map((t) => t.text) }),
-      sha256: "",
+    purpose: purpose ?? smp.purpose,
+    frame: smp.frame,
+    priorities: [...smp.priorities],
+    flags: [],
+    stages: FRAMES[smp.frame].stages.map(([key, title, access], i) => ({
+      key,
+      title,
+      access,
+      tasks: [...smp.stages[i]!.tasks],
+      skills: [...smp.stages[i]!.skills],
     })),
-    version: 1,
-    savedAt: 0,
-    flags,
   };
+  const stages = buildStages(d).map((x) => ({ ...x, sha256: "" }));
+  return { ...d, id, stages, version, savedAt: Date.UTC(2026, 10, day) };
 }
 
-// 견본 상태: 시안 pad-home.html의 값 그대로(보호 · 충전 필요 · 꺼짐 · 아이콘 실패를 섞었다).
-// 장치 없이 화면을 그릴 때와 테스트에 쓴다.
+const cube = (slot: Slot, mac4: string, icon: string, more: Partial<Cube>): Cube => ({
+  slot,
+  name: "ABCDEF"[slot]!,
+  mac4,
+  link: "up",
+  battPct: null,
+  battLevel: "ok",
+  state: "idle",
+  mode: "window",
+  xy: null,
+  window: null,
+  icon,
+  docked: false,
+  charging: false,
+  settings: [],
+  current: 0,
+  ...more,
+});
+
+const win = (id: string, app: string, title: string, owner: string | null = null): AppWindow => ({
+  id,
+  app,
+  title,
+  owner,
+  status: "linked",
+});
+
+// 견본 상태: 시안 app-screens.html의 견본 그대로. 패드 위 A(창) · B(AI) · C(창), 도크 D(충전 중) · E(다 참), 책상 위 F.
+// 전환 목록은 core 개발 견본(seed.ts)과 같다. 장치 없이 화면을 그릴 때와 테스트에 쓴다.
 export const OK: Snapshot = {
   pad: { session: "up", fw: "a1b2c3d4", badSensors: [] },
-  notices: [{ code: "iconFailed", slot: 3 }],
+  notices: [],
   cubes: [
-    {
-      slot: 0,
-      name: "A",
-      mac4: "3F:A1",
-      link: "up",
-      battPct: 82,
-      battLevel: "ok",
+    cube(0, "3F:A1", "code", {
+      battPct: 78,
       state: "run",
-      mode: "window",
-      xy: [30, 67],
+      xy: [52, 82],
       window: "w1",
-      icon: "code",
-      ai: "p3",
-      aiChoices: ["p3", "p4"],
-      settings: [],
-      current: 0,
-    },
-    {
-      slot: 1,
-      name: "B",
-      mac4: "7C:22",
-      link: "up",
+      settings: [{ usage: "u3", stage: "implement" }],
+    }),
+    cube(1, "7C:22", "globe", {
       battPct: 64,
-      battLevel: "ok",
-      state: "protected",
       mode: "ai",
-      xy: [170, 30],
-      window: "w2",
-      icon: "globe",
-      ai: "p2",
-      aiChoices: ["p2"],
-      settings: [{ usage: "u1", stage: "all" }],
-      current: 0,
-    },
-    {
-      slot: 2,
-      name: "C",
-      mac4: "E0:9B",
-      link: "up",
-      battPct: 27,
-      battLevel: "low30",
-      state: "run",
-      mode: "ai",
-      xy: [170, 103],
-      window: "w3",
-      icon: "book",
-      ai: null,
-      aiChoices: [],
+      xy: [150, 30],
       settings: [
         { usage: "u1", stage: "plan" },
-        { usage: "u2", stage: "all" },
+        { usage: "u3", stage: "implement" },
       ],
-      current: 1,
-    },
-    {
-      slot: 3,
-      name: "D",
-      mac4: "41:D8",
-      link: "up",
-      battPct: 95,
-      battLevel: "ok",
-      state: "idle",
-      mode: "window",
-      xy: null,
-      window: null,
-      icon: "star",
-      ai: null,
-      aiChoices: [],
-      settings: [],
-      current: 0,
-    },
-    {
-      slot: 4,
-      name: "E",
-      mac4: "B7:02",
-      link: "down",
-      downReason: "dock",
-      battPct: 50,
-      battLevel: "ok",
-      state: "idle",
-      mode: "window",
-      xy: null,
-      window: null,
-      icon: "bolt",
-      ai: null,
-      aiChoices: [],
-      settings: [],
-      current: 0,
-    },
-    {
-      slot: 5,
-      name: "F",
-      mac4: "19:5E",
-      link: "up",
-      battPct: 71,
-      battLevel: "ok",
-      state: "idle",
-      mode: "window",
-      xy: null,
-      window: null,
-      icon: "smile",
-      ai: null,
-      aiChoices: [],
-      settings: [],
-      current: 0,
-    },
+    }),
+    cube(2, "E0:9B", "book", { battPct: 41, state: "run", xy: [153, 92], window: "w3" }),
+    // 도크에 올리면 패드 밖이라 맡은 창은 최소화된 채 기억된다
+    cube(3, "41:D8", "star", {
+      battPct: 92,
+      state: "run",
+      window: "w2",
+      docked: true,
+      charging: true,
+      settings: [{ usage: "u2", stage: "all" }],
+    }),
+    cube(4, "B7:02", "bolt", { battPct: 100, docked: true, settings: [{ usage: "u5", stage: "all" }] }),
+    cube(5, "19:5E", "smile", {
+      battPct: 12,
+      battLevel: "low30",
+      mode: "ai",
+      settings: [{ usage: "u1", stage: "all" }],
+    }),
   ],
   windows: [
-    {
-      id: "w1",
-      app: "VS Code",
-      title: "cube-space",
-      owner: "A",
-      status: "linked",
-    },
-    {
-      id: "w2",
-      app: "Edge",
-      title: "데이터시트",
-      owner: "B",
-      status: "linked",
-    },
-    {
-      id: "w3",
-      app: "메모장",
-      title: "todo.txt",
-      owner: "C",
-      status: "linked",
-    },
-    {
-      id: "w6",
-      app: "VS Code",
-      title: "firmware",
-      owner: null,
-      status: "linked",
-    },
-    {
-      id: "w7",
-      app: "메모장",
-      title: "회의록.txt",
-      owner: null,
-      status: "minimized",
-    },
-    {
-      id: "w4",
-      app: "Edge",
-      title: "자료 조사",
-      owner: null,
-      status: "relaunchable",
-    },
-    {
-      id: "w5",
-      app: "작업 관리자",
-      title: "",
-      owner: null,
-      status: "excluded",
-    },
+    win("w1", "VS Code", "cube-space", "A"),
+    { ...win("w2", "Chrome", "부품 주문", "D"), status: "minimized" },
+    win("w3", "카카오톡", "캡스톤 3조", "C"),
+    win("w4", "Chrome", "발표 연습 영상"),
+    win("w5", "PowerPoint", "중간 발표"),
+    win("w6", "파일 탐색기", "다운로드"),
+    win("w7", "메모장", "할 일"),
+    { ...win("w8", "작업 관리자", ""), status: "excluded" },
   ],
+  // 시안의 창 자리: A 왼쪽 절반, C 오른쪽 아래 1/4
   layout: [
     { window: "w1", rect: [0, 0, 0.5, 1] },
-    { window: "w2", rect: [0.5, 0, 1, 0.5] },
     { window: "w3", rect: [0.5, 0.5, 1, 1] },
   ],
+  skills: [],
   usages: [
-    sampleUsage("u1", "웹 앱 개발", "dev", []),
-    sampleUsage("u2", "강의 슬라이드", "lecture", ["unverified", "needsInstall"]),
-  ],
-  profiles: [
-    {
-      id: "p1",
-      kind: "project",
-      name: "CUBE SPACE",
-      detail: "C:\\Projects\\cube-space",
-      icon: "project",
-    },
-    {
-      id: "p2",
-      kind: "agent",
-      name: "Codex · 구현",
-      provider: "Codex",
-      role: "implement",
-      detail: "코드 구현 · 수정",
-      icon: "code",
-    },
-    {
-      id: "p3",
-      kind: "agent",
-      name: "Claude · 계획과 검토",
-      provider: "Claude Code",
-      role: "plan",
-      detail: "계획 작성 · 결과 검토",
-      icon: "prompt",
-    },
-    {
-      id: "p4",
-      kind: "prompt",
-      name: "한국어로 간결하게",
-      detail: "설명과 작업 결과는 한국어로 간결하게 작성해 주세요.",
-      icon: "doc",
-    },
-    {
-      id: "p5",
-      kind: "project",
-      name: "DESIGN SYSTEM",
-      detail: "C:\\Projects\\design-system",
-      icon: "project",
-    },
-    {
-      id: "p6",
-      kind: "prompt",
-      name: "테스트 먼저 작성",
-      detail: "변경할 동작의 테스트를 먼저 작성하고 구현해 주세요.",
-      icon: "code",
-    },
-    {
-      id: "k1",
-      kind: "skill",
-      name: "summarize",
-      detail: "C:\\Skills\\summarize\\SKILL.md",
-      icon: "doc",
-    },
-    {
-      id: "k2",
-      kind: "skill",
-      name: "test-hints",
-      detail: "C:\\Skills\\test-hints\\SKILL.md",
-      icon: "code",
-    },
-    {
-      id: "k3",
-      kind: "skill",
-      name: "web-search",
-      detail: "C:\\Skills\\web-search\\SKILL.md",
-      icon: "search",
-    },
+    preset("u1", "웹 앱 개발", 0, 2, 24),
+    preset("u2", "강의 슬라이드", 1, 1, 22),
+    preset("u3", "버그 고치기", 0, 3, 20, "이미 있는 코드의 버그를 찾아 고치기"),
+    preset("u4", "발표 자료", 1, 1, 18, "팀 발표에 쓸 슬라이드 만들기"),
+    preset("u5", "API 서버", 0, 2, 15, "Node로 만드는 API 서버 개발"),
   ],
   settings: {
-    cubes: [
-      { slot: 0, fix: "VS Code" },
-      { slot: 1, fix: null },
-      { slot: 2, fix: null },
-      { slot: 3, fix: "Edge" },
-      { slot: 4, fix: null },
-      { slot: 5, fix: null },
-    ],
     rules: {
       split2: "pos",
       split3: "big",
       split4: "grid",
       lift: "min",
-      backSec: 1,
+      backSec: 2,
       stayMm: 10,
       topSkip: true,
       skipApps: [],
       order: "recent",
     },
-    favs: ["VS Code"],
+    prefs: { ...DEFAULT_PREFS },
+    favs: [],
   },
   monitor: { no: 1, count: 2 },
   pairing: null,
@@ -292,12 +143,52 @@ export const OK: Snapshot = {
   notice: null,
 };
 
-// 패드 연결이 끊긴 견본: 판정 동결. 창과 배정은 그대로다.
-export const PAD_LOST: Snapshot = {
-  ...OK,
-  pad: { ...OK.pad, session: "lost" },
-  notices: [{ code: "padLost" }, ...OK.notices],
-};
+// good을 복사해 한 가지 상황만 바꾼다
+function scene(fn: (s: Snapshot) => void): Snapshot {
+  const s = structuredClone(OK);
+  fn(s);
+  return s;
+}
+const at = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
 // 개발용 미리보기의 ?scn= 견본(없거나 모르는 이름이면 good)
-export const FIXTURES: Record<string, Snapshot> = { good: OK, usb: PAD_LOST };
+export const FIXTURES: Record<string, Snapshot> = {
+  good: OK,
+  // C가 살짝 떴다
+  lift: scene((s) => void (at(s, "C").state = "lifted")),
+  // 책상 위 F의 무선이 끊겼다(배터리는 마지막 값)
+  lost: scene((s) => Object.assign(at(s, "F"), { link: "down", downReason: "link" })),
+  // 패드가 PC와 끊겼다: 판정 동결. 창과 배정은 그대로다
+  usb: scene((s) => {
+    s.pad.session = "lost";
+    s.notices = [{ code: "padLost" }];
+  }),
+  // 도크가 충전을 멈췄다
+  pwr: scene((s) => {
+    for (const n of ["D", "E"]) Object.assign(at(s, n), { docked: true, charging: false });
+  }),
+  // 등록한 큐브가 없다
+  empty: scene((s) => {
+    s.cubes = [];
+    s.layout = [];
+    for (const w of s.windows) w.owner = null;
+  }),
+  // 큐브 A~C만 등록했다
+  three: scene((s) => {
+    s.cubes = s.cubes.slice(0, 3);
+    for (const w of s.windows) if (w.owner && !s.cubes.some((c) => c.name === w.owner)) w.owner = null;
+  }),
+  // 큐브 A의 창 고르기 목록이 열렸다(고르기 바 미리보기). 후보는 core windowItems 규칙대로이고, 끝나지 않게 확정 시각을 멀리 둔다
+  picker: scene((s) => {
+    const items = s.windows
+      .filter((w) => (w.owner === null || w.owner === "A") && (w.status === "linked" || w.status === "minimized"))
+      .map((w) => ({ id: w.id, title: w.title || w.app, sub: w.app, app: w.app }));
+    s.picker = {
+      slot: 0,
+      kind: "window",
+      items: [...items, { id: "none", title: "묶지 않음", sub: "" }],
+      index: 0,
+      until: Number.MAX_SAFE_INTEGER,
+    };
+  }),
+};

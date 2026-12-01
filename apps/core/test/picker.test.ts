@@ -217,9 +217,9 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     pad.send("turn", { id: A, dir: "cw" });
     expect(store.get().picker!.kind).toBe("usage");
     expect(store.get().picker!.items.map((i) => `${i.title} · ${i.sub}`)).toEqual([
-      "웹 앱 개발 · 사이클 전체",
-      "웹 앱 개발 · 기획",
-      "강의 슬라이드 · 사이클 전체",
+      "웹 앱 개발 · 전체 과정",
+      "웹 앱 개발 · 기획만",
+      "강의 슬라이드 · 전체 과정",
     ]);
     pad.send("turn", { id: A, dir: "cw" });
     pad.send("turn", { id: A, dir: "cw" });

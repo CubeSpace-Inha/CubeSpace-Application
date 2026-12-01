@@ -49,11 +49,9 @@ export type Cube = {
   xy: [number, number] | null; // 패드 위 자리(mm). null = 패드 밖
   window: WindowId | null; // 창 모드에서 맡은 창
   icon: string; // 큐브 윗면 8 × 8 도안 키
-  // 미정(임시): AI 모드에서 맡은 구성(Profile id). 시안 그대로 하나만. 프리셋을 뺐으므로 팀이 정한다.
-  ai: string | null;
-  // 미정(임시, 팀 확인): AI 모드 전환 목록(Profile id). 큐브를 터치할 때마다 다음 것으로 바뀐다(시안 aiChoices).
-  aiChoices: string[];
-  settings: CubeSetting[]; // 세팅 전환 목록
+  docked: boolean; // 도크에 있다
+  charging: boolean; // 충전 중
+  settings: CubeSetting[]; // 전환 목록(담은 프리셋과 범위)
   current: number; // 지금 세팅의 자리(settings가 비면 0)
 };
 
@@ -67,14 +65,17 @@ export type UsageStage = {
   title: string; // 기획 …
   access: "read" | "write";
   provider: string; // 에이전트: claude-code · codex
+  tasks: string[]; // 할 일
+  skills: string[]; // 스킬 id
   md: string; // 단계 파일 본문
   sha256: string; // md의 SHA-256(16진수). core가 저장할 때 채운다
 };
 export type Usage = {
   id: string;
-  name: string; // 묶음 이름(40자까지)
+  name: string; // 프리셋 이름(NAME_MAX자까지)
   purpose: string; // 사용자가 적은 용도 글
   frame: FrameId;
+  priorities: string[]; // 일하는 태도
   stages: UsageStage[];
   version: number; // 판. 같은 이름으로 다시 저장하면 1씩 오른다
   savedAt: number; // ms
@@ -110,19 +111,18 @@ export type Placement = {
   rect: [number, number, number, number];
 };
 
-// ---- AI 구성
+// ---- 스킬
 
-export type ProfileKind = "project" | "agent" | "prompt" | "skill" | "mcp";
-
-// 프로젝트 · 에이전트 · 지침 · 스킬 · MCP 하나
-export type Profile = {
+// 프리셋 과정에 붙이는 스킬. 목록 = 앱에 든 검증 목록, pc = 내 PC에서 불러온 것
+export type Skill = {
   id: string;
-  kind: ProfileKind;
   name: string;
-  detail: string; // 경로 · 설명 · 지침 본문
-  icon: string;
-  provider?: string; // agent만: Codex, Claude Code …
-  role?: "implement" | "plan"; // agent만: 구현 · 계획과 검토(추천 배정 · 충돌 확인용)
+  desc: string;
+  source: "list" | "pc";
+  url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
+  installed: boolean; // 앱 데이터 폴더에 받아 두었다
+  access: "read" | "write";
+  license: string | null;
 };
 
 // ---- 알림
@@ -134,12 +134,6 @@ export type NoticeKind = "noWindows" | "noSettings" | "oneSetting" | "full4" | "
 export type ReasonNotice = { slot: Slot; kind: NoticeKind; until: number }; // until = 사라질 시각(ms, Date.now 기준)
 
 // ---- 설정
-
-// 큐브별 설정. 큐브 상태(Cube)와 따로 저장한다.
-export type CubeSettings = {
-  slot: Slot;
-  fix: string | null; // 고정 프로그램(바로 열기). null = 없음
-};
 
 // 창 규칙(시안 설정 · 규칙). 프리셋은 뺐다.
 export type Rules = {
@@ -154,16 +148,28 @@ export type Rules = {
   order: "recent" | "fav"; // 고르는 창 순서
 };
 
+// 설정 화면의 값(rules 밖의 것)
+export type Prefs = {
+  dropBind: boolean; // 놓아서 묶기
+  askInstall: boolean; // 스킬을 깔기 전에 묻기
+  webTools: boolean; // 웹에 나가는 도구 쓰기
+  autoStart: boolean; // PC를 켤 때 함께 시작
+  tray: boolean; // 창을 닫아도 트레이에 남기
+  usageLog: boolean; // 사용 기록 모으기
+  padLed: number; // 패드 LED 밝기 5~100
+  cubeLed: number; // 큐브 윗면 밝기 5~100
+};
+
 export type Settings = {
-  cubes: CubeSettings[];
   rules: Rules;
+  prefs: Prefs;
   favs: string[]; // 즐겨찾기 프로그램
 };
 
 // ---- 큐브로 고르기
 
 // window: id = 창 id 또는 "none"(묶지 않음), title = 창 제목(없으면 앱 이름), sub = 앱 이름, app = 앱 이름(아이콘용)
-// usage: id = `${usage}|${stage}`(큐브 세팅 하나), title = 용도 이름, sub = "사이클 전체" 또는 단계 이름
+// usage: id = `${usage}|${stage}`(전환 목록 한 줄), title = 프리셋 이름, sub = 범위 글("전체 과정" 또는 "기획만" …)
 export type PickerItem = { id: string; title: string; sub: string; app?: string };
 export type Picker = {
   slot: Slot; // 고르는 큐브
@@ -180,7 +186,7 @@ export type Snapshot = {
   cubes: Cube[];
   windows: AppWindow[];
   layout: Placement[];
-  profiles: Profile[];
+  skills: Skill[];
   usages: Usage[];
   settings: Settings;
   notices: Notice[];
