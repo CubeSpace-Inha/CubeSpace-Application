@@ -63,6 +63,7 @@ type Slot = {
   tries: number; // 실패한 식별 횟수
   retryAt: number;
   liftedAt: number; // 빛을 모른 채 뗀 때(0 = 아님)
+  confirm: boolean; // 새 빛 하나만 보여 확인 식별 중: 그 빛이 꺼졌다 돌아와야 짝
 };
 type Orphan = { since: number; needIdent: boolean };
 type Ident = {
@@ -160,14 +161,22 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       s.retryAt = now + RETRY_GAP_MS;
       return;
     }
-    // 꺼졌다 돌아온 빛이 증거. 어두워진 빛이 없을 때만(배경이 된 빛) 새로 나타난 빛을 쓴다
+    // 꺼졌다 돌아온 빛만 증거다. 새로 나타난 빛 하나만 보이면 다른 큐브의 빛일 수 있어 한 번 더 식별해 그 빛이 꺼지는지 본다
     const free = (set: Set<number>) => [...set].filter((k) => spots.has(k) && isFree(k));
     const dark = free(id.dark);
-    const cands = dark.length ? dark : free(id.born);
-    if (cands.length === 1) {
-      seat(id.slot, cands[0]!, o);
+    if (dark.length === 1) {
+      seat(id.slot, dark[0]!, o);
       s.tries = 0;
-    } else if (++s.tries < MAX_TRIES) s.retryAt = now + RETRY_GAP_MS;
+      s.confirm = false;
+      return;
+    }
+    if (!dark.length && !s.confirm && free(id.born).length === 1) {
+      s.confirm = true;
+      s.retryAt = now;
+      return;
+    }
+    s.confirm = false;
+    if (++s.tries < MAX_TRIES) s.retryAt = now + RETRY_GAP_MS;
     else s.parked = true;
   }
 
@@ -247,7 +256,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       if (c.slot !== null) slots.delete(c.slot);
       c.slot = slotNo;
       c.docked = c.charging = c.lowVolt = c.asleep = false;
-      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false, tries: 0, retryAt: 0, liftedAt: 0 });
+      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false, tries: 0, retryAt: 0, liftedAt: 0, confirm: false });
       const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
       st.lastSeq = null;
       stat.set(slotNo, st);
@@ -277,6 +286,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
           s.tries = 0;
           s.retryAt = 0;
           s.liftedAt = 0;
+          s.confirm = false;
           if (s.seated && c.lifted) {
             c.lifted = false;
             o.push(cubeMsg(c, c.sentXy));

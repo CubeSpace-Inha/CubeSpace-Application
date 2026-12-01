@@ -485,4 +485,57 @@ describe("검토 1차 수정", () => {
     expect(s.id.seated(1)).toBe(idOf(1));
     expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
   });
+
+  it("R1 늦게 연결되는 큐브의 빛이 책상 큐브 식별 창에 나타나도 가져가지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(3);
+    s.ev(1, "placed");
+    s.run(8000);
+    s.ev(3, "placed");
+    s.light(3, P1);
+    s.run(1000);
+    s.light(4, P2);
+    s.run(1500);
+    s.link(4);
+    s.ev(4, "placed");
+    s.run(6000);
+    expect(first(s, 1)).toBeUndefined();
+    expect(near(s.cubes().findLast((c) => c.payload.id === idOf(4))?.payload.xy ?? null, P2)).toBe(true);
+  });
+
+  for (const lag of [100, 200, 300])
+    for (const at of [1500, 1700, 1900, 2000])
+      it(`R2 placed가 빛보다 ${lag} ms 늦고 빛이 +${at} ms에 나타나도 책상 큐브가 가져가지 않는다`, () => {
+        const s = new Sim();
+        s.link(1);
+        s.link(3);
+        s.link(4);
+        s.ev(1, "placed");
+        s.run(8000);
+        s.ev(3, "placed");
+        s.light(3, P1);
+        s.run(at);
+        s.light(4, P2);
+        s.run(lag);
+        s.ev(4, "placed");
+        s.run(6000);
+        expect(first(s, 1)).toBeUndefined();
+        expect(near(s.cubes().findLast((c) => c.payload.id === idOf(4))?.payload.xy ?? null, P2)).toBe(true);
+      });
+
+  for (const lag of [100, 300])
+    it(`R3 책상 큐브의 첫 식별 중 B의 빛이 +1.9 s, placed가 ${lag} ms 늦어도 가져가지 않는다`, () => {
+      const s = new Sim();
+      s.link(1);
+      s.link(2);
+      s.ev(1, "placed");
+      s.run(1900);
+      s.light(2, P2);
+      s.run(lag);
+      s.ev(2, "placed");
+      s.run(5000);
+      expect(first(s, 1)).toBeUndefined();
+      expect(near(s.cubes().findLast((c) => c.payload.id === idOf(2))?.payload.xy ?? null, P2)).toBe(true);
+    });
 });
