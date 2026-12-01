@@ -24,32 +24,38 @@
 .tabs {
   display: flex;
   gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--sunk);
 }
 .tabs button {
   position: relative;
-  height: 34px;
-  padding: 0 15px;
-  border-radius: 8px;
+  isolation: isolate;
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 999px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--muted);
+  transition:
+    transform 0.15s var(--p1o),
+    color 0.15s;
 }
 .tabs button:hover {
   color: var(--ink);
-  background: var(--sunk);
 }
 .tabs button[aria-current="page"] {
   color: var(--ink);
 }
-.tabs button[aria-current="page"]::after {
+/* 고른 탭의 조각은 ::before로 그린다. 탭이 바뀌면 TopBar가 조각만 예전 자리에서 새 자리로 미끄러뜨린다 */
+.tabs button[aria-current="page"]::before {
   content: "";
   position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: -8.5px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--ink);
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--thumb);
+  box-shadow: var(--thumb-shadow);
 }
 .tools {
   justify-self: end;
@@ -64,7 +70,7 @@
   height: 30px;
   padding: 0 10px;
   margin-right: 4px;
-  border-radius: 8px;
+  border-radius: 999px;
 }
 .mini:hover {
   background: var(--sunk);
@@ -96,7 +102,7 @@
   place-items: center;
   width: 34px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 999px;
   color: var(--muted);
 }
 .tool:hover {

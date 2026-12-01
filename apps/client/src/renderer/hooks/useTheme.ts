@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 export type Theme = "light" | "dark";
@@ -33,14 +34,18 @@ export function useTheme() {
   const toggle = useCallback(() => {
     const root = document.documentElement;
     const next: Theme = theme === "dark" ? "light" : "dark";
-    root.classList.add("theming"); // 바뀌는 동안만 색을 부드럽게
-    setSaved(next);
     try {
       localStorage.setItem(KEY, next);
     } catch {
       // 저장소 없음
     }
-    setTimeout(() => root.classList.remove("theming"), 400);
+    // 예전 화면과 새 화면이 겹쳐 녹는다(시안 fade). 브라우저가 못 하거나 움직임 줄이기를 켰으면 바로 바꾼다
+    const apply = () => {
+      root.dataset.theme = next;
+      flushSync(() => setSaved(next));
+    };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !document.startViewTransition) apply();
+    else document.startViewTransition(apply);
   }, [theme]);
 
   return { theme, toggle };

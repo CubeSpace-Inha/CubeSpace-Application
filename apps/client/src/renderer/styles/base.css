@@ -16,6 +16,7 @@ body {
   background: var(--page);
   color: var(--ink);
   font: 14px/1.55 var(--font);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -39,9 +40,8 @@ ol {
   padding: 0;
 }
 :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent);
+  outline-offset: 1px;
 }
 /* 장치 몸체의 검정 흐름(SVG 그라디언트 멈춤 색) */
 .s1 {
