@@ -10,7 +10,7 @@ import { CONFIRM_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";
 
 const NONE = "none"; // core의 묶지 않음 줄
-const FRAME_ICON = { dev: "code", lecture: "doc" } as const;
+const FRAME_ICON = { dev: "code", lecture: "doc", quick: "doc" } as const;
 
 function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
   if (i.id === NONE) return null;

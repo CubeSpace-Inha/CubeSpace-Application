@@ -122,7 +122,7 @@ it("새 프리셋을 다시 누르면 돌던 타이머가 멈추고 늦게 온 �
   type("용도", PURPOSE);
   press("보내기");
   press("새 프리셋"); // 초안이 오기 전에 다시 시작
-  late(await real(PURPOSE));
+  late(await real(PURPOSE, "big"));
   await settle();
   await lines(6);
   expect(screen.queryByRole("list", { name: "만든 과정" })).toBeNull();

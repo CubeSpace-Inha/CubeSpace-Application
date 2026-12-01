@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  FRAMES,
   filterSettings,
   pruneSettings,
+  stageAccess,
+  stagesMatchFrame,
   type CubeMode,
   type CubeSetting,
   type Prefs,
@@ -11,6 +14,7 @@ import {
   type Slot,
   type Snapshot,
   type Usage,
+  type UsageDraft,
   type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
@@ -93,9 +97,15 @@ const isSkill = (k: unknown): k is Skill =>
 // 손으로 고친 파일처럼 안쪽 값이 틀려도 켤 때마다 죽지 않게, 틀린 프리셋 · 줄 · 스킬 · 겹친 큐브만 버린다
 function clean(d: Persisted): Persisted {
   const base = emptySnapshot().settings;
-  const usages = d.usages.filter((u) =>
-    u.stages.every((x: unknown) => isObj(x) && Array.isArray(x.tasks) && Array.isArray(x.skills)),
-  );
+  const usages = d.usages
+    .filter((u) => u.stages.every((x: unknown) => isObj(x) && Array.isArray(x.tasks) && Array.isArray(x.skills)))
+    // 틀과 과정이 다른 프리셋은 버리고, 과정의 권한은 틀이 정한 값으로 맞춘다
+    .filter(
+      (u) =>
+        Object.hasOwn(FRAMES, u.frame) &&
+        stagesMatchFrame({ frame: u.frame, stages: u.stages } as unknown as UsageDraft),
+    )
+    .map((u) => ({ ...u, stages: u.stages.map((x) => ({ ...x, access: stageAccess(u.frame, x.key)! })) }));
   const cubes: Persisted["cubes"] = [];
   for (const c of d.cubes) {
     if (cubes.some((x) => x.slot === c.slot || x.mac4 === c.mac4)) continue; // 슬롯 · mac4마다 앞의 것 하나

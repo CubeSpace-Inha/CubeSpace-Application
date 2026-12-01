@@ -1,5 +1,7 @@
 import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
 
+export type WorkSize = "big" | "small"; // 큰 작업(여러 과정) · 작은 작업(한 과정)
+
 // 화면 ↔ core 경계. 화면은 이 인터페이스로만 상태를 받는다.
 // 앱은 preload의 window.cubeSpace(core 중계)를, 테스트는 견본으로 도는 가짜(client test/fakeApi.ts)를 쓴다.
 // 조작(설정 바꾸기 등)은 화면을 옮기면서 필요한 것만 더한다. 결과는 onSnapshot으로 다시 온다.
@@ -9,7 +11,7 @@ export type CubeSpaceApi = {
   setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
-  draftUsage(purpose: string): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
+  draftUsage(purpose: string, size: WorkSize): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
   saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 전환 목록 끝에 덧붙인다. 같은 것이 있으면 그대로

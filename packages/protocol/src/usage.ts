@@ -1,9 +1,11 @@
-import type { UsageDraft } from "./api";
+import type { UsageDraft, WorkSize } from "./api";
 import type { CubeSetting, FrameId, Prefs, Usage, UsageStage } from "./snapshot";
 
 // 용도(Usage)의 틀 · 견본 · 단계 파일 본문. 값은 시안 pad-home.html의 SETB_SAMPLES · sbFinish를 옮겼다.
 
 export const NAME_MAX = 20; // 프리셋 이름 글자 수 한도(화면 · core 같이)
+
+export const KEYWORD_MAX = 16; // 할 일 키워드 글자 수 한도
 
 export const ACCESS_TEXT = { read: "읽기", write: "쓰기" } as const;
 
@@ -29,7 +31,14 @@ export const FRAMES: Record<
       ["review", "검토", "read"],
     ],
   },
+  quick: { name: "간단", stages: [["do", "바로 하기", "write"]] },
 };
+
+export const isSmall = (frame: FrameId) => frame === "quick";
+
+// 틀에 적힌 그 과정의 권한. 틀에 없는 과정이면 null. 과정의 권한은 늘 이것으로 정한다
+export const stageAccess = (frame: FrameId, key: string): "read" | "write" | null =>
+  FRAMES[frame].stages.find((s) => s[0] === key)?.[2] ?? null;
 
 // 과정은 읽기 · 쓰기 모두 GPT(ChatGPT 계정 하나)가 맡는다
 export const providerOf = (access: "read" | "write") => {
@@ -77,6 +86,25 @@ export type UsageSample = {
 
 // 시안의 예시 견본(Haiku 시험의 실제 출력)
 export const USAGE_SAMPLES: Record<FrameId, UsageSample> = {
+  quick: {
+    name: "간단",
+    purpose: "문서와 주석의 오타 고치기",
+    priorities: ["뜻은 그대로", "바꾼 곳만 알리기"],
+    stages: [
+      {
+        key: "do",
+        title: "바로 하기",
+        access: "write",
+        role: "요청한 일을 한 번에 끝낸다.",
+        tasks: ["오타 찾기", "문장 다듬기", "띄어쓰기 맞추기"].map((kw) => ({ kw, text: kw, from: "" })),
+        dont: ["요청하지 않은 파일을 고치지 않는다", "큰 구조를 바꾸지 않는다"],
+        result: [
+          ["한 일", "바꾼 파일과 내용을 한 줄씩 적는다"],
+          ["남은 것", "하지 못한 것과 까닭을 적는다. 없으면 없음"],
+        ],
+      },
+    ],
+  },
   dev: {
     name: "개발",
     purpose: "React와 TypeScript로 만드는 웹 앱 개발",
@@ -552,19 +580,25 @@ export const USAGE_SAMPLES: Record<FrameId, UsageSample> = {
 
 // 전환 목록 한 줄의 범위 글: 과정 전체면 "전체 과정", 아니면 "기획만"처럼 과정 title + "만"(모르는 key는 key 그대로)
 export const settingLabel = (u: Usage, stage: string) =>
-  stage === "all" ? "전체 과정" : `${u.stages.find((s) => s.key === stage)?.title ?? stage}만`;
+  stage === "all"
+    ? u.stages.length === 1
+      ? u.stages[0]!.title
+      : "전체 과정"
+    : `${u.stages.find((s) => s.key === stage)?.title ?? stage}만`;
 
 // 초안의 과정마다 맡는 AI와 단계 파일 본문을 채운다. 역할 · 하지 말 것 · 결과 형식은 그 틀 견본의 같은 과정에서, 할 일은 초안에서
 export function buildStages(d: UsageDraft): Omit<UsageStage, "sha256">[] {
   return d.stages.map((x) => {
     const smp = USAGE_SAMPLES[d.frame].stages.find((y) => y.key === x.key);
+    const access = stageAccess(d.frame, x.key) ?? x.access; // 권한은 틀이 정한다
     const md = stageMd(d.frame, {
       ...x,
+      access,
       role: smp?.role ?? "",
       dont: smp?.dont ?? [],
       result: smp?.result ?? [],
     });
-    return { ...x, provider: providerOf(x.access), md };
+    return { ...x, access, provider: providerOf(access), md };
   });
 }
 
@@ -576,7 +610,7 @@ export type PresetSample = {
   stages: { tasks: string[]; skills: string[] }[]; // 틀의 과정 순서
 };
 
-// 프리셋 견본 셋: 시안 app-screens.html의 SAMPLES. 스킬은 검증 목록에 있는 것만 단다
+// 프리셋 견본 넷: 시안 app-screens.html의 SAMPLES. 스킬은 검증 목록에 있는 것만 단다
 export const PRESET_SAMPLES: PresetSample[] = [
   {
     name: "웹 앱 개발",
@@ -654,6 +688,13 @@ export const PRESET_SAMPLES: PresetSample[] = [
       },
     ],
   },
+  {
+    name: "오타 고치기",
+    frame: "quick",
+    purpose: "문서와 주석의 오타 고치기",
+    priorities: ["뜻은 그대로", "바꾼 곳만 알리기"],
+    stages: [{ tasks: ["오타 찾기", "문장 다듬기", "띄어쓰기 맞추기"], skills: [] }],
+  },
 ];
 
 // 설정 값의 처음 값(시안과 같다)
@@ -683,16 +724,20 @@ const draftOf = (smp: PresetSample, name: string, purpose: string): UsageDraft =
   })),
 });
 
-// 용도 글로 프리셋 초안을 만든다(시안 match()). AI 프롬프트가 오면 이 함수 안쪽만 바꾼다
-export function draftFromSample(purpose: string): UsageDraft {
+// 용도 글로 프리셋 초안을 만든다(시안 match()). 크기가 같은 견본에서만 고른다. AI 프롬프트가 오면 이 함수 안쪽만 바꾼다
+export function draftFromSample(purpose: string, size: WorkSize): UsageDraft {
   const text = purpose.trim();
-  const same = PRESET_SAMPLES.find((x) => x.purpose === text);
+  const pool = PRESET_SAMPLES.filter((x) => isSmall(x.frame) === (size === "small"));
+  const same = pool.find((x) => x.purpose === text);
   if (same) return draftOf(same, same.name, same.purpose);
-  const smp = /강의|슬라이드|발표|수업|교안/.test(text)
-    ? PRESET_SAMPLES[1]!
-    : /데이터|분석|통계|파이썬|python/i.test(text)
-      ? PRESET_SAMPLES[2]!
-      : PRESET_SAMPLES[0]!;
+  const smp =
+    size === "small"
+      ? pool[0]!
+      : /강의|슬라이드|발표|수업|교안/.test(text)
+        ? PRESET_SAMPLES[1]!
+        : /데이터|분석|통계|파이썬|python/i.test(text)
+          ? PRESET_SAMPLES[2]!
+          : PRESET_SAMPLES[0]!;
   return draftOf(smp, text.slice(0, 18), text);
 }
 

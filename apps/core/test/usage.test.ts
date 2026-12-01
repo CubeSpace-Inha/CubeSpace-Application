@@ -133,8 +133,34 @@ describe("용도 API", () => {
     expect(store.get().usages).toEqual([]);
   });
 
+  it("quick 초안은 과정 하나로 저장되고 전환 목록에 담긴다", async () => {
+    attachPersist(store, dir);
+    addCubeA();
+    const id = await api.saveUsage(draft("간단", "quick"));
+    const u = store.get().usages.find((x) => x.id === id)!;
+    expect(u.stages).toHaveLength(1);
+    expect(u.stages[0]!.key).toBe("do");
+    expect(u.stages[0]!.md).toContain("frame: quick");
+    expect(u.stages[0]!.md).toContain("stage: do");
+    await api.addCubeSetting(0, { usage: id, stage: "all" });
+    expect(cube(0).settings).toEqual([{ usage: id, stage: "all" }]);
+  });
+
+  it("저장할 때 과정의 권한은 초안이 아니라 틀이 정한다", async () => {
+    const d = draft("권한", "dev");
+    d.stages[0]!.access = "write";
+    const id = await api.saveUsage(d);
+    const u = store.get().usages.find((x) => x.id === id)!;
+    expect(u.stages[0]!.access).toBe("read");
+    expect(u.stages[0]!.md).toContain("access: read");
+  });
+
+  it("draftUsage는 작은 작업이면 quick 초안을 돌려준다", async () => {
+    expect((await api.draftUsage("아무 글", "small")).frame).toBe("quick");
+  });
+
   it("draftUsage는 용도 글에 맞는 견본의 태도를 돌려준다", async () => {
-    expect((await api.draftUsage("파이썬으로 통계 내기")).priorities).toEqual([
+    expect((await api.draftUsage("파이썬으로 통계 내기", "big")).priorities).toEqual([
       "다시 돌려도 같게",
       "가정 밝히기",
       "작은 단위로",
@@ -413,6 +439,36 @@ describe("저장 파일", () => {
       expect(loadData(dir)).toBeNull();
       expect(existsSync(join(dir, DATA_FILE + ".bad"))).toBe(true);
     }
+  });
+
+  describe("저장 파일의 프리셋은 틀에 맞춰 되살린다", () => {
+    const write = (mutate: (usages: Persisted["usages"]) => void) => {
+      attachPersist(store, dir);
+      return Promise.all([api.saveUsage(draft("틀", "dev")), api.saveUsage(draft("간단", "quick"))]).then(() => {
+        const f = readFile();
+        mutate(f.usages);
+        writeFileSync(join(dir, DATA_FILE), JSON.stringify(f));
+        return loadData(dir)!;
+      });
+    };
+    it("quick 프리셋을 되살린다", async () => {
+      const d = await write(() => {});
+      expect(d.usages.map((u) => u.frame)).toEqual(["dev", "quick"]);
+    });
+    it("plan 과정의 access가 write이거나 없어도 read로 되살린다", async () => {
+      const d = await write((us) => {
+        us[0]!.stages[0]!.access = "write";
+        delete (us[0]!.stages[1] as Partial<Persisted["usages"][0]["stages"][0]>).access;
+      });
+      expect(d.usages[0]!.stages.map((x) => x.access)).toEqual(["read", "read", "write", "read"]);
+    });
+    it("과정 개수나 key가 틀과 다른 프리셋은 되살리지 않는다", async () => {
+      const d = await write((us) => {
+        us[0]!.stages.pop();
+        us[1]!.stages[0]!.key = "plan";
+      });
+      expect(d.usages).toEqual([]);
+    });
   });
 
   describe("안쪽 값이 틀린 2판 파일은 틀린 것만 버리고 나머지를 되살린다", () => {

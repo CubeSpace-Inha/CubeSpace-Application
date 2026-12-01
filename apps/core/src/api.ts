@@ -81,7 +81,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       if (c.link === "down" || !side.find(c.mac4)) return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose) => Promise.resolve(draftFromSample(purpose)),
+    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
     saveUsage(draft, id) {
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
       const s0 = store.get();

@@ -64,7 +64,7 @@ export type Cube = {
 
 // ---- 용도
 
-export type FrameId = "dev" | "lecture";
+export type FrameId = "dev" | "lecture" | "quick";
 // 미검증 · 웹에 나감 · 설치 필요 · 업데이트 있음 · 보안 철회
 export type UsageFlag = "unverified" | "web" | "needsInstall" | "update" | "revoked";
 export type UsageStage = {

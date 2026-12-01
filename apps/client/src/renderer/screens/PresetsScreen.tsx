@@ -111,7 +111,7 @@ export function PresetsScreen() {
     const msgs: DraftState["msgs"] = [...base.msgs, { who: "u", text: t }, { who: "a", kind: "draft" }];
     set({ draft: null, msgs, progress: 0, stage: 0 });
     setPicked("draft");
-    api.draftUsage(t).then(
+    api.draftUsage(t, "big").then(
       (d) => {
         if (get().msgs === msgs) set({ draft: { ...d, loads: [] }, msgs, progress: 0, stage: 0 });
       },
