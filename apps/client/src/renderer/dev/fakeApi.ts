@@ -1,4 +1,12 @@
-import { buildStages, NAME_MAX, type CubeSpaceApi } from "@cubespace/protocol";
+import {
+  buildStages,
+  draftFromSample,
+  filterSettings,
+  NAME_MAX,
+  pruneSettings,
+  stagesMatchFrame,
+  type CubeSpaceApi,
+} from "@cubespace/protocol";
 import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
 import { OK } from "./fixtures";
 
@@ -31,37 +39,32 @@ export function createFakeApi(initial: Snapshot = OK) {
       return () => listeners.delete(listener);
     },
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    saveUsage(draft) {
-      const name = draft.name.trim().slice(0, NAME_MAX);
-      if (!name) return Promise.reject(new Error("묶음 이름을 적어 주세요"));
-      if (!draft.stages.length) return Promise.reject(new Error("단계가 없어요"));
+    draftUsage: (purpose) => Promise.resolve(draftFromSample(purpose)),
+    saveUsage(draft, id) {
+      const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
+      if (id !== undefined && !current.usages.some((u) => u.id === id))
+        return Promise.reject(new Error("없는 프리셋이에요"));
+      if (current.usages.some((u) => u.name === name && u.id !== id))
+        return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
+      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
       const s = structuredClone(current);
-      const old = s.usages.find((u) => u.name === name);
+      const old = s.usages.find((u) => u.id === id);
       let n = s.usages.length + 1;
       while (s.usages.some((u) => u.id === `u${n}`)) n++;
-      const id = old?.id ?? `u${n}`;
+      const saved = old?.id ?? `u${n}`;
       const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
-      const next: Usage = { ...draft, name, stages, id, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+      const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
       if (old) s.usages[s.usages.indexOf(old)] = next;
       else s.usages.push(next);
-      // 틀이 바뀌어 사라진 단계를 가리키는 세팅을 뺀다
-      for (const c of s.cubes) {
-        c.settings = c.settings.filter(
-          (x) => x.usage !== id || x.stage === "all" || stages.some((y) => y.key === x.stage),
-        );
-        c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
-      }
+      for (const c of s.cubes) pruneSettings(s.usages, c);
       push(s);
-      return Promise.resolve(id);
+      return Promise.resolve(saved);
     },
     deleteUsage(id) {
       if (!current.usages.some((u) => u.id === id)) return Promise.resolve();
       const s = structuredClone(current);
       s.usages = s.usages.filter((u) => u.id !== id);
-      for (const c of s.cubes) {
-        c.settings = c.settings.filter((x) => x.usage !== id);
-        c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
-      }
+      for (const c of s.cubes) pruneSettings(s.usages, c);
       push(s);
       return Promise.resolve();
     },
@@ -74,6 +77,7 @@ export function createFakeApi(initial: Snapshot = OK) {
           c.settings.push({ ...setting });
       });
     },
+    removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
     setMonitor(no) {
       push({ ...current, monitor: { ...current.monitor, no } });
       return Promise.resolve();
@@ -85,6 +89,13 @@ export function createFakeApi(initial: Snapshot = OK) {
           ...current.settings,
           rules: { ...current.settings.rules, ...patch },
         },
+      });
+      return Promise.resolve();
+    },
+    setPrefs(patch) {
+      push({
+        ...current,
+        settings: { ...current.settings, prefs: { ...current.settings.prefs, ...patch } },
       });
       return Promise.resolve();
     },

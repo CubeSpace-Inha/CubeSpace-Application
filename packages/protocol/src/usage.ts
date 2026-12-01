@@ -1,5 +1,5 @@
 import type { UsageDraft } from "./api";
-import type { FrameId, Prefs, Usage, UsageStage } from "./snapshot";
+import type { CubeSetting, FrameId, Prefs, Usage, UsageStage } from "./snapshot";
 
 // 용도(Usage)의 틀 · 견본 · 단계 파일 본문. 값은 시안 pad-home.html의 SETB_SAMPLES · sbFinish를 옮겼다.
 
@@ -663,3 +663,53 @@ export const DEFAULT_PREFS: Prefs = {
   padLed: 60,
   cubeLed: 80,
 };
+
+const draftOf = (smp: PresetSample, name: string, purpose: string): UsageDraft => ({
+  name,
+  purpose,
+  frame: smp.frame,
+  priorities: [...smp.priorities],
+  flags: [],
+  stages: FRAMES[smp.frame].stages.map(([key, title, access], i) => ({
+    key,
+    title,
+    access,
+    tasks: [...smp.stages[i]!.tasks],
+    skills: [...smp.stages[i]!.skills],
+  })),
+});
+
+// 용도 글로 프리셋 초안을 만든다(시안 match()). AI 프롬프트가 오면 이 함수 안쪽만 바꾼다
+export function draftFromSample(purpose: string): UsageDraft {
+  const text = purpose.trim();
+  const same = PRESET_SAMPLES.find((x) => x.purpose === text);
+  if (same) return draftOf(same, same.name, same.purpose);
+  const smp = /강의|슬라이드|발표|수업|교안/.test(text)
+    ? PRESET_SAMPLES[1]!
+    : /데이터|분석|통계|파이썬|python/i.test(text)
+      ? PRESET_SAMPLES[2]!
+      : PRESET_SAMPLES[0]!;
+  return draftOf(smp, text.slice(0, 18), text);
+}
+
+// 큐브의 전환 목록에서 keep이 거짓인 줄을 뺀다. 지금(current) 줄이 남으면 그 줄을 따라가고,
+// 지금 줄이 빠지면 뒤에 있던 줄(없으면 마지막 줄)로 맞춘다. 빼기 · 프리셋 지우기 · 가짜 API가 함께 쓴다
+export function filterSettings(c: { settings: CubeSetting[]; current: number }, keep: (x: CubeSetting) => boolean) {
+  const kept = c.settings.filter(keep);
+  const before = c.settings.slice(0, c.current).filter(keep).length;
+  c.settings = kept;
+  c.current = Math.min(before, Math.max(0, kept.length - 1));
+}
+
+// 없는 프리셋이나 없는 과정("all"이 아닌)을 가리키는 줄을 뺀다
+export function pruneSettings(usages: Usage[], c: { settings: CubeSetting[]; current: number }) {
+  filterSettings(c, (x) => {
+    const u = usages.find((y) => y.id === x.usage);
+    return !!u && (x.stage === "all" || u.stages.some((y) => y.key === x.stage));
+  });
+}
+
+// 초안의 과정 key가 틀(FRAMES)의 과정과 내용 · 순서까지 같은가
+export const stagesMatchFrame = (d: UsageDraft) =>
+  d.stages.length === FRAMES[d.frame].stages.length &&
+  d.stages.every((s, i) => s.key === FRAMES[d.frame].stages[i]![0]);

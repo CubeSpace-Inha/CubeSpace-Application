@@ -1,4 +1,4 @@
-import type { CubeMode, CubeSetting, FrameId, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
+import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
 
 // 화면 ↔ core 경계. 화면은 이 인터페이스로만 상태를 받는다.
 // 앱은 preload의 window.cubeSpace(core 중계)를, 테스트는 견본으로 도는 가짜(client test/fakeApi.ts)를 쓴다.
@@ -8,13 +8,16 @@ export type CubeSpaceApi = {
   onSnapshot(listener: (s: Snapshot) => void): () => void; // 돌려받은 함수로 구독을 끊는다
   setMode(slot: Slot, mode: CubeMode): Promise<void>;
   // 용도
-  saveUsage(draft: UsageDraft): Promise<string>; // 용도 id. 이름이 같은 용도가 있으면 그 id를 지키고 판을 올린다
+  draftUsage(purpose: string): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
+  saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 전환 목록 끝에 덧붙인다. 같은 것이 있으면 그대로
+  removeCubeSetting(slot: Slot, usage: string): Promise<void>; // 그 프리셋의 줄을 모두 전환 목록에서 뺀다(프리셋은 남는다)
   // 창 화면(창은 큐브를 돌려서 고르므로 화면에서 배정 · 조작하지 않는다)
   setMonitor(no: number): Promise<void>;
   // 설정 화면
   setRules(patch: Partial<Rules>): Promise<void>;
+  setPrefs(patch: Partial<Prefs>): Promise<void>;
   startPairing(): Promise<number>; // 장치 추가 시작: 켜진 미등록 큐브 수(빈 슬롯 수까지)를 돌려준다. 0이면 시작하지 않는다
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다

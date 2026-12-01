@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { UsageDraft } from "../src/api";
 import type { Usage } from "../src/snapshot";
-import { buildStages, FRAMES, PRESET_SAMPLES, settingLabel, stageMd, USAGE_SAMPLES } from "../src/usage";
+import {
+  buildStages,
+  draftFromSample,
+  filterSettings,
+  FRAMES,
+  PRESET_SAMPLES,
+  settingLabel,
+  stageMd,
+  USAGE_SAMPLES,
+} from "../src/usage";
 
 // 개발 틀 초안: 구현 과정의 할 일만 하나 적었다
 const draft: UsageDraft = {
@@ -87,5 +96,42 @@ describe("프리셋", () => {
       [[], [], ["anthropics-skills-theme-factory"], []],
       [[], [], [], []],
     ]);
+  });
+});
+
+describe("draftFromSample", () => {
+  it("용도 글이 견본과 같으면 그 견본이다", () => {
+    expect(draftFromSample("대학 강의에 쓸 슬라이드 자료 만들기")).toMatchObject({
+      name: "강의 슬라이드",
+      frame: "lecture",
+    });
+  });
+  it("낱말로 견본을 고르고 이름은 앞 18자다", () => {
+    const text = "신입생 수업 교안을 주마다 만들어야 해요";
+    expect(draftFromSample(text).frame).toBe("lecture");
+    expect(draftFromSample(text).name).toBe(text.slice(0, 18));
+    expect(draftFromSample(text).purpose).toBe(text);
+    expect(draftFromSample("파이썬으로 통계 내기").priorities).toEqual([
+      "다시 돌려도 같게",
+      "가정 밝히기",
+      "작은 단위로",
+    ]);
+    expect(draftFromSample("블로그 만들기").priorities).toEqual(["타입 안전성", "작은 단위로", "기존 규칙 존중"]);
+    expect(draftFromSample("블로그 만들기").flags).toEqual([]);
+  });
+});
+
+describe("filterSettings", () => {
+  const row = (usage: string) => ({ usage, stage: "all" });
+  it.each([
+    [["a", "b", "c"], 1, "a", ["b", "c"], 0],
+    [["a", "b", "c"], 1, "b", ["a", "c"], 1],
+    [["a", "b"], 1, "b", ["a"], 0],
+    [["a"], 0, "a", [], 0],
+  ])("%j current %i에서 %s를 빼면 %j, current %i", (list, cur, del, left, next) => {
+    const c = { settings: list.map(row), current: cur };
+    filterSettings(c, (x) => x.usage !== del);
+    expect(c.settings).toEqual(left.map(row));
+    expect(c.current).toBe(next);
   });
 });

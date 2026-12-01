@@ -1,10 +1,13 @@
 import { createHash } from "node:crypto";
 import {
   buildStages,
+  draftFromSample,
+  filterSettings,
   NAME_MAX,
+  pruneSettings,
+  stagesMatchFrame,
   type BattLevel,
   type Cube,
-  type CubeSetting,
   type CubeSpaceApi,
   type PadCube,
   type Slot,
@@ -30,15 +33,6 @@ export const battLevel = (pct: number | null): BattLevel =>
 
 export const sha256 = (md: string) => createHash("sha256").update(md).digest("hex");
 
-// 없는 용도나 없는 단계("all"이 아닌)를 가리키는 세팅을 빼고 current를 범위 안으로 맞춘다
-export function pruneSettings(usages: Usage[], c: { settings: CubeSetting[]; current: number }) {
-  c.settings = c.settings.filter((x) => {
-    const u = usages.find((y) => y.id === x.usage);
-    return u && (x.stage === "all" || u.stages.some((y) => y.key === x.stage));
-  });
-  c.current = Math.min(c.current, Math.max(0, c.settings.length - 1));
-}
-
 export function createApi(store: Store, side: Side): CubeSpaceApi {
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
@@ -59,25 +53,37 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     setMode: (slot, mode) => change(slot, (_, c) => (c.mode = mode)),
-    saveUsage(draft) {
-      const name = draft.name.trim().slice(0, NAME_MAX);
-      if (!name) return Promise.reject(new Error("묶음 이름을 적어 주세요"));
-      if (!draft.stages.length) return Promise.reject(new Error("단계가 없어요"));
+    draftUsage: (purpose) => Promise.resolve(draftFromSample(purpose)),
+    saveUsage(draft, id) {
+      const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
+      const s0 = store.get();
+      if (id !== undefined && !s0.usages.some((u) => u.id === id))
+        return Promise.reject(new Error("없는 프리셋이에요"));
+      if (s0.usages.some((u) => u.name === name && u.id !== id))
+        return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
+      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
       const stages = buildStages(draft).map((x) => ({ ...x, sha256: sha256(x.md) }));
-      let id = "";
+      let saved = id ?? "";
       store.change((s) => {
-        const old = s.usages.find((u) => u.name === name);
+        const old = s.usages.find((u) => u.id === id);
         let n = s.usages.length + 1;
         while (s.usages.some((u) => u.id === `u${n}`)) n++;
-        id = old?.id ?? `u${n}`;
-        const next: Usage = { ...draft, name, stages, id, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+        saved = old?.id ?? `u${n}`;
+        const next: Usage = {
+          ...draft,
+          name,
+          stages,
+          id: saved,
+          version: (old?.version ?? 0) + 1,
+          savedAt: Date.now(),
+        };
         if (old) s.usages[s.usages.indexOf(old)] = next;
         else s.usages.push(next);
-        // 틀이 바뀌어 사라진 단계를 가리키는 세팅을 뺀다
+        // 틀이 바뀌어 사라진 과정을 가리키는 줄을 뺀다
         for (const c of s.cubes) pruneSettings(s.usages, c);
         prune(s, Date.now());
       });
-      return Promise.resolve(id);
+      return Promise.resolve(saved);
     },
     deleteUsage: (id) =>
       done(() =>
@@ -98,6 +104,11 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         prune(s, Date.now());
       });
     },
+    removeCubeSetting: (slot, usage) =>
+      change(slot, (s, c) => {
+        filterSettings(c, (x) => x.usage !== usage);
+        prune(s, Date.now());
+      }),
     setMonitor: (no) => done(() => store.change((s) => (s.monitor.no = no))),
     setRules: (patch) =>
       done(() =>
@@ -106,6 +117,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           prune(s, Date.now()); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
         }),
       ),
+    setPrefs: (patch) => done(() => store.change((s) => Object.assign(s.settings.prefs, patch))),
     // 장치 추가: 켜진 미등록 큐브를 빈 슬롯 수까지 센다. 0이면 시작하지 않는다.
     // 등록은 padLink가 확인점에 올린 순서대로 한다. 이미 올려 둔 큐브가 있으면 바로 등록된다
     startPairing() {
