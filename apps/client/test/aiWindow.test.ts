@@ -186,3 +186,23 @@ describe("aiView 나머지", () => {
     expect(v.effort).toBe(2);
   });
 });
+
+describe("aiView 지워진 프리셋", () => {
+  it("작업의 프리셋이 지워지면 지금 줄이 가리키는 다른 프리셋의 과정을 빌리지 않는다", () => {
+    const s = edit((s2, b) => {
+      b.settings = [
+        { usage: "u1", stage: "plan" },
+        { usage: "u5", stage: "all" }, // u1과 같은 틀(dev)이라 과정 key가 겹친다
+      ];
+      b.current = 0;
+      run(s2, b);
+      b.current = 1;
+      s2.usages = s2.usages.filter((u) => u.id !== "u1");
+    });
+    const v = aiView(s, B);
+    expect(v.state).toBe("run");
+    expect(v.name).toBe("웹 앱 개발");
+    expect(v.pipe.map((x) => x.key)).toEqual(["plan"]);
+    expect(v.small).toBe(true); // 작업의 과정이 하나
+  });
+});

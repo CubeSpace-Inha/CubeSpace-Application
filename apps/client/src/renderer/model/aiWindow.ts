@@ -55,7 +55,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
   const cube = s.cubes.find((c) => c.slot === slot) ?? null;
   const ai = cube?.ai ?? null;
   const set = cube?.settings[cube.current];
-  const u = (ai ? s.usages.find((x) => x.id === ai.usage) : undefined) ?? s.usages.find((x) => x.id === set?.usage);
+  const u = s.usages.find((x) => x.id === (ai ? ai.usage : set?.usage)); // 작업이 있으면 그 작업의 프리셋만(지워졌으면 없음)
   const cur = ai ? undefined : u && set ? u : undefined; // 작업이 없을 때 쓰는 지금 줄의 프리셋
 
   let state: AiState;
@@ -122,7 +122,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     pipe,
     stage,
     tasks,
-    small: (ai ? u : cur)?.frame === "quick",
+    small: ai ? ai.stages.length === 1 : cur?.frame === "quick",
     ai,
     cell: place ? cellName(place.rect) : "",
     skills,
