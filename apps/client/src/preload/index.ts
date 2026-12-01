@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { ApiMethod, CubeSpaceApi, Snapshot } from "@cubespace/protocol";
+import { remoteMessage } from "./remoteMessage";
 
 // renderer에 window.cubeSpace(화면 API)를 연다. 호출은 main을 거쳐 core로 간다.
 // Record로 적어 두면 API에 메서드가 늘었을 때 여기서 타입 오류가 난다.
@@ -23,7 +24,13 @@ const METHODS: Record<ApiMethod, true> = {
 };
 
 const api = Object.fromEntries(
-  Object.keys(METHODS).map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke("core:call", m, args)]),
+  Object.keys(METHODS).map((m) => [
+    m,
+    (...args: unknown[]) =>
+      ipcRenderer.invoke("core:call", m, args).catch((e: Error) => {
+        throw new Error(remoteMessage(e.message));
+      }),
+  ]),
 ) as Omit<CubeSpaceApi, "onSnapshot">;
 
 contextBridge.exposeInMainWorld("cubeSpace", {

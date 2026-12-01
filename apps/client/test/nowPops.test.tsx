@@ -70,6 +70,15 @@ it("모드 줄을 누르면 setMode를 부른다", async () => {
   );
 });
 
+it("모드를 바꾸지 못하면 거절 이유의 글만 알린다", async () => {
+  const api = renderNow("good");
+  vi.spyOn(api, "setMode").mockRejectedValue(new Error("슬롯 1에 큐브 없음"));
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getAllByRole("radio")[0]!); // 창 줄
+  expect(await screen.findByText("슬롯 1에 큐브 없음")).toBeTruthy();
+  expect(screen.queryByText(/^Error:/)).toBeNull();
+});
+
 it("큐브 찾기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 까닭을 알린다", async () => {
   renderNow("good");
   fireEvent.click(await cubeButton("C"));

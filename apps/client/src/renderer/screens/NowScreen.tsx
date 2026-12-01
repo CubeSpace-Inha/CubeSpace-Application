@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext } from "react-router";
 import type { Cube, CubeMode } from "@cubespace/protocol";
 import type { LayoutContext } from "../layout/AppLayout";
 import { cubeView, verdict } from "../model/devices";
+import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
 import { zones } from "../model/zones";
 import { Hover } from "../parts/Hover";
@@ -135,7 +136,7 @@ export function NowScreen() {
       },
       () => toast(`큐브 ${c.name}와 연결이 끊겨 있어 찾을 수 없어요`),
     );
-  const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(String(e)));
+  const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
 
   const popCube = pop && s.cubes.find((c) => c.name === pop);
   const popAnchor = open?.anchor;
