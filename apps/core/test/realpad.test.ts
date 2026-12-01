@@ -388,6 +388,42 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(cmds()).toEqual([]);
   });
 
+  it("X1 끊긴 동안 치워 무선만 다시 붙은 큐브는 60 s 뒤 자리를 비우고 남은 창을 다시 나눈다. 늦게 돌아와도 묶지 않는다", async () => {
+    const over: Record<string, Partial<WinInfo>> = { w3: { rect: [0.9, 0.9, 1, 1] } };
+    r = await rig(over);
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] }); // 안 묶인 채 패드 위
+    r.pad.close();
+    const p2 = fakeConn();
+    r.link.attach(p2.conn);
+    p2.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p2.emit("sync", {
+      cubes: [
+        { id: A, xy: null, link: "up", battPct: 50 },
+        { id: B, xy: [150, 60], link: "up", battPct: 50 },
+        { id: C_OFF_PAD, xy: null, link: "up", battPct: 50 },
+      ],
+    });
+    p2.emit("cube", { id: B, xy: [150, 60] });
+    p2.emit("cube", { id: A, xy: null });
+    const n = layouts().length;
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(r.cube(A)).toMatchObject({ state: "recog", xy: [40, 60], link: "up" });
+    expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(r.cube(A)).toMatchObject({ state: "recog", xy: null, window: "w1" });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "recog", xy: null });
+    expect(r.store.get().layout).toEqual([{ window: "w2", rect: [0, 0, 1, 1] }]);
+    expect(layouts()).toHaveLength(n + 1);
+    expect(cmds()).toEqual([]);
+    // 나중에 다시 놓여도 놓은 것으로 보지 않는다: 안 묶인 C는 밑의 창(메모장)에 묶이지 않는다
+    over.w3!.rect = [0.3, 0.2, 0.7, 0.6];
+    await vi.advanceTimersByTimeAsync(300);
+    p2.emit("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "idle", window: null });
+    p2.emit("cube", { id: A, xy: [40, 60] }); // 맡은 창은 배치에 돌아온다
+    expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
+  });
+
   it("N3 끊긴 동안 30 mm 넘게 옮겨진 채 돌아오면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다)", async () => {
     const { p2, layout } = await replug();
     p2.emit("cube", { id: A, xy: [60, 60] }); // 20 mm: 끊기기 전 자리

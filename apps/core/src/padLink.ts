@@ -21,6 +21,7 @@ import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
+const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
@@ -43,6 +44,7 @@ export function createPadLink(
   let quiet: ReturnType<typeof setTimeout> | undefined;
   let waitBack: ReturnType<typeof setTimeout> | undefined;
   let expired = false; // 다시 붙은 뒤 15 s가 지났다
+  let waitLate: ReturnType<typeof setTimeout> | undefined;
 
   // 패드가 붙은 뒤 15 s 안에 돌아오지 않고 무선도 끊긴 큐브는 패드 밖으로 친다. 사용자가 뺐는지 모르니 창은 내리지도
   // 옮기지도 않고(배치는 다음 계기에 다시 한다, 저전압과 같음), 늦게 돌아와도 놓은 것으로 보지 않게 재인식 대기로 둔다.
@@ -52,6 +54,21 @@ export function createPadLink(
     expired = true;
     store.change((s) => {
       for (const c of s.cubes) if (c.state === "recog" && c.link === "down") c.xy = null;
+    });
+  }
+
+  // 60 s가 지나도 다시 놓이지 않은 큐브는 끊긴 동안 치운 것으로 보고 자리를 비우고 남은 창을 다시 나눈다(창은 내리지 않는다).
+  // 재인식 대기는 남겨 늦게 돌아와도 놓은 것으로 보지 않는다(X1)
+  function giveUpLate() {
+    waitLate = undefined;
+    store.change((s) => {
+      let shown = false;
+      for (const c of s.cubes)
+        if (c.state === "recog" && c.xy) {
+          shown ||= inLayout(s, c);
+          c.xy = null;
+        }
+      if (shown) relayout(s);
     });
   }
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
@@ -277,8 +294,13 @@ export function createPadLink(
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
           clearTimeout(waitBack);
+          clearTimeout(waitLate);
           expired = false;
-          waitBack = store.get().cubes.some((c) => c.state === "recog") ? setTimeout(giveUp, RETURN_MS) : undefined;
+          waitBack = waitLate = undefined;
+          if (store.get().cubes.some((c) => c.state === "recog")) {
+            waitBack = setTimeout(giveUp, RETURN_MS);
+            waitLate = setTimeout(giveUpLate, LATE_MS);
+          }
           break;
         case "sync": {
           const before = [...known.values()].filter((p) => p.xy).map((p) => p.id);
@@ -347,7 +369,8 @@ export function createPadLink(
       known.clear();
       levels.clear();
       clearTimeout(waitBack);
-      waitBack = undefined;
+      clearTimeout(waitLate);
+      waitBack = waitLate = undefined;
       expired = false;
       store.change((s) => {
         s.pad.session = "lost";
