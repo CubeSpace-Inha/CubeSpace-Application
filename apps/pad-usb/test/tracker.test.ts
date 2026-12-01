@@ -35,7 +35,13 @@ describe("빛점 찾기", () => {
   });
 
   it("센서 사이 자리도 오차 1 mm 이하", () => {
-    for (const p of [[25, 25], [41.7, 33.3], [70, 52], [33.3, 100.5], [120.1, 41]] as [number, number][]) {
+    for (const p of [
+      [25, 25],
+      [41.7, 33.3],
+      [70, 52],
+      [33.3, 100.5],
+      [120.1, 41],
+    ] as [number, number][]) {
       const t = createTracker();
       t.frame(0, dark);
       const r = t.frame(50, synth([p]));
@@ -47,7 +53,13 @@ describe("빛점 찾기", () => {
   it("35 mm 떨어진 두 빛 → 따로 둘", () => {
     const t = createTracker();
     t.frame(0, dark);
-    const r = t.frame(50, synth([[60, 60], [95, 60]]));
+    const r = t.frame(
+      50,
+      synth([
+        [60, 60],
+        [95, 60],
+      ]),
+    );
     expect(r.spots).toHaveLength(2);
     expect(r.born).toHaveLength(2);
   });
@@ -154,5 +166,32 @@ describe("배경", () => {
 
   it("기본값", () => {
     expect(DEFAULTS).toEqual({ onMv: 100, offMv: 60, joinMm: 40, lostFrames: 3, minGapCells: 2 });
+  });
+});
+
+describe("가만히 있는 빛", () => {
+  it("모서리·가장자리·가운데에서 30 s 동안 0.5 mm 넘게 밀리지 않는다", () => {
+    const spots = [
+      sensorXy(0, 0),
+      sensorXy(0, 10),
+      sensorXy(6, 0),
+      sensorXy(6, 10),
+      sensorXy(0, 5),
+      sensorXy(3, 10),
+      [20, 25],
+      sensorXy(3, 5),
+    ] as [number, number][];
+    for (const p of spots) {
+      const t = createTracker();
+      t.frame(0, dark);
+      const lit = synth([p]);
+      let r = t.frame(50, lit);
+      const start = r.spots[0].xy;
+      for (let ms = 100; ms <= 30000; ms += 50) {
+        r = t.frame(ms, lit);
+        expect(r.spots).toHaveLength(1);
+        expect(dist(r.spots[0].xy, start)).toBeLessThanOrEqual(0.5);
+      }
+    }
   });
 });

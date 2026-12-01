@@ -115,12 +115,12 @@ export function createTracker(opts: Partial<TrackerOpts> = {}) {
       return false;
     });
 
-    // 배경: 내려가면 바로 따라가고, 올라가면 약 10 s 시정수로 따라가되 빛점 둘레 3 × 3은 올리지 않는다
+    // 배경: 내려가면 바로 따라가고, 올라가면 약 10 s 시정수로 따라가되 빛점 둘레는 올리지 않는다(가장자리 보정이 안쪽 두 칸까지 읽으므로 5 × 5)
     const keep = new Set<number>();
     const guard = [...live.map((s) => cellOf(s.xy)), ...cands.map((c) => [c.r, c.c])];
     for (const [r, c] of guard)
-      for (let dr = -1; dr <= 1; dr++)
-        for (let dc = -1; dc <= 1; dc++)
+      for (let dr = -2; dr <= 2; dr++)
+        for (let dc = -2; dc <= 2; dc++)
           if (r + dr >= 0 && r + dr < ROWS && c + dc >= 0 && c + dc < COLS) keep.add((r + dr) * COLS + c + dc);
     const k = 1 - Math.exp(-Math.max(0, ms - lastMs) / RISE_MS);
     for (let i = 0; i < mv.length; i++) {
