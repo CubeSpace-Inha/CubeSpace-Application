@@ -2,7 +2,7 @@
 // 시간은 전부 인자로 받고, 프레임 ms와 nowMs는 같은 시계여야 한다(tracker.hold도 같은 가정).
 import type { PadCube } from "../../../packages/protocol/src/pad";
 import { cubeId, out } from "./lines";
-import type { createTracker } from "./tracker";
+import { sensorXy } from "./tracker";
 
 export type Out =
   | { to: "pad"; line: string }
@@ -27,12 +27,15 @@ export type Out =
 const PAIR_WINDOW_MS = 1500;
 const PAIR_SETTLE_MS = 300;
 const IDENT_OFF_MS = 200;
-// 한 번에 한 큐브만 끄고, 줄이 늦게 닿아도(1 s까지) 꺼졌다 돌아오는 것을 이 창 안에서 보도록 기다린다
-const IDENT_WINDOW_MS = IDENT_OFF_MS + 1000 + 150;
+// 한 번에 한 큐브만 끄고, 줄이 늦게 닿아도(1 s까지) 꺼졌다 돌아오는 것을 이 창 안에서 보도록 기다린다.
+// 1 s보다 늦게 닿으면 막지 못한다: 1.2~1.4 s는 자리를 못 잡고(바뀌지는 않음), 1.5 s부터는 다음 창에 섞여 바뀔 수 있다(패드가 전달을 알려 줘야 고쳐짐)
+const IDENT_DELIVERY_MS = 1000;
+const IDENT_WINDOW_MS = IDENT_OFF_MS + IDENT_DELIVERY_MS + 150;
 const HOLD_EXTRA_MS = 300; // 어두워진 동안 빛이 사라짐으로 세어지지 않게 창보다 길게
 const RETRY_GAP_MS = 500;
 const MAX_TRIES = 3;
 const ABSORBED_WAIT_MS = 500; // 배경이 된 빛이 있으면 1.5 s를 다 기다리지 않는다(5 s 안에 ack가 가야 적외선이 안 꺼짐)
+const ABSORBED_LIFE_MS = 5000; // 빛이 처음 보이고 5 s 넘게 ack가 없으면 큐브가 적외선을 꺼 다시 돌아올 수 없다(6.1)
 const LIFT_NULL_MS = 3500; // 빛을 모르는 채 뜬 큐브: 적외선 3 s 뒤에도 안 보이면 내린 것
 const TRAIL = 8;
 const MERGE_SHIFT_MM = 4; // 합쳐졌다면 남은 빛이 사라진 빛 쪽으로 이만큼은 끌려온다
@@ -40,7 +43,7 @@ const MOVE_MM = 2;
 const MERGE_MM = 60; // 붙은 두 큐브(35 mm)가 한 빛으로 합쳐졌다고 볼 거리
 
 type Xy = [number, number];
-type SpotView = { key: number; xy: Xy; seen: boolean };
+type SpotView = { key: number; xy: Xy; seen: boolean; peak: number };
 type Cube = {
   id: string;
   slot: number | null;
@@ -79,6 +82,12 @@ type Ident = {
 };
 
 const dist = (a: Xy, b: Xy) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const nearestCell = (xy: Xy) => {
+  let best = 0;
+  for (let i = 1; i < 77; i++)
+    if (dist(sensorXy(Math.floor(i / 11), i % 11), xy) < dist(sensorXy(Math.floor(best / 11), best % 11), xy)) best = i;
+  return best;
+};
 
 export function createIdentity(tracker: ReturnType<typeof import("./tracker").createTracker>) {
   const cubes = new Map<string, Cube>();
@@ -89,10 +98,11 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   let spots = new Map<number, SpotView>();
   let ident: Ident | null = null;
   let lastArrival = -Infinity; // 마지막 placed나 새 빛
-  let absorbed: Xy[] = []; // 배경으로 삼은 빛 자리: 적외선이 꺼지면 배경이 내려가 다시 생긴 빛으로 돌아온다
+  // 배경으로 삼은 빛 자리: 적외선이 꺼지면 배경이 내려가 다시 생긴 빛으로 돌아온다. cell의 값이 drop 넘게 떨어지면 빛이 떠난 것
+  let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number }[] = [];
+  let lastMv: number[] = [];
   let now = 0;
 
-  const cubeOf = (slot: number) => cubes.get(slots.get(slot)!.id)!;
   const cubeMsg = (c: Cube, xy: Xy | null, lifted = false): Out => ({
     to: "core",
     type: "cube",
@@ -107,7 +117,11 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     lastArrival = now;
     for (const s of slots.values()) s.parked = false;
   };
-  const waiters = () => [...slots.entries()].filter(([, s]) => s.pressed && !s.seated).sort((a, b) => a[0] - b[0]);
+  // 가장 최근에 놓인 큐브부터: 책상 큐브가 늦게 연결된 큐브의 5 s를 잡아먹지 않게
+  const waiters = () =>
+    [...slots.entries()]
+      .filter(([, s]) => s.pressed && !s.seated)
+      .sort((a, b) => b[1].since - a[1].since || a[0] - b[0]);
   // 주인이 없거나, 주인이 연결이 끊겨 자리를 못 지키는 빛
   const isFree = (key: number) => {
     const owner = owners.get(key);
@@ -173,7 +187,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     return { backs, pending };
   }
 
-  // 꺼졌다 돌아온 빛이 하나뿐이고 더 기다릴 빛이 없으면 창을 일찍 닫는다(다른 슬롯의 사건이 끼면 끝까지 기다려 늦은 꺼짐을 넘기지 않음)
+  // 꺼졌다 돌아온 빛이 하나뿐이고 더 기다릴 빛이 없으면 창을 일찍 닫는다(다른 슬롯의 사건이 끼면 끝까지 기다려 늦은 꺼짐을 넘기지 않음).
+  // 빛 없는 창은 일찍 닫지 않는다: 1 s 넘게 늦은 꺼짐이 다음 창에 섞이는 폭이 넓어진다
   function done(id: Ident) {
     const s = slots.get(id.slot);
     if (!s || !s.pressed || s.seated) return true;
@@ -227,7 +242,16 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       for (const [key, r] of O)
         if (now - r.since > PAIR_WINDOW_MS) {
           const sp = spots.get(key);
-          if (sp) absorbed.push(sp.xy);
+          if (sp) {
+            const cell = nearestCell(sp.xy);
+            absorbed.push({
+              xy: sp.xy,
+              until: r.since + ABSORBED_LIFE_MS,
+              cell,
+              level: lastMv[cell]!,
+              drop: sp.peak / 2,
+            });
+          }
           tracker.absorb(key);
           orphans.delete(key);
           spots.delete(key);
@@ -426,13 +450,16 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     now = ms;
     const o: Out[] = [];
     const r = tracker.frame(ms, mv);
-    spots = new Map(r.spots.map((sp) => [sp.key, { key: sp.key, xy: sp.xy, seen: sp.seen }]));
+    spots = new Map(r.spots.map((sp) => [sp.key, { key: sp.key, xy: sp.xy, seen: sp.seen, peak: sp.peak }]));
+    lastMv = mv;
+    // 식별로 끈 게 아닌데 배경 자리 값이 떨어지면 그 빛은 떠났다
+    absorbed = absorbed.filter((a) => ms < a.until && (ident !== null || mv[a.cell]! >= a.level - a.drop));
 
     for (const sp of r.born) {
       orphans.set(sp.key, { since: ms, needIdent: false });
       // 배경이 된 자리에서 다시 생긴 빛은 꺼졌다 돌아온 빛이다
       const n = absorbed.length;
-      absorbed = absorbed.filter((xy) => dist(xy, sp.xy) > tracker.joinMm);
+      absorbed = absorbed.filter((a) => dist(a.xy, sp.xy) > tracker.joinMm);
       if (ident) {
         (absorbed.length < n ? ident.back : ident.born).add(sp.key);
         tracker.hold(sp.key, ident.end - ms + HOLD_EXTRA_MS, ms);

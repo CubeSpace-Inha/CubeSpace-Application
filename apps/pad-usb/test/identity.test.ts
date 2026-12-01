@@ -636,6 +636,69 @@ describe("검토 1차 수정", () => {
         expect(firmware(linkAt, bleMs)).toBe(idOf(1));
       });
 
+  // 같은 펌웨어 흉내로, 낮은 슬롯에 책상 큐브 A가 있고 B를 10 s에 놓은 뒤 늦게 연결
+  function deskThenLate(linkAt: number, bleMs: number) {
+    const id = createIdentity(createTracker());
+    const offs: [number, number][] = [];
+    let ackAt = Infinity;
+    let t = 0;
+    const outs: Out[] = [];
+    const feed = (o: Out[]) => {
+      for (const x of o) {
+        outs.push(x);
+        if (x.to !== "pad") continue;
+        const m = /^ident,2,(\d+)/.exec(x.line);
+        if (m) offs.push([t + bleMs, t + bleMs + Number(m[1])]);
+        if (x.line.startsWith("ack,2")) ackAt = Math.min(ackAt, t + bleMs);
+      }
+    };
+    feed(id.frame(0, synth([])));
+    for (t = 50; t <= 20000; t += 50) {
+      if (t === 50) {
+        feed(id.link(1, mac(1), t));
+        feed(id.event(1, 1, "placed", t));
+      }
+      if (t === 10000 + linkAt) {
+        feed(id.link(2, mac(2), t));
+        feed(id.event(2, 1, "placed", t));
+      }
+      const desk = t > 15000 && t < ackAt;
+      const on = t >= 10000 && !offs.some(([a, b]) => t >= a && t < b) && !desk;
+      feed(id.frame(t, synth(on ? [P2] : [])));
+    }
+    const a = outs.some((x) => x.to === "core" && x.type === "cube" && x.payload.id === idOf(1) && x.payload.xy);
+    return { a, b: id.seated(2) };
+  }
+  for (const bleMs of [30, 150])
+    for (const linkAt of [1500, 2000, 2500, 3000])
+      it(`X2 낮은 슬롯 책상 큐브가 있어도 ${linkAt} ms 늦게 연결된 B(BLE ${bleMs} ms)가 자리를 잡는다`, () => {
+        expect(deskThenLate(linkAt, bleMs)).toEqual({ a: false, b: idOf(2) });
+      });
+
+  for (const dAt of [12400, 12600, 12800, 13000, 13200, 13500])
+    it(`X1 오래전 배경이 된 자리에 연결 안 된 D를 ${dAt} ms에 놓아도 책상 큐브가 가져가지 않는다`, () => {
+      const s = new Sim();
+      s.run(50);
+      s.light(9, P2); // 연결되지 않는 X: 배경이 되었다가 3 s에 치움
+      s.run(2950);
+      s.light(9, null);
+      s.run(1000);
+      s.link(1);
+      s.ev(1, "placed"); // A는 책상
+      s.run(8000);
+      s.link(3);
+      s.light(3, P1);
+      s.ev(3, "placed");
+      s.run(dAt - 12000);
+      s.light(4, P2);
+      s.run(2000);
+      s.link(4);
+      s.ev(4, "placed");
+      s.run(5000);
+      expect(s.cubes().some((c) => c.payload.id === idOf(1) && c.payload.xy !== null)).toBe(false);
+      expect(s.id.seated(4)).toBe(idOf(4));
+    });
+
   for (const liftAt of [400, 700, 1000, 1500, 2000])
     it(`B2 연결 끊긴 D를 C가 놓인 ${liftAt} ms 뒤 들어내도 책상 큐브가 가져가지 않는다`, () => {
       const s = new Sim();
