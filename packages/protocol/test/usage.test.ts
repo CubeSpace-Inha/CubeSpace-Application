@@ -45,7 +45,7 @@ describe("용도 틀", () => {
       result: [["요약", "G"]],
     });
     expect(md).toBe(
-      "---\nid: dev.plan\nframe: dev\nstage: plan\ntitle: 기획\nprovider: claude-code\naccess: read\n---\n\n## 역할\nR\n\n## 할 일\n1. T1\n   - 쓸 것: 없음\n2. T2\n   - 쓸 것: 없음\n\n## 하지 말 것\n- D\n\n## 결과 형식\n### 요약\nG\n",
+      "---\nid: dev.plan\nframe: dev\nstage: plan\ntitle: 기획\nprovider: codex\naccess: read\n---\n\n## 역할\nR\n\n## 할 일\n1. T1\n   - 쓸 것: 없음\n2. T2\n   - 쓸 것: 없음\n\n## 하지 말 것\n- D\n\n## 결과 형식\n### 요약\nG\n",
     );
   });
   it("견본은 틀마다 하나이고 단계가 틀 순서와 같다", () => {
@@ -71,7 +71,7 @@ describe("프리셋", () => {
 
   it("buildStages가 과정마다 맡는 AI와 md를 채운다", () => {
     const st = buildStages(draft);
-    expect(st.map((x) => x.provider)).toEqual(["claude-code", "claude-code", "codex", "claude-code"]);
+    expect(st.map((x) => x.provider)).toEqual(["codex", "codex", "codex", "codex"]);
     expect(st[2]!.md).toContain("## 할 일\n1. 작은 단위로 나눠 하나씩 구현한다");
     expect(st[2]!.tasks).toEqual(["작은 단위로 나눠 하나씩 구현한다"]);
     // 역할 · 하지 말 것은 그 틀 견본의 같은 과정에서 온다

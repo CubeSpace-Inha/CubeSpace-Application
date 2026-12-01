@@ -31,7 +31,11 @@ export const FRAMES: Record<
   },
 };
 
-export const providerOf = (access: "read" | "write") => (access === "write" ? "codex" : "claude-code");
+// 과정은 읽기 · 쓰기 모두 GPT(ChatGPT 계정 하나)가 맡는다
+export const providerOf = (access: "read" | "write") => {
+  void access;
+  return "codex";
+};
 
 export type StageSource = {
   key: string;

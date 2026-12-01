@@ -83,11 +83,12 @@ it("프리셋 줄에 초점이 가면 틀과 판, 과정과 맡는 AI, 담긴 �
   expect(within(tip).getByText("개발 틀")).toBeTruthy();
   expect(within(tip).getByText("2판")).toBeTruthy();
   expect([...tip.querySelectorAll(".pst li")].map((li) => li.textContent)).toEqual([
-    "기획Claude Code",
-    "설계Claude Code",
-    "구현Codex",
-    "검토Claude Code",
+    "기획GPT",
+    "설계GPT",
+    "구현GPT",
+    "검토GPT",
   ]);
+  expect(tip.textContent).not.toContain("Claude Code");
   expect([...tip.querySelectorAll(".pcu")].map((c) => c.textContent)).toEqual(["B기획만지금", "F전체 과정지금"]);
 });
 
