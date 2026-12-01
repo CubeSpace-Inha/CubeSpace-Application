@@ -47,6 +47,11 @@ describe("padCells", () => {
     expect(g[0]).toBe("2".repeat(24));
   });
 
+  it("AI 모드 큐브가 기억하는 창은 묶을 수 없으니 안 묶인 창(w)이 아니라 그 큐브의 색으로 그린다", () => {
+    r.store.change((s) => void (s.cubes[0]!.mode = "ai"));
+    expect(grid(cells([win("w1", FULL)]))[0]).toBe("1".repeat(24));
+  });
+
   it("완전히 가려진 안 묶인 창은 그리지 않는다", () => {
     expect(cells([win("w1", FULL, 0), win("w3", FULL, 1)])).not.toContain("w");
   });

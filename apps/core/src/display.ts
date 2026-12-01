@@ -50,7 +50,8 @@ export function padCells(s: Snapshot, wins: Geo[]): string {
   for (const g of front) {
     const w = s.windows.find((x) => x.id === g.hwnd);
     if (!w || g.minimized || !pickable(s, w)) continue;
-    const owner = s.cubes.find((c) => c.window === w.id && c.mode === "window");
+    // AI 모드 큐브가 기억하는 창도 주인 색으로: 안 묶인 창(w)으로 그리면 놓아 묶을 수 있는 것처럼 보인다
+    const owner = s.cubes.find((c) => c.window === w.id);
     const letter =
       pick && lit !== NONE && lit === w.id ? String.fromCharCode(65 + pick.slot) : owner ? String(owner.slot + 1) : "w";
     const [x0, y0, x1, y1] = g.rect;
