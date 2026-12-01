@@ -27,12 +27,13 @@ export type PadCube = {
 export type PadToCore =
   | Envelope<"hello", { role: "pad"; padId: string; fw: string }>
   | Envelope<"sync", { cubes: PadCube[] }> // 연결 직후 · 재연결 때 전체 상태
-  | Envelope<"cube", { id: string; xy: Xy | null; lifted?: true }> // 놓기 · 옮기기(xy), 살짝 뜸(lifted), 빼기(null)
+  | Envelope<"cube", { id: string; xy: Xy | null; lifted?: true }> // 놓기 · 옮기기(xy), 살짝 뜸(lifted), 빼기(null). 연결은 바꾸지 않는다
   | Envelope<"dial", { id: string; level: DialLevel }> // 셔틀 다이얼. 넘기기는 core가 한다
   | Envelope<"tap", { id: string }> // 두 번 두드림
   | Envelope<"tap1", { id: string }> // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정)
   | Envelope<"tap3", { id: string }> // 세 번 두드림
   | Envelope<"padButton", Empty> // 패드 옆 버튼 짧게 누름: 큐브로 다루는 모니터를 다음 것으로
+  // 그 큐브의 표시를 모두 싣는다: core는 없는 표시를 거짓으로 읽는다(B 줄 하나가 저전압 · 도크를 지우지 않게)
   | Envelope<
       "diag",
       {
