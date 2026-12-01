@@ -39,6 +39,8 @@ const RETRY_GAP_MS = 500;
 const MAX_TRIES = 3;
 const ABSORBED_WAIT_MS = 500; // 배경이 된 빛이 있으면 1.5 s를 다 기다리지 않는다(5 s 안에 ack가 가야 적외선이 안 꺼짐)
 const ABSORBED_LIFE_MS = 5000; // 빛이 처음 보이고 5 s 넘게 ack가 없으면 큐브가 적외선을 꺼 다시 돌아올 수 없다(6.1)
+// 첫 프레임에 이미 있던 빛(재시작 전에 인식된 큐브): 큐브는 무선이 끊겨도 120 s 적외선을 켜 둔다(6.1)
+const FIRST_LIFE_MS = 120_000;
 const LIFT_NULL_MS = 3500; // 빛을 모르는 채 뜬 큐브: 적외선 3 s 뒤에도 안 보이면 내린 것
 // S1이 눌린 채 빛을 잃은 큐브의 자리를 비우기까지. 배터리가 다 돼 꺼진 큐브는 빛을 잃고 감시 시간(2 s) 뒤 C,down이 오므로
 // 그보다 길게 기다려 가장자리 밖으로 밀린 것(무선 그대로)과 가른다
@@ -107,6 +109,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   // 배경으로 삼은 빛 자리: 적외선이 꺼지면 배경이 내려가 다시 생긴 빛으로 돌아온다. cell의 값이 drop 넘게 떨어지면 빛이 떠난 것
   let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number }[] = [];
   let lastMv: number[] = [];
+  let first = true;
   let now = 0;
 
   const cubeMsg = (c: Cube, xy: Xy | null, lifted = false): Out => ({
@@ -484,14 +487,26 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     lastMv = mv;
     // 식별로 끈 게 아닌데 배경 자리 값이 떨어지면 그 빛은 떠났다
     absorbed = absorbed.filter((a) => ms < a.until && (ident !== null || mv[a.cell]! >= a.level - a.drop));
+    // 첫 프레임은 통째로 배경이 된다. 그 빛도 배경이 된 빛처럼 기억해야 식별로 꺼졌다 돌아올 때 한 번에 짝짓는다
+    if (first) {
+      first = false;
+      for (const p of tracker.peaks(mv)) {
+        const cell = nearestCell(p.xy);
+        absorbed.push({ xy: p.xy, until: ms + FIRST_LIFE_MS, cell, level: mv[cell]!, drop: p.peak / 2 });
+      }
+    }
 
     for (const sp of r.born) {
       orphans.set(sp.key, { since: ms, needIdent: false });
-      // 배경이 된 자리에서 다시 생긴 빛은 꺼졌다 돌아온 빛이다
-      const n = absorbed.length;
-      absorbed = absorbed.filter((a) => dist(a.xy, sp.xy) > tracker.joinMm);
+      // 배경이 된 자리에서 다시 생긴 빛은 꺼졌다 돌아온 빛이다. 붙어 놓인 이웃(35 mm)의 자리는 남기게 가장 가까운 하나만 쓴다
+      let at = -1;
+      absorbed.forEach((a, i) => {
+        const d = dist(a.xy, sp.xy);
+        if (d <= tracker.joinMm && (at < 0 || d < dist(absorbed[at]!.xy, sp.xy))) at = i;
+      });
+      if (at >= 0) absorbed.splice(at, 1);
       if (ident) {
-        (absorbed.length < n ? ident.back : ident.born).add(sp.key);
+        (at >= 0 ? ident.back : ident.born).add(sp.key);
         tracker.hold(sp.key, ident.end - ms + HOLD_EXTRA_MS, ms);
       }
       arrive();

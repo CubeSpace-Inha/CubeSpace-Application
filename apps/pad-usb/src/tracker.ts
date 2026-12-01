@@ -153,5 +153,16 @@ export function createTracker(opts: Partial<TrackerOpts> = {}) {
         }
   }
 
-  return { frame, hold, absorb, joinMm: o.joinMm };
+  // 배경 없이 한 프레임의 빛 봉우리(가장 어두운 칸을 바닥으로). 시작할 때 이미 켜진 빛을 찾는 데 쓴다
+  function peaks(mv: number[]): { xy: [number, number]; peak: number }[] {
+    const floor = Math.min(...mv);
+    return findCands(
+      mv.map((v) => v - floor),
+      o,
+    )
+      .filter((c) => c.peak >= o.onMv)
+      .map((c) => ({ xy: c.xy, peak: c.peak }));
+  }
+
+  return { frame, hold, absorb, peaks, joinMm: o.joinMm };
 }

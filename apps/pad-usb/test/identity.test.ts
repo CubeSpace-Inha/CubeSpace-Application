@@ -29,8 +29,13 @@ class Sim {
   lights = new Map<number, { xy: Xy; darkFrom: number; darkUntil: number }>();
   outs: Out[] = [];
   seq = new Map<number, number>();
-  constructor(public identDelay = 0) {
-    this.feed(this.id.frame(0, synth([])));
+  // initial: 첫 프레임에 이미 켜진 빛(패드 재시작 · USB 다시 꽂음 · pad-usb 다시 켬)
+  constructor(
+    public identDelay = 0,
+    initial: [number, Xy][] = [],
+  ) {
+    for (const [slot, xy] of initial) this.light(slot, xy);
+    this.feed(this.id.frame(0, synth(initial.map(([, xy]) => xy))));
   }
   feed(o: Out[]) {
     for (const x of o) {
@@ -850,4 +855,36 @@ describe("검토 2차(앱 감사)", () => {
     s.run(3000);
     expect(s.id.seated(1)).toBe(idOf(1));
   });
+
+  const PS: Xy[] = [P1, P2, P3, sensorXy(5, 3), sensorXy(3, 5), sensorXy(6, 9)];
+  const seatedAt = (s: Sim, slot: number) =>
+    s.cubes().find((c) => c.payload.id === idOf(slot) && c.payload.xy !== null)?.payload.xy ?? null;
+  const idents = (s: Sim) => s.pad().filter((l) => l.startsWith("ident")).length;
+
+  for (const n of [1, 3, 6])
+    it(`I6 첫 프레임에 빛이 있던 큐브 ${n}개가 1 s 간격으로 다시 붙으면 하나에 식별 한 번`, () => {
+      const init = PS.slice(0, n).map((xy, i) => [i + 1, xy] as [number, Xy]);
+      const s = new Sim(60, init);
+      for (let i = 1; i <= n; i++) {
+        s.run(i === 1 ? 300 : 1000);
+        s.link(i);
+        s.ev(i, "placed");
+      }
+      s.run(5000);
+      for (const [slot, xy] of init) expect(near(seatedAt(s, slot), xy), `slot ${slot}`).toBe(true);
+      expect(idents(s)).toBe(n);
+      expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+    });
+
+  for (const n of [3, 6])
+    it(`I6 첫 프레임에 빛이 있던 큐브 ${n}개가 한꺼번에 placed여도 하나에 식별 한 번, ${n}개 × 1.2 s 안`, () => {
+      const init = PS.slice(0, n).map((xy, i) => [i + 1, xy] as [number, Xy]);
+      const s = new Sim(60, init);
+      s.run(300);
+      for (let i = 1; i <= n; i++) s.link(i);
+      for (let i = 1; i <= n; i++) s.ev(i, "placed");
+      s.run(n * 1200);
+      for (const [slot, xy] of init) expect(near(seatedAt(s, slot), xy), `slot ${slot}`).toBe(true);
+      expect(idents(s)).toBe(n);
+    });
 });
