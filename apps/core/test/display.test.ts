@@ -150,6 +150,19 @@ describe("cubeLed", () => {
     expect(cubeLed(r.store.get(), cube(1)).glyph).toEqual(REG_ICONS.heart); // Chrome 도안 없음
   });
 
+  it("앱 이름은 명시한 표로 도안을 찾고(메모장 · Windows Terminal), 이름이 우연히 같아도 쓰지 않는다", () => {
+    const set = (app: string) => {
+      r.store.change((s) => {
+        s.windows.find((w) => w.id === "w1")!.app = app;
+      });
+      return cubeLed(r.store.get(), cube(0)).glyph;
+    };
+    expect(set("메모장")).toEqual(ICON_ROWS.notepad);
+    expect(set("Windows Terminal")).toEqual(ICON_ROWS.prompt);
+    expect(set("search")).toEqual(REG_ICONS.heart);
+    expect(set("q")).toEqual(REG_ICONS.heart);
+  });
+
   it("안 묶인 큐브는 ?", () => {
     expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "?", color: "#FFFFFF", blink: false });
   });
@@ -160,6 +173,7 @@ describe("보내기", () => {
   const frames = () => r.pad.sent("padFrame");
 
   it("붙을 때 큐브 여섯 개의 led와 padFrame이 나가고, 묶인 뒤에는 바뀐 것만 더 나간다", () => {
+    expect(frames()).toHaveLength(3); // 붙을 때(창 없음) · 창 목록이 들어온 뒤 · A · B를 묶은 뒤
     // rig가 붙은 뒤에 A · B를 묶는다: 윗면은 그 둘만, 패드 그림은 한 번 더
     expect(leds().map((l) => (l as { cubeId: string }).cubeId)).toEqual([
       ...["A2:F0", "A2:F1", "A2:F2", "A2:F3", "A2:F4", "A2:F5"],

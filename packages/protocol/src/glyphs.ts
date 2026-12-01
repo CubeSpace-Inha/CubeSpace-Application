@@ -18,6 +18,16 @@ export const ICON_ROWS = {
   project: ["........", ".WWW....", ".W.WWWW.", ".W....W.", ".W....W.", ".W....W.", ".WWWWWW.", "........"],
 };
 
+// 앱 이름(core appOf) → 위 도안 키. 표에 없는 앱은 등록 아이콘을 쓴다. 이름이 우연히 같은 키(search · q …)는 잇지 않는다
+export const APP_ICON_KEY: Record<string, keyof typeof ICON_ROWS> = {
+  "VS Code": "vscode",
+  메모장: "notepad",
+  "Windows Terminal": "prompt",
+  Edge: "edge",
+  Word: "doc",
+  Everything: "search",
+};
+
 // 등록 아이콘: 큐브를 등록할 때 고르는 도안('#' = 켬). 맡은 것의 도안이 없을 때 큐브 위에 보인다.
 export const REG_ICONS: Record<string, string[]> = {
   code: ["........", "..#..#..", ".#....#.", "#......#", ".#....#.", "..#..#..", "........", "........"],

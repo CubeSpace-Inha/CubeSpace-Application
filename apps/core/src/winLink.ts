@@ -126,7 +126,6 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
       const list = (await c.request<WinInfo[]>("listWindows", {})).filter((w) => !isSelf(w));
       latest = list;
-      geoChanged();
       store.change((s) => {
         s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
         s.windows = list.map((w) => toWindow(s, w));
@@ -135,6 +134,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
         prune(s, Date.now());
       });
+      geoChanged(); // 창 목록이 상태에 들어간 뒤에 그려야 중간 그림이 안 나간다
       applyLayout(store.get());
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);

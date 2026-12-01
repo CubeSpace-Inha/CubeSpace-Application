@@ -1,4 +1,12 @@
-import { ICON_ROWS, REG_ICONS, type Cube, type LedCommand, type Snapshot, type WinInfo } from "@cubespace/protocol";
+import {
+  APP_ICON_KEY,
+  ICON_ROWS,
+  REG_ICONS,
+  type Cube,
+  type LedCommand,
+  type Snapshot,
+  type WinInfo,
+} from "@cubespace/protocol";
 import { NONE, pickable } from "./picker";
 
 // 큐브 윗면 도안과 패드 LED 그림을 상태에서 계산한다(보내기는 padLink). W 줄 글자는 스펙 7.3절.
@@ -10,12 +18,6 @@ const WHITE = "#FFFFFF";
 
 type Geo = Pick<WinInfo, "hwnd" | "rect" | "z" | "minimized">;
 
-// 앱 이름을 도안 키로("VS Code" → vscode). 표에 없으면 undefined
-const iconOf = (app: string) => {
-  const k = app.toLowerCase().replace(/\s+/g, "");
-  return Object.hasOwn(ICON_ROWS, k) ? ICON_ROWS[k as keyof typeof ICON_ROWS] : undefined;
-};
-
 export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   const led = (glyph: LedCommand["glyph"], color: string): LedCommand => ({
     cubeId: c.mac4,
@@ -26,7 +28,10 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   if (c.mode === "ai") return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
   const w = s.windows.find((x) => x.id === c.window);
   if (!w) return led("?", WHITE);
-  return led(iconOf(w.app) ?? REG_ICONS[c.icon] ?? "?", WHITE);
+  return led(
+    (Object.hasOwn(APP_ICON_KEY, w.app) ? ICON_ROWS[APP_ICON_KEY[w.app]!] : undefined) ?? REG_ICONS[c.icon] ?? "?",
+    WHITE,
+  );
 }
 
 // 정규화 값 → 칸 번호. hi는 창 끝 칸(맥 pad_windows.py와 같은 올림), lo는 시작 칸. 선은 두 창이 마주한 칸을 모두 칠한다
