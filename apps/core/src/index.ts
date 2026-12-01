@@ -1,7 +1,11 @@
+import { existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
+import { join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
+import { createAccount } from "./account";
 import { createApi } from "./api";
+import { findCodex, openCodex } from "./codex";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { attachPersist } from "./persist";
@@ -14,8 +18,8 @@ import { createStore } from "./store";
 import { supervise } from "./supervisor";
 import { createWinLink } from "./winLink";
 
-// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--dev-seed]
-// 하위 프로그램을 주지 않으면 띄우지 않고 그 pipe에 붙기만 한다.
+// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--codex <Codex 실행 파일>] [--dev-seed]
+// 하위 프로그램을 주지 않으면 띄우지 않고 그 pipe에 붙기만 한다. --codex가 없으면 PATH의 codex를 쓴다.
 // Electron이 ELECTRON_RUN_AS_NODE=1로 띄운다. .cjs는 같은 실행 파일(process.execPath)로 띄운다.
 
 const log = (m: string) => console.log(`[core] ${m}`);
@@ -53,6 +57,18 @@ async function main() {
       })
     : null;
   skills?.refresh();
+  // 계정도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
+  const codex = findCodex({ path: arg("codex"), platform: process.platform, env: process.env, exists: existsSync });
+  const account = data
+    ? createAccount({
+        store,
+        open: () => {
+          const home = join(data, "codex-home");
+          mkdirSync(home, { recursive: true });
+          return openCodex({ cmd: codex, home });
+        },
+      })
+    : null;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),
@@ -62,6 +78,10 @@ async function main() {
     skills: skills ?? {
       install: () => Promise.reject(new Error("지금은 받을 수 없어요")),
       importLocal: () => 0,
+    },
+    account: account ?? {
+      connect: () => Promise.reject(new Error("지금은 쓸 수 없어요")),
+      disconnect: () => Promise.reject(new Error("지금은 쓸 수 없어요")),
     },
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
@@ -76,6 +96,7 @@ async function main() {
   const shutdown = () => {
     log("종료");
     for (const c of children) c.stop();
+    account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
     process.exit(0);
   };
 
@@ -89,7 +110,8 @@ async function main() {
     }
     throw e;
   }
-  // 하나만 도는 게 확인된 뒤에 하위 프로그램을 띄운다
+  // 하나만 도는 게 확인된 뒤에 Codex · 하위 프로그램을 띄운다(물러나는 core는 띄우지 않는다)
+  void account?.refresh();
   children = [
     supervise({
       name: "win",

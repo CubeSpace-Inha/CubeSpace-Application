@@ -31,6 +31,9 @@ export type CubeSpaceApi = {
   startAi(slot: Slot, task: string): Promise<void>; // AI 모드 · 패드 위 · 연결됨 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
   answerAi(slot: Slot, yes: boolean): Promise<void>; // 묻는 중일 때의 답. 아니면 거절
+  // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
+  connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
+  disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다
 };
 
 // 화면이 보내는 프리셋 초안. 맡는 AI(provider) · md · sha256 · 판 · 저장 시각은 core가 채운다

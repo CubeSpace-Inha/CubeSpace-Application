@@ -164,6 +164,7 @@ export const OK: Snapshot = {
   pairing: null,
   picker: null,
   notice: null,
+  account: { state: "on", plan: "plus" },
 };
 
 // good을 복사해 한 가지 상황만 바꾼다
@@ -224,4 +225,8 @@ export const FIXTURES: Record<string, Snapshot> = {
       until: Number.MAX_SAFE_INTEGER,
     };
   }),
+  // ChatGPT 계정: 연결 안 됨 · PC에 Codex 없음 · 로그인 기다림
+  noAccount: scene((s) => (s.account = { state: "off", plan: null })),
+  noCodex: scene((s) => (s.account = { state: "none", plan: null })),
+  waitAccount: scene((s) => (s.account = { state: "wait", plan: null })),
 };

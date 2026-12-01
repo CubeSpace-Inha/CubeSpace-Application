@@ -42,6 +42,7 @@ export function emptySnapshot(): Snapshot {
     pairing: null,
     picker: null,
     notice: null,
+    account: { state: "off", plan: null },
   };
 }
 

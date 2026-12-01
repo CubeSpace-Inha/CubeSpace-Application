@@ -49,6 +49,7 @@ describe("core", () => {
       cubeLed: 80,
     });
     expect(s.skills).toEqual([]);
+    expect(s.account).toEqual({ state: "off", plan: null });
     expect("profiles" in s).toBe(false);
     expect("cubes" in s.settings).toBe(false);
   });

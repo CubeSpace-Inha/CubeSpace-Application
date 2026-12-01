@@ -1,7 +1,8 @@
 // 시험용 가짜 `codex app-server`(Node 내장 모듈만). 시험이 자식 프로세스로 띄우고 시계는 진짜다.
 // 환경: FAKE_CODEX = 시나리오 JSON 파일, FAKE_CODEX_LOG = 받은 것을 한 줄씩 적을 파일. 둘 다 시험이 지어낸 값만 담는다.
 // 시나리오: { account, login?: { ms, success, authUrl? }, models?, turns: [{ events: [[delayMs, method, params]], end, error? }],
-//   die?: { afterTurnStart }, garbage?, mute?: string[], linger? }. k번째 turn/start(1부터)가 turns[k - 1]을 쓴다.
+//   die?: { afterTurnStart }, garbage?, mute?: string[], fail?: string[], linger? }.
+//   k번째 turn/start(1부터)가 turns[k - 1]을 쓴다. mute의 메서드에는 답하지 않고, fail의 메서드에는 오류로 답한다.
 //   linger면 stdin이 닫혀도 끝나지 않는다(닫기 뒤 죽이기 시험용. 그래도 10초 뒤에는 스스로 끝난다).
 import { appendFileSync, existsSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
@@ -131,6 +132,7 @@ function interrupt(id) {
 
 function onRequest(id, method, params) {
   if (scn.mute?.includes(method)) return;
+  if (scn.fail?.includes(method)) return write({ id, error: { code: -32000, message: `failed: ${method}` } });
   if (method === "turn/start") return void startTurn(id, params);
   if (method === "turn/interrupt") return interrupt(id);
   const h = handlers[method];

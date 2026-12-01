@@ -5,8 +5,21 @@ import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 const scn = (name: string) => FIXTURES[name]!;
 const cube = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
-test("견본은 good · lift · lost · usb · pwr · ask · empty · three · picker이고 good이 OK다", () => {
-  expect(Object.keys(FIXTURES)).toEqual(["good", "lift", "lost", "usb", "pwr", "ask", "empty", "three", "picker"]);
+test("견본은 good · lift · lost · usb · pwr · ask · empty · three · picker · 계정 셋이고 good이 OK다", () => {
+  expect(Object.keys(FIXTURES)).toEqual([
+    "good",
+    "lift",
+    "lost",
+    "usb",
+    "pwr",
+    "ask",
+    "empty",
+    "three",
+    "picker",
+    "noAccount",
+    "noCodex",
+    "waitAccount",
+  ]);
   expect(FIXTURES.good).toBe(OK);
 });
 
@@ -77,6 +90,14 @@ test("상황 견본은 good에서 그 상황만 다르다", () => {
   expect(scn("empty").cubes).toEqual([]);
   expect(scn("three").cubes.map((c) => c.name)).toEqual(["A", "B", "C"]);
   for (const name of ["lift", "lost", "usb", "pwr", "ask", "empty", "three"]) expect(scn(name).picker).toBeNull();
+});
+
+test("good의 계정은 plus로 연결됨, 계정 견본은 그 상태만 다르다", () => {
+  expect(scn("good").account).toEqual({ state: "on", plan: "plus" });
+  expect(scn("noAccount").account).toEqual({ state: "off", plan: null });
+  expect(scn("noCodex").account).toEqual({ state: "none", plan: null });
+  expect(scn("waitAccount").account).toEqual({ state: "wait", plan: null });
+  for (const name of ["noAccount", "noCodex", "waitAccount"]) expect({ ...scn(name), account: OK.account }).toEqual(OK);
 });
 
 test("picker는 good에 큐브 A의 창 고르기 목록이 열린 것이다", () => {

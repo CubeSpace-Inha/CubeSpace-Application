@@ -27,6 +27,7 @@ export function createFakeApi(initial: Snapshot = OK) {
 
   // core와 같이 지운 프리셋의 id를 다시 주지 않는다: 지금까지 본 가장 큰 번호에서 커지기만 한다
   let topId = 0;
+  let login: ReturnType<typeof setTimeout> | undefined; // 계정 연결을 기다리는 타이머
   const seeIds = (usages: Usage[]) => {
     for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
   };
@@ -158,6 +159,21 @@ export function createFakeApi(initial: Snapshot = OK) {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
       }),
+    // 계정: 브라우저 로그인 대신 2.4초 뒤 plus로 연결된다. 주소는 앱 main이 열므로 화면에는 ""을 준다
+    connectAccount() {
+      if (current.account.state === "none") return Promise.reject(new Error("이 PC에 Codex가 없어요"));
+      if (current.account.state !== "wait") {
+        push({ ...current, account: { state: "wait", plan: null } });
+        login = setTimeout(() => push({ ...current, account: { state: "on", plan: "plus" } }), 2_400);
+      }
+      return Promise.resolve("");
+    },
+    disconnectAccount() {
+      clearTimeout(login);
+      if (current.account.state === "wait" || current.account.state === "on")
+        push({ ...current, account: { state: "off", plan: null } });
+      return Promise.resolve();
+    },
   };
 
   return { api, push };

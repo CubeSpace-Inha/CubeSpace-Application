@@ -24,6 +24,8 @@ const METHODS: Record<ApiMethod, true> = {
   startAi: true,
   stopAi: true,
   answerAi: true,
+  connectAccount: true,
+  disconnectAccount: true,
 };
 
 const api = Object.fromEntries(

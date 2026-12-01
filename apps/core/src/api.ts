@@ -32,6 +32,7 @@ export type Side = {
   find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
   command(hwnd: string, cmd: WindowCommand): void;
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
+  account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -174,5 +175,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         relayout(s); // 등록 해제도 묶임을 푼다
         prune(s);
       }),
+    connectAccount: () => side.account.connect(),
+    disconnectAccount: () => side.account.disconnect(),
   };
 }
