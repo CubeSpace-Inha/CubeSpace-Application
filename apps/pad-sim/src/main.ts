@@ -58,6 +58,22 @@ void app.whenReady().then(async () => {
     sim.ops.dial(id, level);
     note(`dial ${id} → ${level}`);
   });
+  on("tap", (id: string, n: 1 | 2 | 3) => {
+    sim.ops.tap(id, n);
+    note(`${n === 1 ? "tap1" : n === 2 ? "tap" : "tap3"} ${id}`);
+  });
+  on("padButton", () => {
+    sim.ops.padButton();
+    note("padButton → 모니터 바꾸기");
+  });
+  on("lowVolt", (id: string, v: boolean) => {
+    sim.ops.lowVolt(id, v);
+    note(`diag ${id} → 저전압 ${v ? "켬" : "끔"}`);
+  });
+  on("asleep", (id: string, v: boolean) => {
+    sim.ops.asleep(id, v);
+    note(`diag ${id} → 잠듦 ${v ? "켬" : "끔"}`);
+  });
   on("link", (id: string, link: "up" | "down") => {
     sim.ops.link(id, link);
     note(`sync ${id} → ${link}`);

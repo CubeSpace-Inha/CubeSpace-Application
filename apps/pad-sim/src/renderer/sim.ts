@@ -20,6 +20,7 @@ const COLORS = ["#7c5cff", "#12b5d6", "#f0457a", "#ff8a1f", "#22c55e", "#eab308"
 const NAMES = "ABCDEF";
 // 큐브 다이얼 단계 버튼(실물은 놓은 방향에서 돌려 둔 정도). 0이 확정
 const DIAL: DialLevel[] = [-2, -1, 0, 1, 2];
+const TAPS = [1, 2, 3] as const; // 한 번 · 두 번 · 세 번 두드림
 const S = 48;
 // 창 더하기에서 고르는 실행 파일(core apps.ts 표에 있는 이름)
 const EXES = [
@@ -88,7 +89,10 @@ function makeCubes(list: PadCube[]) {
       <button type="button" class="tg" role="switch" data-a="link" aria-label="큐브 ${n} 켜기"></button>
       <input class="tx num" type="number" min="0" max="100" aria-label="큐브 ${n} 배터리(%)" />
       <small>도크</small><button type="button" class="tg" role="switch" data-a="dock" aria-label="큐브 ${n} 도크"></button>
-      <div class="turn"><button type="button" class="mbtn" data-a="lift">살짝 들기</button>${DIAL.map((l) => `<button type="button" class="mbtn num" data-a="dial" data-l="${l}" aria-label="큐브 ${n} 다이얼 ${l}">${l > 0 ? "+" : l < 0 ? "−" : ""}${Math.abs(l)}</button>`).join("")}</div>`;
+      <div class="turn"><button type="button" class="mbtn" data-a="lift">살짝 들기</button>${DIAL.map((l) => `<button type="button" class="mbtn num" data-a="dial" data-l="${l}" aria-label="큐브 ${n} 다이얼 ${l}">${l > 0 ? "+" : l < 0 ? "−" : ""}${Math.abs(l)}</button>`).join("")}</div>
+      <div class="turn">${TAPS.map((k) => `<button type="button" class="mbtn" data-a="tap" data-n="${k}" aria-label="큐브 ${n} ${k}번 두드림">두드림 ${k}</button>`).join("")}
+        <small>저전압</small><button type="button" class="tg" role="switch" data-a="lowVolt" aria-label="큐브 ${n} 저전압"></button>
+        <small>잠듦</small><button type="button" class="tg" role="switch" data-a="asleep" aria-label="큐브 ${n} 잠듦"></button></div>`;
     $("#cubeRows").append(row);
     const c: Cube = {
       id: p.id,
@@ -120,6 +124,13 @@ function makeCubes(list: PadCube[]) {
           c.id,
           Number((e.target as HTMLElement).closest<HTMLElement>("[data-l]")!.dataset["l"]) as DialLevel,
         );
+      if (a === "tap")
+        void sim.tap(
+          c.id,
+          Number((e.target as HTMLElement).closest<HTMLElement>("[data-n]")!.dataset["n"]) as 1 | 2 | 3,
+        );
+      if (a === "lowVolt") void sim.lowVolt(c.id, !st?.cubes[c.i]?.lowVolt);
+      if (a === "asleep") void sim.asleep(c.id, !st?.cubes[c.i]?.asleep);
     });
     row.querySelector("input")!.addEventListener("change", (e) => {
       const input = e.target as HTMLInputElement;
@@ -317,9 +328,15 @@ function renderCubes(s: SimState) {
     const tg = c.row.querySelector(".tg")!;
     tg.classList.toggle("on", c.up);
     tg.setAttribute("aria-checked", String(c.up));
-    const dk = c.row.querySelector('[data-a="dock"]')!;
-    dk.classList.toggle("on", !!p.docked);
-    dk.setAttribute("aria-checked", String(!!p.docked));
+    for (const [a, on] of [
+      ["dock", !!p.docked],
+      ["lowVolt", !!p.lowVolt],
+      ["asleep", !!p.asleep],
+    ] as const) {
+      const t = c.row.querySelector(`[data-a="${a}"]`)!;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-checked", String(on));
+    }
     const lb = c.row.querySelector<HTMLButtonElement>('[data-a="lift"]')!;
     lb.textContent = p.lifted ? "다시 놓기" : "살짝 들기";
     lb.disabled = !p.xy || !c.up;
@@ -441,6 +458,7 @@ function render(s: SimState) {
 /* ───────── 시작 ───────── */
 $<HTMLSelectElement>("#exe").innerHTML = EXES.map((x) => `<option>${x}</option>`).join("");
 $("#padBtn").onclick = () => void sim.pad(!st?.padOn);
+$("#sideBtn").onclick = () => void sim.padButton();
 $("#dockPwr").onclick = () => void sim.dockPower(!st?.dockPower);
 $("#winOn").onclick = () => void sim.winEnable(!st?.win.enabled);
 $("#winAdd").onclick = () => void sim.winAdd($<HTMLSelectElement>("#exe").value);

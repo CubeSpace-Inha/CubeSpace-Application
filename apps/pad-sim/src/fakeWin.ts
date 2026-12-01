@@ -4,7 +4,8 @@ import { pipeServer } from "./sim";
 // 가짜 창(Mac 개발용). win pipe에서 win-driver 노릇을 한다: 견본 창 목록을 주고, 받은 배치를 남긴다.
 // 응답 없음은 창 목록의 속성이 아니라서 창마다 스위치로 켜고, 켜진 창은 배치 결과에 오류로 돌려준다.
 
-export type FakeWindow = Omit<WinInfo, "rect" | "z"> & { noResponse: boolean };
+// mon = 그 창이 있는 모니터(처음엔 1, 배치를 받으면 그 모니터)
+export type FakeWindow = Omit<WinInfo, "rect" | "z"> & { noResponse: boolean; mon: number };
 
 const fake = (hwnd: number, exe: string, title: string, more: Partial<FakeWindow> = {}): FakeWindow => ({
   hwnd: String(hwnd),
@@ -14,6 +15,7 @@ const fake = (hwnd: number, exe: string, title: string, more: Partial<FakeWindow
   elevated: false,
   top: false,
   noResponse: false,
+  mon: 1,
   ...more,
 });
 
@@ -31,7 +33,11 @@ export const FAKE_WINDOWS: FakeWindow[] = [
   fake(1010, "notion.exe", "회의록 - Notion"),
 ];
 
-const MONITORS: MonitorInfo[] = [{ no: 1, primary: true, work: [0, 0, 1920, 1080] }];
+// 둘이어야 패드 옆 버튼(모니터 바꾸기)을 시연할 수 있다
+const MONITORS: MonitorInfo[] = [
+  { no: 1, primary: true, work: [0, 0, 1920, 1080] },
+  { no: 2, primary: false, work: [1920, 0, 1920, 1080] },
+];
 
 // 꺼진 채로 만든다. 켜기는 enable(true)(main은 Windows가 아닐 때만 켠다)
 export async function startFakeWin(winPath: string, onChange: () => void) {
@@ -39,14 +45,15 @@ export async function startFakeWin(winPath: string, onChange: () => void) {
   let last: LayoutItem[] = [];
   let next = Math.max(...wins.map((w) => Number(w.hwnd))) + 1;
 
-  const info = (w: FakeWindow): WinInfo => ({
+  // rect는 물은 모니터 기준: 그 모니터의 창은 화면 가득, 옆 모니터 창은 0~1 밖(모니터가 나란히 놓였다)
+  const info = (w: FakeWindow, monitor = 1): WinInfo => ({
     hwnd: w.hwnd,
     exe: w.exe,
     title: w.title,
     minimized: w.minimized,
     elevated: w.elevated,
     top: w.top,
-    rect: [0, 0, 1, 1],
+    rect: [w.mon - monitor, 0, w.mon - monitor + 1, 1],
     z: wins.indexOf(w),
   });
   const find = (hwnd: string) => wins.find((w) => w.hwnd === hwnd);
@@ -58,14 +65,16 @@ export async function startFakeWin(winPath: string, onChange: () => void) {
       case "listMonitors":
         return MONITORS;
       case "listWindows":
-        return wins.map(info);
+        return wins.map((w) => info(w, e.payload.monitor ?? 1));
       case "applyLayout":
         last = e.payload.items;
         onChange();
         return last.map((i): ItemResult => {
           const w = find(i.hwnd);
           if (!w) return { hwnd: i.hwnd, ok: false, error: "없는 창" };
-          return w.noResponse ? { hwnd: i.hwnd, ok: false, error: "응답 없음" } : { hwnd: i.hwnd, ok: true };
+          if (w.noResponse) return { hwnd: i.hwnd, ok: false, error: "응답 없음" };
+          w.mon = e.payload.monitor;
+          return { hwnd: i.hwnd, ok: true };
         });
       case "command": {
         const { hwnd, cmd } = e.payload;

@@ -20,12 +20,15 @@ async function start(tag: string) {
   return { fw, core, got, changes: () => changes };
 }
 
-it("붙으면 hello를 보내고, 주 모니터 하나와 견본 창 10개(응답 없음 칸 없이)를 준다", async () => {
+it("붙으면 hello를 보내고, 모니터 둘(1이 주)과 견본 창 10개(응답 없음 칸 없이)를 준다", async () => {
   const { core, got } = await start(`fw1${process.pid}`);
   expect(got[0]).toMatchObject({ type: "hello", payload: { role: "win" } });
 
-  expect(await core.request("listMonitors", {})).toEqual([{ no: 1, primary: true, work: [0, 0, 1920, 1080] }]);
-  const list = await core.request<WinInfo[]>("listWindows", {});
+  expect(await core.request("listMonitors", {})).toEqual([
+    { no: 1, primary: true, work: [0, 0, 1920, 1080] },
+    { no: 2, primary: false, work: [1920, 0, 1920, 1080] },
+  ]);
+  const list = await core.request<WinInfo[]>("listWindows", { monitor: 1 });
   expect(list).toHaveLength(10);
   expect(list.filter((w) => w.elevated).map((w) => [w.hwnd, w.exe])).toEqual([["1008", "taskmgr.exe"]]);
   expect(list.filter((w) => w.minimized)).toHaveLength(1);
@@ -54,7 +57,7 @@ it("command close는 창을 지우고 windowClosed를, launch는 windowOpened를
   const { fw, core, got } = await start(`fw3${process.pid}`);
   await core.request("command", { hwnd: "1003", cmd: "close", monitor: 1 });
   expect(got.at(-1)).toMatchObject({ type: "windowClosed", payload: { hwnd: "1003" } });
-  expect(await core.request<WinInfo[]>("listWindows", {})).toHaveLength(9);
+  expect(await core.request<WinInfo[]>("listWindows", { monitor: 1 })).toHaveLength(9);
 
   await core.request("launch", { exe: "notepad.exe", args: [] });
   expect(got.at(-1)).toMatchObject({ type: "windowOpened", payload: { exe: "notepad.exe", minimized: false } });
@@ -77,4 +80,15 @@ it("끄면 붙은 연결이 끊기고 connect가 실패한다", async () => {
   await closed;
   expect(fw.enabled()).toBe(false);
   await expect(connect(pipePath("win", `fw4${process.pid}`))).rejects.toThrow();
+});
+
+it("창은 처음에 모니터 1에 있고, 배치를 받으면 그 모니터로 옮긴다. 창 자리는 물은 모니터 기준이다(패드 옆 버튼 시연)", async () => {
+  const { core } = await start(`fw4${process.pid}`);
+  const rect = async (monitor: number, hwnd: string) =>
+    (await core.request<WinInfo[]>("listWindows", { monitor })).find((w) => w.hwnd === hwnd)!.rect;
+  expect(await rect(1, "1001")).toEqual([0, 0, 1, 1]);
+  expect(await rect(2, "1001")).toEqual([-1, 0, 0, 1]); // 모니터 2 왼쪽 밖
+  await core.request("applyLayout", { monitor: 2, items: [{ hwnd: "1001", rect: [0, 0, 0.5, 1] }] });
+  expect(await rect(2, "1001")).toEqual([0, 0, 1, 1]);
+  expect(await rect(1, "1001")).toEqual([1, 0, 2, 1]);
 });

@@ -77,8 +77,8 @@ it("패드를 끄면 끊기고 다시 붙지 못한다. 켜면 hello · sync부�
   expect((got[1]!.payload as { cubes: PadCube[] }).cubes[0]!.xy).toEqual([40, 60]);
 });
 
-// 조작 시험: 실제 pipe로 받는 쪽에서 기다린다. 살짝 들기 3초는 holdMs: 30으로 줄인다
-async function rig(opts: { onFind?: (id: string) => void; holdMs?: number } = {}) {
+// 조작 시험: 실제 pipe로 받는 쪽에서 기다린다. 살짝 들기 3초 · 다이얼 되풀이 1초 · 0 한 번 더 0.3초는 줄여 쓴다
+async function rig(opts: Parameters<typeof startSim>[2] = {}) {
   const tag = `simx${process.pid}${Math.floor(Math.random() * 1e6)}`;
   const sim = await startSim(pipePath("pad", tag), () => {}, opts);
   open.push(sim);
@@ -205,4 +205,74 @@ it("find를 받으면 알린다", async () => {
   core.send("find", { cubeId: "A2:F0" });
   await wait();
   expect(found).toEqual(["A2:F0"]);
+});
+
+// 실물 큐브 · 패드처럼(스펙 6.5 · 7.3 · 7.4): 다이얼 되풀이 · 들 때 0 · 두드림 · 저전압 · 잠듦 · 옆 버튼
+it("다이얼을 0이 아닌 단계에 두면 1 s마다 다시 보내고, 0으로 세우면 0을 한 번 더(0.3 s 뒤) 보낸 뒤 멈춘다", async () => {
+  const { sim, of, wait } = await rig({ repeatMs: 40, zeroAgainMs: 15 });
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.dial("A2:F0", 1);
+  await wait(100);
+  const ones = of("dial").length;
+  expect(ones).toBeGreaterThanOrEqual(3);
+  expect(of("dial").every((p) => (p as { level: number }).level === 1)).toBe(true);
+  sim.ops.dial("A2:F0", 0);
+  await wait(100);
+  expect(of("dial").slice(ones)).toEqual([
+    { id: "A2:F0", level: 0 },
+    { id: "A2:F0", level: 0 },
+  ]);
+});
+
+it("돌려 둔 채 들거나 빼면 removed(살짝 뜸 · 빼기)를 먼저, 다이얼 0을 그다음에 보내고 되풀이를 멈춘다", async () => {
+  const { sim, got, wait } = await rig({ repeatMs: 40, zeroAgainMs: 1000, holdMs: 1000 });
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.dial("A2:F0", 2);
+  sim.ops.lift("A2:F0");
+  await wait(20);
+  const after = got.slice(got.findIndex((e) => e.type === "cube" && (e.payload as { lifted?: boolean }).lifted));
+  expect(after.map((e) => e.type).slice(0, 2)).toEqual(["cube", "dial"]);
+  expect(after[1]!.payload).toEqual({ id: "A2:F0", level: 0 });
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.dial("A2:F1", -1);
+  sim.ops.cube("A2:F1", [120, 60]);
+  sim.ops.dial("A2:F1", -1);
+  sim.ops.cube("A2:F1", null);
+  await wait(100);
+  const tail = got.slice(-2).map((e) => [e.type, e.payload]);
+  expect(tail).toEqual([
+    ["cube", { id: "A2:F1", xy: null }],
+    ["dial", { id: "A2:F1", level: 0 }],
+  ]);
+});
+
+it("두드림 한 번 · 두 번 · 세 번은 tap1 · tap · tap3, 옆 버튼은 padButton", async () => {
+  const { sim, got, wait } = await rig();
+  sim.ops.tap("A2:F0", 1);
+  sim.ops.tap("A2:F0", 2);
+  sim.ops.tap("A2:F0", 3);
+  sim.ops.padButton();
+  expect(() => sim.ops.tap("XX", 1)).toThrow("없는 큐브");
+  await wait();
+  expect(got.map((e) => [e.type, e.payload])).toEqual([
+    ["tap1", { id: "A2:F0" }],
+    ["tap", { id: "A2:F0" }],
+    ["tap3", { id: "A2:F0" }],
+    ["padButton", {}],
+  ]);
+});
+
+it("저전압 · 잠듦을 켜고 끄면 diag에 모든 표시를 싣고 sync에도 남는다", async () => {
+  const { sim, of, got, wait } = await rig();
+  sim.ops.dock("A2:F0", true);
+  sim.ops.lowVolt("A2:F0", true);
+  sim.ops.asleep("A2:F0", true);
+  await wait();
+  expect(of("diag").at(-1)).toMatchObject({ id: "A2:F0", docked: true, lowVolt: true, asleep: true });
+  sim.ops.lowVolt("A2:F0", false);
+  sim.ops.link("A2:F1", "down");
+  await wait();
+  expect(of("diag").at(-1)).toMatchObject({ lowVolt: false, asleep: true });
+  const cubes = (got.filter((e) => e.type === "sync").at(-1)!.payload as { cubes: PadCube[] }).cubes;
+  expect(cubes[0]).toMatchObject({ lowVolt: false, asleep: true });
 });

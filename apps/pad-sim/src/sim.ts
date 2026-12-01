@@ -50,16 +50,56 @@ export function pipeServer(path: string, onConn: (c: Conn) => void) {
   };
 }
 
-// holdMs: 살짝 든 큐브가 사라진 것으로 치는 시간(시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때
+// holdMs: 살짝 든 큐브가 사라진 것으로 치는 시간, repeatMs: 0이 아닌 다이얼 단계를 다시 보내는 간격,
+// zeroAgainMs: 0으로 세운 뒤 0을 한 번 더 보내기까지(실물 큐브, 스펙 6.5. 시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때
 export async function startSim(
   padPath: string,
   log: (m: string) => void = () => {},
-  opts: { onFind?: (id: string) => void; holdMs?: number } = {},
+  opts: { onFind?: (id: string) => void; holdMs?: number; repeatMs?: number; zeroAgainMs?: number } = {},
 ) {
   const holdMs = opts.holdMs ?? LIFT_HOLD_SEC * 1000;
-  // docked · charging · lifted는 처음부터 값을 둬서 sync · diag에 늘 실린다(살짝 든 큐브가 sync에서 내려앉지 않게)
-  const cubes = new Map(SIM_CUBES.map((c) => [c.id, { ...c, docked: false, charging: false, lifted: false }]));
+  const repeatMs = opts.repeatMs ?? 1000;
+  const zeroAgainMs = opts.zeroAgainMs ?? 300;
+  // docked · charging · lifted · lowVolt · asleep은 처음부터 값을 둬서 sync · diag에 늘 실린다(살짝 든 큐브가 sync에서 내려앉지 않게)
+  const cubes = new Map(
+    SIM_CUBES.map((c) => [
+      c.id,
+      { ...c, docked: false, charging: false, lifted: false, lowVolt: false, asleep: false },
+    ]),
+  );
   let dockPowerOn = true;
+  // 큐브마다 다이얼 단계와 다시 보내기 타이머
+  const levels = new Map<string, DialLevel>();
+  const dialTimers = new Map<string, NodeJS.Timeout>();
+  const stopDial = (id: string) => {
+    clearTimeout(dialTimers.get(id));
+    dialTimers.delete(id);
+  };
+  // 실물 큐브처럼 단계가 바뀔 때 보내고, 0이 아니면 1 s마다 같은 단계를, 0이면 0.3 s 뒤 0을 한 번 더 보낸다
+  function sendDial(id: string, level: DialLevel) {
+    stopDial(id);
+    levels.set(id, level);
+    toCore("dial", { id, level });
+    const again = () => toCore("dial", { id, level });
+    dialTimers.set(
+      id,
+      level
+        ? setInterval(again, repeatMs)
+        : setTimeout(() => {
+            dialTimers.delete(id);
+            again();
+          }, zeroAgainMs),
+    );
+  }
+  // 돌려 둔 채 들거나 빼면 removed(살짝 뜸 · 빼기) 다음에 0을 보낸다
+  const dropDial = (id: string) => {
+    if (levels.get(id)) sendDial(id, 0);
+  };
+  // 놓은 방향이 0이다
+  const resetDial = (id: string) => {
+    stopDial(id);
+    levels.delete(id);
+  };
   const liftTimers = new Map<string, NodeJS.Timeout>();
   // 살짝 든 상태를 푼다(타이머도 지운다)
   const clearLift = (id: string) => {
@@ -82,10 +122,11 @@ export async function startSim(
   const toCore = (type: string, payload: unknown) => pad.conns.forEach((c) => c.send(type, payload));
   const sync = () => toCore("sync", { cubes: [...cubes.values()] });
 
-  // 그 큐브의 지금 배터리 · 도크 · 충전을 알린다
+  // 그 큐브의 지금 배터리 · 도크 · 충전 · 저전압 · 잠듦을 모두 알린다(core는 없는 표시를 거짓으로 읽는다)
   const diag = (id: string) => {
     const c = get(id);
-    toCore("diag", { id, rssi: null, battPct: c.battPct, docked: c.docked, charging: c.charging });
+    const { battPct, docked, charging, lowVolt, asleep } = c;
+    toCore("diag", { id, rssi: null, battPct, docked, charging, lowVolt, asleep });
   };
 
   function get(id: string) {
@@ -99,8 +140,11 @@ export async function startSim(
     cube(id: string, xy: Xy | null) {
       const c = get(id);
       clearLift(id);
+      const was = c.xy;
       c.xy = xy;
       toCore("cube", { id, xy });
+      if (!xy && was) dropDial(id);
+      if (xy && !was) resetDial(id);
       // 패드에 놓으면 도크에서 빠진다
       if (xy && c.docked) {
         c.docked = false;
@@ -115,6 +159,7 @@ export async function startSim(
       clearLift(id);
       c.lifted = true;
       toCore("cube", { id, xy: c.xy, lifted: true });
+      dropDial(id);
       liftTimers.set(
         id,
         setTimeout(() => {
@@ -129,10 +174,12 @@ export async function startSim(
       const c = get(id);
       clearLift(id);
       if (on) {
+        const was = c.xy;
         c.xy = null;
-        // core는 cube를 받으면 연결됨으로 본다. 끊긴 큐브는 sync로 끊긴 채 알린다
+        // 끊긴 큐브는 sync로 끊긴 채 알린다
         if (c.link === "up") toCore("cube", { id, xy: null });
         else sync();
+        if (was) dropDial(id);
       }
       c.docked = on;
       c.charging = on && dockPowerOn;
@@ -147,15 +194,33 @@ export async function startSim(
       }
     },
     dockPowerIsOn: () => dockPowerOn,
-    // 실물 큐브처럼 단계가 바뀔 때 한 번 보낸다. 넘기기는 core가 한다
+    // 넘기기는 core가 한다. 0이 아니면 1 s마다 다시 보낸다(sendDial)
     dial(id: string, level: DialLevel) {
       get(id);
-      toCore("dial", { id, level });
+      sendDial(id, level);
     },
-    // 끊김은 따로 보내는 메시지가 없어 전체 상태(sync)로 알린다
+    // 두드림 횟수(1 · 2 · 3). 뜻은 core가 정한다
+    tap(id: string, n: 1 | 2 | 3) {
+      get(id);
+      toCore(n === 1 ? "tap1" : n === 2 ? "tap" : "tap3", { id });
+    },
+    // 패드 옆 버튼 짧게: 큐브로 다루는 모니터를 다음 것으로
+    padButton() {
+      toCore("padButton", {});
+    },
+    lowVolt(id: string, on: boolean) {
+      get(id).lowVolt = on;
+      diag(id);
+    },
+    asleep(id: string, on: boolean) {
+      get(id).asleep = on;
+      diag(id);
+    },
+    // 끊김은 따로 보내는 메시지가 없어 전체 상태(sync)로 알린다. 끊긴 큐브는 다이얼을 보낼 수 없다
     link(id: string, link: "up" | "down") {
       get(id).link = link;
       clearLift(id);
+      if (link === "down") resetDial(id);
       sync();
     },
     battery(id: string, pct: number) {
@@ -165,6 +230,7 @@ export async function startSim(
     // 패드 끊김 시연: 끄면 core가 다시 붙지 못하고, 켜면 hello · sync부터 다시 보낸다
     padOff() {
       for (const id of [...liftTimers.keys()]) clearLift(id);
+      for (const id of [...dialTimers.keys()]) stopDial(id);
       pad.off();
     },
     padOn: () => pad.on(),

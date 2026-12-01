@@ -19,6 +19,10 @@ export type SimApi = {
   onState(fn: (s: SimState) => void): () => void;
   cube(id: string, xy: Xy | null): Promise<void>;
   dial(id: string, level: DialLevel): Promise<void>;
+  tap(id: string, n: 1 | 2 | 3): Promise<void>;
+  padButton(): Promise<void>;
+  lowVolt(id: string, on: boolean): Promise<void>;
+  asleep(id: string, on: boolean): Promise<void>;
   link(id: string, link: "up" | "down"): Promise<void>;
   lift(id: string): Promise<void>;
   dock(id: string, on: boolean): Promise<void>;
@@ -36,6 +40,10 @@ const METHODS: Record<Exclude<keyof SimApi, "onState">, true> = {
   state: true,
   cube: true,
   dial: true,
+  tap: true,
+  padButton: true,
+  lowVolt: true,
+  asleep: true,
   link: true,
   lift: true,
   dock: true,
