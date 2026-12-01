@@ -18,3 +18,12 @@ it("끊긴 큐브는 연결 수에서 빠지고 고장 센서는 개수로 적�
 it("패드가 PC와 끊기면 연결 0개와 알 수 없음이다", () => {
   expect(padSummary(FIXTURES.usb!)).toEqual({ linked: 0, total: 6, sensors: "알 수 없음", brightness: 60 });
 });
+
+it("잠든 큐브는 연결 수에서 뺀다", () => {
+  const s = structuredClone(FIXTURES.good!);
+  Object.assign(
+    s.cubes.find((c) => c.name === "F")!,
+    { link: "down", downReason: "sleep" },
+  );
+  expect(padSummary(s)).toMatchObject({ linked: 5, total: 6 });
+});

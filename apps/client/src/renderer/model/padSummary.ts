@@ -8,7 +8,7 @@ export function padSummary(s: Snapshot): PadSummary {
   const up = s.pad.session === "up";
   const bad = s.pad.badSensors.length;
   return {
-    linked: up ? s.cubes.filter((c) => cubeView(s, c).kind !== "lost").length : 0,
+    linked: up ? s.cubes.filter((c) => !["lost", "unk"].includes(cubeView(s, c).kind)).length : 0, // 끊김 · 잠듦은 뺀다
     total: s.cubes.length,
     sensors: !up ? "알 수 없음" : bad === 0 ? "모두 정상" : `${bad}개 고장`,
     brightness: s.settings.prefs.padLed,

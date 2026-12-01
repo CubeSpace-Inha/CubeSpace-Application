@@ -33,6 +33,38 @@ it("무선이 끊긴 큐브는 충전 중이었어도 연결 끊김이다", () =
   expect(cubeView(s, at(s, "D"))).toMatchObject({ place: "desk", kind: "lost", text: "연결 끊김" });
 });
 
+// 실물 큐브는 도크에 올리면 바로 잠들고 120초 쉬어도 잠들어 무선이 꺼진다. 끊긴 이유(downReason)로 가려 보인다
+it.each([
+  ["dock", "D", { battPct: 60 }, "dock", "chg", "충전 중"],
+  ["dock", "E", { battPct: 100 }, "dock", "chg", "충전 끝"],
+  ["sleep", "F", {}, "desk", "unk", "잠듦"],
+  ["lowVolt", "F", {}, "desk", "lost", "배터리 없음"],
+] as const)("끊긴 이유가 %s인 큐브 %s", (downReason, n, more, place, kind, text) => {
+  const s = scene((x) => Object.assign(at(x, n), { link: "down", downReason, ...more }));
+  expect(cubeView(s, at(s, n))).toMatchObject({ place, kind, text });
+});
+
+it("도크에서 잠든 큐브와 쉬다 잠든 큐브는 문제가 아니다", () => {
+  const s = scene((x) => {
+    Object.assign(at(x, "D"), { link: "down", downReason: "dock" });
+    Object.assign(at(x, "F"), { link: "down", downReason: "sleep" });
+  });
+  expect(verdict(s)).toMatchObject({
+    level: "ok",
+    title: "패드와 큐브 5개가 연결됐어요",
+    body: "패드 위에 3개, 도크에 2개, 책상 위에 1개 있어요. 큐브 F는 잠들어 있어요. 집으면 깨어나요.",
+  });
+});
+
+it("배터리가 다 된 큐브는 연결 끊김과 따로 알린다", () => {
+  const s = scene((x) => Object.assign(at(x, "F"), { link: "down", downReason: "lowVolt" }));
+  expect(verdict(s)).toMatchObject({
+    level: "bad",
+    title: "큐브 F의 배터리가 다 됐어요",
+    body: "도크에 올리면 충전돼요. 맡고 있던 창은 그대로 두고 배정만 풀었어요.",
+  });
+});
+
 it.each([
   ["empty", "warn", "등록한 큐브가 없어요", "설정에서 큐브를 등록해 주세요."],
   ["usb", "bad", "패드가 PC와 연결돼 있지 않아요", "USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요."],

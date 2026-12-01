@@ -18,7 +18,13 @@ function placeOf(c: Cube): Place {
 export function cubeView(s: Snapshot, c: Cube): CubeView {
   const v = (place: Place, kind: DevKind, text: string): CubeView => ({ cube: c, place, kind, text });
   if (s.pad.session === "lost") return v(placeOf(c), "unk", "알 수 없음");
-  if (c.link === "down") return v("desk", "lost", "연결 끊김");
+  if (c.link === "down") {
+    // 끊긴 이유로 가린다: 실물 큐브는 도크에 올리면 바로 잠들고, 120초 쉬어도 잠들어 무선이 꺼진다
+    if (c.downReason === "dock") return v("dock", "chg", c.battPct === 100 ? "충전 끝" : "충전 중");
+    if (c.downReason === "sleep") return v("desk", "unk", "잠듦");
+    if (c.downReason === "lowVolt") return v("desk", "lost", "배터리 없음");
+    return v("desk", "lost", "연결 끊김");
+  }
   if (c.state === "lifted") return v("pad", "lift", "살짝 뜸");
   if (c.xy) return v("pad", "ok", "패드 위");
   if (c.docked) {
@@ -49,7 +55,9 @@ export function verdict(s: Snapshot): Verdict {
       body: "USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요.",
     };
   }
-  const lost = s.cubes.filter((c) => c.link === "down");
+  // 도크에서 잠듦 · 쉬다 잠듦은 문제가 아니다. 이유를 모르는 끊김은 무선 끊김으로 본다
+  const down = s.cubes.filter((c) => c.link === "down");
+  const lost = down.filter((c) => (c.downReason ?? "link") === "link");
   if (lost.length > 0) {
     const last = lost.length === 1 ? lost[0]!.battPct : null;
     return {
@@ -59,6 +67,14 @@ export function verdict(s: Snapshot): Verdict {
         last === null
           ? "도크에 올리면 충전되면서 다시 연결돼요."
           : `마지막 배터리가 ${last}%였어요. 도크에 올리면 충전되면서 다시 연결돼요.`,
+    };
+  }
+  const empty = down.filter((c) => c.downReason === "lowVolt");
+  if (empty.length > 0) {
+    return {
+      level: "bad",
+      title: `큐브 ${names(empty).join(", ")}의 배터리가 다 됐어요`,
+      body: "도크에 올리면 충전돼요. 맡고 있던 창은 그대로 두고 배정만 풀었어요.",
     };
   }
   const views = s.cubes.map((c) => cubeView(s, c));
@@ -91,11 +107,17 @@ export function verdict(s: Snapshot): Verdict {
   )
     .filter(([, p]) => count(p) > 0)
     .map(([label, p]) => `${label} ${count(p)}개`);
+  const asleep = down.filter((c) => c.downReason === "sleep");
   const low = s.cubes.filter((c) => c.battPct !== null && c.battPct <= BATT_WARN && !c.docked);
   const out: Verdict = {
     level: "ok",
-    title: `패드와 큐브 ${s.cubes.length}개 모두 연결됐어요`,
-    body: `${where.join(", ")} 있어요.`,
+    title:
+      asleep.length > 0
+        ? `패드와 큐브 ${s.cubes.length - asleep.length}개가 연결됐어요`
+        : `패드와 큐브 ${s.cubes.length}개 모두 연결됐어요`,
+    body:
+      `${where.join(", ")} 있어요.` +
+      (asleep.length > 0 ? ` 큐브 ${names(asleep).join(", ")}는 잠들어 있어요. 집으면 깨어나요.` : ""),
   };
   if (low.length === 1) {
     out.tip = `큐브 ${low[0]!.name}는 배터리가 ${low[0]!.battPct}%예요. 도크에 올려 두세요.`;
