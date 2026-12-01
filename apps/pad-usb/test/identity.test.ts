@@ -955,3 +955,53 @@ describe("검토 2차(앱 감사)", () => {
       expect(idents(s)).toBe(n);
     });
 });
+
+describe("검토 3차(웨이브 재검토)", () => {
+  // 큐브가 아닌 밝은 자리(주변광, 넓게 퍼짐)를 더한 F 값
+  const withAmbient = (xys: Xy[], amb: { xy: Xy; peak: number }) =>
+    synth(xys).map((v, i) => {
+      const [sx, sy] = sensorXy(Math.floor(i / 11), i % 11);
+      return v + amb.peak / (1 + (Math.hypot(sx - amb.xy[0], sy - amb.xy[1]) / 40) ** 2);
+    });
+
+  for (const cAt of [300, 600, 900, 1200])
+    it(`N1 시작 때 주변광 자리 곁(25 mm)에 연결 안 된 C를 책상 큐브 D placed ${cAt} ms 뒤 놓아도 D가 가져가지 않는다`, () => {
+      const id = createIdentity(createTracker());
+      const amb = { xy: sensorXy(1, 9), peak: 300 };
+      const C: Xy = [amb.xy[0] - 25, amb.xy[1]];
+      const outs: Out[] = [];
+      let t = 0;
+      const feed = (o: Out[]) => outs.push(...o);
+      feed(id.frame(0, withAmbient([], amb))); // pad-usb 시작: 주변광만
+      for (; t < 2000;) feed(id.frame((t += 50), withAmbient([], amb)));
+      feed(id.link(1, mac(1), t));
+      feed(id.event(1, 1, "placed", t)); // D: 책상
+      const t0 = t;
+      for (; t < t0 + 6000;) feed(id.frame((t += 50), withAmbient(t >= t0 + cAt ? [C] : [], amb)));
+      expect(outs.filter((o) => o.to === "core" && o.type === "cube" && o.payload.id === idOf(1))).toEqual([]);
+      expect(outs.some((o) => o.to === "pad" && o.line === "ack,1\n")).toBe(false);
+    });
+
+  it("N1 주변광 자리가 있어도 시작 때 켜져 있던 큐브는 식별 한 번에 자기 자리를 잡는다", () => {
+    const id = createIdentity(createTracker());
+    const amb = { xy: sensorXy(1, 9), peak: 300 };
+    let dark = { from: 0, to: 0 };
+    const outs: Out[] = [];
+    let t = 0;
+    const feed = (o: Out[]) => {
+      for (const x of o) {
+        outs.push(x);
+        const m = x.to === "pad" ? /^ident,1,(\d+)/.exec(x.line) : null;
+        if (m) dark = { from: t + 60, to: t + 60 + Number(m[1]) };
+      }
+    };
+    const lit = () => (t >= dark.from && t < dark.to ? [] : [P1]);
+    feed(id.frame(0, withAmbient([P1], amb)));
+    for (; t < 300;) feed(id.frame((t += 50), withAmbient(lit(), amb)));
+    feed(id.link(1, mac(1), t));
+    feed(id.event(1, 1, "placed", t));
+    for (const end = t + 3000; t < end;) feed(id.frame((t += 50), withAmbient(lit(), amb)));
+    expect(id.seated(1)).toBe(idOf(1));
+    expect(outs.filter((o) => o.to === "pad" && o.line.startsWith("ident"))).toHaveLength(1);
+  });
+});

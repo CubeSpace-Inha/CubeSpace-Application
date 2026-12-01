@@ -110,7 +110,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   let ident: Ident | null = null;
   let lastArrival = -Infinity; // 마지막 placed나 새 빛
   // 배경으로 삼은 빛 자리: 적외선이 꺼지면 배경이 내려가 다시 생긴 빛으로 돌아온다. cell의 값이 drop 넘게 떨어지면 빛이 떠난 것
-  let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number }[] = [];
+  // fell = 지금 식별 창에서 그 자리 값이 실제로 떨어졌다(꺼졌다). 그래야 그 자리에서 다시 생긴 빛을 돌아온 빛으로 친다
+  let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number; fell: boolean }[] = [];
   let lastMv: number[] = [];
   let first = true;
   let now = 0;
@@ -183,6 +184,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   }
 
   function startIdent(slotNo: number, o: Out[]) {
+    for (const a of absorbed) a.fell = false;
     ident = {
       slot: slotNo,
       end: now + IDENT_WINDOW_MS,
@@ -271,6 +273,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
               cell,
               level: lastMv[cell]!,
               drop: sp.peak / 2,
+              fell: false,
             });
           }
           tracker.absorb(key);
@@ -502,22 +505,24 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     lastMv = mv;
     // 식별로 끈 게 아닌데 배경 자리 값이 떨어지면 그 빛은 떠났다
     absorbed = absorbed.filter((a) => ms < a.until && (ident !== null || mv[a.cell]! >= a.level - a.drop));
+    if (ident) for (const a of absorbed) if (mv[a.cell]! < a.level - a.drop) a.fell = true;
     // 첫 프레임은 통째로 배경이 된다. 그 빛도 배경이 된 빛처럼 기억해야 식별로 꺼졌다 돌아올 때 한 번에 짝짓는다
     if (first) {
       first = false;
       for (const p of tracker.peaks(mv)) {
         const cell = nearestCell(p.xy);
-        absorbed.push({ xy: p.xy, until: ms + FIRST_LIFE_MS, cell, level: mv[cell]!, drop: p.peak / 2 });
+        absorbed.push({ xy: p.xy, until: ms + FIRST_LIFE_MS, cell, level: mv[cell]!, drop: p.peak / 2, fell: false });
       }
     }
 
     for (const sp of r.born) {
       orphans.set(sp.key, { since: ms, needIdent: false });
-      // 배경이 된 자리에서 다시 생긴 빛은 꺼졌다 돌아온 빛이다. 붙어 놓인 이웃(35 mm)의 자리는 남기게 가장 가까운 하나만 쓴다
+      // 배경이 된 자리에서 다시 생긴 빛은 꺼졌다 돌아온 빛이다. 붙어 놓인 이웃(35 mm)의 자리는 남기게 가장 가까운 하나만 쓴다.
+      // 식별 중에는 이 창에서 실제로 꺼졌던 자리만 친다: 안 꺼진 밝은 자리(주변광) 곁에 새로 놓인 큐브를 돌아온 빛으로 보면 남의 자리를 준다
       let at = -1;
       absorbed.forEach((a, i) => {
         const d = dist(a.xy, sp.xy);
-        if (d <= tracker.joinMm && (at < 0 || d < dist(absorbed[at]!.xy, sp.xy))) at = i;
+        if ((!ident || a.fell) && d <= tracker.joinMm && (at < 0 || d < dist(absorbed[at]!.xy, sp.xy))) at = i;
       });
       if (at >= 0) absorbed.splice(at, 1);
       if (ident) {
