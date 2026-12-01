@@ -339,7 +339,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         slot,
         mac4: c.mac4,
         task: a.task,
-        workDir: s.settings.prefs.workDir,
+        workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],
         stages: a.stages.map((x) => ({
           ...x,

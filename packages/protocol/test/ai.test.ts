@@ -12,6 +12,7 @@ const usage = (id: string, ...stages: [string, "read" | "write", string[]?][]) =
   }) as Usage;
 const s = {
   pad: { session: "up", fw: "", badSensors: [] } as Snapshot["pad"],
+  settings: { prefs: { workDir: "/w" } } as Snapshot["settings"],
   usages: [
     usage("u1", ["plan", "read"], ["implement", "write", ["k1"]]),
     usage("u2", ["plan", "read"]),
@@ -41,7 +42,7 @@ const begun = (more: Partial<Cube> = {}, task = "일") => {
 };
 
 describe("startAi", () => {
-  it("run 0단계로 시작하고 지금 줄 · 프리셋 이름 · 범위의 과정을 담으며 앞의 작업을 바꾼다", () => {
+  it("run 0단계로 시작하고 지금 줄 · 프리셋 이름 · 범위의 과정 · 작업 폴더를 담으며 앞의 작업을 바꾼다", () => {
     const c = cube({
       ai: { ...begun().ai!, phase: "done", task: "옛", step: 6, flow: [{ id: "x", kind: "say", text: "옛 말" }] },
     });
@@ -56,6 +57,7 @@ describe("startAi", () => {
       stages: [{ key: "implement", title: "제목 implement", access: "write", skills: ["k1"] }],
       at: 0,
       flow: [],
+      workDir: "/w",
     });
   });
 

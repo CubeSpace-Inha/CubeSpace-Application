@@ -163,7 +163,8 @@ export function AiInput({
               </svg>
             </button>
           )}
-          <button type="button" className="tag fold" onClick={() => void pick()}>
+          {/* 일하는 동안에는 그 작업의 폴더가 바뀌지 않으니 잠근다 */}
+          <button type="button" className="tag fold" disabled={running} onClick={() => void pick()}>
             {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
           </button>
         </span>

@@ -174,6 +174,22 @@ describe("aiView 나머지", () => {
       ).folder,
     ).toBe("");
   });
+  it("작업이 있는 동안(끝난 뒤 포함) 폴더는 작업에 담긴 것이고, 작업이 없으면 설정의 것이다", () => {
+    for (const phase of ["run", "ask", "done", "halt", "fail"] as const) {
+      const s = edit((s2, b) => {
+        run(s2, b);
+        b.ai!.phase = phase;
+        s2.settings.prefs.workDir = "/Users/me/other-proj";
+      });
+      expect(aiView(s, B).folder).toBe("cube-space");
+    }
+    expect(
+      aiView(
+        edit((s) => (s.settings.prefs.workDir = "/Users/me/other-proj")),
+        B,
+      ).folder,
+    ).toBe("other-proj");
+  });
   it("칸이 없으면 cell은 빈 글, 세기 고치는 중이면 effortEdit", () => {
     const s = edit((s2, b) => {
       s2.layout = [];

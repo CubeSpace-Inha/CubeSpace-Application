@@ -187,6 +187,24 @@ it("폴더 단추: 고르면 setPrefs, 그만두면(null) 부르지 않는다", 
   expect(b.spies.setPrefs).not.toHaveBeenCalled();
 });
 
+it("일하는 동안(run · ask)은 폴더 단추가 잠기고 작업의 폴더를 보인다. 끝나면 다시 누를 수 있다", async () => {
+  for (const name of ["aiRun", "ask"]) {
+    const s = structuredClone(FIXTURES[name]!);
+    s.settings.prefs.workDir = "/Users/me/other-proj";
+    const m = mount(s);
+    const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.click(btn);
+    expect(m.shell.pickFolder).not.toHaveBeenCalled();
+    cleanup();
+  }
+  const m = mount(FIXTURES.aiDone!);
+  const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
+  expect(btn.disabled).toBe(false);
+  fireEvent.click(btn);
+  await waitFor(() => expect(m.spies.setPrefs).toHaveBeenCalledWith({ workDir: "/Users/me/other-proj" }));
+});
+
 it("스냅샷이 20번 밀려 와도 입력칸의 글과 초점이 남는다", async () => {
   const { push } = mount();
   const t = await box();

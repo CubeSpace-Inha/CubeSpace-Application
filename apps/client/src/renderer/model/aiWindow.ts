@@ -27,7 +27,7 @@ export type AiView = {
   ai: AiRun | null;
   cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
   skills: AiSkillRow[]; // 지금 과정에 붙은 스킬
-  folder: string; // workDir의 마지막 폴더 이름. 없으면 ""
+  folder: string; // 작업 폴더의 마지막 이름(작업이 있으면 그 작업의 것, 없으면 설정의 것). 없으면 ""
   effort: 0 | 1 | 2;
   effortEdit: boolean;
 };
@@ -118,7 +118,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     return { id, name: sk?.name ?? id, ok: !!sk?.installed };
   });
   const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
-  const folder = s.settings.prefs.workDir.split(/[\\/]/).filter(Boolean).at(-1) ?? "";
+  const folder = (ai ? ai.workDir : s.settings.prefs.workDir).split(/[\\/]/).filter(Boolean).at(-1) ?? "";
 
   return {
     cube,

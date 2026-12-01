@@ -59,6 +59,7 @@ export type AiRun = {
   at: number; // stages에서 지금 과정의 자리
   flow: AiFlow[];
   error?: string; // fail의 까닭
+  workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
 };
 
 export type Cube = {

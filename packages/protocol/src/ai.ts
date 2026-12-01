@@ -21,7 +21,7 @@ function writes(s: Snapshot, c: Cube): boolean {
 // 패드 위 · 연결된 AI 모드 큐브인가(윗면 조작이 듣는 조건)
 const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
 
-// 지금 줄의 프리셋 이름과 범위의 과정을 함께 담는다. 과정의 권한은 저장된 값이 아니라 틀의 것이다(stageAccess)
+// 지금 줄의 프리셋 이름과 범위의 과정, 작업 폴더를 함께 담는다. 과정의 권한은 저장된 값이 아니라 틀의 것이다(stageAccess)
 export function startAi(s: Snapshot, c: Cube, task: string): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
   // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
@@ -40,7 +40,18 @@ export function startAi(s: Snapshot, c: Cube, task: string): void {
     stages.push({ key: x.key, title: x.title, access, skills: [...x.skills] });
   }
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");
-  c.ai = { phase: "run", task, step: 0, usage: set.usage, stage: set.stage, name: u.name, stages, at: 0, flow: [] };
+  c.ai = {
+    phase: "run",
+    task,
+    step: 0,
+    usage: set.usage,
+    stage: set.stage,
+    name: u.name,
+    stages,
+    at: 0,
+    flow: [],
+    workDir: s.settings.prefs.workDir,
+  };
 }
 
 // 견본 한 걸음. 쓰기 과정은 ASK_AT에서 한 번 묻고 멈춘다

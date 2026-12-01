@@ -16,6 +16,7 @@ const job = (more: Partial<AiRun>): AiRun => ({
   stages: [],
   at: 0,
   flow: [],
+  workDir: "/w",
   ...more,
 });
 const scene = (fn: (s: Snapshot) => void) => {

@@ -18,6 +18,7 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
     stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
     at: 0,
     flow: [],
+    workDir: "/Users/me/cube-space",
   });
   await expect(t.api.startAi(1, "또")).rejects.toThrow("이미 일하는 중이에요");
   await t.api.stopAi(1);

@@ -54,6 +54,7 @@ describe("견본 흐름", () => {
       stages: [{ key: "implement", title: "구현", access: "write", skills: ["anthropics-skills-frontend-design"] }],
       at: 0,
       flow: [],
+      workDir: "/work",
     });
     vi.advanceTimersByTime(AI_STEP_MS - 1);
     expect(a().ai!.step).toBe(0);
@@ -305,6 +306,7 @@ describe("저장", () => {
         stages: [],
         at: 0,
         flow: [],
+        workDir: "/w",
       };
       s.cubes[0]!.effortEdit = true;
     });

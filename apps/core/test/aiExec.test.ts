@@ -72,7 +72,14 @@ describe("startAi API", () => {
     expect(a().ai).toBeUndefined();
     r.store.change((s) => (s.cubes[0]!.mode = "ai"));
     await r.api.startAi(0, "일");
-    expect(a().ai).toMatchObject({ phase: "run", task: "일", usage: "u1", stage: "plan", name: "웹 앱 개발" });
+    expect(a().ai).toMatchObject({
+      phase: "run",
+      task: "일",
+      usage: "u1",
+      stage: "plan",
+      name: "웹 앱 개발",
+      workDir: "/ok",
+    });
   });
 
   it("패드가 PC와 끊겼으면 거절한다(큐브 자리 · 연결은 끊기기 전 값이 남아 있다)", async () => {
@@ -953,6 +960,19 @@ describe("실행기(대역 · 가짜 시계)", () => {
       const now = r.store.get().cubes.find((c) => c.slot === 0)!;
       expect(now.mac4).toBe("NE:W0");
       expect(now.ai).toMatchObject({ phase: "run", task: "새 일", flow: [] });
+    });
+
+    it("실행기는 설정이 아니라 작업에 담긴 폴더(Cube.ai.workDir)로 연다", async () => {
+      // 시작 직후 실행기가 쥐기 전에 설정의 폴더를 바꾼다
+      const start0 = exec.start.bind(exec);
+      exec.start = (slot) => {
+        r.store.change((s) => (s.settings.prefs.workDir = "/elsewhere"));
+        start0(slot);
+      };
+      await start();
+      expect(ai().workDir).toBe(work);
+      expect(threads().map((x) => x.cwd)).toEqual([work]);
+      expect(calls("skills/list")).toEqual([{ cwds: [work], forceReload: true }]);
     });
 
     it("도는 중에 작업 폴더를 바꿔도 다음 과정은 처음의 폴더로 열린다", async () => {
