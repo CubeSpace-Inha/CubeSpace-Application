@@ -7,8 +7,9 @@ import "./styles/base.css";
 import "./styles/parts.css";
 import { App } from "./App";
 import { PickerScreen } from "./screens/PickerScreen";
-import type { CubeSpaceApi, Slot } from "@cubespace/protocol";
+import type { CubeSpaceApi } from "@cubespace/protocol";
 import type { ShellApi } from "../shell";
+import { parseAiSlot } from "./model/aiSlot";
 import { AiScreen } from "./screens/AiScreen";
 
 declare global {
@@ -41,7 +42,7 @@ async function connectShell(): Promise<ShellApi> {
 const shell = await connectShell();
 
 // AI 창은 ?ai=<슬롯>으로 열려 그 슬롯 큐브의 화면을 그린다
-const ai = params.get("ai");
+const ai = parseAiSlot(params.get("ai"));
 if (ai !== null) document.documentElement.classList.add("aihost");
 
 // 고르기 목록 창은 ?picker=1로 열려 목록만 그린다
@@ -51,7 +52,7 @@ if (picker) document.documentElement.classList.add("pickhost");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {ai !== null ? (
-      <AiScreen api={bridge} shell={shell} slot={Number(ai) as Slot} />
+      <AiScreen api={bridge} shell={shell} slot={ai} />
     ) : picker ? (
       <PickerScreen api={bridge} />
     ) : (
