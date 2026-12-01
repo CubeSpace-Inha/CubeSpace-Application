@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CodexMissing, codexEnv, findCodex, killCommand, openCodex, type Codex } from "../src/codex";
+import { CodexMissing, codexEnv, findCodex, killAllCodex, killCommand, openCodex, type Codex } from "../src/codex";
 import { codexDouble } from "./codexDouble";
 
 const FAKE = fileURLToPath(new URL("./fakeCodex.mjs", import.meta.url));
@@ -335,6 +335,27 @@ describe("openCodex", () => {
     // 죽은 자식에 닫기를 불러도 아무 일 없다
     c.close();
     c.kill();
+  });
+
+  it("killAllCodex()는 initialize를 기다리는 자식도 바로 죽이고, 그 openCodex는 거절된다", async () => {
+    const pending = openCodex(scenario({ mute: ["initialize"] })).catch((e: unknown) => e);
+    const t0 = Date.now();
+    while (!(existsSync(join(dir, "log.jsonl")) && log().some((l) => l.method === "initialize"))) {
+      if (Date.now() - t0 > 3000) throw new Error("가짜 서버가 initialize를 받지 못했어요");
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    const pid = log()[0]!.pid as number;
+    killAllCodex();
+    expect(await pending).toEqual(new Error("Codex가 꺼졌어요"));
+    let code: string | undefined;
+    try {
+      process.kill(pid, 0);
+    } catch (e) {
+      code = (e as NodeJS.ErrnoException).code;
+    }
+    expect(code).toBe("ESRCH");
+    // 끝난 자식은 목록에서 빠져, 다시 불러도 아무 일 없다
+    killAllCodex();
   });
 
   it("없는 실행 파일은 CodexMissing으로 거절한다", async () => {

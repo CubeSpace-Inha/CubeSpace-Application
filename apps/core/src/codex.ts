@@ -105,6 +105,14 @@ function forceKill(child: ChildProcess) {
   spawnSync(k.cmd, k.args, { stdio: "ignore", windowsHide: true, timeout: 5_000 });
 }
 
+// 띄운 때부터 끝날 때까지의 모든 자식. 계정 · 실행기가 아직 손에 쥐지 못한 초기화 중의 자식도 core를 끝낼 때 죽이려고 둔다
+const spawned = new Set<ChildProcess>();
+
+// core를 끝낼 때: 살아 있는 자식을 모두 바로 강제로 끝낸다(이 뒤 process.exit라 기다리지 않는다)
+export function killAllCodex(): void {
+  for (const child of spawned) forceKill(child);
+}
+
 type Msg = { id?: unknown; method?: unknown; params?: unknown; result?: unknown; error?: { message?: unknown } | null };
 
 // 자식 프로세스에 요청 · 답 · 알림의 짝을 잇는다. 죽은 자식에 쓰다 난 오류(EPIPE 등)로 core가 멈추지 않게 오류를 모두 받는다
@@ -222,6 +230,8 @@ export async function openCodex(o: {
   } catch (e) {
     throw new CodexMissing("이 PC에 Codex가 없어요", { cause: e });
   }
+  spawned.add(child);
+  child.once("exit", () => spawned.delete(child));
   const { codex, send } = wire(child);
   try {
     await new Promise<void>((ok, fail) => {
@@ -229,6 +239,7 @@ export async function openCodex(o: {
       child.once("error", fail);
     });
   } catch (e) {
+    spawned.delete(child); // 띄우지 못한 자식은 끝남 알림이 오지 않을 수 있다
     throw new CodexMissing("이 PC에 Codex가 없어요", { cause: e });
   }
   try {

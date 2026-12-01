@@ -6,7 +6,7 @@ import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
-import { findCodex, openCodex } from "./codex";
+import { findCodex, killAllCodex, openCodex } from "./codex";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { attachPersist } from "./persist";
@@ -104,6 +104,7 @@ async function main() {
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
     exec?.stopAll();
+    killAllCodex(); // 위 둘이 아직 받지 못한 초기화 중의 자식까지
     process.exit(0);
   };
 
