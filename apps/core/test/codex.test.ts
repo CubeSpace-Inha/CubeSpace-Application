@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CodexMissing, codexEnv, findCodex, openCodex, type Codex } from "../src/codex";
+import { CodexMissing, codexEnv, findCodex, killCommand, openCodex, type Codex } from "../src/codex";
 import { codexDouble } from "./codexDouble";
 
 const FAKE = fileURLToPath(new URL("./fakeCodex.mjs", import.meta.url));
@@ -59,6 +59,16 @@ describe("findCodex", () => {
       args: [],
       node: false,
     });
+  });
+});
+
+describe("killCommand", () => {
+  it("win32는 shell 없이 taskkill로 프로세스 나무째 끝내고, 그 밖은 null(신호)이다", () => {
+    expect(killCommand("win32", 4242)).toEqual({ cmd: "taskkill", args: ["/PID", "4242", "/T", "/F"] });
+    expect(killCommand("darwin", 4242)).toBeNull();
+    expect(killCommand("linux", 4242)).toBeNull();
+    // 띄우지 못한 자식은 번호가 없다
+    expect(killCommand("win32", undefined)).toBeNull();
   });
 });
 

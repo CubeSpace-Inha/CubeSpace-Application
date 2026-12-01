@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { win32 } from "node:path";
 import { createInterface } from "node:readline";
 
@@ -83,6 +83,26 @@ export function codexEnv(
   // 앱의 core는 Electron 실행 파일을 Node로 돌린 것이라, 같은 실행 파일로 JS를 돌리려면 이 변수가 있어야 한다
   if (cmd.node) env.ELECTRON_RUN_AS_NODE = "1";
   return env;
+}
+
+// 강제로 끝낼 때 부를 명령. win32에서 npm 입구(codex.js)를 node로 돌리면 진짜 서버는 그 자식이라 입구만 죽이면 서버가 남아,
+// 프로세스 나무째 끝낸다. null = 그 프로세스에 SIGKILL
+export function killCommand(
+  platform: NodeJS.Platform,
+  pid: number | undefined,
+): { cmd: string; args: string[] } | null {
+  return platform === "win32" && pid !== undefined
+    ? { cmd: "taskkill", args: ["/PID", String(pid), "/T", "/F"] }
+    : null;
+}
+
+function forceKill(child: ChildProcess) {
+  // 끝난 자식의 번호는 다른 프로세스가 받았을 수 있다
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const k = killCommand(process.platform, child.pid);
+  if (!k) return void child.kill("SIGKILL");
+  // shell 없이 끝날 때까지 기다린다(core가 바로 끝나도 나무가 남지 않게). 실패는 버린다
+  spawnSync(k.cmd, k.args, { stdio: "ignore", windowsHide: true, timeout: 5_000 });
 }
 
 type Msg = { id?: unknown; method?: unknown; params?: unknown; result?: unknown; error?: { message?: unknown } | null };
@@ -175,11 +195,11 @@ function wire(child: ChildProcess) {
       if (over) return;
       end();
       stdin.end();
-      killTimer = setTimeout(() => child.kill("SIGKILL"), CLOSE_KILL_MS);
+      killTimer = setTimeout(() => forceKill(child), CLOSE_KILL_MS);
     },
     kill() {
       end();
-      child.kill("SIGKILL");
+      forceKill(child);
     },
     exited,
   };
