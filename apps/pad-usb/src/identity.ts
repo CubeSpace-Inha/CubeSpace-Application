@@ -80,7 +80,9 @@ type Slot = {
   retryAt: number;
   liftedAt: number; // 빛을 모른 채 뗀 때(0 = 아님)
   confirm: number | null; // 새 빛 하나만 보여 확인 식별 중인 그 빛의 key: 같은 빛이 꺼졌다 돌아와야 짝
-  alone: number | null; // 합쳐진 큐브의 마지막 자리 곁에 빛이 없어진 때(null = 곁에 빛이 있음)
+  alone: number | null; // 합쳐진 빛이 없어진 때(null = 아직 있음)
+  mergedKey: number | null; // 합쳐진 빛의 key(함께 밀려도 따라간다). 잠깐 잃으면 마지막 자리 곁의 빛으로 잇는다
+  mergedXy: Xy | null; // 합쳐진 빛의 마지막 자리
 };
 type Orphan = { since: number; needIdent: boolean };
 type Ident = {
@@ -180,6 +182,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     s.seated = true;
     s.merged = false;
     s.alone = null;
+    s.mergedKey = null;
     s.needIdent = false;
     c.sentXy = spots.get(key)!.xy;
     o.push({ to: "pad", line: out.ack(slotNo) }, cubeMsg(c, c.sentXy));
@@ -284,14 +287,21 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         }
 
     // 빛을 잃고 3 s 안에 새 빛이 없는데 무선은 그대로면 패드 밖으로 밀린 것: 적외선을 끄게 인식도 푼다.
-    // 합쳐진 큐브는 마지막 자리 곁에 빛이 남아 있는 동안은 섞여 있을 수 있어 기다리고, 곁에 빛이 없어진 때부터 센다.
+    // 합쳐진 큐브는 합쳐진 빛이 있는 동안(함께 밀려 옮겨 가도) 섞여 있으니 기다리고, 그 빛이 없어진 때부터 센다.
     // 식별 중에는 여기 오지 않는다(식별로 끈 빛을 사라짐으로 보지 않게)
     for (const [slotNo, s] of W) {
       const c = cubes.get(s.id)!;
       if (c.spotKey !== null || c.sentXy === null) continue;
       if (s.merged) {
-        const at = c.sentXy;
-        if ([...spots.values()].some((sp) => sp.seen && dist(sp.xy, at) <= MERGE_MM)) {
+        // 보이는지로 본다: 식별이 잇달아 돌면 안 보이는 빛도 붙잡혀(hold) 남아 있다
+        let sp = s.mergedKey === null ? undefined : spots.get(s.mergedKey);
+        if (!sp?.seen) {
+          const at = sp?.xy ?? s.mergedXy;
+          sp = at ? [...spots.values()].find((x) => x.seen && dist(x.xy, at) <= tracker.joinMm) : undefined;
+          if (sp) s.mergedKey = sp.key;
+        }
+        if (sp?.seen) {
+          s.mergedXy = sp.xy;
           s.alone = null;
           continue;
         }
@@ -390,6 +400,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         liftedAt: 0,
         confirm: null,
         alone: null,
+        mergedKey: null,
+        mergedXy: null,
       });
       const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
       st.lastSeq = null;
@@ -581,11 +593,15 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         if (near) {
           s.merged = true;
           s.alone = null;
+          s.mergedKey = near.key;
+          s.mergedXy = near.xy;
           const sc = cubes.get(owners.get(near.key)!)!;
           const ss = slots.get(sc.slot!)!;
           ss.seated = false;
           ss.merged = true;
           ss.alone = null;
+          ss.mergedKey = near.key;
+          ss.mergedXy = near.xy;
           ss.since = ms;
           ss.parked = false;
           owners.delete(near.key);

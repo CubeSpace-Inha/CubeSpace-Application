@@ -1051,4 +1051,18 @@ describe("검토 3차(웨이브 재검토)", () => {
     expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
     expect(vacated(s, n, 1)).toEqual({ nulls: 0, unlink: false });
   });
+
+  for (const dx of [40, 80])
+    it(`X2 합쳐진 두 큐브를 붙인 채 ${dx} mm 밀고 두어도(S1 눌림, 빛 있음) 자리를 비우지 않는다`, () => {
+      const s = mergedPair();
+      const n = s.outs.length;
+      for (let k = 1; k <= 10; k++) {
+        s.light(1, [60 + (dx * k) / 10, 60]);
+        s.light(2, [75 + (dx * k) / 10, 60]);
+        s.run(100);
+      }
+      s.run(10_000);
+      expect(vacated(s, n, 1)).toEqual({ nulls: 0, unlink: false });
+      expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
+    });
 });
