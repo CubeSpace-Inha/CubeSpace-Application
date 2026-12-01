@@ -1,4 +1,4 @@
-import type { Envelope } from "./envelope";
+import type { Empty, Envelope } from "./envelope";
 
 // 패드 프로그램 ↔ core. core는 실물 패드와 가상 패드를 구분하지 않는다.
 // 큐브 id는 패드가 붙인 고유 번호(지금은 MAC 뒤 4자리, 스냅샷 Cube.mac4와 같다).
@@ -30,7 +30,9 @@ export type PadToCore =
   | Envelope<"cube", { id: string; xy: Xy | null; lifted?: true }> // 놓기 · 옮기기(xy), 살짝 뜸(lifted), 빼기(null)
   | Envelope<"dial", { id: string; level: DialLevel }> // 셔틀 다이얼. 넘기기는 core가 한다
   | Envelope<"tap", { id: string }> // 두 번 두드림
+  | Envelope<"tap1", { id: string }> // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정)
   | Envelope<"tap3", { id: string }> // 세 번 두드림
+  | Envelope<"padButton", Empty> // 패드 옆 버튼 짧게 누름: 큐브로 다루는 모니터를 다음 것으로
   | Envelope<
       "diag",
       {

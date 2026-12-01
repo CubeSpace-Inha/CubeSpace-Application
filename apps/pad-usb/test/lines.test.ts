@@ -29,6 +29,15 @@ describe("parseLine", () => {
     });
     expect(parseLine("#boot ok")).toEqual({ k: "#", text: "boot ok" });
   });
+  it("E 줄 tap1 · K 줄(옆 버튼 누른 횟수 uint8)", () => {
+    expect(parseLine("E,3,4,tap1")).toEqual({ k: "E", slot: 3, seq: 4, ev: "tap1" });
+    expect(parseLine("K,7")).toEqual({ k: "K", n: 7 });
+    expect(parseLine("K,255\r")).toEqual({ k: "K", n: 255 });
+    expect(parseLine("K,256")).toBeNull();
+    expect(parseLine("K,-1")).toBeNull();
+    expect(parseLine("K")).toBeNull();
+    expect(parseLine("K,1,2")).toBeNull();
+  });
   it("D 줄: 다이얼 단계 −2..2", () => {
     expect(parseLine("D,2,9,-2")).toEqual({ k: "D", slot: 2, seq: 9, level: -2 });
     expect(parseLine("D,2,10,0\r")).toEqual({ k: "D", slot: 2, seq: 10, level: 0 });

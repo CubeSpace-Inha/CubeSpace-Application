@@ -1,5 +1,5 @@
 // 실물 패드와 주고받는 USB 시리얼 줄(명세 7.4). 순수 함수만 둔다.
-export type PadEvent = "placed" | "removed" | "tap2" | "tap3" | "dock" | "lowbatt" | "sleep";
+export type PadEvent = "placed" | "removed" | "tap1" | "tap2" | "tap3" | "dock" | "lowbatt" | "sleep";
 export type DialLevel = -2 | -1 | 0 | 1 | 2;
 export type BattState = 0 | 1 | 2; // 배터리 · 도크 · USB
 
@@ -12,9 +12,10 @@ export type PadLine =
   | { k: "D"; slot: number; seq: number; level: DialLevel }
   | { k: "B"; slot: number; seq: number; mv: number; pct: number; state: BattState }
   | { k: "A"; ms: number; slot: number; seq: number; ax: number; ay: number }
+  | { k: "K"; n: number } // 옆 버튼 짧게 누름. n = 누른 횟수(uint8, 넘으면 0부터)
   | { k: "#"; text: string };
 
-const EVENTS: readonly string[] = ["placed", "removed", "tap2", "tap3", "dock", "lowbatt", "sleep"];
+const EVENTS: readonly string[] = ["placed", "removed", "tap1", "tap2", "tap3", "dock", "lowbatt", "sleep"];
 const CELLS = 77;
 
 function int(s: string | undefined): number | null {
@@ -88,6 +89,10 @@ export function parseLine(raw: string): PadLine | null {
       return p.length === 6 && slot !== null && n
         ? { k: "A", ms: n[0]!, slot, seq: n[1]!, ax: n[2]!, ay: n[3]! }
         : null;
+    }
+    case "K": {
+      const n = int(p[1]);
+      return p.length === 2 && n !== null && n >= 0 && n <= 255 ? { k: "K", n } : null;
     }
     default:
       return null;

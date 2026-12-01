@@ -9,7 +9,9 @@ export type Out =
   | { to: "core"; type: "cube"; payload: { id: string; xy: [number, number] | null; lifted?: true } }
   | { to: "core"; type: "dial"; payload: { id: string; level: DialLevel } }
   | { to: "core"; type: "tap"; payload: { id: string } }
+  | { to: "core"; type: "tap1"; payload: { id: string } }
   | { to: "core"; type: "tap3"; payload: { id: string } }
+  | { to: "core"; type: "padButton"; payload: Record<string, never> }
   | { to: "core"; type: "sync" }
   | {
       to: "core";
@@ -441,6 +443,9 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
               o.push(cubeMsg(c, sp.xy, true));
             }
           }
+          break;
+        case "tap1":
+          if (s.seated) o.push({ to: "core", type: "tap1", payload: { id: c.id } });
           break;
         case "tap2":
           if (s.seated) o.push({ to: "core", type: "tap", payload: { id: c.id } });

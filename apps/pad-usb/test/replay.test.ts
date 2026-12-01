@@ -205,6 +205,19 @@ describe("방향·재시작", () => {
   });
 });
 
+it("K 줄(옆 버튼 짧게)은 누를 때마다 core에 padButton", () => {
+  const outs: Out[] = [];
+  const r = createRunner((o) => outs.push(o));
+  r.line(0, "H,1.0,aa:bb:cc:dd:e1:f1,0,0,0,0,0,0,0");
+  r.line(0, `F,100,${Array(77).fill(0).join(",")}`);
+  r.line(10, "K,1");
+  r.line(20, "K,2");
+  expect(outs.filter((o) => o.to === "core")).toEqual([
+    { to: "core", type: "padButton", payload: {} },
+    { to: "core", type: "padButton", payload: {} },
+  ]);
+});
+
 describe("패드 시계(millis) 넘어감", () => {
   const C = "C,1,up,aa:bb:cc:dd:e1:f1";
   const id = "E1:F1";

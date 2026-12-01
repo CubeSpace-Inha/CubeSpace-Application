@@ -439,6 +439,18 @@ describe("사건과 전지", () => {
     ]);
   });
 
+  it("자리 잡은 큐브의 tap1 → core tap1, 자리 없으면 없음", () => {
+    const s = one();
+    const taps = () => s.outs.filter((x) => x.to === "core" && x.type === "tap1");
+    s.ev(1, "tap1");
+    expect(taps()).toEqual([]);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    s.ev(1, "tap1");
+    expect(taps()).toEqual([{ to: "core", type: "tap1", payload: { id: idOf(1) } }]);
+  });
+
   it("lowbatt · sleep · dock → diag", () => {
     const s = one();
     s.ev(1, "lowbatt");

@@ -153,6 +153,9 @@ export function createRunner(
       case "B":
         emit(identity.battery(l.slot, l.seq, l.pct, l.state), false);
         break;
+      case "K":
+        send({ to: "core", type: "padButton", payload: {} });
+        break;
       case "A": {
         identity.accel(l.slot, l.seq);
         const id = slotOf.get(l.slot);
