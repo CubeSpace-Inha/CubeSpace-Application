@@ -41,17 +41,16 @@ export function createPadLink(
   const levels = new Map<string, DialLevel>();
   let quiet: ReturnType<typeof setTimeout> | undefined;
   let waitBack: ReturnType<typeof setTimeout> | undefined;
+  let expired = false; // 다시 붙은 뒤 15 s가 지났다
 
-  // 패드가 붙은 뒤 15 s 안에 돌아오지 않은 큐브는 패드 밖으로 친다. 사용자가 뺐는지 모르니 창은 내리지도 옮기지도 않는다
-  // (배치는 다음 계기에 다시 한다, 저전압과 같음)
+  // 패드가 붙은 뒤 15 s 안에 돌아오지 않고 무선도 끊긴 큐브는 패드 밖으로 친다. 사용자가 뺐는지 모르니 창은 내리지도
+  // 옮기지도 않고(배치는 다음 계기에 다시 한다, 저전압과 같음), 늦게 돌아와도 놓은 것으로 보지 않게 재인식 대기로 둔다.
+  // 무선이 붙어 있는 큐브는 아직 식별 중일 수 있어 계속 기다린다(N2)
   function giveUp() {
     waitBack = undefined;
+    expired = true;
     store.change((s) => {
-      for (const c of s.cubes)
-        if (c.state === "recog") {
-          c.state = c.window ? "run" : "idle";
-          c.xy = null;
-        }
+      for (const c of s.cubes) if (c.state === "recog" && c.link === "down") c.xy = null;
     });
   }
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
@@ -143,14 +142,19 @@ export function createPadLink(
         // 패드가 끊기기 전(또는 앱을 끄기 전) 패드 위였던 큐브: 다시 식별돼도 놓은 것이 아니다(I6)
         let back = false;
         if (c.state === "recog") {
-          if (!p?.xy) continue; // 아직 돌아오지 않음: 끊기기 전 자리 · 배치를 그대로 둔다
+          if (!p?.xy) {
+            // 아직 돌아오지 않음: 끊기기 전 자리 · 배치를 그대로 둔다. 기다린 시간이 지났고 무선도 끊겼으면 자리만 비운다
+            // (창은 내리지도 옮기지도 않고, 돌아와도 놓은 것으로 보지 않게 재인식 대기는 남긴다, N2)
+            if (expired && c.link === "down") c.xy = null;
+            continue;
+          }
           c.state = c.window ? "run" : "idle";
           if (c.xy) {
             // 끊기기 전 자리로 돌아옴: 옮긴 것도 놓은 것도 아니라 배치를 건드리지 않는다
             if (!p.lifted) c.xy = p.xy;
             continue;
           }
-          back = true; // 앱을 다시 켠 뒤 처음 확정: 맡은 창은 배치에 넣되 밑의 창에 묶지 않는다
+          back = true; // 자리를 모르는 채(앱을 다시 켬 · 기다린 시간이 지남) 처음 확정: 맡은 창은 배치에 넣되 밑의 창에 묶지 않는다
         }
         // 살짝 뜸: 자리는 앞 값을 지킨다(패드 밖이던 큐브는 밖에 남는다). 패드 위 큐브만 상태를 바꾼다
         if (p?.lifted && p.xy) {
@@ -263,6 +267,7 @@ export function createPadLink(
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
           clearTimeout(waitBack);
+          expired = false;
           waitBack = store.get().cubes.some((c) => c.state === "recog") ? setTimeout(giveUp, RETURN_MS) : undefined;
           break;
         case "sync": {
@@ -333,6 +338,7 @@ export function createPadLink(
       levels.clear();
       clearTimeout(waitBack);
       waitBack = undefined;
+      expired = false;
       store.change((s) => {
         s.pad.session = "lost";
         s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)

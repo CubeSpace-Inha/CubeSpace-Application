@@ -352,20 +352,40 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(r.cube(C_OFF_PAD).window).toBe("w3");
   });
 
-  it("15 s 안에 돌아오지 않은 큐브는 패드 밖으로 치되 창은 내리지도 옮기지도 않는다", async () => {
+  it("15 s 안에 돌아오지 않고 무선도 끊긴 큐브는 패드 밖으로 치되 창은 내리지도 옮기지도 않는다", async () => {
     const { p2, layout, n } = await replug();
     p2.emit("cube", { id: A, xy: [40, 60] });
     vi.advanceTimersByTime(14_999);
     expect(r.cube(B)).toMatchObject({ state: "recog", xy: [150, 60] });
     vi.advanceTimersByTime(1);
-    expect(r.cube(B)).toMatchObject({ state: "run", xy: null, window: "w2" });
-    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "idle", xy: null });
+    expect(r.cube(B)).toMatchObject({ state: "recog", xy: null, window: "w2" });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "recog", xy: null });
     expect(r.store.get().layout).toEqual(layout);
     expect(layouts()).toHaveLength(n);
     expect(cmds()).toEqual([]);
-    // 그 뒤에 놓이면 보통 놓기다(맡은 창이 배치에 돌아온다)
+    // 늦게 돌아와도 놓은 것이 아니다: 맡은 창은 배치에 돌아오고 안 묶인 큐브는 밑의 창에 묶이지 않는다(N2)
     p2.emit("cube", { id: B, xy: [150, 60] });
     expect(r.cube(B).state).toBe("run");
+    expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
+    p2.emit("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "idle", window: null });
+    expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
+  });
+
+  it("N2 15 s가 지나도 무선이 붙어 있는 큐브(아직 식별 전)는 자리 · 배치를 지키며 기다린다. 끊기면 그때 패드 밖으로", async () => {
+    const { p2, layout } = await replug();
+    p2.emit("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 80 },
+        { id: B, xy: null, link: "up", battPct: 80 },
+      ],
+    });
+    vi.advanceTimersByTime(20_000);
+    expect(r.cube(B)).toMatchObject({ state: "recog", xy: [150, 60], link: "up" });
+    expect(r.store.get().layout).toEqual(layout);
+    p2.emit("sync", { cubes: [{ id: A, xy: [40, 60], link: "up", battPct: 80 }] });
+    expect(r.cube(B)).toMatchObject({ state: "recog", xy: null, link: "down" });
+    expect(cmds()).toEqual([]);
   });
 });
 
