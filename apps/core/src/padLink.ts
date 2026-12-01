@@ -20,6 +20,7 @@ import { cubeLed, padCells } from "./display";
 import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
+const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
@@ -150,7 +151,10 @@ export function createPadLink(
           }
           c.state = c.window ? "run" : "idle";
           if (c.xy) {
-            // 끊기기 전 자리로 돌아옴: 옮긴 것도 놓은 것도 아니라 배치를 건드리지 않는다
+            const far = Math.hypot(p.xy[0] - c.xy[0], p.xy[1] - c.xy[1]) > RETURN_MOVE_MM;
+            // 끊기기 전 자리로 돌아옴: 옮긴 것도 놓은 것도 아니라 배치를 건드리지 않는다.
+            // 끊긴 동안 다른 곳으로 옮겨졌으면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다, N3)
+            if (far && !p.lifted) shifted.push({ c, was: inLayout(s, c) });
             if (!p.lifted) c.xy = p.xy;
             continue;
           }

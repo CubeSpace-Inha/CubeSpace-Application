@@ -387,6 +387,27 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(r.cube(B)).toMatchObject({ state: "recog", xy: null, link: "down" });
     expect(cmds()).toEqual([]);
   });
+
+  it("N3 끊긴 동안 30 mm 넘게 옮겨진 채 돌아오면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다)", async () => {
+    const { p2, layout } = await replug();
+    p2.emit("cube", { id: A, xy: [60, 60] }); // 20 mm: 끊기기 전 자리
+    expect(r.store.get().layout).toEqual(layout);
+    p2.emit("cube", { id: B, xy: [150, 60] });
+    p2.emit("cube", { id: A, xy: [60, 60] });
+    // A가 B 오른쪽으로 옮겨져 있었다
+    r.pad.close();
+    const p3 = fakeConn();
+    r.link.attach(p3.conn);
+    p3.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p3.emit("sync", { cubes: [] });
+    p3.emit("cube", { id: B, xy: [150, 60] });
+    p3.emit("cube", { id: A, xy: [190, 60] });
+    expect(r.store.get().layout.map((l) => [l.window, l.rect[0] < 0.5 ? "left" : "right"])).toEqual([
+      ["w1", "right"],
+      ["w2", "left"],
+    ]);
+    expect(r.cube(C_OFF_PAD).window).toBeNull();
+  });
 });
 
 describe("앱을 다시 켜기(스펙 6.7, C1): 묶임 · 아이콘은 디스크에서 살아난다", () => {
