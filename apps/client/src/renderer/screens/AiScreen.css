@@ -367,3 +367,249 @@ html.aihost #root {
 .aiempty .btn {
   margin-top: 10px;
 }
+/* 흐름(시안 .fsay · .fact · .fend · .fprev · .fthink) */
+.flow {
+  display: grid;
+  gap: 12px;
+}
+.fsay {
+  display: grid;
+  gap: 6px;
+}
+.fsay ol,
+.fsay ul {
+  display: grid;
+  gap: 2px;
+  padding-left: 2px;
+  font-size: 13px;
+  color: var(--muted);
+  list-style: none;
+}
+.fsay ol {
+  counter-reset: f;
+}
+.fsay ol li {
+  counter-increment: f;
+}
+.fsay ol li::before {
+  content: counter(f) ". ";
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.fsay ul li::before {
+  content: "· ";
+  color: var(--faint);
+}
+.fendw {
+  display: grid;
+  gap: 12px;
+}
+.fsep {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.fend ul {
+  font-size: 14px;
+  color: var(--ink);
+}
+.fgrp {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  list-style: none;
+}
+.fact {
+  display: grid;
+  grid-template-columns: 14px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 26px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.fact .fm {
+  width: 6px;
+  height: 6px;
+  justify-self: center;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.fact.run .fm {
+  width: 12px;
+  height: 12px;
+  background: none;
+  border: 1.5px solid var(--z4);
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+.fact b {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.fact > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.fact.bysk b {
+  color: color-mix(in srgb, var(--z4) 72%, var(--ink));
+}
+.fact.bysk:not(.run) .fm {
+  background: var(--z4);
+}
+.fact.bysk .tag {
+  color: var(--ink);
+}
+.fact.bysk.run .tag {
+  background: color-mix(in srgb, var(--z4) 18%, transparent);
+  color: color-mix(in srgb, var(--z4) 72%, var(--ink));
+}
+.fprev {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fprev svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fthink {
+  display: flex;
+  align-items: center;
+  min-height: 26px;
+  font-size: 12.5px;
+  color: var(--faint);
+}
+.fthink .dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 3px;
+}
+.fthink .dots i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: aidot 1.2s ease-in-out infinite;
+}
+.fthink .dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.fthink .dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes aidot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.aim .note.bad {
+  color: var(--bad);
+}
+/* 스킬 단추와 목록(시안 .skb · .skm · .skr) */
+.skb {
+  gap: 4px;
+  padding-right: 6px;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.skb:hover,
+.skb[aria-expanded="true"] {
+  background: var(--sunk2);
+}
+.skb .chev {
+  width: 9px;
+  height: 9px;
+}
+.aiw .composer > .pick.ask {
+  position: absolute;
+  z-index: 12;
+  left: 6px;
+  right: 6px;
+  bottom: 40px;
+}
+.skm {
+  position: absolute;
+  z-index: 12;
+  left: 6px;
+  right: 6px;
+  bottom: 40px;
+  display: grid;
+  gap: 2px;
+  max-height: 60cqh;
+  overflow-y: auto;
+  padding: 11px 6px 6px;
+  border-radius: 14px;
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    var(--pop-shadow);
+  transform-origin: 50% 100%;
+  animation: szm 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+.skm > .note {
+  padding: 0 8px 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.skm > .note.bad {
+  color: var(--bad);
+}
+.skr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 9px;
+  text-align: left;
+}
+button.skr:hover,
+button.skr:focus-visible {
+  background: var(--sunk);
+  outline: none;
+}
+.skr b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.skr > span > small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.skr.off b {
+  color: var(--muted);
+}
+.skr .btn {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}

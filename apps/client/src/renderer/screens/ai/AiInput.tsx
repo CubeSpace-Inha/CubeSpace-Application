@@ -1,14 +1,63 @@
-import { useState, type KeyboardEvent } from "react";
-import type { CubeSpaceApi, Slot } from "@cubespace/protocol";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
 import type { ShellApi } from "../../../shell";
 import type { AiView } from "../../model/aiWindow";
+import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../../model/aiSkillToken";
 import { errText } from "../../model/errText";
+import { AiSkillMenu } from "./AiSkillMenu";
 
 const EFF = ["낮음", "보통", "높음"] as const;
 
 // 입력칸과 그 아래 줄(GPT · 생각 세기 · 권한 · 폴더 · 보내기/멈추기). 글은 여기 상태라 새 스냅샷이 와도 남는다
-export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: ShellApi; slot: Slot; view: AiView }) {
+export function AiInput({
+  api,
+  shell,
+  slot,
+  view,
+  catalog,
+  askInstall,
+}: {
+  api: CubeSpaceApi;
+  shell: ShellApi;
+  slot: Slot;
+  view: AiView;
+  catalog: Skill[];
+  askInstall: boolean;
+}) {
   const [text, setText] = useState("");
+  const [caret, setCaret] = useState(0);
+  const [mode, setMode] = useState<"btn" | "dollar" | null>(null); // 스킬 목록을 연 길: 단추 · $ 입력
+  const box = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const place = useRef<number | null>(null); // 고른 뒤 캐럿을 둘 자리
+  const tok = dollarToken(text, caret);
+  const open = view.skills.length > 0 && (mode === "btn" || (mode === "dollar" && !!tok));
+
+  // 고른 글이 들어간 뒤 초점을 입력칸으로 돌리고 캐럿을 $이름 뒤에 둔다
+  useLayoutEffect(() => {
+    const at = place.current;
+    const t = box.current;
+    if (at === null || !t) return;
+    place.current = null;
+    t.focus();
+    t.setSelectionRange(at, at);
+  }, [text]);
+  // 바깥을 누르면 닫힌다
+  useEffect(() => {
+    if (!open) return;
+    const down = (e: MouseEvent) => {
+      if (!root.current?.contains(e.target as Node)) setMode(null);
+    };
+    document.addEventListener("mousedown", down);
+    return () => document.removeEventListener("mousedown", down);
+  }, [open]);
+  const choose = (name: string) => {
+    const r = mode === "dollar" && tok ? replaceToken(text, caret, tok, name) : appendMention(text, name);
+    place.current = r.caret;
+    setText(r.text);
+    setCaret(r.caret);
+    setMode(null);
+  };
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
   const running = view.state === "run" || view.state === "ask"; // 일하는 동안(묻는 중 포함)은 보내기 자리가 멈추기라 보낼 수 없다
@@ -28,6 +77,10 @@ export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: 
       .finally(() => setSending(false));
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Escape" && open) {
+      setMode(null);
+      return;
+    }
     // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
     e.preventDefault();
@@ -44,7 +97,7 @@ export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: 
   };
 
   return (
-    <div className="composer">
+    <div className="composer" ref={root}>
       {error && (
         <p className="aierr" role="alert">
           {error}
@@ -55,13 +108,29 @@ export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: 
         maxLength={2000}
         aria-label="이번에 할 일"
         placeholder={ready ? "이번에 할 일" : "이어서 시킬 일"}
+        ref={box}
         value={text}
         onChange={(e) => {
+          const c = e.target.selectionStart;
           setText(e.target.value);
+          setCaret(c);
           setError("");
+          if (dollarToken(e.target.value, c)) setMode("dollar");
+          else if (mode === "dollar") setMode(null);
         }}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={onKey}
       />
+      {open && (
+        <AiSkillMenu
+          api={api}
+          rows={view.skills}
+          catalog={catalog}
+          askInstall={askInstall}
+          query={mode === "dollar" && tok ? tok.query : null}
+          onChoose={choose}
+        />
+      )}
       <div className="cbar">
         <span className="aimeta">
           <i className="tag">GPT</i>
@@ -75,7 +144,20 @@ export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: 
             {view.effortEdit && <span>다이얼로 바꿔요</span>}
           </i>
           <i className="tag">{view.stage?.access === "read" ? "읽기만 해요" : "파일을 고쳐요"}</i>
-          {/* Task 41: 스킬 단추와 메뉴(.skb · .skm)가 여기 들어간다 */}
+          {view.skills.length > 0 && (
+            <button
+              type="button"
+              className={`tag skb${view.skills.some((r) => !r.ok) ? " warn" : ""}`}
+              aria-haspopup="menu"
+              aria-expanded={open}
+              onClick={() => setMode(open ? null : "btn")}
+            >
+              {skillButtonLabel(view.skills)}
+              <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+          )}
           <button type="button" className="tag fold" onClick={() => void pick()}>
             {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
           </button>

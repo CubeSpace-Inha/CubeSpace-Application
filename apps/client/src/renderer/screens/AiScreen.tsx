@@ -1,9 +1,12 @@
+import { useRef } from "react";
 import type { CubeSpaceApi, Slot } from "@cubespace/protocol";
 import type { ShellApi } from "../../shell";
+import { useFollowEnd } from "../hooks/useFollowEnd";
 import { useSnapshot } from "../hooks/useSnapshot";
-import { aiView } from "../model/aiWindow";
+import { aiView, thinking } from "../model/aiWindow";
 import { AiAsk } from "./ai/AiAsk";
 import { AiEmpty, isEmptyState } from "./ai/AiEmpty";
+import { AiFlowList } from "./ai/AiFlowList";
 import { AiHead } from "./ai/AiHead";
 import { AiInput } from "./ai/AiInput";
 import { AiPipe } from "./ai/AiPipe";
@@ -11,12 +14,14 @@ import "./AiScreen.css";
 
 const NOTE = {
   done: "이어서 시킬 일을 적어 주세요.",
-  halt: "멈췄어요. 이어서 시킬 일을 적어 주세요.",
+  halt: "멈췄어요. 여기까지 한 일은 남아 있어요.",
 } as const;
 
 // 큐브 칸에 뜨는 AI 창(?ai=<슬롯>). 머리 · 과정 줄 · 본문 · 입력칸. 창 크기가 곧 칸 크기라 가로로 넘치지 않는다
 export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: ShellApi; slot: Slot }) {
   const { snapshot } = useSnapshot(api);
+  const aim = useRef<HTMLDivElement>(null);
+  useFollowEnd(aim);
   if (!snapshot) return <main className="aiw" />;
   const view = aiView(snapshot, slot);
   if (!view.cube) return <main className="aiw" />;
@@ -38,7 +43,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
     <main className="aiw" aria-label={`큐브 ${view.cube.name}의 AI 창`}>
       <AiHead view={view} />
       <AiPipe pipe={view.pipe} />
-      <div className="aim">
+      <div className="aim" ref={aim}>
         {state === "ready" && (
           <div className="a">
             <p>
@@ -53,14 +58,28 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
             </ul>
           </div>
         )}
-        {/* Task 41: 일하는 흐름(.fsay · .fact · .fend · .fprev)이 여기 들어간다 */}
+        {ai && state !== "ready" && <AiFlowList flow={ai.flow} skills={snapshot.skills} thinking={thinking(ai)} />}
         {state === "ask" && ai?.ask && <AiAsk api={api} slot={slot} ask={ai.ask} />}
         {(state === "done" || state === "halt") && <p className="note">{NOTE[state]}</p>}
         {state === "fail" && (
-          <p className="note">일하다 멈췄어요. {ai?.error ? `${ai.error}. ` : ""}이어서 시킬 일을 적어 주세요.</p>
+          <>
+            <p className="note">일하다 멈췄어요. 이어서 시킬 일을 적어 주세요.</p>
+            {ai?.error && (
+              <p className="note bad" role="alert">
+                {ai.error}
+              </p>
+            )}
+          </>
         )}
       </div>
-      <AiInput api={api} shell={shell} slot={slot} view={view} />
+      <AiInput
+        api={api}
+        shell={shell}
+        slot={slot}
+        view={view}
+        catalog={snapshot.skills}
+        askInstall={snapshot.settings.prefs.askInstall}
+      />
     </main>
   );
 }

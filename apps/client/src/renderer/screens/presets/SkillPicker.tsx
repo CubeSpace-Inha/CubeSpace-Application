@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Skill } from "@cubespace/protocol";
 import { skillKind } from "../../model/skills";
+import { SkillInstallAsk } from "../../parts/SkillInstallAsk";
 
 // 스킬 넣기 목록(시안 .pick): 그 과정에 아직 없는 스킬 전부. 줄마다 이름, 종류, 설명, 표지(받지 않았으면 "설치 필요", 내 PC 것이면 "검증 안 됨").
 // 받지 않은 목록 스킬은 설정(askInstall)이 켜져 있으면 받기 확인을 먼저 묻는다(이름 · 출처 주소 · 라이선스).
@@ -22,29 +23,10 @@ export function SkillPicker({
   };
   const ask = asking ? skills.find((k) => k.id === asking) : undefined;
 
-  if (ask) {
+  if (ask)
     return (
-      <div className="pick ask" role="dialog" aria-label="스킬 받기">
-        <p>
-          <b>{ask.name}</b> 스킬을 받을까요?
-        </p>
-        <dl>
-          <dt>출처</dt>
-          <dd>{ask.url}</dd>
-          <dt>라이선스</dt>
-          <dd>{ask.license ?? "알 수 없어요"}</dd>
-        </dl>
-        <div className="acts">
-          <button type="button" className="btn sm pri" disabled={busy} onClick={() => run(ask, true)}>
-            받기
-          </button>
-          <button type="button" className="btn sm ghost" disabled={busy} onClick={() => setAsking(null)}>
-            그만두기
-          </button>
-        </div>
-      </div>
+      <SkillInstallAsk skill={ask} busy={busy} onInstall={() => run(ask, true)} onCancel={() => setAsking(null)} />
     );
-  }
   return (
     <div className="pick" role="group" aria-label="넣을 스킬">
       {skills.length === 0 && <p className="note">넣을 수 있는 스킬이 더 없어요.</p>}

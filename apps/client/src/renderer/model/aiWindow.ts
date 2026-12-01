@@ -32,6 +32,10 @@ export type AiView = {
   effortEdit: boolean;
 };
 
+// 일하는 중이고 하는 중인 줄이 없으면(말이 나오기 직전) "생각하는 중"
+export const thinking = (ai: AiRun): boolean =>
+  ai.phase === "run" && !ai.flow.some((f) => (f.kind === "act" || f.kind === "skill") && f.busy);
+
 const EPS = 1e-9;
 
 // 정규화 사각형 [x0, y0, x1, y1]을 화면 칸 이름으로

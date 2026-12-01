@@ -125,14 +125,15 @@ it("done · fail은 이어서 시킬 수 있다고 알린다", async () => {
   expect(screen.getByRole("button", { name: "보내기" })).toBeTruthy();
   cleanup();
   mount(FIXTURES.aiFail!);
-  expect(await screen.findByText(/일하다 멈췄어요\. Codex가 꺼졌어요\./)).toBeTruthy();
+  expect(await screen.findByText("일하다 멈췄어요. 이어서 시킬 일을 적어 주세요.")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toBe("Codex가 꺼졌어요");
 });
 
 it("halt: 멈췄다고 알린다", async () => {
   const s = structuredClone(FIXTURES.aiRun!);
   s.cubes[1]!.ai!.phase = "halt";
   mount(s);
-  expect(await screen.findByText("멈췄어요. 이어서 시킬 일을 적어 주세요.")).toBeTruthy();
+  expect(await screen.findByText("멈췄어요. 여기까지 한 일은 남아 있어요.")).toBeTruthy();
 });
 
 it("noAccount · noCodex · noPreset: 안내와 단추, 입력칸 없음", async () => {
