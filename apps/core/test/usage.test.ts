@@ -305,6 +305,7 @@ describe("저장 파일", () => {
       "mac4",
       "mode",
       "name",
+      "onPad",
       "settings",
       "slot",
       "window",
@@ -328,7 +329,7 @@ describe("저장 파일", () => {
       downReason: "link",
       battPct: null,
       window: null,
-      state: "idle",
+      state: "recog", // 끌 때 패드 위였다: 다시 식별돼도 놓은 것으로 보지 않는다
       docked: false,
       charging: false,
     });
@@ -391,7 +392,10 @@ describe("저장 파일", () => {
     };
     writeFileSync(join(dir, DATA_FILE), JSON.stringify(ok));
     // 맡은 창 · 아이콘 칸이 없는 옛 2판 파일도 읽는다(묶임 없음, 기본 아이콘)
-    expect(loadData(dir)).toEqual({ ...ok, cubes: [{ ...ok.cubes[0], window: null, app: null, icon: "heart" }] });
+    expect(loadData(dir)).toEqual({
+      ...ok,
+      cubes: [{ ...ok.cubes[0], window: null, app: null, icon: "heart", onPad: false }],
+    });
     for (const bad of [
       { ...ok, v: 3 },
       { ...ok, usages: {} },
@@ -508,7 +512,7 @@ describe("저장 파일", () => {
     expect(store2.get().usages).toHaveLength(1);
     expect(store2.get().cubes[0]!.settings).toEqual([{ usage: id, stage: "plan" }]);
     // 창 프로그램이 붙어 같은 창인지 볼 때까지 그 창은 목록 · 고르기에 나오지 않는 "gone"으로 둔다
-    expect(store2.get().cubes[0]!).toMatchObject({ window: "w1", state: "run" });
+    expect(store2.get().cubes[0]!).toMatchObject({ window: "w1", state: "recog" }); // 패드 위였다
     expect(store2.get().windows).toEqual([{ id: "w1", app: "notepad", title: "", owner: "A", status: "gone" }]);
   });
 

@@ -278,6 +278,61 @@ it("core가 시작할 때 이미 패드 위인 묶인 큐브는 sync로 바로 �
   expect(last.items).toEqual([{ hwnd: "w1", rect: [0, 0, 1, 1] }]);
 });
 
+describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-usb 다시 켬, I6)", () => {
+  // 안 묶인 C를 빈 곳에 두고, 사용자가 메모장(w3)을 C 밑으로 옮긴 뒤 패드가 끊겼다 붙는다. pad-usb는 아무도 모르는 채 다시 시작한다
+  async function replug() {
+    const over: Record<string, Partial<WinInfo>> = { w3: { rect: [0.9, 0.9, 1, 1] } };
+    r = await rig(over);
+    r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD).window).toBeNull();
+    over.w3!.rect = [0.3, 0.2, 0.7, 0.6];
+    await vi.advanceTimersByTimeAsync(600);
+    const layout = r.store.get().layout;
+    const n = layouts().length;
+    r.pad.close();
+    const p2 = fakeConn();
+    r.link.attach(p2.conn);
+    p2.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p2.emit("sync", { cubes: [] });
+    return { p2, layout, n };
+  }
+
+  it("다시 식별되는 큐브는 놓은 것으로 보지 않는다: 밑의 창에 묶지 않고 배치도 하나씩 다시 나누지 않는다", async () => {
+    const { p2, layout, n } = await replug();
+    expect(r.store.get().layout).toEqual(layout);
+    expect(r.cube(A)).toMatchObject({ xy: [40, 60], state: "recog" });
+    p2.emit("cube", { id: A, xy: [41, 60] });
+    expect(r.store.get().layout).toEqual(layout);
+    p2.emit("cube", { id: B, xy: [150, 60] });
+    p2.emit("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ window: null, state: "idle", xy: [100, 50] });
+    expect(r.cube(A)).toMatchObject({ window: "w1", state: "run", xy: [41, 60] });
+    expect(r.store.get().layout).toEqual(layout);
+    expect(layouts()).toHaveLength(n);
+    expect(cmds()).toEqual([]);
+    // 돌아온 뒤에는 보통처럼: 빼면 내리고 다시 놓으면 묶는다
+    p2.emit("cube", { id: C_OFF_PAD, xy: null });
+    p2.emit("cube", { id: C_OFF_PAD, xy: [100, 50] });
+    expect(r.cube(C_OFF_PAD).window).toBe("w3");
+  });
+
+  it("15 s 안에 돌아오지 않은 큐브는 패드 밖으로 치되 창은 내리지도 옮기지도 않는다", async () => {
+    const { p2, layout, n } = await replug();
+    p2.emit("cube", { id: A, xy: [40, 60] });
+    vi.advanceTimersByTime(14_999);
+    expect(r.cube(B)).toMatchObject({ state: "recog", xy: [150, 60] });
+    vi.advanceTimersByTime(1);
+    expect(r.cube(B)).toMatchObject({ state: "run", xy: null, window: "w2" });
+    expect(r.cube(C_OFF_PAD)).toMatchObject({ state: "idle", xy: null });
+    expect(r.store.get().layout).toEqual(layout);
+    expect(layouts()).toHaveLength(n);
+    expect(cmds()).toEqual([]);
+    // 그 뒤에 놓이면 보통 놓기다(맡은 창이 배치에 돌아온다)
+    p2.emit("cube", { id: B, xy: [150, 60] });
+    expect(r.cube(B).state).toBe("run");
+  });
+});
+
 describe("앱을 다시 켜기(스펙 6.7, C1): 묶임 · 아이콘은 디스크에서 살아난다", () => {
   const W = (hwnd: string, exe: string, rect: WinInfo["rect"] = [0, 0, 1, 1]): WinInfo => ({
     hwnd,
@@ -347,6 +402,38 @@ describe("앱을 다시 켜기(스펙 6.7, C1): 묶임 · 아이콘은 디스크
     const r2 = await restart(dir, [W("w9", "mspaint.exe", [0.5, 0, 1, 1])]);
     expect(r2.cubeA()).toMatchObject({ window: null, icon: "star", state: "idle" });
     expect(lastLayout(r2.w) ?? []).toEqual([]);
+  });
+
+  it("I6 끌 때 패드 위였던 안 묶인 큐브는 다시 켠 뒤 식별돼도 밑의 창에 묶지 않는다. 그 뒤 놓으면 묶는다", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-restart-"));
+    await firstRun(dir);
+    // C(안 묶임)도 패드 위 빈 곳에 있었다
+    {
+      const b = setup();
+      attachPersist(b.store, dir);
+      await b.win.attach(driver([W("w3", "notepad.exe", [0, 0, 0.5, 1])]).conn);
+      const p = fakeConn();
+      b.pad.attach(p.conn);
+      p.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+      p.emit("sync", {
+        cubes: [
+          { id: A, xy: [40, 60], link: "up", battPct: 80 },
+          { id: C_OFF_PAD, xy: [150, 60], link: "up", battPct: 80 },
+        ],
+      });
+      expect(b.store.get().cubes.find((c) => c.mac4 === C_OFF_PAD)!.window).toBeNull();
+    }
+    // 다시 켜니 C 밑에 그림판(w9)이 있다
+    const r2 = await restart(dir, [W("w3", "notepad.exe", [0, 0, 0.5, 1]), W("w9", "mspaint.exe", [0.5, 0, 1, 1])]);
+    const p = fakeConn();
+    r2.pad.attach(p.conn);
+    p.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p.emit("cube", { id: C_OFF_PAD, xy: [150, 60] });
+    const c = () => r2.store.get().cubes.find((x) => x.mac4 === C_OFF_PAD)!;
+    expect(c()).toMatchObject({ window: null, state: "idle" });
+    p.emit("cube", { id: C_OFF_PAD, xy: null });
+    p.emit("cube", { id: C_OFF_PAD, xy: [150, 60] });
+    expect(c().window).toBe("w9");
   });
 
   it("같은 창 번호를 다른 프로그램 창이 쓰면(PC를 다시 켬) 묶지 않는다", async () => {

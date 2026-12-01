@@ -18,6 +18,8 @@ import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
 import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
+
+const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
@@ -38,6 +40,20 @@ export function createPadLink(
   // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
   const levels = new Map<string, DialLevel>();
   let quiet: ReturnType<typeof setTimeout> | undefined;
+  let waitBack: ReturnType<typeof setTimeout> | undefined;
+
+  // 패드가 붙은 뒤 15 s 안에 돌아오지 않은 큐브는 패드 밖으로 친다. 사용자가 뺐는지 모르니 창은 내리지도 옮기지도 않는다
+  // (배치는 다음 계기에 다시 한다, 저전압과 같음)
+  function giveUp() {
+    waitBack = undefined;
+    store.change((s) => {
+      for (const c of s.cubes)
+        if (c.state === "recog") {
+          c.state = c.window ? "run" : "idle";
+          c.xy = null;
+        }
+    });
+  }
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
@@ -124,6 +140,18 @@ export function createPadLink(
         if (c.link === "down") c.downReason = p?.lowVolt ? "lowVolt" : p?.asleep ? "sleep" : c.docked ? "dock" : "link";
         else delete c.downReason;
         if (p?.lowVolt && c.window) release(s, c);
+        // 패드가 끊기기 전(또는 앱을 끄기 전) 패드 위였던 큐브: 다시 식별돼도 놓은 것이 아니다(I6)
+        let back = false;
+        if (c.state === "recog") {
+          if (!p?.xy) continue; // 아직 돌아오지 않음: 끊기기 전 자리 · 배치를 그대로 둔다
+          c.state = c.window ? "run" : "idle";
+          if (c.xy) {
+            // 끊기기 전 자리로 돌아옴: 옮긴 것도 놓은 것도 아니라 배치를 건드리지 않는다
+            if (!p.lifted) c.xy = p.xy;
+            continue;
+          }
+          back = true; // 앱을 다시 켠 뒤 처음 확정: 맡은 창은 배치에 넣되 밑의 창에 묶지 않는다
+        }
         // 살짝 뜸: 자리는 앞 값을 지킨다(패드 밖이던 큐브는 밖에 남는다). 패드 위 큐브만 상태를 바꾼다
         if (p?.lifted && p.xy) {
           if (c.xy && !held.has(c.mac4)) {
@@ -144,7 +172,7 @@ export function createPadLink(
         if (moved && !pushed) shifted.push({ c, was });
         restore(c);
         // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)
-        if (c.mac4 === placed && wasOff && c.xy && c.mode === "window" && !c.window) {
+        if (c.mac4 === placed && wasOff && !back && c.xy && c.mode === "window" && !c.window) {
           const id = windowUnder(s, c);
           if (id) bindWindow(s, c, id);
         }
@@ -232,6 +260,8 @@ export function createPadLink(
             s.pad = { ...s.pad, session: "up", fw: e.payload.fw };
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
+          clearTimeout(waitBack);
+          waitBack = store.get().cubes.some((c) => c.state === "recog") ? setTimeout(giveUp, RETURN_MS) : undefined;
           break;
         case "sync": {
           const before = [...known.values()].filter((p) => p.xy).map((p) => p.id);
@@ -300,12 +330,17 @@ export function createPadLink(
       sentFrame = "";
       known.clear();
       levels.clear();
+      clearTimeout(waitBack);
+      waitBack = undefined;
       store.change((s) => {
         s.pad.session = "lost";
         s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
         s.picker = null; // 고르기는 아무것도 바꾸지 않고 닫는다
-        // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 둔다
-        for (const c of s.cubes) restore(c);
+        // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 두고, 다시 붙어 식별될 때까지 재인식 대기로 둔다
+        for (const c of s.cubes) {
+          restore(c);
+          if (c.xy) c.state = "recog";
+        }
         if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
       });
     });

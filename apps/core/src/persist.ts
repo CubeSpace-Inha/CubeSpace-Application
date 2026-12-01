@@ -30,6 +30,7 @@ export type PersistedCube = {
   window?: WindowId | null; // 맡은 창 번호(없으면 null). 이 칸이 없는 옛 파일도 읽는다
   app?: string | null; // 그 창의 앱 이름: 다시 켠 PC에서 같은 번호를 다른 창이 쓰면 묶지 않으려고
   icon?: string; // 등록 아이콘(REG_ICONS 키)
+  onPad?: boolean; // 끌 때 패드 위였다: 다시 켠 뒤 식별되면 놓은 것으로 보지 않는다(I6)
 };
 
 export type Persisted = {
@@ -103,6 +104,7 @@ function clean(d: Persisted): Persisted {
     x.window = typeof x.window === "string" && app !== null ? x.window : null;
     x.app = x.window ? app : null;
     x.icon = typeof x.icon === "string" ? x.icon : "heart";
+    x.onPad = x.onPad === true;
     cubes.push(x);
   }
   return {
@@ -151,18 +153,22 @@ export const persistOf = (s: Snapshot): Persisted => ({
       window: app === null ? null : c.window,
       app,
       icon: c.icon,
+      onPad: c.xy !== null || c.state === "recog",
     };
   }),
 });
 
 // 되살린 묶임: 창 프로그램이 붙기 전까지 그 창을 "gone"(목록 · 고르기 · 패드 그림에 안 나옴)으로 둔다.
 // 붙으면 winLink가 창 목록으로 바꾸며 같은 번호의 같은 앱 창이 없으면 묶임을 푼다
+// 끌 때 패드 위였던 큐브는 패드가 다시 알려 줄 때까지 재인식 대기로 둔다(padLink)
 function restoreWindow(s: Snapshot, c: Snapshot["cubes"][number], x: PersistedCube) {
   c.icon = x.icon ?? c.icon;
-  if (!x.window || !x.app || s.windows.some((w) => w.id === x.window)) return;
-  c.window = x.window;
-  c.state = "run";
-  s.windows.push({ id: x.window, app: x.app, title: "", owner: c.name, status: "gone" });
+  if (x.window && x.app && !s.windows.some((w) => w.id === x.window)) {
+    c.window = x.window;
+    c.state = "run";
+    s.windows.push({ id: x.window, app: x.app, title: "", owner: c.name, status: "gone" });
+  }
+  if (x.onPad) c.state = "recog";
 }
 
 // 저장 파일을 읽어 store에 되살리고, 그 뒤 바뀔 때마다 쓴다. 읽을 수 있는 2판 파일을 찾았으면 true

@@ -98,10 +98,10 @@ it("패드 밖이던 큐브가 살짝 뜸을 알려도 패드 밖에 남는다",
   expect(cube(C_OFF_PAD)).toMatchObject({ xy: null, state: "idle" });
 });
 
-it("살짝 뜬 채 패드가 끊기면 자리는 두고 상태만 되돌린다", () => {
+it("살짝 뜬 채 패드가 끊기면 자리는 두고 들림을 풀어 재인식 대기로 둔다", () => {
   pad.send("cube", LIFT);
   pad.close();
-  expect(cube(A)).toMatchObject({ state: "run", xy: [40, 60] });
+  expect(cube(A)).toMatchObject({ state: "recog", xy: [40, 60] });
   expect(cmds()).toEqual([]);
 });
 
