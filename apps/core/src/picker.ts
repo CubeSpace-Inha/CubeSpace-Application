@@ -79,14 +79,17 @@ export function prune(s: Snapshot, now: number): void {
     return;
   }
   const live = new Set(itemsOf(s, c, p.kind).map((i) => i.id));
+  const keep = (i: PickerItem) => i.id === NONE || live.has(i.id);
   const hi = p.items[p.index]?.id;
-  p.items = p.items.filter((i) => i.id === NONE || live.has(i.id));
+  const before = p.items.slice(0, p.index).filter(keep).length;
+  p.items = p.items.filter(keep);
   const at = p.items.findIndex((i) => i.id === hi);
   if (at >= 0) {
     p.index = at; // 앞 줄이 빠져도 강조는 같은 줄에 남고 시간도 그대로
   } else {
-    // 강조 줄 자신이 빠지면 같은 자리(다음 줄)로 옮기고 다시 센다
-    if (p.index >= p.items.length) p.index = 0;
+    // 강조 줄 자신이 빠지면 남은 다음 줄(끝이었으면 마지막 줄)로 옮기고 다시 센다.
+    // 전환 목록 current를 옮기는 규칙(filterSettings)과 같아야 지금 줄을 강조하던 목록이 지금 줄에 남는다
+    p.index = Math.min(before, Math.max(0, p.items.length - 1));
     p.until = now + PICK_HOLD_MS;
   }
   // 창: 묶지 않음만 남음, 세팅: 하나 이하

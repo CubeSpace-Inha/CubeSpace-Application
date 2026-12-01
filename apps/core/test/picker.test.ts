@@ -253,6 +253,25 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     expect(store.get().picker).toBeNull();
   });
 
+  it("고르는 중에 지금 줄과 그 앞 줄이 같이 빠져도 강조는 새 지금 줄과 같고 1.5초 뒤 바뀌지 않는다", async () => {
+    aiCube([
+      { usage: "u1", stage: "all" },
+      { usage: "u2", stage: "all" },
+      { usage: "u1", stage: "plan" },
+      { usage: "u3", stage: "all" },
+      { usage: "u4", stage: "all" },
+    ]);
+    store.change((s) => void (s.cubes.find((x) => x.mac4 === A)!.current = 2)); // u1/plan
+    pad.send("turn", { id: A, dir: "cw" }); // 열기만, 강조는 지금 줄
+    expect(store.get().picker!.items[store.get().picker!.index]!.id).toBe("u1|plan");
+    await api.removeCubeSetting(cube(A).slot, "u1");
+    const row = cube(A).settings[cube(A).current]!;
+    const p = store.get().picker!;
+    expect(p.items[p.index]!.id).toBe(`${row.usage}|${row.stage}`);
+    vi.advanceTimersByTime(1500);
+    expect(cube(A).settings[cube(A).current]).toEqual(row);
+  });
+
   it("세팅을 고르는 중에 용도를 지워 줄이 하나만 남으면 목록을 닫고 current가 범위 안에 남는다", async () => {
     aiCube(THREE);
     pad.send("turn", { id: A, dir: "cw" });
