@@ -40,6 +40,9 @@ const MAX_TRIES = 3;
 const ABSORBED_WAIT_MS = 500; // 배경이 된 빛이 있으면 1.5 s를 다 기다리지 않는다(5 s 안에 ack가 가야 적외선이 안 꺼짐)
 const ABSORBED_LIFE_MS = 5000; // 빛이 처음 보이고 5 s 넘게 ack가 없으면 큐브가 적외선을 꺼 다시 돌아올 수 없다(6.1)
 const LIFT_NULL_MS = 3500; // 빛을 모르는 채 뜬 큐브: 적외선 3 s 뒤에도 안 보이면 내린 것
+// S1이 눌린 채 빛을 잃은 큐브의 자리를 비우기까지. 배터리가 다 돼 꺼진 큐브는 빛을 잃고 감시 시간(2 s) 뒤 C,down이 오므로
+// 그보다 길게 기다려 가장자리 밖으로 밀린 것(무선 그대로)과 가른다
+const VACATE_MS = 3000;
 const TRAIL = 8;
 const MERGE_SHIFT_MM = 4; // 합쳐졌다면 남은 빛이 사라진 빛 쪽으로 이만큼은 끌려온다
 const MOVE_MM = 2;
@@ -260,10 +263,13 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
           spots.delete(key);
         }
 
-    // 빛을 잃고 1.5 s 안에 새 빛이 없으면 자리를 비운다
-    for (const [, s] of W) {
+    // 빛을 잃고 3 s 안에 새 빛이 없는데 무선은 그대로면 패드 밖으로 밀린 것: 적외선을 끄게 인식도 푼다
+    for (const [slotNo, s] of W) {
       const c = cubes.get(s.id)!;
-      if (!s.merged && c.spotKey === null && c.sentXy !== null && now - s.since >= PAIR_WINDOW_MS) nullCube(c, o);
+      if (!s.merged && c.spotKey === null && c.sentXy !== null && now - s.since >= VACATE_MS) {
+        o.push({ to: "pad", line: out.unlink(slotNo) });
+        nullCube(c, o);
+      }
     }
 
     for (const [slotNo, s] of slots) {
@@ -317,6 +323,9 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     if (mac) {
       const id = cubeId(mac);
       let c = cubes.get(id);
+      // 빛 없이 자리만 지키던 큐브(빛을 잃은 뒤 무선이 끊김)가 다시 붙었다: 패드 위라면 placed로 다시 맞추므로 먼저 비운다.
+      // 끊긴 동안의 일이라 core는 창을 내리지 않는다
+      if (c && c.spotKey === null && c.sentXy !== null) nullCube(c, o);
       if (!c)
         cubes.set(
           id,

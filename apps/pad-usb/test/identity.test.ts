@@ -453,7 +453,7 @@ describe("검토 1차 수정", () => {
     expect(near(last.get(idOf(4)) ?? null, P2)).toBe(true);
   });
 
-  it("I3 이웃 곁에서 빛이 사라져도 합쳐진 게 아니면 이웃은 자리를 지키고 1.5 s 뒤 null", () => {
+  it("I3 이웃 곁에서 빛이 사라져도 합쳐진 게 아니면 이웃은 자리를 지키고 3 s 뒤 null", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -803,4 +803,51 @@ describe("검토 2차(앱 감사)", () => {
       expect(s.id.seated(1)).toBe(idOf(1));
       expect(s.pad().some((l) => l.startsWith("ident"))).toBe(false);
     });
+
+  // 놓인 큐브의 빛이 사라지고 S1은 눌린 채: 패드 가장자리 밖으로 밀렸거나(I5), 배터리가 다 돼 꺼졌다(lowbatt가 빠짐)
+  function vanished() {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    const n = s.outs.length;
+    s.light(1, null);
+    return { s, after: () => s.outs.slice(n) };
+  }
+  const nulls = (o: Out[]) => o.filter((x) => x.to === "core" && x.type === "cube" && x.payload.xy === null);
+
+  it("I5 가장자리 밖으로 밀린 큐브(무선 그대로)는 3 s 뒤 unlink 줄과 xy: null", () => {
+    const { s, after } = vanished();
+    s.run(2500);
+    expect(nulls(after())).toHaveLength(0);
+    s.run(1000);
+    expect(nulls(after())).toHaveLength(1);
+    expect(
+      after()
+        .filter((x) => x.to === "pad")
+        .map((x) => (x as { line: string }).line),
+    ).toContain("unlink,1\n");
+  });
+
+  it("빛이 사라지고 2 s 뒤 무선도 끊기면(배터리 다 됨) 자리를 지키고, 다시 붙을 때 sync 전에 xy: null", () => {
+    const { s, after } = vanished();
+    s.run(2000);
+    s.feed(s.id.link(1, null, s.t)); // 감시 시간 2 s 뒤 C,down
+    s.run(5000);
+    expect(nulls(after())).toHaveLength(0);
+    expect(s.id.cubes()).toEqual([expect.objectContaining({ id: idOf(1), link: "down", xy: expect.any(Array) })]);
+    // 충전 뒤 다시 붙음: 패드 위에 있지 않으니 자리를 비운 뒤 sync
+    const n = s.outs.length;
+    s.link(1);
+    const o = s.outs.slice(n);
+    expect(o.map((x) => (x.to === "core" ? x.type : "pad"))).toEqual(["cube", "sync"]);
+    expect(nulls(o)).toHaveLength(1);
+    // 다시 패드에 놓으면 식별로 자리를 잡는다
+    s.ev(1, "placed");
+    s.light(1, P2);
+    s.run(3000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+  });
 });
