@@ -95,7 +95,7 @@ describe("고른 모니터(12/01 결정, I7)", () => {
     const { store, win } = setup();
     const w = driver();
     await win.attach(w.conn);
-    expect(store.get().monitor).toEqual({ no: 2, count: 3 });
+    expect(store.get().monitor).toEqual({ no: 2, count: 3, work: [0, 0, 1920, 1040] });
     await vi.advanceTimersByTimeAsync(250);
     expect(asked(w)).toEqual([2, 2]);
   });
@@ -130,7 +130,7 @@ describe("고른 모니터(12/01 결정, I7)", () => {
       type === "listMonitors" ? MONITORS.slice(0, 2) : type === "listWindows" ? [info("w1")] : null,
     );
     await win.attach(two.conn);
-    expect(store.get().monitor).toEqual({ no: 2, count: 2 });
+    expect(store.get().monitor).toEqual({ no: 2, count: 2, work: [0, 0, 1920, 1040] });
   });
 
   it("모니터를 아직 모르면(창 프로그램 없음) 버튼은 아무 일도 하지 않는다. 한 번 두드림도 아직 뜻이 없다", () => {

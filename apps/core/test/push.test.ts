@@ -113,9 +113,11 @@ describe("큐브 셋 · 넷", () => {
 });
 
 describe("배치에 들지 않는 큐브와 시작 조건", () => {
-  it("AI 모드 큐브를 움직이거나 놓아도 민 선 · 창 순서는 그대로다", () => {
+  // AI 모드 큐브는 패드 위면 칸을 차지하므로(아래 AI 칸 시험), 배치에 들지 않는 큐브는 안 묶인 창 모드 큐브로 본다
+  it("배치에 들지 않는 큐브(안 묶인 창 모드)를 움직이거나 놓아도 민 선 · 창 순서는 그대로다", () => {
+    r.store.change((s) => void (s.settings.rules.skipApps = ["메모장"])); // C 밑의 메모장(w3)에 묶이지 않게
     move(C_OFF_PAD, [100, 120]);
-    r.pad.send("tap", { id: C_OFF_PAD }); // AI 모드: 창 w3은 배치에서 빠진다
+    expect(r.cube(C_OFF_PAD).window).toBeNull();
     move(A, [160, 60]);
     const pushed = r.store.get().layout;
     expect(rect("w1")).toEqual([0, 0, 0.7, 1]);
@@ -124,6 +126,15 @@ describe("배치에 들지 않는 큐브와 시작 조건", () => {
     move(C_OFF_PAD, null as never);
     move(C_OFF_PAD, [110, 120]);
     expect(r.store.get().layout).toEqual(pushed);
+  });
+
+  it("AI 칸을 쥔 큐브를 밀어도 선이 움직인다(창 어댑터에는 창 칸만 간다)", async () => {
+    await r.api.setMode(1, "ai");
+    move(B, [110, 60]); // 앞면 92.5 mm = 0.4625
+    expect(rect("w1")).toEqual([0, 0, 0.4625, 1]);
+    expect(rect("ai:A2:F1")).toEqual([0.4625, 0, 1, 1]);
+    expect(lines()).toEqual([{ axis: "x", pos: 0.4625, span: [0, 1], before: ["w1"], after: ["ai:A2:F1"] }]);
+    expect(r.win.sent("applyLayout").at(-1)!.items).toEqual([{ hwnd: "w1", rect: [0, 0, 0.4625, 1] }]);
   });
 
   it("세로 3칸: 선은 옆 선과 최소 크기(45 mm)를 남기고 막힌다", () => {

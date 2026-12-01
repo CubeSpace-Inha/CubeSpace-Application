@@ -4,6 +4,7 @@ export * from "./api";
 export * from "./usage";
 export * from "./ai";
 export * from "./split";
+export * from "./cell";
 export * from "./envelope";
 export * from "./pad";
 export * from "./win";

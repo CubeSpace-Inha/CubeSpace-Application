@@ -42,11 +42,11 @@ it("판정 문장과 연결 줄, 책상 판을 그린다", async () => {
   expect(desk.querySelectorAll(".free [data-cube]")).toHaveLength(1);
 });
 
-it("패드 위 창 자리만 그리고 AI 모드 큐브에는 창 자리가 없다", async () => {
+it("패드 위 큐브의 칸을 그리고 AI 모드 큐브의 칸도 그린다", async () => {
   renderNow("good");
   await screen.findByRole("region", { name: "책상" });
-  // A, C의 창 자리. 한 겹은 번짐용으로 한 번 더 깔린다
-  expect(document.querySelectorAll(".pad .zones > .zb")).toHaveLength(2);
+  // A, B(AI), C의 칸. 한 겹은 번짐용으로 한 번 더 깔린다
+  expect(document.querySelectorAll(".pad .zones > .zb")).toHaveLength(3);
   expect(document.querySelectorAll(".pad .zones .ring")).toHaveLength(0);
 });
 

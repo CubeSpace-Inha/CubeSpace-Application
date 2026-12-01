@@ -1,4 +1,4 @@
-import type { Snapshot } from "@cubespace/protocol";
+import { aiCell, isAiCell, type Snapshot } from "@cubespace/protocol";
 import { expect, test } from "vitest";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
@@ -39,7 +39,11 @@ test.each(Object.entries(FIXTURES))("견본 %s의 참조가 모두 있다", (_, 
     expect(c.current).toBeLessThan(Math.max(1, c.settings.length));
   }
   for (const w of s.windows) if (w.owner) expect(cube(s, w.owner)?.window).toBe(w.id);
-  for (const p of s.layout) expect(windows).toContain(p.window);
+  // 창 열쇠는 창 목록에, ai: 열쇠는 패드 위 AI 모드 큐브에 있다
+  for (const p of s.layout) {
+    if (!isAiCell(p.window)) expect(windows).toContain(p.window);
+    else expect(s.cubes.find((c) => aiCell(c.mac4) === p.window)).toMatchObject({ mode: "ai", xy: expect.any(Array) });
+  }
   if (s.picker) expect(slots).toContain(s.picker.slot);
   expect(slots.size).toBe(s.cubes.length);
 });
@@ -66,6 +70,13 @@ test("good은 시안의 견본이다: 패드 위 A · B · C, 도크 D · E, 책
     ["w8", "작업 관리자", "", null],
   ]);
   expect(s.windows.find((w) => w.id === "w8")!.status).toBe("excluded");
+  // 시안의 칸: A 왼쪽 절반, AI 모드 B 오른쪽 위, C 오른쪽 아래(배치 줄은 슬롯 차례)
+  expect(s.layout).toEqual([
+    { window: "w1", rect: [0, 0, 0.5, 1] },
+    { window: "ai:7C:22", rect: [0.5, 0, 1, 0.5] },
+    { window: "w3", rect: [0.5, 0.5, 1, 1] },
+  ]);
+  expect(s.monitor).toEqual({ no: 1, count: 2, work: [0, 0, 1920, 1040] });
   expect(s.usages.map((u) => u.name)).toEqual(["웹 앱 개발", "강의 슬라이드", "버그 고치기", "발표 자료", "API 서버"]);
   // 전환 목록은 core 개발 견본과 같다(발표 자료는 어디에도 담지 않는다)
   expect(Object.fromEntries(s.cubes.map((c) => [c.name, c.settings.map((x) => `${x.usage}|${x.stage}`)]))).toEqual({

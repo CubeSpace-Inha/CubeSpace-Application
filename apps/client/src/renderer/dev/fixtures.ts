@@ -1,4 +1,5 @@
 import {
+  aiCell,
   buildStages,
   DEFAULT_PREFS,
   FRAMES,
@@ -126,9 +127,10 @@ export const OK: Snapshot = {
     win("w7", "메모장", "할 일"),
     { ...win("w8", "작업 관리자", ""), status: "excluded" },
   ],
-  // 시안의 창 자리: A 왼쪽 절반, C 오른쪽 아래 1/4
+  // 시안의 칸: A 왼쪽 절반, AI 모드 B 오른쪽 위 1/4(AI 칸), C 오른쪽 아래 1/4. core처럼 슬롯 차례
   layout: [
     { window: "w1", rect: [0, 0, 0.5, 1] },
+    { window: aiCell("7C:22"), rect: [0.5, 0, 1, 0.5] },
     { window: "w3", rect: [0.5, 0.5, 1, 1] },
   ],
   split: null,
@@ -160,7 +162,7 @@ export const OK: Snapshot = {
     prefs: { ...DEFAULT_PREFS },
     favs: [],
   },
-  monitor: { no: 1, count: 2 },
+  monitor: { no: 1, count: 2, work: [0, 0, 1920, 1040] },
   pairing: null,
   picker: null,
   notice: null,

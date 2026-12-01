@@ -104,7 +104,7 @@ describe("core", () => {
     );
     await win.attach(w.conn);
     expect(store.get().windows.map((x) => x.app)).toEqual(["VS Code", "메모장"]);
-    expect(store.get().monitor).toEqual({ no: 1, count: 1 });
+    expect(store.get().monitor).toEqual({ no: 1, count: 1, work: [0, 0, 1920, 1040] });
 
     store.change((s) =>
       bindWindow(

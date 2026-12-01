@@ -20,8 +20,12 @@ export function coreArgs(appPath: string, opts: CoreOpts) {
   return [core, "--data", opts.dataDir, ...(opts.devSeed ? ["--dev-seed"] : []), ...(win ? ["--win", win] : [])];
 }
 
-// 계정 칸이 없는 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에는 연결 안 됨을 채운다
-const withAccount = (s: Snapshot): Snapshot => (s.account ? s : { ...s, account: { state: "off", plan: null } });
+// 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에 없는 칸을 채운다: 계정은 연결 안 됨, 모니터 작업 영역은 null
+const fromOldCore = (s: Snapshot): Snapshot => ({
+  ...s,
+  account: s.account ?? { state: "off", plan: null },
+  monitor: { ...s.monitor, work: s.monitor.work ?? null },
+});
 
 function launchCore(appPath: string, opts: CoreOpts) {
   const args = coreArgs(appPath, opts);
@@ -67,7 +71,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
     c.send("hello", { role: "client" });
     c.onMessage((e) => {
       if (e.type !== "snapshot") return;
-      last = withAccount(e.payload as Snapshot);
+      last = fromOldCore(e.payload as Snapshot);
       for (const l of listeners) l(last);
     });
     c.onClose(() => {
@@ -96,7 +100,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
     // 붙을 때까지 기다렸다가 부른다
     call: async (method: ApiMethod, args: unknown[]) => {
       const r = await (await ready()).request("call", { method, args }, callTimeout(method));
-      return method === "getSnapshot" ? withAccount(r as Snapshot) : r;
+      return method === "getSnapshot" ? fromOldCore(r as Snapshot) : r;
     },
     onSnapshot(fn: (s: Snapshot) => void) {
       listeners.add(fn);

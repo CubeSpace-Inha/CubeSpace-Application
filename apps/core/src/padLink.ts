@@ -3,6 +3,7 @@ import {
   PAD_CHECK,
   PAD_H,
   PAD_W,
+  cellOf,
   dialAi,
   tapAi,
   type Cube,
@@ -25,6 +26,19 @@ const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
+
+// 그 큐브의 칸이 지금 배치에 있는가(창 모드는 맡은 창, AI 모드는 ai:<mac4>)
+const shownIn = (s: Snapshot, c: Cube) => {
+  const key = cellOf(c);
+  return s.layout.some((l) => l.window === key);
+};
+
+// 창은 그대로 두고 자리만 비우는 길(무선이 끊긴 채 빛이 사라짐 · 재인식 대기가 끝남)에서도 AI 칸은 배치에서 뺀다.
+// AI 칸에는 옮기지 않을 창이 없다. 창 명령은 보내지 않는다
+function clearXy(s: Snapshot, c: Cube) {
+  if (c.mode === "ai" && shownIn(s, c)) relayout(s);
+  c.xy = null;
+}
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
@@ -55,7 +69,7 @@ export function createPadLink(
     waitBack = undefined;
     expired = true;
     store.change((s) => {
-      for (const c of s.cubes) if (c.state === "recog" && c.link === "down") c.xy = null;
+      for (const c of s.cubes) if (c.state === "recog" && c.link === "down") clearXy(s, c);
     });
   }
 
@@ -175,7 +189,7 @@ export function createPadLink(
           if (!p?.xy) {
             // 아직 돌아오지 않음: 끊기기 전 자리 · 배치를 그대로 둔다. 기다린 시간이 지났고 무선도 끊겼으면 자리만 비운다
             // (창은 내리지도 옮기지도 않고, 돌아와도 놓은 것으로 보지 않게 재인식 대기는 남긴다, N2)
-            if (expired && c.link === "down") c.xy = null;
+            if (expired && c.link === "down") clearXy(s, c);
             continue;
           }
           c.state = c.window ? "run" : "idle";
@@ -202,14 +216,15 @@ export function createPadLink(
         const xy = p?.xy ?? null;
         // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다.
         // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다. 배치에 들지 않는 큐브는 자리만 바꾼다(막기는 한다)
-        const shown = s.layout.some((l) => l.window === c.window);
+        const shown = shownIn(s, c);
         // 무선이 끊긴 채 빛이 사라지면 뺐는지 꺼졌는지(lowbatt를 못 받음) 모른다: 자리만 비우고 창은 내리지도 옮기지도 않는다
         const lost = gone.includes(c.mac4) && c.link === "down";
         const moved = !lost && JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
         const was = inLayout(s, c);
         const pushed = moved && !!xy && pushLines(s, c, xy);
         if (!xy !== !c.xy) levels.delete(c.mac4); // 놓거나 뺐다: 놓은 방향이 다이얼 0이다
-        c.xy = xy;
+        if (lost) clearXy(s, c);
+        else c.xy = xy;
         if (moved && !pushed) shifted.push({ c, was });
         restore(c);
         // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)

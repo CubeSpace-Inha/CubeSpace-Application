@@ -114,7 +114,7 @@ export type AppWindow = {
 // 창 배치: rect = 조작 영역 정규화 [x0, y0, x1, y1]
 // 분할 트리 대신 사각형 목록으로 정했다. 큐브를 뺐을 때 남은 창이 채우는 계산은 core 배치 엔진이 한다.
 export type Placement = {
-  window: WindowId;
+  window: WindowId; // 칸 열쇠: 창 id 또는 AI 모드 큐브의 ai:<mac4>(cell.ts)
   rect: [number, number, number, number];
 };
 
@@ -179,10 +179,10 @@ export type SplitLine = {
   axis: "x" | "y"; // x = 세로선(위치는 가로 비율)
   pos: number; // 조작 영역 0~1
   span: [number, number]; // 선이 닿은 구간(수직 축, 0~1)
-  before: WindowId[]; // 선 앞(작은 쪽) 창
-  after: WindowId[]; // 선 뒤(큰 쪽) 창
+  before: WindowId[]; // 선 앞(작은 쪽) 칸 열쇠(창 id 또는 ai:<mac4>)
+  after: WindowId[]; // 선 뒤(큰 쪽) 칸 열쇠
 };
-export type SplitState = { lines: SplitLine[]; owner: Record<WindowId, string> }; // owner = 그 창 칸을 고정한 큐브 mac4
+export type SplitState = { lines: SplitLine[]; owner: Record<WindowId, string> }; // owner = 칸 열쇠 → 그 칸을 고정한 큐브 mac4
 
 // ---- 큐브로 고르기
 
@@ -219,7 +219,8 @@ export type Snapshot = {
   usages: Usage[];
   settings: Settings;
   notices: Notice[];
-  monitor: { no: number; count: number }; // 창을 둘 모니터(1부터). 못 읽으면 count 0
+  // 창을 둘 모니터(1부터). 못 읽으면 count 0. work = 창 어댑터가 알려 준 그 모니터의 작업 영역(MonitorInfo.work 그대로), 못 읽으면 null
+  monitor: { no: number; count: number; work: [number, number, number, number] | null };
   // 장치 추가 중일 때만 값이 있다: 등록할 큐브 수와 이번에 등록한 슬롯(순서대로). 확인점에 올린 순서로 core가 등록한다
   pairing: { total: number; done: Slot[] } | null;
   notice: ReasonNotice | null; // 안 될 때 이유. 2.5초 뒤 core가 지운다

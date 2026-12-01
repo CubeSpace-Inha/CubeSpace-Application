@@ -1,14 +1,15 @@
 import type { Conn } from "@cubespace/protocol/pipe";
-import type {
-  AppWindow,
-  ItemResult,
-  LayoutItem,
-  MonitorInfo,
-  Snapshot,
-  WinInfo,
-  WindowId,
-  WindowCommand,
-  WinToCore,
+import {
+  isAiCell,
+  type AppWindow,
+  type ItemResult,
+  type LayoutItem,
+  type MonitorInfo,
+  type Snapshot,
+  type WinInfo,
+  type WindowId,
+  type WindowCommand,
+  type WinToCore,
 } from "@cubespace/protocol";
 import { SELF_EXES, appOf } from "./apps";
 import { notify } from "./notice";
@@ -25,6 +26,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gen = 0; // 읽기 차례 번호: 모니터를 바꾸면 앞 모니터 기준으로 읽던 답을 버린다
   let chosen = false; // 처음 붙을 때만 주 모니터를 고른다(그 뒤는 사용자가 고른 것을 지킨다)
+  let monitors: MonitorInfo[] = []; // 마지막으로 받은 모니터 목록(고른 모니터의 작업 영역을 스냅샷에 싣는다)
+  const workOf = (no: number) => monitors.find((m) => m.no === no)?.work ?? null;
   const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
   const geoChanged = () => geoListeners.forEach((f) => f());
 
@@ -62,7 +65,10 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   function applyLayout(s: Snapshot) {
     if (!conn || !s.monitor.count) return;
-    const items: LayoutItem[] = s.layout.map((p) => ({ hwnd: p.window, rect: p.rect }));
+    // AI 칸은 앱이 AI 창을 띄우는 자리라 창 어댑터로 보내지 않는다
+    const items: LayoutItem[] = s.layout
+      .filter((p) => !isAiCell(p.window))
+      .map((p) => ({ hwnd: p.window, rect: p.rect }));
     conn
       .request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items })
       .then((results) => applyResults(results))
@@ -76,6 +82,10 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       clearTimeout(timer);
       poll(conn, 0, ++gen);
     }
+    // 모니터 번호는 화면 API · 패드 옆 버튼이 바꾸므로 작업 영역은 여기서 그 모니터 것으로 맞춘다
+    const work = workOf(s.monitor.no);
+    if (s.monitor.no !== prev.monitor.no && JSON.stringify(work) !== JSON.stringify(s.monitor.work))
+      store.change((d) => void (d.monitor.work = work));
   });
 
   // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다(고른 모니터 작업 영역 기준). 한 번이 2 ms를 넘으면 주기를 늘려 부담을 줄인다
@@ -131,7 +141,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         });
     });
     try {
-      const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
+      monitors = await c.request<MonitorInfo[]>("listMonitors", {});
       // 처음엔 주 모니터, 그 뒤는 고른 모니터를 지킨다(없어졌으면 주 모니터). 창 자리 · 배치 · 패드 그림이 모두 이 모니터 기준이다
       const primary = monitors.find((m) => m.primary)?.no ?? 1;
       const cur = store.get().monitor.no;
@@ -140,7 +150,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       const list = (await c.request<WinInfo[]>("listWindows", { monitor: no })).filter((w) => !isSelf(w));
       latest = list;
       store.change((s) => {
-        s.monitor = { no, count: monitors.length };
+        s.monitor = { no, count: monitors.length, work: workOf(no) };
         // 사라진 창을 맡던 큐브는 빈다. 같은 번호를 다른 앱 창이 쓰면(다시 켠 PC) 다른 창이라 역시 푼다
         const before = new Map(s.windows.map((w) => [w.id, w.app]));
         for (const cube of s.cubes) {

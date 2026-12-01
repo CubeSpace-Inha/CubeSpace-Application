@@ -33,7 +33,13 @@ describe("두 번 두드림", () => {
     expect(r.cube(A).mode).toBe("ai");
     expect(win("w1").status).toBe("minimized");
     expect(cmds()).toEqual([["w1", "minOnly"]]);
-    expect(placed().map(([w]) => w)).toEqual(["w2"]);
+    // A의 칸은 AI 칸(ai:A2:F0)으로 남고, 창 어댑터에는 w2만 간다
+    expect(placed().map(([w]) => w)).toEqual(["ai:A2:F0", "w2"]);
+    expect(
+      layouts()
+        .at(-1)!
+        .items.map((i) => i.hwnd),
+    ).toEqual(["w2"]);
     r.pad.send("tap", { id: A });
     expect(r.cube(A).mode).toBe("window");
     expect(win("w1").status).toBe("linked");

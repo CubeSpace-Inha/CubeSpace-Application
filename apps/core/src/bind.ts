@@ -1,5 +1,5 @@
-import type { Cube, CubeMode, Snapshot, WindowId } from "@cubespace/protocol";
-import { relayout } from "./store";
+import { cellOf, type Cube, type CubeMode, type Snapshot, type WindowId } from "@cubespace/protocol";
+import { relayout, renameCell } from "./store";
 
 // 창을 큐브에 묶거나 푸는 규칙. 스냅샷 초안(store.change 안)을 고친다.
 
@@ -37,17 +37,19 @@ export function release(s: Snapshot, c: Cube): void {
 }
 
 // 맡은 창은 묶임째 기억한다. AI로 가면 내리고, 창으로 오면 패드 위일 때 큐브를 다시 놓을 때처럼 올린다.
-// 내릴 창 id를 돌려준다(없으면 null)
+// 칸을 지키는 큐브(배치에 드는 큐브가 그대로)는 칸 열쇠만 바꾸고, 아니면 다시 나눈다. 내릴 창 id를 돌려준다(없으면 null)
 export function switchMode(s: Snapshot, c: Cube, mode: CubeMode): WindowId | null {
   if (c.mode === mode) return null;
+  const from = cellOf(c);
   c.mode = mode;
-  relayout(s);
   if (s.picker?.slot === c.slot) s.picker = null; // 고르던 것은 바꾸지 않고 닫는다
   const w = s.windows.find((x) => x.id === c.window);
+  let hide: WindowId | null = null;
   if (mode === "ai" && w?.status === "linked") {
     w.status = "minimized";
-    return w.id;
+    hide = w.id;
   }
   if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse")) w.status = "linked";
-  return null;
+  if (!renameCell(s, c, from)) relayout(s);
+  return hide;
 }

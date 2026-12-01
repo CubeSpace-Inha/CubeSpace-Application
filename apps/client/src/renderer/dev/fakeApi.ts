@@ -1,5 +1,6 @@
 import {
   buildStages,
+  cellOf,
   draftFromSample,
   filterSettings,
   NAME_MAX,
@@ -52,15 +53,19 @@ export function createFakeApi(initial: Snapshot = OK) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    // core와 같은 모드별 기억: AI로 가면 맡은 창을 내리고, 창으로 오면 패드 위일 때 올린다(배치는 견본 그대로)
+    // core와 같은 모드별 기억: AI로 가면 맡은 창을 내리고, 창으로 오면 패드 위일 때 올린다.
+    // 배치는 견본 그대로 두고 칸 열쇠만 바꾼다. 켜진 창이 없는 큐브가 창 모드로 오면 칸을 뺀다(다시 나누지는 않는다)
     setMode: (slot, mode) =>
       change(slot, (s, c) => {
         if (c.mode === mode) return;
+        const from = cellOf(c);
         c.mode = mode;
         const w = s.windows.find((x) => x.id === c.window);
         if (mode === "ai" && w?.status === "linked") w.status = "minimized";
         else if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse"))
           w.status = "linked";
+        const to = mode === "ai" || w?.status === "linked" ? cellOf(c) : null;
+        s.layout = s.layout.flatMap((p) => (p.window !== from ? [p] : to ? [{ ...p, window: to }] : []));
       }),
     findCube(slot) {
       const c = current.cubes.find((x) => x.slot === slot);

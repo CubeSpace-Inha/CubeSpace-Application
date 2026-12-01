@@ -52,6 +52,23 @@ describe("padCells", () => {
     expect(grid(cells([win("w1", FULL)]))[0]).toBe("1".repeat(24));
   });
 
+  it("AI 칸은 창이 그 자리에 없어도 그 큐브의 슬롯 숫자로 테두리를 그린다", async () => {
+    await r.api.setMode(1, "ai"); // B의 칸 [0.475, 0, 1, 1] → 11~23열
+    const g = grid(cells([]));
+    expect(g[0]).toBe(".".repeat(11) + "2".repeat(13));
+    expect(g[15]).toBe(".".repeat(11) + "2".repeat(13));
+    for (const row of g.slice(1, 15)) expect(row).toBe(".".repeat(11) + "2" + ".".repeat(11) + "2");
+  });
+
+  it("AI 칸은 앞에 그려 뒤 창이 그 칸을 쓰지 않는다", async () => {
+    await r.api.setMode(1, "ai");
+    const g = grid(cells([win("w3", FULL, 0)]));
+    expect(g[5]![0]).toBe("w");
+    expect(g[5]![11]).toBe("2");
+    expect(g[5]![23]).toBe("2");
+    expect(g[0]!.slice(0, 11)).toBe("w".repeat(11));
+  });
+
   it("완전히 가려진 안 묶인 창은 그리지 않는다", () => {
     expect(cells([win("w1", FULL, 0), win("w3", FULL, 1)])).not.toContain("w");
   });

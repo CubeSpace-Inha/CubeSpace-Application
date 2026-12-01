@@ -5,7 +5,7 @@ import { CubeButton } from "./CubeButton";
 import { zoneRect } from "./zoneRect";
 
 // 책상 판의 패드(시안 padSvg() · .hw.pad). 큐브는 LED 영역 기준 mm 자리에 놓인다. 창 자리 테두리는 번짐 겹을 한 번 더 깐다.
-// AI 모드 큐브는 창 자리도 도는 빛도 없다(zones()가 빼고, 도는 빛은 그리지 않는다).
+// AI 모드 큐브의 칸(AI 창 자리)도 zones()가 넣어 테두리를 그린다. 도는 빛은 그리지 않는다.
 export function PadFigure({ s, views, zs }: { s: Snapshot; views: CubeView[]; zs: Zone[] }) {
   const rects = zs.map((z, i) => {
     const r = zoneRect(z);
