@@ -1,12 +1,13 @@
 import type { ItemResult, LayoutItem, WinInfo, WindowCommand } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { bindWindow } from "../src/bind";
+import type { AiExec } from "../src/aiExec";
 import { attachAiRun } from "../src/aiRun";
 import { attachNotices } from "../src/notice";
 import { createPadLink } from "../src/padLink";
 import { attachPicker } from "../src/picker";
 import { seedDev, seedUsages } from "../src/seed";
-import { createStore } from "../src/store";
+import { createStore, type Store } from "../src/store";
 import { createWinLink } from "../src/winLink";
 import { fakeConn } from "./fakeConn";
 
@@ -14,9 +15,11 @@ export const noSkills: Side["skills"] = { install: () => Promise.resolve(), impo
 export const noAccount: Side["account"] = { connect: () => Promise.resolve(""), disconnect: () => Promise.resolve() };
 export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 것으로 본다
 
-// store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다
-export function setup(o: { isDir?: Side["isDir"] } = {}) {
+// store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다.
+// exec를 주면 같은 store로 만든 AI 실행기를 붙이고, 없으면 견본 걸음이다
+export function setup(o: { isDir?: Side["isDir"]; exec?: (store: Store) => AiExec } = {}) {
   const store = createStore();
+  const exec = o.exec?.(store);
   const calls: string[] = [];
   const command: Side["command"] = (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd));
   const api = createApi(store, {
@@ -33,7 +36,7 @@ export function setup(o: { isDir?: Side["isDir"] } = {}) {
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => command(h, "minOnly"));
   attachNotices(store);
-  attachAiRun(store);
+  attachAiRun(store, exec);
   return { store, api, pad, win, calls };
 }
 

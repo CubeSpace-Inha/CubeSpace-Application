@@ -1,13 +1,22 @@
-import { clearAi, stepAi, type Slot, type Snapshot } from "@cubespace/protocol";
+import { clearAi, stepAi, type AiPhase, type Cube, type Slot, type Snapshot } from "@cubespace/protocol";
+import type { AiExec } from "./aiExec";
 import type { Store } from "./store";
 
-// 큐브의 AI 견본 작업을 걸음마다 진행하고, 생각 세기 고치기를 시간이 지나면 닫고, 조건을 잃은 작업을 지운다.
-// 규칙은 protocol ai.ts, 여기는 타이머뿐이다(진짜 실행기가 붙으면 걸음 타이머만 실행기로 바뀐다).
+// 큐브의 AI 작업을 진행하고, 생각 세기 고치기를 시간이 지나면 닫고, 조건을 잃은 작업을 지운다.
+// 실행기(aiExec.ts)가 있으면 상태가 바뀔 때 그것을 부르고, 없으면 견본 걸음을 타이머로 걷는다. 규칙은 protocol ai.ts.
 
 export const AI_STEP_MS = 700; // 견본 한 걸음
 export const EFFORT_EDIT_MS = 4000; // 마지막 세 번 두드림 · 세기 변경 뒤 고치기를 닫기까지
 
-export function attachAiRun(store: Store) {
+const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
+const working = (p: AiPhase | undefined) => p === "run" || p === "ask";
+// 끝난 작업인데 큐브의 지금 줄이 그 작업을 시킨 줄과 다르다(다이얼로 다른 프리셋을 골랐다)
+const stale = (c: Cube) =>
+  !!c.ai &&
+  !working(c.ai.phase) &&
+  (c.settings[c.current]?.usage !== c.ai.usage || c.settings[c.current]?.stage !== c.ai.stage);
+
+export function attachAiRun(store: Store, exec?: AiExec) {
   const steps = new Map<Slot, ReturnType<typeof setTimeout>>();
   const edits = new Map<Slot, ReturnType<typeof setTimeout>>();
 
@@ -17,18 +26,21 @@ export function attachAiRun(store: Store) {
   };
 
   function sync(s: Snapshot, prev?: Snapshot) {
-    // 패드에서 빠졌거나 연결이 끊겼거나 창 모드가 됐으면 작업과 고치기를 지운다. 고친 뒤의 알림이 나머지를 맞춘다
-    if (s.cubes.some((c) => (c.ai || c.effortEdit) && !(c.mode === "ai" && c.xy && c.link === "up"))) {
+    // 패드에서 빠졌거나 연결이 끊겼거나 창 모드가 됐으면 작업과 고치기를 지우고, 지금 줄이 바뀐 끝난 작업을 지운다.
+    // 고친 뒤의 알림이 나머지를 맞춘다
+    if (s.cubes.some((c) => ((c.ai || c.effortEdit) && !live(c)) || stale(c))) {
       store.change((d) => {
-        for (const c of d.cubes) if (!(c.mode === "ai" && c.xy && c.link === "up")) clearAi(c);
+        for (const c of d.cubes)
+          if (!live(c)) clearAi(c);
+          else if (stale(c)) delete c.ai;
       });
       return;
     }
     const slots = new Set(s.cubes.map((c) => c.slot));
     for (const m of [steps, edits]) for (const slot of m.keys()) if (!slots.has(slot)) drop(m, slot);
     for (const c of s.cubes) {
-      // 묻는 동안 · 끝난 뒤에는 걸음이 없다
-      if (c.ai?.phase !== "run") drop(steps, c.slot);
+      // 실행기가 있거나 묻는 동안 · 끝난 뒤에는 걸음이 없다
+      if (exec || c.ai?.phase !== "run") drop(steps, c.slot);
       else if (!steps.has(c.slot))
         steps.set(
           c.slot,
@@ -54,11 +66,44 @@ export function attachAiRun(store: Store) {
     }
   }
 
+  // 실행기에 알린다: 새로 run이 됨 → start, ask에서 run → answered, 돌던 작업이 halt · 지워짐 · 큐브 없어짐 → stop.
+  // 실행기가 store를 고치면 이 함수가 다시 불리므로, 그때는 표시만 하고 지금 차례가 끝난 뒤 새 상태로 한 번 더 본다
+  const seen = new Map<Slot, { mac4: string; phase: AiPhase | undefined }>();
+  let busy = false;
+  let again = false;
+  function tell() {
+    if (!exec) return;
+    if (busy) return void (again = true);
+    busy = true;
+    try {
+      do {
+        again = false;
+        const s = store.get();
+        for (const [slot, was] of seen)
+          if (!s.cubes.some((c) => c.slot === slot && c.mac4 === was.mac4)) {
+            seen.delete(slot);
+            if (working(was.phase)) exec.stop(slot);
+          }
+        for (const c of s.cubes) {
+          const was = seen.get(c.slot)?.phase;
+          const now = c.ai?.phase;
+          seen.set(c.slot, { mac4: c.mac4, phase: now });
+          if (now === "run" && was === "ask") exec.answered(c.slot, true);
+          else if (now === "run" && !working(was)) exec.start(c.slot);
+          else if (working(was) && !working(now)) exec.stop(c.slot);
+        }
+      } while (again);
+    } finally {
+      busy = false;
+    }
+  }
+
   sync(store.get());
-  const off = store.subscribe(sync);
+  tell();
+  const offs = [store.subscribe(sync), store.subscribe(tell)];
   return {
     stop() {
-      off();
+      for (const off of offs) off();
       for (const m of [steps, edits]) for (const t of m.values()) clearTimeout(t);
     },
   };

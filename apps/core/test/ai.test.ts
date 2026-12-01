@@ -225,6 +225,22 @@ describe("지우기", () => {
   });
 });
 
+describe("지금 줄(실행기 없이도)", () => {
+  it("끝난 작업은 지금 줄이 작업의 줄과 달라지면 지우고, 도는 작업은 그대로 간다", async () => {
+    r.store.change((s) => void s.cubes[0]!.settings.push({ usage: "u1", stage: "plan" }));
+    await r.api.startAi(0, "일");
+    r.store.change((s) => void (s.cubes[0]!.current = 1));
+    expect(a().ai!.phase).toBe("run");
+    r.store.change((s) => void (s.cubes[0]!.current = 0));
+    await r.api.stopAi(0);
+    r.store.change((s) => void (s.cubes[0]!.effort = 2));
+    expect(a().ai!.phase).toBe("halt");
+    r.store.change((s) => void (s.cubes[0]!.current = 1));
+    expect(a().ai).toBeUndefined();
+    expect(a().mode).toBe("ai");
+  });
+});
+
 describe("윗면 표시", () => {
   it("묻는 중에는 물음표가 깜빡이고 답하면 숫자로 돌아온다", async () => {
     await toAsk();

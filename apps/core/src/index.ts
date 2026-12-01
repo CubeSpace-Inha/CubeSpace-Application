@@ -4,6 +4,7 @@ import { isAbsolute, join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
+import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, openCodex } from "./codex";
 import { createPadLink } from "./padLink";
@@ -57,18 +58,16 @@ async function main() {
       })
     : null;
   skills?.refresh();
-  // 계정도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
+  // 계정 · AI 실행도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
   const codex = findCodex({ path: arg("codex"), platform: process.platform, env: process.env, exists: existsSync });
-  const account = data
-    ? createAccount({
-        store,
-        open: () => {
-          const home = join(data, "codex-home");
-          mkdirSync(home, { recursive: true });
-          return openCodex({ cmd: codex, home });
-        },
-      })
-    : null;
+  const open = () => {
+    const home = join(data!, "codex-home");
+    mkdirSync(home, { recursive: true });
+    return openCodex({ cmd: codex, home });
+  };
+  const account = data ? createAccount({ store, open }) : null;
+  // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
+  const exec = data ? createAiExec({ store, dataDir: data, open }) : undefined;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),
@@ -97,13 +96,14 @@ async function main() {
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => win.command(h, "minOnly"));
   attachNotices(store);
-  attachAiRun(store);
+  attachAiRun(store, exec);
 
   let children: { stop(): void }[] = [];
   const shutdown = () => {
     log("종료");
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
+    exec?.stopAll();
     process.exit(0);
   };
 
