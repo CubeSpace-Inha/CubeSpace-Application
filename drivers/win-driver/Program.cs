@@ -48,7 +48,8 @@ object? Handle(string type, JsonNode payload)
     {
         case "ping": return null;
         case "listWindows":
-            var list = Windows.List();
+            // monitor가 없으면(옛 core) 주 모니터 기준
+            var list = Windows.List((int?)payload["monitor"] ?? 0);
             Watcher.Know(list);
             return list;
         case "listMonitors": return Windows.Monitors();
@@ -115,7 +116,8 @@ int CheckFixtures(string dir)
                 "applyLayout" => p["items"].Deserialize<List<LayoutItem>>(json)!.Count + (int)p["monitor"]!,
                 "command" => ((string)p["hwnd"]! + (string)p["cmd"]! + (int)p["monitor"]!).Length,
                 "launch" => ((string)p["exe"]!).Length + p["args"].Deserialize<string[]>(json)!.Length,
-                "listWindows" or "listMonitors" => 0,
+                "listWindows" => (int)p["monitor"]!,
+                "listMonitors" => 0,
                 "windowOpened" => p.Deserialize<WinInfo>(json)!.Hwnd.Length,
                 "windowClosed" => ((string)p["hwnd"]!).Length,
                 "result" when (bool)p["ok"]! == false => ((string)p["error"]!).Length,

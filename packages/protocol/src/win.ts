@@ -13,7 +13,7 @@ export type WinInfo = {
   minimized: boolean;
   elevated: boolean; // 그 창의 프로세스를 열지 못함(관리자 권한 창으로 본다)
   top: boolean; // 항상 위
-  rect: [number, number, number, number]; // 주 모니터 작업 영역 정규화 [x0, y0, x1, y1]. 화면 밖이면 0~1을 넘는다
+  rect: [number, number, number, number]; // listWindows가 받은 모니터의 작업 영역 정규화 [x0, y0, x1, y1]. 그 모니터 밖이면 0~1을 넘는다(windowOpened는 주 모니터 기준)
   z: number; // 앞뒤 순서. 0 = 맨 앞
 };
 
@@ -28,7 +28,7 @@ export type LayoutItem = { hwnd: string; rect: [number, number, number, number] 
 export type ItemResult = { hwnd: string; ok: boolean; error?: string };
 
 export type CoreToWin =
-  | Envelope<"listWindows", Empty> // → WinInfo[]
+  | Envelope<"listWindows", { monitor: number }> // → WinInfo[]. rect는 그 모니터(번호, listMonitors와 같음) 작업 영역 기준
   | Envelope<"listMonitors", Empty> // → MonitorInfo[]
   | Envelope<"applyLayout", { monitor: number; items: LayoutItem[] }> // → ItemResult[]
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null

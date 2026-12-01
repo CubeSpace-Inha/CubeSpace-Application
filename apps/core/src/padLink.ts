@@ -320,8 +320,15 @@ export function createPadLink(
           if (slot !== undefined && store.get().picker?.slot === slot) watchDial();
           break;
         }
+        case "tap1":
         case "tap3":
-          break; // 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
+          break; // 한 번 · 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
+        case "padButton":
+          // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
+          store.change((s) => {
+            if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
+          });
+          break;
       }
     });
     conn.onClose(() => {

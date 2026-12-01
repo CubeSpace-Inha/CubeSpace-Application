@@ -23,6 +23,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
   let conn: Conn | null = null;
   let latest: WinInfo[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let gen = 0; // 읽기 차례 번호: 모니터를 바꾸면 앞 모니터 기준으로 읽던 답을 버린다
+  let chosen = false; // 처음 붙을 때만 주 모니터를 고른다(그 뒤는 사용자가 고른 것을 지킨다)
   const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
   const geoChanged = () => geoListeners.forEach((f) => f());
 
@@ -67,25 +69,29 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       .catch((e: Error) => log(`배치 실패: ${e.message}`));
   }
 
-  // 배치나 모니터가 바뀌면 다시 옮긴다
+  // 배치나 모니터가 바뀌면 다시 옮긴다. 모니터가 바뀌면 창 자리도 그 모니터 기준으로 곧바로 다시 읽는다
   store.subscribe((s, prev) => {
     if (JSON.stringify(s.layout) !== JSON.stringify(prev.layout) || s.monitor.no !== prev.monitor.no) applyLayout(s);
+    if (s.monitor.no !== prev.monitor.no && conn) {
+      clearTimeout(timer);
+      poll(conn, 0, ++gen);
+    }
   });
 
-  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다. 한 번이 2 ms를 넘으면 주기를 늘려 부담을 줄인다
-  function poll(c: Conn, wait = POLL_MS) {
+  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다(고른 모니터 작업 영역 기준). 한 번이 2 ms를 넘으면 주기를 늘려 부담을 줄인다
+  function poll(c: Conn, wait = POLL_MS, g = gen) {
     timer = setTimeout(() => {
       const t0 = performance.now();
-      c.request<WinInfo[]>("listWindows", {})
+      c.request<WinInfo[]>("listWindows", { monitor: store.get().monitor.no })
         .then((list) => {
-          if (conn !== c) return;
+          if (conn !== c || g !== gen) return;
           latest = list.filter((w) => !isSelf(w));
           geoChanged();
-          poll(c, performance.now() - t0 > 2 ? Math.min(wait * 2, 1000) : POLL_MS);
+          poll(c, performance.now() - t0 > 2 ? Math.min(wait * 2, 1000) : POLL_MS, g);
         })
         .catch((e: Error) => {
           log(`창 자리 읽기 실패: ${e.message}`);
-          if (conn === c) poll(c, wait);
+          if (conn === c && g === gen) poll(c, wait, g);
         });
     }, wait);
     timer.unref?.();
@@ -93,6 +99,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   async function attach(c: Conn) {
     clearTimeout(timer);
+    gen++;
     conn = c;
     c.onClose(() => {
       if (conn === c) {
@@ -124,10 +131,15 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     });
     try {
       const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
-      const list = (await c.request<WinInfo[]>("listWindows", {})).filter((w) => !isSelf(w));
+      // 처음엔 주 모니터, 그 뒤는 고른 모니터를 지킨다(없어졌으면 주 모니터). 창 자리 · 배치 · 패드 그림이 모두 이 모니터 기준이다
+      const primary = monitors.find((m) => m.primary)?.no ?? 1;
+      const cur = store.get().monitor.no;
+      const no = chosen && cur <= monitors.length ? cur : primary;
+      chosen = true;
+      const list = (await c.request<WinInfo[]>("listWindows", { monitor: no })).filter((w) => !isSelf(w));
       latest = list;
       store.change((s) => {
-        s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
+        s.monitor = { no, count: monitors.length };
         // 사라진 창을 맡던 큐브는 빈다. 같은 번호를 다른 앱 창이 쓰면(다시 켠 PC) 다른 창이라 역시 푼다
         const before = new Map(s.windows.map((w) => [w.id, w.app]));
         for (const cube of s.cubes) {
@@ -147,7 +159,11 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);
     }
-    if (conn === c) poll(c);
+    // 붙는 동안 모니터가 바뀌며 걸린 읽기가 있으면 거두고 하나만 돈다
+    if (conn === c) {
+      clearTimeout(timer);
+      poll(c, POLL_MS, ++gen);
+    }
   }
 
   const send = (type: string, payload: unknown) =>

@@ -18,10 +18,12 @@ internal static class Windows
         return DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) != 0 || cloaked == 0;
     }
 
-    public static List<WinInfo> List()
+    // monitor = 고른 모니터 번호(Monitors()와 같은 번호). rect는 그 작업 영역 기준이라 다른 모니터의 창은 0~1을 벗어난다.
+    // 0이나 없는 번호면 주 모니터
+    public static List<WinInfo> List(int monitor = 0)
     {
         var list = new List<WinInfo>();
-        var work = PrimaryWork();
+        var work = WorkOf(monitor);
         // EnumWindows는 앞에서부터 준다 → 사용자 창만 센 순번이 z
         EnumWindows((hwnd, _) =>
         {
@@ -54,6 +56,14 @@ internal static class Windows
             return false;
         }, IntPtr.Zero);
         return work;
+    }
+
+    // 번호로 고른 모니터의 작업 영역(Layout.Work와 같은 고르기). 그 번호가 없으면 주 모니터
+    static RECT WorkOf(int monitor)
+    {
+        var m = Monitors().FirstOrDefault(x => x.No == monitor);
+        if (m == null) return PrimaryWork();
+        return new RECT { Left = m.Work[0], Top = m.Work[1], Right = m.Work[0] + m.Work[2], Bottom = m.Work[1] + m.Work[3] };
     }
 
     // 보이는 테두리(DWM 확장 테두리, 그림자 제외)를 작업 영역 기준 0~1로. 화면 밖이면 범위를 넘는다

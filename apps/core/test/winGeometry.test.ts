@@ -67,3 +67,79 @@ describe("winLink 창 자리", () => {
     expect(polls(w)).toBe(2); // 250 ms로는 다음 호출이 안 온다
   });
 });
+
+describe("고른 모니터(12/01 결정, I7)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // 번호는 왼쪽부터: 1 = 왼쪽 보조, 2 = 주 모니터, 3 = 오른쪽 보조
+  const MONITORS = [
+    { no: 1, primary: false, work: [-1920, 0, 1920, 1040] },
+    { no: 2, primary: true, work: [0, 0, 1920, 1040] },
+    { no: 3, primary: false, work: [1920, 0, 1920, 1040] },
+  ];
+  const driver = () =>
+    fakeConn((type, payload) =>
+      type === "listMonitors"
+        ? MONITORS
+        : type === "listWindows"
+          ? [info("w1")]
+          : type === "applyLayout"
+            ? (payload as { items: { hwnd: string }[] }).items.map((i) => ({ hwnd: i.hwnd, ok: true }))
+            : null,
+    );
+  const asked = (w: ReturnType<typeof fakeConn>) =>
+    w.sent.filter((x) => x.type === "listWindows").map((x) => (x.payload as { monitor: number }).monitor);
+
+  it("처음 붙을 때 고른 모니터는 주 모니터다. 창 목록은 그 모니터 기준으로 받는다", async () => {
+    const { store, win } = setup();
+    const w = driver();
+    await win.attach(w.conn);
+    expect(store.get().monitor).toEqual({ no: 2, count: 3 });
+    await vi.advanceTimersByTimeAsync(250);
+    expect(asked(w)).toEqual([2, 2]);
+  });
+
+  it("패드 옆 버튼을 누르면 다음 모니터로(끝에서 처음으로), 바로 그 모니터의 창 목록을 다시 읽고 배치도 옮긴다", async () => {
+    const { store, win, pad } = setup();
+    const w = driver();
+    await win.attach(w.conn);
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("padButton", {});
+    expect(store.get().monitor.no).toBe(3);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(asked(w).at(-1)).toBe(3);
+    expect((w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { monitor: number }).monitor).toBe(3);
+    p.emit("padButton", {});
+    expect(store.get().monitor.no).toBe(1);
+    p.emit("padButton", {});
+    expect(store.get().monitor.no).toBe(2);
+  });
+
+  it("창 프로그램이 다시 붙어도 고른 모니터를 지킨다. 그 모니터가 없어졌으면 주 모니터로", async () => {
+    const { store, win, pad } = setup();
+    await win.attach(driver().conn);
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("padButton", {});
+    expect(store.get().monitor.no).toBe(3);
+    await win.attach(driver().conn);
+    expect(store.get().monitor.no).toBe(3);
+    const two = fakeConn((type) =>
+      type === "listMonitors" ? MONITORS.slice(0, 2) : type === "listWindows" ? [info("w1")] : null,
+    );
+    await win.attach(two.conn);
+    expect(store.get().monitor).toEqual({ no: 2, count: 2 });
+  });
+
+  it("모니터를 아직 모르면(창 프로그램 없음) 버튼은 아무 일도 하지 않는다. 한 번 두드림도 아직 뜻이 없다", () => {
+    const { store, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    const before = store.get();
+    p.emit("padButton", {});
+    p.emit("tap1", { id: "A2:F0" });
+    expect(store.get().monitor).toEqual(before.monitor);
+  });
+});
