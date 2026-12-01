@@ -15,6 +15,9 @@ describe("parseLine", () => {
     expect(parseLine("B,3,3700,42,1")).toEqual({ k: "B", slot: 3, mv: 3700, pct: 42, state: 1 });
     expect(parseLine("B,3,3700")).toBeNull();
     expect(parseLine("B,3,3700,42,3")).toBeNull();
+    expect(parseLine("B,3,3700,101,0")).toBeNull(); // %는 0..100
+    expect(parseLine("B,3,3700,-1,0")).toBeNull();
+    expect(parseLine("B,3,-5,42,0")).toBeNull(); // B 줄에는 seq가 없어 mV의 음수를 막는다
     expect(parseLine("A,500,1,7,-12,30")).toEqual({ k: "A", ms: 500, slot: 1, seq: 7, ax: -12, ay: 30 });
     expect(parseLine("H,1.0.0,AABBCCDDEEFF,0,1,2,3,4,5,6")).toEqual({
       k: "H",
@@ -28,6 +31,7 @@ describe("parseLine", () => {
     expect(parseLine("D,2,9,-2")).toEqual({ k: "D", slot: 2, seq: 9, level: -2 });
     expect(parseLine("D,2,10,0\r")).toEqual({ k: "D", slot: 2, seq: 10, level: 0 });
     expect(parseLine("D,2,9,3")).toBeNull();
+    expect(parseLine("D,2,-1,1")).toBeNull(); // seq는 음수가 아니다
     expect(parseLine("D,2,9")).toBeNull();
     expect(parseLine("D,7,9,1")).toBeNull();
   });

@@ -59,7 +59,7 @@ test("창 옵션: 테두리·배경 없음, 항상 위, 초점·작업 표시줄
 test("창은 미리 만들어 화면을 실어 두고, 목록이 생기면 보이고 사라지면 숨긴다", () => {
   const load = vi.fn();
   const p = createPickerWindow(load);
-  expect(made).toHaveLength(1); // 첫 돌리기의 1.5초 안에 화면이 뜨도록 미리 만든다
+  expect(made).toHaveLength(1); // 첫 돌리기에 화면이 바로 뜨도록 미리 만든다
   expect(load).toHaveBeenCalledTimes(1);
   p.update(picking(Date.now() + 1500));
   p.update({ ...OK, picker: null });

@@ -46,13 +46,13 @@ it("묶음이 넷이고 처음에는 큐브 동작이 열려 있다", async () =
   expect(screen.getByRole("heading", { level: 2, name: "큐브 동작" })).toBeTruthy();
   group("앱");
   expect(screen.getByRole("heading", { level: 2, name: "앱" })).toBeTruthy();
-  expect(screen.queryByText("고르기 확정 시간")).toBeNull();
+  expect(screen.queryByText("넘기는 간격")).toBeNull();
 });
 
 it("?group=로 그 묶음이 열려 있다", async () => {
   renderSettings("good", "/settings?group=device");
   expect(await screen.findByRole("heading", { level: 3, name: "등록한 큐브" })).toBeTruthy();
-  expect(screen.queryByText("고르기 확정 시간")).toBeNull();
+  expect(screen.queryByText("넘기는 간격")).toBeNull();
 });
 
 it("동작하는 줄은 setRules를 부른다", async () => {
@@ -111,7 +111,8 @@ it("끌고 있는 막대와 방금 누른 스위치는 늦게 온 옛 상태로 
 
 it("값만 보이는 줄은 값을 적는다", async () => {
   renderSettings("good");
-  expect(await rowValue("고르기 확정 시간")).toBe("1.5초");
+  expect(await rowValue("넘기는 간격")).toBe("1초 · 0.5초");
+  expect((await row("넘기는 간격")).textContent).toContain("조금 돌리면 · 많이 돌리면");
   expect(await rowValue("살짝 떴을 때 기다리기")).toBe("3초");
   expect(await rowValue("묶지 않을 앱")).toBe("0개");
   group("장치");
@@ -136,7 +137,7 @@ it("모니터가 둘 이상일 때만 모니터 줄이 있고 setMonitor를 부�
   const one = structuredClone(FIXTURES.good!);
   one.monitor.count = 1;
   renderSettings(one);
-  await screen.findByText("고르기 확정 시간");
+  await screen.findByText("넘기는 간격");
   expect(screen.queryByText("창을 놓을 모니터")).toBeNull();
 });
 

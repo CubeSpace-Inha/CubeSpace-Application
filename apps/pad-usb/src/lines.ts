@@ -62,14 +62,21 @@ export function parseLine(raw: string): PadLine | null {
     case "D": {
       const slot = slotOf(p[1]);
       const n = ints([p[2] ?? "", p[3] ?? ""]);
-      return p.length === 4 && slot !== null && n && Math.abs(n[1]!) <= 2
+      return p.length === 4 && slot !== null && n && n[0]! >= 0 && Math.abs(n[1]!) <= 2
         ? { k: "D", slot, seq: n[0]!, level: n[1] as DialLevel }
         : null;
     }
     case "B": {
       const slot = slotOf(p[1]);
       const n = ints([p[2] ?? "", p[3] ?? "", p[4] ?? ""]);
-      return p.length === 5 && slot !== null && n && n[2]! >= 0 && n[2]! <= 2
+      return p.length === 5 &&
+        slot !== null &&
+        n &&
+        n[0]! >= 0 &&
+        n[1]! >= 0 &&
+        n[1]! <= 100 &&
+        n[2]! >= 0 &&
+        n[2]! <= 2
         ? { k: "B", slot, mv: n[0]!, pct: n[1]!, state: n[2] as BattState }
         : null;
     }

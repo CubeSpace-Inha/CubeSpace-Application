@@ -58,6 +58,14 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(store.get().picker!.index).toBe(3);
   });
 
+  it("같은 단계가 다시 와도 넘기는 박자를 다시 세지 않는다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(700);
+    dial(A, 1);
+    vi.advanceTimersByTime(300);
+    expect(store.get().picker!.index).toBe(1);
+  });
+
   it("돌려 둔 채로는 확정하지 않는다(멈추면 확정하는 시간 없음)", () => {
     dial(A, 1);
     vi.advanceTimersByTime(10_000);

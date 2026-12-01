@@ -43,7 +43,7 @@ export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s
   const hide = () => {
     if (win && !win.isDestroyed()) win.hide();
   };
-  ensure(); // 첫 돌리기의 확정 시간 안에 목록이 보이도록 화면을 미리 실어 둔다
+  ensure(); // 첫 돌리기에 목록이 바로 보이도록 화면을 미리 실어 둔다
 
   return {
     update(s) {

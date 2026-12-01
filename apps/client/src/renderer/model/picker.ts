@@ -1,7 +1,8 @@
 import type { PickerItem, Snapshot } from "@cubespace/protocol";
 
 // 스냅샷 → 고르기 목록에 그릴 값. 시안 pad-home.html의 pickHost 규칙(7칸까지 보이고 강조 칸이 가운데).
-export const HOLD_MS = 1500; // core의 PICK_HOLD_MS와 같다
+// 다이얼을 조금(1) · 많이(2) 돌렸을 때 한 칸 넘기는 간격(ms). core picker.ts의 STEP_MS와 같다
+export const STEP_MS = { 1: 1000, 2: 500 } as const;
 export const VISIBLE = 7;
 
 export type PickerView = {

@@ -53,7 +53,8 @@ export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): 
   const p = s.picker;
   if (p?.slot === c.slot) {
     if (level === 0) return commit(s);
-    // 단계가 바뀌면 그때부터 새 간격으로 센다
+    // 단계가 바뀌면 그때부터 새 간격으로 센다. 같은 단계가 다시 와도 박자는 그대로 둔다
+    if (p.level === level) return null;
     p.level = level;
     p.until = now + stepMs(level);
     return null;
