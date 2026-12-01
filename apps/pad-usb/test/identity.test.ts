@@ -1,0 +1,381 @@
+import { describe, expect, it } from "vitest";
+import { createIdentity, type Out } from "../src/identity";
+import { cubeId } from "../src/lines";
+import { createTracker, sensorXy } from "../src/tracker";
+
+function synth(xys: [number, number][], peak = 500): number[] {
+  const mv: number[] = [];
+  for (let r = 0; r < 7; r++)
+    for (let c = 0; c < 11; c++) {
+      const [sx, sy] = sensorXy(r, c);
+      let v = 0;
+      for (const [x, y] of xys) v += peak / (1 + (Math.hypot(sx - x, sy - y) / 18) ** 2) ** 2;
+      mv.push(v);
+    }
+  return mv;
+}
+
+const mac = (slot: number) => `AA:BB:CC:DD:E${slot}:F${slot}`;
+const idOf = (slot: number) => cubeId(mac(slot));
+type Xy = [number, number];
+const P1: Xy = sensorXy(2, 2);
+const P2: Xy = sensorXy(4, 8);
+const P3: Xy = sensorXy(1, 9);
+
+// 합성 패드: 켜진 빛을 50 ms마다 F 줄로 만들고, ident 줄을 받으면 그 슬롯 빛을 잠깐 끈다
+class Sim {
+  t = 0;
+  id = createIdentity(createTracker());
+  lights = new Map<number, { xy: Xy; on: boolean; darkUntil: number }>();
+  outs: Out[] = [];
+  seq = new Map<number, number>();
+  constructor() {
+    this.feed(this.id.frame(0, synth([])));
+  }
+  feed(o: Out[]) {
+    for (const x of o) {
+      this.outs.push(x);
+      const m = x.to === "pad" ? /^ident,(\d),(\d+)/.exec(x.line) : null;
+      if (m) {
+        const l = this.lights.get(Number(m[1]));
+        if (l) l.darkUntil = this.t + Number(m[2]);
+      }
+    }
+  }
+  link(slot: number, macOf = slot) {
+    this.feed(this.id.link(slot, mac(macOf), this.t));
+  }
+  ev(slot: number, ev: string) {
+    const n = (this.seq.get(slot) ?? 0) + 1;
+    this.seq.set(slot, n);
+    this.feed(this.id.event(slot, n, ev, this.t));
+  }
+  light(slot: number, xy: Xy | null) {
+    if (xy) this.lights.set(slot, { xy, on: true, darkUntil: 0 });
+    else this.lights.delete(slot);
+  }
+  run(ms: number) {
+    for (let e = this.t + ms; this.t < e; ) {
+      this.t += 50;
+      const xs = [...this.lights.values()].filter((l) => l.on && this.t >= l.darkUntil).map((l) => l.xy);
+      this.feed(this.id.frame(this.t, synth(xs)));
+    }
+  }
+  cubes() {
+    return this.outs.filter((x) => x.to === "core" && x.type === "cube") as Extract<Out, { type: "cube" }>[];
+  }
+  pad() {
+    return this.outs.filter((x) => x.to === "pad").map((x) => (x as { line: string }).line);
+  }
+}
+const near = (a: Xy | null, b: Xy) => a !== null && Math.hypot(a[0] - b[0], a[1] - b[1]) < 2;
+
+describe("하나 놓기", () => {
+  it("placed 뒤 0.3 s에 빛 → ack 줄 + cube{id, xy}", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.run(300);
+    s.light(1, P1);
+    s.run(1000);
+    expect(s.pad()).toContain("ack,1\n");
+    const c = s.cubes();
+    expect(c).toHaveLength(1);
+    expect(c[0]!.payload.id).toBe(idOf(1));
+    expect(near(c[0]!.payload.xy, P1)).toBe(true);
+    expect(s.id.seated(1)).toBe(idOf(1));
+  });
+
+  it("책상: placed만, 빛 없음 → core 메시지 없음", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.run(4000);
+    expect(s.cubes()).toHaveLength(0);
+    expect(s.id.seated(1)).toBeNull();
+  });
+});
+
+describe("늦게 연결", () => {
+  it("빛 뒤 2 s에 placed → ident 줄, 빛이 꺼졌다 켜지면 ack + cube", () => {
+    const s = new Sim();
+    s.link(1);
+    s.run(100);
+    s.light(1, P1);
+    s.run(2000);
+    s.ev(1, "placed");
+    s.run(3000);
+    expect(s.pad().some((l) => l.startsWith("ident,1,200"))).toBe(true);
+    expect(s.pad()).toContain("ack,1\n");
+    const c = s.cubes();
+    expect(c).toHaveLength(1);
+    expect(near(c[0]!.payload.xy, P1)).toBe(true);
+  });
+});
+
+describe("둘 동시 놓기", () => {
+  it("식별 끝나기 전 cube 메시지 없음, 끝나면 각자 맞는 자리", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.ev(2, "placed");
+    s.run(100);
+    // 슬롯 순서와 빛 자리 순서를 일부러 엇갈리게
+    s.light(2, P1);
+    s.light(1, P2);
+    let first = -1;
+    for (let i = 0; i < 60 && s.cubes().length === 0; i++) {
+      s.run(50);
+      if (first < 0 && s.pad().some((l) => l.startsWith("ident"))) first = s.t;
+    }
+    expect(first).toBeGreaterThan(0);
+    expect(s.cubes().length).toBeGreaterThan(0);
+    s.run(3000);
+    const last = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+    expect(near(last.get(idOf(1)) ?? null, P2)).toBe(true);
+    expect(near(last.get(idOf(2)) ?? null, P1)).toBe(true);
+    // 첫 cube 메시지는 첫 ident 줄(그리고 0.6 s) 뒤에만 나온다
+    expect(s.cubes().every((c) => c.payload.xy !== null)).toBe(true);
+  });
+
+  it("식별 시작 전에는 cube 메시지가 없다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.ev(2, "placed");
+    s.run(100);
+    s.light(1, P1);
+    s.light(2, P2);
+    s.run(250);
+    expect(s.cubes()).toHaveLength(0);
+    expect(s.pad().some((l) => l.startsWith("ident"))).toBe(false);
+  });
+
+  it("사건 순서 24가지 모두 A·B가 맞는 자리, 확정 전 cube 메시지 없음", () => {
+    const steps = ["pA", "pB", "lA", "lB"];
+    const perms = (a: string[]): string[][] =>
+      a.length <= 1 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map((p) => [x, ...p]));
+    for (const order of perms(steps)) {
+      const s = new Sim();
+      s.link(1);
+      s.link(2);
+      for (const st of order) {
+        if (st === "pA") s.ev(1, "placed");
+        if (st === "pB") s.ev(2, "placed");
+        if (st === "lA") s.light(1, P1);
+        if (st === "lB") s.light(2, P2);
+        s.run(50);
+      }
+      s.run(4000);
+      const last = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+      expect(near(last.get(idOf(1)) ?? null, P1), order.join()).toBe(true);
+      expect(near(last.get(idOf(2)) ?? null, P2), order.join()).toBe(true);
+      // 첫 cube 메시지보다 ident 줄이 먼저
+      const firstCube = s.outs.findIndex((x) => x.to === "core" && x.type === "cube");
+      const firstIdent = s.outs.findIndex((x) => x.to === "pad" && x.line.startsWith("ident"));
+      expect(firstIdent, order.join()).toBeGreaterThanOrEqual(0);
+      expect(firstIdent, order.join()).toBeLessThan(firstCube);
+    }
+  });
+
+  it("식별 중 빛을 끈 큐브가 그 슬롯: 셋 동시", () => {
+    const s = new Sim();
+    for (const n of [1, 2, 3]) {
+      s.link(n);
+      s.ev(n, "placed");
+    }
+    s.run(50);
+    s.light(3, P1);
+    s.light(1, P2);
+    s.light(2, P3);
+    s.run(6000);
+    const last = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+    expect(near(last.get(idOf(3)) ?? null, P1)).toBe(true);
+    expect(near(last.get(idOf(1)) ?? null, P2)).toBe(true);
+    expect(near(last.get(idOf(2)) ?? null, P3)).toBe(true);
+  });
+});
+
+describe("stats", () => {
+  it("seq 3 → 5 → missed 1", () => {
+    const id = createIdentity(createTracker());
+    id.link(1, mac(1), 0);
+    id.event(1, 3, "tap2", 10);
+    id.event(1, 5, "tap2", 20);
+    expect(id.stats()).toEqual([{ slot: 1, events: 2, missed: 1 }]);
+  });
+});
+
+describe("식별 중 빛 사라짐", () => {
+  it("놓인 채 C down → C up + placed → ident로 같은 자리, xy: null 없음", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    s.feed(s.id.link(1, null, s.t));
+    s.run(500);
+    s.link(2, 1); // 같은 큐브가 다른 슬롯으로 다시 붙음
+    s.ev(2, "placed");
+    s.light(2, P1);
+    s.lights.delete(1);
+    s.run(3000);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+    expect(s.pad().some((l) => l.startsWith("ident,2,200"))).toBe(true);
+    expect(near(s.cubes().at(-1)!.payload.xy, P1)).toBe(true);
+    expect(s.id.cubes().find((c) => c.id === idOf(1))?.xy).not.toBeNull();
+  });
+
+  it("식별으로 끈 빛이 사라져도 xy: null을 보내지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    s.feed(s.id.link(1, null, s.t));
+    s.run(200);
+    s.link(1);
+    s.ev(1, "placed");
+    s.run(3000);
+    expect(s.pad().some((l) => l.startsWith("ident,1"))).toBe(true);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+  });
+});
+
+describe("들기와 빼기", () => {
+  function seatedOne() {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    return s;
+  }
+
+  it("살짝 들기: removed 뒤 빛 그대로 → lifted, 다시 placed → cube{xy}", () => {
+    const s = seatedOne();
+    const n = s.cubes().length;
+    s.ev(1, "removed");
+    s.run(200);
+    expect(s.cubes().slice(n).map((c) => c.payload.lifted)).toEqual([true]);
+    s.ev(1, "placed");
+    const after = s.cubes().at(-1)!;
+    expect(after.payload.lifted).toBeUndefined();
+    expect(near(after.payload.xy, P1)).toBe(true);
+  });
+
+  it("밖으로 빼기: removed + 빛 사라짐 → unlink 줄 + cube{xy: null}", () => {
+    const s = seatedOne();
+    s.ev(1, "removed");
+    s.light(1, null);
+    s.run(400);
+    expect(s.pad()).toContain("unlink,1\n");
+    expect(s.cubes().at(-1)!.payload.xy).toBeNull();
+    expect(s.id.seated(1)).toBeNull();
+  });
+
+  it("빛 사라짐 + S1 눌림 → 기다림, 1.5 s 안 새 빛이면 그 자리", () => {
+    const s = seatedOne();
+    const n = s.cubes().length;
+    s.light(1, null);
+    s.run(500);
+    s.light(1, P2);
+    s.run(1500);
+    const m = s.cubes().slice(n);
+    expect(m.some((c) => c.payload.xy === null)).toBe(false);
+    expect(near(m.at(-1)!.payload.xy, P2)).toBe(true);
+  });
+
+  it("2 mm 넘게 움직일 때만 cube", () => {
+    const s = seatedOne();
+    const n = s.cubes().length;
+    s.light(1, [P1[0] + 1, P1[1]]);
+    s.run(200);
+    expect(s.cubes()).toHaveLength(n);
+    s.light(1, [P1[0] + 8, P1[1]]);
+    s.run(200);
+    expect(s.cubes().length).toBeGreaterThan(n);
+  });
+});
+
+describe("붙었다 떨어짐", () => {
+  it("한 빛으로 합쳐졌다 떨어지면 둘 다 ident, 합쳐진 동안 xy: null 없음", () => {
+    const s = new Sim();
+    const A: Xy = [60, 60];
+    const B: Xy = [130, 60];
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.light(1, A);
+    s.run(1500);
+    s.ev(2, "placed");
+    s.light(2, B);
+    s.run(1500);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    expect(s.id.seated(2)).toBe(idOf(2));
+    const identBefore = s.pad().filter((l) => l.startsWith("ident")).length;
+    // B가 A 쪽으로 걸어와 한 빛이 되도록 가까이 붙인다
+    for (let x = 130; x > 85; x -= 15) {
+      s.light(2, [x, 60]);
+      s.run(50);
+    }
+    s.light(2, [75, 60]);
+    s.run(1000);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+    // 다시 떨어짐
+    s.light(1, [50, 60]);
+    s.light(2, [110, 60]);
+    s.run(5000);
+    const idents = s.pad().filter((l) => l.startsWith("ident")).slice(identBefore);
+    expect(idents.some((l) => l.startsWith("ident,1"))).toBe(true);
+    expect(idents.some((l) => l.startsWith("ident,2"))).toBe(true);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    expect(s.id.seated(2)).toBe(idOf(2));
+    const last = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+    expect(near(last.get(idOf(1)) ?? null, [50, 60])).toBe(true);
+    expect(near(last.get(idOf(2)) ?? null, [110, 60])).toBe(true);
+  });
+});
+
+describe("사건과 전지", () => {
+  function one() {
+    const s = new Sim();
+    s.link(1);
+    return s;
+  }
+
+  it("자리 안 잡은 큐브의 turn_r → 없음, 자리 잡은 큐브 → turn{cw}", () => {
+    const s = one();
+    s.ev(1, "turn_r");
+    expect(s.outs.some((x) => x.to === "core" && x.type === "turn")).toBe(false);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    s.ev(1, "turn_r");
+    s.ev(1, "turn_l");
+    const t = s.outs.filter((x) => x.to === "core" && x.type === "turn") as Extract<Out, { type: "turn" }>[];
+    expect(t.map((x) => x.payload.dir)).toEqual(["cw", "ccw"]);
+  });
+
+  it("lowbatt · sleep · dock → diag", () => {
+    const s = one();
+    s.ev(1, "lowbatt");
+    s.ev(1, "sleep");
+    s.ev(1, "dock");
+    const d = s.outs.filter((x) => x.to === "core" && x.type === "diag") as Extract<Out, { type: "diag" }>[];
+    expect(d[0]!.payload).toMatchObject({ id: idOf(1), lowVolt: true });
+    expect(d[1]!.payload).toMatchObject({ asleep: true });
+    expect(d[2]!.payload).toMatchObject({ docked: true, charging: true });
+    expect(s.id.cubes()[0]).toMatchObject({ lowVolt: true, asleep: true, docked: true, link: "up" });
+  });
+
+  it("B 줄 → battPct", () => {
+    const s = one();
+    const pct = (mv: number) => (s.id.battery(1, mv)[0] as Extract<Out, { type: "diag" }>).payload.battPct;
+    expect([pct(3600), pct(3900), pct(4200), pct(5000), pct(3000)]).toEqual([0, 50, 100, 100, 0]);
+  });
+});
