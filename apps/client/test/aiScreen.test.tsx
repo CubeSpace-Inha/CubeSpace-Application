@@ -199,3 +199,13 @@ it("스냅샷이 20번 밀려 와도 입력칸의 글과 초점이 남는다", a
   expect(document.activeElement).toBe(after);
   expect(after.selectionStart).toBe(2);
 });
+
+it("보내는 중에 Enter를 또 눌러도 startAi는 한 번만 부른다", async () => {
+  const { spies } = mount();
+  const t = await box();
+  fireEvent.change(t, { target: { value: "일" } });
+  fireEvent.keyDown(t, { key: "Enter" });
+  fireEvent.keyDown(t, { key: "Enter" });
+  await waitFor(() => expect(t.value).toBe(""));
+  expect(spies.startAi).toHaveBeenCalledTimes(1);
+});

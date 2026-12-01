@@ -10,17 +10,22 @@ const EFF = ["낮음", "보통", "높음"] as const;
 export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: ShellApi; slot: Slot; view: AiView }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   const running = view.state === "run" || view.state === "ask"; // 일하는 동안(묻는 중 포함)은 보내기 자리가 멈추기라 보낼 수 없다
   const ready = view.state === "ready";
 
   const send = () => {
-    if (running) return;
+    if (running || sending) return;
     const sent = text;
     setError("");
-    api.startAi(slot, sent).then(
-      () => setText((t) => (t === sent ? "" : t)),
-      (e: unknown) => setError(errText(e)),
-    );
+    setSending(true);
+    api
+      .startAi(slot, sent)
+      .then(
+        () => setText((t) => (t === sent ? "" : t)),
+        (e: unknown) => setError(errText(e)),
+      )
+      .finally(() => setSending(false));
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다
@@ -87,7 +92,7 @@ export function AiInput({ api, shell, slot, view }: { api: CubeSpaceApi; shell: 
             </svg>
           </button>
         ) : (
-          <button type="button" className="send" aria-label="보내기" onClick={send}>
+          <button type="button" className="send" aria-label="보내기" disabled={sending} onClick={send}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
             </svg>
