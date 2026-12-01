@@ -65,4 +65,11 @@ describe("cubeId", () => {
     expect(cubeId("A1B2C3D4E5F6")).toBe("E5:F6");
     expect(cubeId("a1b2c3d4e5f6")).toBe("E5:F6");
   });
+  it("패드 펌웨어가 보내는 콜론 있는 소문자 MAC도 같은 id", () => {
+    expect(cubeId("a1:b2:c3:d4:e5:f6")).toBe("E5:F6");
+    expect(cubeId("A1-B2-C3-D4-E5-F6")).toBe("E5:F6");
+    const l = parseLine("C,1,up,aa:bb:cc:dd:ee:ff");
+    expect(l).toEqual({ k: "C", slot: 1, up: true, mac: "aa:bb:cc:dd:ee:ff" });
+    expect(cubeId((l as { mac: string }).mac)).toBe("EE:FF");
+  });
 });

@@ -32,7 +32,7 @@ describe("runFrom", () => {
 
 describe("led·find·재연결", () => {
   const H = "H,1.0,AABBCCDDE1F1,0,0,0,0,0,0,0";
-  const C = "C,1,up,AABBCCDDE1F1";
+  const C = "C,1,up,aa:bb:cc:dd:e1:f1"; // 펌웨어는 소문자 콜론 꼴로 보낸다
   const frame = (ms: number) => `F,${ms},${Array(77).fill(0).join(",")}`;
   const cmd = { cubeId: "E1:F1", glyph: "1", color: "#00FF00", blink: false };
   const padLines = (o: Out[]) => o.flatMap((x) => (x.to === "pad" ? [x.line] : []));
@@ -74,7 +74,7 @@ describe("led·find·재연결", () => {
 
 describe("방향·재시작", () => {
   const H = "H,1.0,AABBCCDDE1F1,0,0,0,0,0,0,0";
-  const C = "C,1,up,AABBCCDDE1F1";
+  const C = "C,1,up,aa:bb:cc:dd:e1:f1"; // 펌웨어는 소문자 콜론 꼴로 보낸다
   const frame = (ms: number) => `F,${ms},${Array(77).fill(0).join(",")}`;
   const cmd = { cubeId: "E1:F1", glyph: ["#", "", "", "", "", "", "", ""], color: "#00FF00", blink: false };
   const leds = (o: Out[]) => o.flatMap((x) => (x.to === "pad" && x.line.startsWith("led,") ? [x.line] : []));

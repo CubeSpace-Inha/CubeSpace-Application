@@ -105,8 +105,8 @@ export const out = {
   frame: (cells: string) => `W${cells}\n`,
 };
 
-// 앱의 Cube.mac4 꼴: MAC 끝 두 바이트를 "E5:F6"으로.
+// 앱의 Cube.mac4 꼴: MAC 끝 두 바이트를 "E5:F6"으로. 펌웨어는 "aa:bb:…" 꼴로 보내므로 16진 글자만 남긴다
 export function cubeId(mac: string): string {
-  const m = mac.toUpperCase();
+  const m = mac.toUpperCase().replace(/[^0-9A-F]/g, "");
   return `${m.slice(-4, -2)}:${m.slice(-2)}`;
 }
