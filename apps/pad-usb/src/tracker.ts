@@ -153,5 +153,5 @@ export function createTracker(opts: Partial<TrackerOpts> = {}) {
         }
   }
 
-  return { frame, hold, absorb };
+  return { frame, hold, absorb, joinMm: o.joinMm };
 }

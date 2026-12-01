@@ -58,9 +58,11 @@ class Sim {
     else this.lights.delete(slot);
   }
   run(ms: number) {
-    for (let e = this.t + ms; this.t < e; ) {
+    for (let e = this.t + ms; this.t < e;) {
       this.t += 50;
-      const xs = [...this.lights.values()].filter((l) => !(this.t >= l.darkFrom && this.t < l.darkUntil)).map((l) => l.xy);
+      const xs = [...this.lights.values()]
+        .filter((l) => !(this.t >= l.darkFrom && this.t < l.darkUntil))
+        .map((l) => l.xy);
       this.feed(this.id.frame(this.t, synth(xs)));
     }
   }
@@ -142,8 +144,9 @@ describe("둘 동시 놓기", () => {
     expect(s.cubes().every((c) => c.payload.xy !== null)).toBe(true);
   });
 
-  it("식별 줄이 나가고 0.5 s 동안은 cube 메시지가 없다", () => {
-    const s = new Sim();
+  // 창은 증거가 모이면 일찍 닫히므로(검토 4차), 꺼 둔 200 ms가 지나 빛이 돌아오기 전까지만 조용함을 본다
+  it("식별 줄이 나가고 빛이 꺼졌다 돌아오기 전에는 cube 메시지가 없다", () => {
+    const s = new Sim(300);
     s.link(1);
     s.link(2);
     s.ev(1, "placed");
@@ -153,8 +156,10 @@ describe("둘 동시 놓기", () => {
     s.light(2, P2);
     while (!s.pad().some((l) => l.startsWith("ident"))) s.run(50);
     expect(s.cubes()).toHaveLength(0);
-    s.run(500);
+    s.run(450);
     expect(s.cubes()).toHaveLength(0);
+    s.run(500);
+    expect(s.cubes()).toHaveLength(1);
   });
 
   it("사건 순서 24가지 모두 A·B가 맞는 자리, 확정 전 cube 메시지 없음", () => {
@@ -264,7 +269,12 @@ describe("들기와 빼기", () => {
     const n = s.cubes().length;
     s.ev(1, "removed");
     s.run(200);
-    expect(s.cubes().slice(n).map((c) => c.payload.lifted)).toEqual([true]);
+    expect(
+      s
+        .cubes()
+        .slice(n)
+        .map((c) => c.payload.lifted),
+    ).toEqual([true]);
     s.ev(1, "placed");
     const after = s.cubes().at(-1)!;
     expect(after.payload.lifted).toBeUndefined();
@@ -333,7 +343,10 @@ describe("붙었다 떨어짐", () => {
     s.light(1, [50, 60]);
     s.light(2, [110, 60]);
     s.run(5000);
-    const idents = s.pad().filter((l) => l.startsWith("ident")).slice(identBefore);
+    const idents = s
+      .pad()
+      .filter((l) => l.startsWith("ident"))
+      .slice(identBefore);
     expect(idents.some((l) => l.startsWith("ident,1"))).toBe(true);
     expect(idents.some((l) => l.startsWith("ident,2"))).toBe(true);
     expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
@@ -567,6 +580,61 @@ describe("검토 1차 수정", () => {
     s.run(4000);
     expect(first(s, 1)).toBeUndefined();
   });
+
+  for (const delay of [0, 300, 500, 550, 600, 650, 700, 800, 1000])
+    it(`I-A 둘을 같이 놓고 ident가 ${delay} ms 늦게 먹어도 바뀌지 않는다`, () => {
+      const s = new Sim(delay);
+      s.link(1);
+      s.link(2);
+      s.ev(1, "placed");
+      s.ev(2, "placed");
+      s.run(50);
+      s.light(1, P1);
+      s.light(2, P2);
+      s.run(10000);
+      const wrong = s
+        .cubes()
+        .some(
+          (c) =>
+            (c.payload.id === idOf(1) && near(c.payload.xy, P2)) ||
+            (c.payload.id === idOf(2) && near(c.payload.xy, P1)),
+        );
+      expect(wrong).toBe(false);
+      expect(s.id.seated(1)).toBe(idOf(1));
+      expect(s.id.seated(2)).toBe(idOf(2));
+    });
+
+  // 큐브 펌웨어 흉내: S1이 눌리고 5 s 안에 ack가 없으면 적외선을 끄고, ack가 와야 다시 켠다(명세 6.1)
+  function firmware(linkAt: number, bleMs: number) {
+    const id = createIdentity(createTracker());
+    const offs: [number, number][] = [];
+    let ackAt = Infinity;
+    let t = 0;
+    const feed = (o: Out[]) => {
+      for (const x of o) {
+        if (x.to !== "pad") continue;
+        const m = /^ident,1,(\d+)/.exec(x.line);
+        if (m) offs.push([t + bleMs, t + bleMs + Number(m[1])]);
+        if (x.line.startsWith("ack")) ackAt = Math.min(ackAt, t + bleMs);
+      }
+    };
+    feed(id.frame(0, synth([])));
+    for (t = 50; t <= 15000; t += 50) {
+      if (t === linkAt) {
+        feed(id.link(1, mac(1), t));
+        feed(id.event(1, 1, "placed", t));
+      }
+      const desk = t > 5000 && t < ackAt;
+      const on = t >= 100 && !offs.some(([a, b]) => t >= a && t < b) && !desk;
+      feed(id.frame(t, synth(on ? [P1] : [])));
+    }
+    return id.seated(1);
+  }
+  for (const bleMs of [30, 150])
+    for (const linkAt of [1500, 2000, 2300, 2500, 2800, 3000])
+      it(`I-B 놓고 ${linkAt} ms 뒤 연결(BLE ${bleMs} ms)돼도 5 s 안에 ack를 받아 자리를 잡는다`, () => {
+        expect(firmware(linkAt, bleMs)).toBe(idOf(1));
+      });
 
   for (const liftAt of [400, 700, 1000, 1500, 2000])
     it(`B2 연결 끊긴 D를 C가 놓인 ${liftAt} ms 뒤 들어내도 책상 큐브가 가져가지 않는다`, () => {
