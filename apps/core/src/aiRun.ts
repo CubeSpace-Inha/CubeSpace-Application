@@ -10,11 +10,18 @@ export const EFFORT_EDIT_MS = 4000; // 마지막 세 번 두드림 · 세기 변
 
 const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
 const working = (p: AiPhase | undefined) => p === "run" || p === "ask";
-// 끝난 작업인데 큐브의 지금 줄이 그 작업을 시킨 줄과 다르다(다이얼로 다른 프리셋을 골랐다)
-const stale = (c: Cube) =>
+const lineOf = (c: Cube | undefined) => {
+  const x = c?.settings[c.current];
+  return x ? `${x.usage}|${x.stage}` : "none";
+};
+// 끝난 작업인데 이번 변경에서 큐브의 지금 줄이 바뀌었고 새 줄이 그 작업을 시킨 줄이 아니다(다이얼로 다른 프리셋을 골랐다).
+// 도는 중에 줄이 바뀌거나 빠진 작업은 끝난 모습을 남기고, 그 뒤 줄이 바뀔 때 지운다
+const stale = (c: Cube, prev: Snapshot | undefined) =>
+  !!prev &&
   !!c.ai &&
   !working(c.ai.phase) &&
-  (c.settings[c.current]?.usage !== c.ai.usage || c.settings[c.current]?.stage !== c.ai.stage);
+  lineOf(c) !== lineOf(prev.cubes.find((x) => x.slot === c.slot && x.mac4 === c.mac4)) &&
+  lineOf(c) !== `${c.ai.usage}|${c.ai.stage}`;
 
 export function attachAiRun(store: Store, exec?: AiExec) {
   const steps = new Map<Slot, ReturnType<typeof setTimeout>>();
@@ -28,11 +35,12 @@ export function attachAiRun(store: Store, exec?: AiExec) {
   function sync(s: Snapshot, prev?: Snapshot) {
     // 패드에서 빠졌거나 연결이 끊겼거나 창 모드가 됐으면 작업과 고치기를 지우고, 지금 줄이 바뀐 끝난 작업을 지운다.
     // 고친 뒤의 알림이 나머지를 맞춘다
-    if (s.cubes.some((c) => ((c.ai || c.effortEdit) && !live(c)) || stale(c))) {
+    const old = new Set(s.cubes.filter((c) => stale(c, prev)).map((c) => c.slot));
+    if (old.size || s.cubes.some((c) => (c.ai || c.effortEdit) && !live(c))) {
       store.change((d) => {
         for (const c of d.cubes)
           if (!live(c)) clearAi(c);
-          else if (stale(c)) delete c.ai;
+          else if (old.has(c.slot)) delete c.ai;
       });
       return;
     }

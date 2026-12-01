@@ -206,27 +206,18 @@ describe("실행기(대역 · 가짜 시계)", () => {
     work = freshDir("work");
     opened = [];
     make = () => Promise.resolve(remember(server()));
-    phases = [undefined];
-    // A의 작업 단계를 attachAiRun보다 먼저 듣는다(끝난 작업을 곧바로 지우는 변경에 가려지지 않게)
-    const record = (s: { cubes: { mac4: string; ai?: AiRun }[] }) => {
-      const p = s.cubes.find((c) => c.mac4 === A)?.ai?.phase;
-      if (phases.at(-1) !== p) phases.push(p);
-    };
-    r = await rig(
-      {},
-      {
-        exec: (store: Store) => {
-          store.subscribe(record);
-          return (exec = createAiExec({ store, dataDir: data, open: () => make() }));
-        },
-      },
-    );
+    r = await rig({}, { exec: (store: Store) => (exec = createAiExec({ store, dataDir: data, open: () => make() })) });
     r.store.change((s) => {
       s.settings.prefs.workDir = work;
       const a = s.cubes[0]!;
       a.mode = "ai";
       a.settings = [{ usage: "u1", stage: "plan" }];
       a.current = 0;
+    });
+    phases = [undefined];
+    r.store.subscribe((s) => {
+      const p = s.cubes.find((c) => c.mac4 === A)?.ai?.phase;
+      if (phases.at(-1) !== p) phases.push(p);
     });
   });
   afterEach(() => {
@@ -377,6 +368,31 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(cx().closed).toBe(true);
     },
   );
+
+  it("한 작업에서 두 번 묻지 않는다: 쓰기 과정이 둘이어도 한 번 예 뒤에 둘째도 workspace-write로 연다", async () => {
+    setting("u1", "all");
+    // 틀에는 쓰기 과정이 하나뿐이라, 시작 직후 실행기가 쥐기 전에 스냅샷의 작업 과정을 쓰기 둘로 고친다
+    const start0 = exec.start.bind(exec);
+    exec.start = (slot) => {
+      r.store.change((s) => {
+        s.cubes[0]!.ai!.stages = [
+          { key: "implement", title: "구현", access: "write", skills: [] },
+          { key: "review", title: "검토", access: "write", skills: [] },
+        ];
+      });
+      start0(slot);
+    };
+    await start("일");
+    expect(ai()).toMatchObject({ phase: "ask", ask: { q: "파일을 고쳐도 될까요?", d: "구현: 일" } });
+    await r.api.answerAi(0, true);
+    await flush();
+    await finishTurn(1, "구현 끝");
+    expect(ai()).toMatchObject({ phase: "run", at: 1, asked: true });
+    expect(threads().map((x) => x.sandbox)).toEqual(["workspace-write", "workspace-write"]);
+    await finishTurn(2, "검토 끝");
+    expect(ai().phase).toBe("done");
+    expect(phases).toEqual([undefined, "run", "ask", "run", "done"]);
+  });
 
   it.each([
     ["구현만 · API", "api"],
@@ -752,41 +768,85 @@ describe("실행기(대역 · 가짜 시계)", () => {
       r.store.change((s) => void s.cubes[0]!.settings.push(other));
       await start();
       await finishTurn(1, "끝");
-      r.store.change((s) => void (s.cubes[0]!.effort = 2)); // 다른 변경으로는 지워지지 않는다
       expect(ai().phase).toBe("done");
       r.store.change((s) => void (s.cubes[0]!.current = 1));
       expect(a().ai).toBeUndefined();
     });
 
-    it("도는 작업은 지금 줄이 바뀌어도 그대로 간다", async () => {
+    it("끝난 작업은 지금 줄이 그대로면 다른 변경(세기 · 배터리 · 자리)으로 지워지지 않는다", async () => {
+      await start();
+      await finishTurn(1, "끝");
+      r.store.change((s) => void (s.cubes[0]!.effort = 2));
+      r.pad.send("diag", { id: A, battPct: 50 });
+      r.pad.send("cube", { id: A, xy: [60, 70] });
+      expect([a().effort, a().battPct, a().xy]).toEqual([2, 50, [60, 70]]);
+      expect(ai()).toMatchObject({ phase: "done", flow: [{ id: "e1", kind: "end", text: "끝" }] });
+    });
+
+    it("도는 작업은 지금 줄이 바뀌어도 끝까지 가고 끝난 모습이 남는다. 그 뒤 다른 줄로 바뀌면 지운다", async () => {
       r.store.change((s) => void s.cubes[0]!.settings.push({ usage: "u2", stage: "plan" }));
       await start();
       r.store.change((s) => void (s.cubes[0]!.current = 1));
       expect(ai().phase).toBe("run");
       await finishTurn(1, "끝");
-      expect(a().ai).toBeUndefined(); // 끝난 뒤에는 줄이 다르므로 지워진다
+      expect(ai()).toMatchObject({ phase: "done", flow: [{ id: "e1", kind: "end", text: "끝" }] });
+      r.store.change((s) => void (s.cubes[0]!.current = 0)); // 작업의 줄로 돌아오면 그대로
+      expect(ai().phase).toBe("done");
+      r.store.change((s) => void (s.cubes[0]!.current = 1));
+      expect(a().ai).toBeUndefined();
       expect(phases).toEqual([undefined, "run", "done", undefined]);
     });
 
     it.each([
       ["전환 목록에서 빼도", (r: Awaited<ReturnType<typeof rig>>) => r.api.removeCubeSetting(0, "u1")],
       ["프리셋을 지워도", (r: Awaited<ReturnType<typeof rig>>) => r.api.deleteUsage("u1")],
-    ])("도는 중에 %s 끝까지 가고, 끝난 뒤 지워진다", async (_, drop) => {
+    ])("도는 중에 %s 끝까지 가고 끝난 모습이 남는다. 다음 줄 바꿈에 지워지고 새로 시킬 수 있다", async (_, drop) => {
       setting("u1", "all");
       await start();
       await drop(r);
+      expect(a().settings).toEqual([]);
       expect(ai().phase).toBe("run");
       for (const k of [1, 2]) await finishTurn(k, `${k} 끝`);
       await r.api.answerAi(0, true);
       await flush();
-      for (const k of [3, 4]) await finishTurn(k, `${k} 끝`);
+      await finishTurn(3, "3 끝");
+      item(4, "completed", say("m4", "검토할게요"));
+      await finishTurn(4, "4 끝");
       expect(threads().map((x) => x.developerInstructions)).toEqual(
         ["plan", "design", "implement", "review"].map(
           (k) => `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md0[k]}`,
         ),
       );
-      expect(phases).toEqual([undefined, "run", "ask", "run", "done", undefined]);
+      // 끝난 모습(done · 흐름 · 마지막 답)이 스냅샷에 남는다
+      expect(phases).toEqual([undefined, "run", "ask", "run", "done"]);
+      expect(ai()).toMatchObject({ phase: "done", at: 3 });
+      expect(flow().slice(-2)).toEqual([
+        { id: "m4", kind: "say", text: "검토할게요" },
+        { id: "e4", kind: "end", text: "4 끝" },
+      ]);
+      r.pad.send("diag", { id: A, battPct: 50 });
+      expect(ai().phase).toBe("done");
+      // 다음에 지금 줄이 바뀌면 지우고, 그 줄로 새 작업을 시킬 수 있다
+      await r.api.addCubeSetting(0, { usage: "u2", stage: "plan" });
       expect(a().ai).toBeUndefined();
+      await start("새 일");
+      expect(opened).toHaveLength(2);
+      expect(ai()).toMatchObject({ phase: "run", task: "새 일", usage: "u2", stage: "plan", flow: [] });
+    });
+
+    it("도는 중에 전환 목록에서 빼고 실패해도 실패 모습이 남는다", async () => {
+      await start();
+      await r.api.removeCubeSetting(0, "u1");
+      item(1, "completed", say("m1", "볼게요"));
+      ended(1, "failed", "모델이 거절했어요");
+      await flush();
+      expect(ai()).toMatchObject({
+        phase: "fail",
+        error: "모델이 거절했어요",
+        flow: [{ id: "m1", kind: "say", text: "볼게요" }],
+      });
+      r.pad.send("diag", { id: A, battPct: 50 });
+      expect(ai().phase).toBe("fail");
     });
   });
 
