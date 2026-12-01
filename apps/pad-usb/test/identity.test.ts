@@ -215,6 +215,16 @@ describe("stats", () => {
     id.event(1, 5, "tap2", 20);
     expect(id.stats()).toEqual([{ slot: 1, events: 2, missed: 1 }]);
   });
+  it("B 줄 순번도 E · D와 같은 셈에 들어가 빠진 수를 바로 센다", () => {
+    const id = createIdentity(createTracker());
+    id.link(1, mac(1), 0);
+    id.event(1, 1, "tap2", 10);
+    id.battery(1, 2, 42, 0);
+    id.dial(1, 3, 1, 20);
+    expect(id.stats()).toEqual([{ slot: 1, events: 3, missed: 0 }]);
+    id.battery(1, 5, 42, 0);
+    expect(id.stats()).toEqual([{ slot: 1, events: 4, missed: 1 }]);
+  });
 });
 
 describe("식별 중 빛 사라짐", () => {
@@ -398,8 +408,9 @@ describe("사건과 전지", () => {
 
   it("B 줄의 %를 그대로 battPct로, 상태 1(도크)이면 docked · charging", () => {
     const s = one();
+    let seq = 1;
     const d = (pct: number, state: 0 | 1 | 2) =>
-      (s.id.battery(1, pct, state)[0] as Extract<Out, { type: "diag" }>).payload;
+      (s.id.battery(1, seq++, pct, state)[0] as Extract<Out, { type: "diag" }>).payload;
     expect(d(42, 0)).toEqual({ id: idOf(1), rssi: null, battPct: 42 });
     expect(d(88, 1)).toEqual({ id: idOf(1), rssi: null, battPct: 88, docked: true, charging: true });
     expect(s.id.cubes()[0]).toMatchObject({ battPct: 88, docked: true, charging: true });

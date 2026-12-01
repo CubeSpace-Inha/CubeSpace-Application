@@ -108,7 +108,7 @@ describe("방향·재시작", () => {
     const { outs, r } = setup();
     const first = leds(outs)[0]!;
     outs.length = 0;
-    r.line(10, "B,1,4100,88,1");
+    r.line(10, "B,1,5,4100,88,1");
     expect(leds(outs)).toEqual([first]);
   });
 

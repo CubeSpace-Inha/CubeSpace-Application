@@ -10,7 +10,7 @@ export type PadLine =
   | { k: "C"; slot: number; up: false }
   | { k: "E"; slot: number; seq: number; ev: PadEvent }
   | { k: "D"; slot: number; seq: number; level: DialLevel }
-  | { k: "B"; slot: number; mv: number; pct: number; state: BattState }
+  | { k: "B"; slot: number; seq: number; mv: number; pct: number; state: BattState }
   | { k: "A"; ms: number; slot: number; seq: number; ax: number; ay: number }
   | { k: "#"; text: string };
 
@@ -67,17 +67,19 @@ export function parseLine(raw: string): PadLine | null {
         : null;
     }
     case "B": {
+      // 순번은 E·D와 같은 큐브 카운터라 빠진 사건을 셀 때 B도 포함한다(명세 7.4)
       const slot = slotOf(p[1]);
-      const n = ints([p[2] ?? "", p[3] ?? "", p[4] ?? ""]);
-      return p.length === 5 &&
+      const n = ints([p[2] ?? "", p[3] ?? "", p[4] ?? "", p[5] ?? ""]);
+      return p.length === 6 &&
         slot !== null &&
         n &&
         n[0]! >= 0 &&
         n[1]! >= 0 &&
-        n[1]! <= 100 &&
         n[2]! >= 0 &&
-        n[2]! <= 2
-        ? { k: "B", slot, mv: n[0]!, pct: n[1]!, state: n[2] as BattState }
+        n[2]! <= 100 &&
+        n[3]! >= 0 &&
+        n[3]! <= 2
+        ? { k: "B", slot, seq: n[0]!, mv: n[1]!, pct: n[2]!, state: n[3] as BattState }
         : null;
     }
     case "A": {

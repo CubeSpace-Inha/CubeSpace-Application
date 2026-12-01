@@ -12,12 +12,14 @@ describe("parseLine", () => {
     expect(parseLine("E,2,9,bogus")).toBeNull();
     expect(parseLine("C,4,up,A1B2C3D4E5F6")).toEqual({ k: "C", slot: 4, up: true, mac: "A1B2C3D4E5F6" });
     expect(parseLine("C,4,down")).toEqual({ k: "C", slot: 4, up: false });
-    expect(parseLine("B,3,3700,42,1")).toEqual({ k: "B", slot: 3, mv: 3700, pct: 42, state: 1 });
-    expect(parseLine("B,3,3700")).toBeNull();
-    expect(parseLine("B,3,3700,42,3")).toBeNull();
-    expect(parseLine("B,3,3700,101,0")).toBeNull(); // %는 0..100
-    expect(parseLine("B,3,3700,-1,0")).toBeNull();
-    expect(parseLine("B,3,-5,42,0")).toBeNull(); // B 줄에는 seq가 없어 mV의 음수를 막는다
+    expect(parseLine("B,3,7,3700,42,1")).toEqual({ k: "B", slot: 3, seq: 7, mv: 3700, pct: 42, state: 1 });
+    expect(parseLine("B,3,7,3700")).toBeNull();
+    expect(parseLine("B,3,3700,42,1")).toBeNull(); // 옛 형식(순번 없음)은 칸 수가 모자라 버린다
+    expect(parseLine("B,3,7,3700,42,3")).toBeNull();
+    expect(parseLine("B,3,7,3700,101,0")).toBeNull(); // %는 0..100
+    expect(parseLine("B,3,7,3700,-1,0")).toBeNull();
+    expect(parseLine("B,3,7,-5,42,0")).toBeNull();
+    expect(parseLine("B,3,-1,3700,42,0")).toBeNull(); // seq ≥ 0
     expect(parseLine("A,500,1,7,-12,30")).toEqual({ k: "A", ms: 500, slot: 1, seq: 7, ax: -12, ay: 30 });
     expect(parseLine("H,1.0.0,AABBCCDDEEFF,0,1,2,3,4,5,6")).toEqual({
       k: "H",

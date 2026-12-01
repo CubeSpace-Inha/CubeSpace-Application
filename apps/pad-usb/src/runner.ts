@@ -134,7 +134,7 @@ export function createRunner(
         emit(identity.dial(l.slot, l.seq, l.level, now), false);
         break;
       case "B":
-        emit(identity.battery(l.slot, l.pct, l.state), false);
+        emit(identity.battery(l.slot, l.seq, l.pct, l.state), false);
         break;
       case "A": {
         const id = slotOf.get(l.slot);

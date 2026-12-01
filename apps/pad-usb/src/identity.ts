@@ -357,7 +357,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     return o;
   }
 
-  // 큐브 seq는 사건(E)과 다이얼(D)이 같이 쓴다: 빠진 수를 센다
+  // 큐브 seq는 사건(E)·다이얼(D)·배터리(B)가 같이 쓴다: 빠진 수를 센다
   function counted(slotNo: number, seq: number) {
     const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
     stat.set(slotNo, st);
@@ -454,7 +454,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   }
 
   // %는 큐브가 자기 전압 표로 낸 값을 그대로 쓴다(B 줄의 mV는 기록에만 남는다)
-  function battery(slotNo: number, pct: number, state: BattState): Out[] {
+  function battery(slotNo: number, seq: number, pct: number, state: BattState): Out[] {
+    counted(slotNo, seq);
     const s = slots.get(slotNo);
     if (!s) return [];
     const c = cubes.get(s.id)!;
