@@ -165,6 +165,21 @@ describe("용도 API", () => {
     expect(new Set([b, c]).size).toBe(2);
   });
 
+  it("지운 프리셋의 id는 새 프리셋에 다시 주지 않아 옛 초안 저장은 거절된다", async () => {
+    const a = await api.saveUsage(draft("A"));
+    await api.deleteUsage(a);
+    const b = await api.saveUsage(draft("B"));
+    expect(b).not.toBe(a);
+    await expect(api.saveUsage(draft("A 고침"), a)).rejects.toThrow("없는 프리셋이에요");
+    expect(store.get().usages.map((u) => [u.id, u.name])).toEqual([[b, "B"]]);
+  });
+
+  it("되살리거나 견본으로 넣은 프리셋의 id도 지운 뒤 다시 주지 않는다", async () => {
+    seedUsages(store); // u1 … u5
+    await api.deleteUsage("u5");
+    expect(await api.saveUsage(draft("새"))).toBe("u6");
+  });
+
   it("큐브에 담기는 끝에 덧붙이고, 같은 것은 두 번 담기지 않고, 없는 단계는 거절한다", async () => {
     const id = await api.saveUsage(draft("웹 앱 개발"));
     await api.addCubeSetting(0, { usage: id, stage: "all" });

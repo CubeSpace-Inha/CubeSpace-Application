@@ -22,6 +22,12 @@ export function createFakeApi(initial: Snapshot = OK) {
     for (const l of listeners) l(next);
   }
 
+  // core와 같이 지운 프리셋의 id를 다시 주지 않는다: 지금까지 본 가장 큰 번호에서 커지기만 한다
+  let topId = 0;
+  const seeIds = (usages: Usage[]) => {
+    for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
+  };
+
   // 복사본을 고쳐 push한다
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     const s = structuredClone(current);
@@ -65,9 +71,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
       const s = structuredClone(current);
       const old = s.usages.find((u) => u.id === id);
-      let n = s.usages.length + 1;
-      while (s.usages.some((u) => u.id === `u${n}`)) n++;
-      const saved = old?.id ?? `u${n}`;
+      seeIds(s.usages);
+      const saved = old?.id ?? `u${++topId}`;
       const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
       const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
       if (old) s.usages[s.usages.indexOf(old)] = next;
@@ -79,6 +84,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     deleteUsage(id) {
       if (!current.usages.some((u) => u.id === id)) return Promise.resolve();
       const s = structuredClone(current);
+      seeIds(s.usages);
       s.usages = s.usages.filter((u) => u.id !== id);
       for (const c of s.cubes) pruneSettings(s.usages, c);
       push(s);

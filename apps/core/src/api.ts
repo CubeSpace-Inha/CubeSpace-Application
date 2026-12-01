@@ -50,6 +50,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     fn();
     return Promise.resolve();
   };
+  // 지운 프리셋의 id를 새 프리셋에 다시 주지 않는다(그 id로 남은 옛 초안이 새 프리셋을 덮지 않게).
+  // 지금까지 본 가장 큰 번호(되살린 · 견본 프리셋 포함)에서 커지기만 한다
+  let topId = 0;
+  const seeIds = (usages: Usage[]) => {
+    for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
+  };
 
   return {
     getSnapshot: () => Promise.resolve(store.get()),
@@ -91,9 +97,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       let saved = id ?? "";
       store.change((s) => {
         const old = s.usages.find((u) => u.id === id);
-        let n = s.usages.length + 1;
-        while (s.usages.some((u) => u.id === `u${n}`)) n++;
-        saved = old?.id ?? `u${n}`;
+        seeIds(s.usages);
+        saved = old?.id ?? `u${++topId}`;
         const next: Usage = {
           ...draft,
           name,
@@ -114,6 +119,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       done(() =>
         store.change((s) => {
           if (!s.usages.some((u) => u.id === id)) return;
+          seeIds(s.usages);
           s.usages = s.usages.filter((u) => u.id !== id);
           for (const c of s.cubes) pruneSettings(s.usages, c);
           prune(s, Date.now());
