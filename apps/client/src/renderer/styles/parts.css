@@ -329,6 +329,9 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.tag.warn {
+  color: var(--warn);
+}
 .tag.use {
   background: var(--accent);
   color: #fff;

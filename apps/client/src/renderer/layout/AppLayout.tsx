@@ -4,6 +4,7 @@ import { useSnapshot } from "../hooks/useSnapshot";
 import { useToast } from "../hooks/useToast";
 import { HwDefs } from "../parts/HwDefs";
 import { Toast } from "../parts/Toast";
+import { DraftProvider } from "./DraftContext";
 import { TopBar } from "./TopBar";
 
 // 화면(Outlet)이 받는 것: 상태 한 장 · 조작 API · 알림 글 띄우기
@@ -18,21 +19,23 @@ export function AppLayout({ api }: { api: CubeSpaceApi }) {
   const { snapshot, error } = useSnapshot(api);
   const toast = useToast();
   return (
-    <div className="app">
-      <HwDefs />
-      <TopBar snapshot={snapshot} />
-      <main className="view">
-        {snapshot ? (
-          <Outlet context={{ snapshot, api, toast: toast.show } satisfies LayoutContext} />
-        ) : error ? (
-          <p className="fail" role="alert">
-            상태를 받지 못했습니다: {error}
-          </p>
-        ) : (
-          <span className="spin" role="status" aria-label="불러오는 중" />
-        )}
-      </main>
-      {toast.visible && <Toast text={toast.text} leaving={toast.leaving} />}
-    </div>
+    <DraftProvider>
+      <div className="app">
+        <HwDefs />
+        <TopBar snapshot={snapshot} />
+        <main className="view">
+          {snapshot ? (
+            <Outlet context={{ snapshot, api, toast: toast.show } satisfies LayoutContext} />
+          ) : error ? (
+            <p className="fail" role="alert">
+              상태를 받지 못했습니다: {error}
+            </p>
+          ) : (
+            <span className="spin" role="status" aria-label="불러오는 중" />
+          )}
+        </main>
+        {toast.visible && <Toast text={toast.text} leaving={toast.leaving} />}
+      </div>
+    </DraftProvider>
   );
 }

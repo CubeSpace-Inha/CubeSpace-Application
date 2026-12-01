@@ -83,3 +83,19 @@ export function applyText(d: Draft, text: string): { draft: Draft; reply: string
     stage: null,
   };
 }
+
+// 저장하러 보낼 모양: 화면에서만 쓰는 칸(editId, loads)을 뺀다
+export function toUsageDraft(d: Draft): UsageDraft {
+  const { editId, loads, ...rest } = d;
+  void editId;
+  void loads;
+  return rest;
+}
+
+// 담을 범위 글. 저장한 프리셋은 settingLabel을 쓰지만 초안은 Usage가 아니라서 같은 글을 과정 목록에서 만든다
+export const scopeText = (d: { stages: { key: string; title: string }[] }, stage: string): string =>
+  stage === "all" ? "전체 과정" : `${d.stages.find((s) => s.key === stage)?.title ?? stage}만`;
+
+// 새 프리셋을 시작할 때 대화의 첫 말
+export const GREET =
+  "어떤 일에 쓸 프리셋을 만들까요? 이번에 할 일 하나가 아니라, 같은 종류의 일에 계속 다시 쓸 용도를 적어 주세요.";

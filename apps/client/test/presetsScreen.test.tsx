@@ -29,7 +29,7 @@ it("목록이 두 묶음이고 수가 맞는다", async () => {
   expect(within(l).getByRole("heading", { name: "사용할 프리셋 4" })).toBeTruthy();
   expect(within(l).getByRole("heading", { name: "쓰지 않는 프리셋 1" })).toBeTruthy();
   // 최근에 저장한 것이 먼저, 쓰지 않는 줄에는 큐브 글자가 없다
-  const rows = within(l).getAllByRole("button");
+  const rows = within(l).getAllByRole("button", { name: / 프리셋, / });
   expect(rows.map((r) => r.querySelector("b")!.textContent)).toEqual([
     "웹 앱 개발",
     "강의 슬라이드",
@@ -155,7 +155,12 @@ it("저장한 프리셋이 없으면 안내만 보인다", async () => {
   const l = await lib();
   expect(within(l).getByText("아직 저장한 프리셋이 없어요.")).toBeTruthy();
   expect(within(l).queryByRole("heading", { name: /사용할 프리셋/ })).toBeNull();
-  expect(within(l).queryAllByRole("button")).toHaveLength(0);
+  // 목록 줄은 없고 [새 프리셋]만 있다
+  expect(
+    within(l)
+      .getAllByRole("button")
+      .map((b) => b.textContent),
+  ).toEqual(["새 프리셋"]);
 });
 
 it("저장한 것은 있는데 사용할 것이 없으면 사용할 묶음 자리에 안내가 선다", async () => {

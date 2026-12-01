@@ -1,18 +1,26 @@
 import { useEffect, useRef } from "react";
-import { settingLabel, type Snapshot, type Usage } from "@cubespace/protocol";
-import type { Cube } from "@cubespace/protocol";
+import type { Cube, Snapshot } from "@cubespace/protocol";
 import { cubeList } from "../../model/presets";
 import { CubeTile } from "../../parts/CubeTile";
 import { ease, from } from "../../parts/motion";
 
-// 큐브에 담기(시안 .load): 등록한 큐브마다 한 칸. 담겼으면 범위, 아니면 그 큐브 전환 목록의 다른 줄 수나 "비어 있음"이 아래에 적힌다.
-// 새로 담긴 칸은 0.92배에서 살짝 넘쳤다 돌아온다.
-export function LoadCubes({ s, u, onToggle }: { s: Snapshot; u: Usage; onToggle: (c: Cube, held: boolean) => void }) {
+// 큐브에 담기(시안 .load): 등록한 큐브마다 한 칸. 담겼으면 범위(label), 아니면 그 큐브 전환 목록의 다른 줄 수나 "비어 있음"이 아래에 적힌다.
+// usage = 이 프리셋의 id(아직 저장하지 않은 초안이면 없다). 새로 담긴 칸은 0.92배에서 살짝 넘쳤다 돌아온다.
+export function LoadCubes({
+  s,
+  usage,
+  label,
+  onToggle,
+}: {
+  s: Snapshot;
+  usage?: string;
+  label: (c: Cube) => string | null;
+  onToggle: (c: Cube, held: boolean) => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const was = useRef<Set<string> | null>(null);
-  const held = (c: Cube) => c.settings.some((x) => x.usage === u.id);
   const key = s.cubes
-    .filter(held)
+    .filter((c) => label(c))
     .map((c) => c.name)
     .join();
   useEffect(() => {
@@ -30,8 +38,8 @@ export function LoadCubes({ s, u, onToggle }: { s: Snapshot; u: Usage; onToggle:
   return (
     <div ref={ref} className="load">
       {s.cubes.map((c) => {
-        const line = c.settings.find((x) => x.usage === u.id);
-        const others = cubeList(s, c).filter((r) => r.u.id !== u.id).length;
+        const line = label(c);
+        const others = cubeList(s, c).filter((r) => r.u.id !== usage).length;
         return (
           <button
             key={c.slot}
@@ -43,7 +51,7 @@ export function LoadCubes({ s, u, onToggle }: { s: Snapshot; u: Usage; onToggle:
             onClick={() => onToggle(c, !!line)}
           >
             <CubeTile name={c.name} />
-            <small>{line ? settingLabel(u, line.stage) : others ? `다른 것 ${others}개` : "비어 있음"}</small>
+            <small>{line ?? (others ? `다른 것 ${others}개` : "비어 있음")}</small>
           </button>
         );
       })}
