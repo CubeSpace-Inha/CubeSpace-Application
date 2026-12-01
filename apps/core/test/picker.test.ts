@@ -326,6 +326,27 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(cube(A).window).toBe("w1");
   });
 
+  it("N4 무선이 끊겼다 붙으면 그 큐브의 단계 기억을 지워 다시 붙은 뒤 첫 +1로 목록을 연다", () => {
+    dial(A, 1);
+    const cubes = (link: "up" | "down") => [
+      { id: A, xy: [40, 60], link, battPct: 80 },
+      { id: B, xy: [150, 60], link: "up", battPct: 80 },
+    ];
+    pad.send("sync", { cubes: cubes("down") });
+    expect(store.get().picker).toBeNull();
+    pad.send("sync", { cubes: cubes("up") });
+    dial(A, 1);
+    expect(store.get().picker?.slot).toBe(cube(A).slot);
+  });
+
+  it("N4 돌려 둔 채 들어 0을 잃었어도 다시 놓으면(놓은 방향이 0) 첫 +1로 목록을 연다", () => {
+    dial(A, 1);
+    pad.send("cube", { id: A, xy: [42, 61], lifted: true }); // removed 뒤 오는 0이 빠짐
+    pad.send("cube", { id: A, xy: [40, 60] });
+    dial(A, 1);
+    expect(store.get().picker?.slot).toBe(cube(A).slot);
+  });
+
   it("패드가 끊기면 목록을 닫는다", () => {
     dial(A, 1);
     pad.close();

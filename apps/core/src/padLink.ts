@@ -99,6 +99,7 @@ export function createPadLink(
     const back = held.get(c.mac4);
     if (back === undefined) return;
     held.delete(c.mac4);
+    levels.delete(c.mac4); // 다시 놓은 방향이 다이얼 0이다
     if (c.state === "lifted") c.state = back === "idle" && c.window ? "run" : back;
   }
 
@@ -128,8 +129,11 @@ export function createPadLink(
       const shifted: { c: Cube; was: boolean }[] = []; // 선을 밀지 않은 채 움직인 큐브(창 상태가 정해진 뒤 배치를 건드리는지 본다)
       for (const c of s.cubes) {
         const p = known.get(c.mac4);
+        const linkWas = c.link;
         // 저전압 · 잠듦은 BLE가 아직 붙어 있다고 패드가 적어도 끊김으로 본다
         c.link = p?.lowVolt || p?.asleep ? "down" : (p?.link ?? "down");
+        // 다시 붙은 큐브의 다이얼은 새로 센다: 끊기기 전 단계를 기억하면 첫 돌리기를 되풀이로 보고 버린다(N4)
+        if (c.link !== linkWas) levels.delete(c.mac4);
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
         if (p) {
           c.battPct = p.battPct;
@@ -165,6 +169,7 @@ export function createPadLink(
           if (c.xy && !held.has(c.mac4)) {
             held.set(c.mac4, c.state);
             c.state = "lifted";
+            levels.delete(c.mac4);
           }
           continue;
         }
@@ -178,6 +183,7 @@ export function createPadLink(
         const moved = !lost && JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
         const was = inLayout(s, c);
         const pushed = moved && !!xy && pushLines(s, c, xy);
+        if (!xy !== !c.xy) levels.delete(c.mac4); // 놓거나 뺐다: 놓은 방향이 다이얼 0이다
         c.xy = xy;
         if (moved && !pushed) shifted.push({ c, was });
         restore(c);
