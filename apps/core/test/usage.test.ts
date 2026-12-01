@@ -297,8 +297,18 @@ describe("저장 파일", () => {
     const file = readFile();
     expect(file.v).toBe(2);
     expect(file.cubes[0]).toMatchObject({ slot: 0, name: "A", mac4: "A2:F0", mode: "window" });
-    // 연결 · 자리 · 배터리 · 맡은 창은 패드와 창 프로그램이 다시 알려 주므로 싣지 않는다
-    expect(Object.keys(file.cubes[0]!).sort()).toEqual(["current", "mac4", "mode", "name", "settings", "slot"]);
+    // 연결 · 자리 · 배터리는 패드가 다시 알려 주므로 싣지 않는다. 맡은 창은 번호와 앱 이름만(스펙 6.7)
+    expect(Object.keys(file.cubes[0]!).sort()).toEqual([
+      "app",
+      "current",
+      "icon",
+      "mac4",
+      "mode",
+      "name",
+      "settings",
+      "slot",
+      "window",
+    ]);
     expect(file.rules.lift).toBe("close");
     expect(file.prefs).toEqual(DEFAULT_PREFS);
   });
@@ -380,7 +390,8 @@ describe("저장 파일", () => {
       cubes: [{ slot: 0, name: "A", mac4: "A2:F0", mode: "window", settings: [], current: 0 }],
     };
     writeFileSync(join(dir, DATA_FILE), JSON.stringify(ok));
-    expect(loadData(dir)).toEqual(ok);
+    // 맡은 창 · 아이콘 칸이 없는 옛 2판 파일도 읽는다(묶임 없음, 기본 아이콘)
+    expect(loadData(dir)).toEqual({ ...ok, cubes: [{ ...ok.cubes[0], window: null, app: null, icon: "heart" }] });
     for (const bad of [
       { ...ok, v: 3 },
       { ...ok, usages: {} },
@@ -478,7 +489,7 @@ describe("저장 파일", () => {
     });
   });
 
-  it("저장 파일에서 다시 불러온다. 창 · 창 제목은 파일에 없다", async () => {
+  it("저장 파일에서 다시 불러온다. 창 제목은 파일에 없고 맡은 창은 번호 · 앱 이름만 있다", async () => {
     attachPersist(store, dir);
     addCubeA();
     store.change((s) => {
@@ -490,14 +501,15 @@ describe("저장 파일", () => {
     const text = readFileSync(join(dir, DATA_FILE), "utf8");
     expect(text).not.toContain("비밀 문서");
     expect(text).not.toContain("windows");
-    expect(text).not.toContain('"w1"');
+    expect(readFile().cubes[0]).toMatchObject({ window: "w1", app: "notepad" });
 
     const store2 = createStore();
     attachPersist(store2, dir);
     expect(store2.get().usages).toHaveLength(1);
     expect(store2.get().cubes[0]!.settings).toEqual([{ usage: id, stage: "plan" }]);
-    expect(store2.get().cubes[0]!.window).toBeNull();
-    expect(store2.get().windows).toEqual([]);
+    // 창 프로그램이 붙어 같은 창인지 볼 때까지 그 창은 목록 · 고르기에 나오지 않는 "gone"으로 둔다
+    expect(store2.get().cubes[0]!).toMatchObject({ window: "w1", state: "run" });
+    expect(store2.get().windows).toEqual([{ id: "w1", app: "notepad", title: "", owner: "A", status: "gone" }]);
   });
 
   it("바뀌지 않으면 다시 쓰지 않는다", async () => {

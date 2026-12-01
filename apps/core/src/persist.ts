@@ -11,12 +11,26 @@ import {
   type Slot,
   type Snapshot,
   type Usage,
+  type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
 import { emptySnapshot, type Store } from "./store";
 
-// 프리셋 · 큐브 등록과 전환 목록 · rules · prefs · 내 PC 스킬을 --data 폴더의 JSON 파일에 저장한다.
-// 창 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(REQ-018, 패드가 다시 알려 준다).
+// 프리셋 · 큐브 등록과 전환 목록 · 맡은 창 · 아이콘 · rules · prefs · 내 PC 스킬을 --data 폴더의 JSON 파일에 저장한다.
+// 창 목록 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(REQ-018, 패드 · 창 프로그램이 다시 알려 준다).
+// 맡은 창은 창 번호와 앱 이름으로 남기고, 창 프로그램이 붙었을 때 같은 번호의 같은 앱 창이 있어야 묶임이 남는다(winLink, 스펙 6.7).
+
+export type PersistedCube = {
+  slot: Slot;
+  name: string;
+  mac4: string;
+  mode: CubeMode;
+  settings: CubeSetting[];
+  current: number;
+  window?: WindowId | null; // 맡은 창 번호(없으면 null). 이 칸이 없는 옛 파일도 읽는다
+  app?: string | null; // 그 창의 앱 이름: 다시 켠 PC에서 같은 번호를 다른 창이 쓰면 묶지 않으려고
+  icon?: string; // 등록 아이콘(REG_ICONS 키)
+};
 
 export type Persisted = {
   v: 2;
@@ -24,7 +38,7 @@ export type Persisted = {
   rules: Rules;
   prefs: Prefs;
   skills: Skill[]; // 내 PC에서 불러온 것만
-  cubes: { slot: Slot; name: string; mac4: string; mode: CubeMode; settings: CubeSetting[]; current: number }[];
+  cubes: PersistedCube[];
 };
 export const DATA_FILE = "cubespace.json";
 
@@ -84,6 +98,11 @@ function clean(d: Persisted): Persisted {
     const x = { ...c };
     filterSettings(x, (r: unknown) => isObj(r) && typeof r.usage === "string" && typeof r.stage === "string");
     pruneSettings(usages, x); // 버린 프리셋을 가리키던 줄도 뺀다
+    // 앱 이름을 모르는 창은 같은 창인지 가릴 수 없어 묶지 않는다
+    const app = typeof x.app === "string" ? x.app : null;
+    x.window = typeof x.window === "string" && app !== null ? x.window : null;
+    x.app = x.window ? app : null;
+    x.icon = typeof x.icon === "string" ? x.icon : "heart";
     cubes.push(x);
   }
   return {
@@ -120,15 +139,31 @@ export const persistOf = (s: Snapshot): Persisted => ({
   rules: s.settings.rules,
   prefs: s.settings.prefs,
   skills: s.skills.filter((k) => k.source === "pc"),
-  cubes: s.cubes.map((c) => ({
-    slot: c.slot,
-    name: c.name,
-    mac4: c.mac4,
-    mode: c.mode,
-    settings: c.settings,
-    current: c.current,
-  })),
+  cubes: s.cubes.map((c) => {
+    const app = s.windows.find((w) => w.id === c.window)?.app ?? null;
+    return {
+      slot: c.slot,
+      name: c.name,
+      mac4: c.mac4,
+      mode: c.mode,
+      settings: c.settings,
+      current: c.current,
+      window: app === null ? null : c.window,
+      app,
+      icon: c.icon,
+    };
+  }),
 });
+
+// 되살린 묶임: 창 프로그램이 붙기 전까지 그 창을 "gone"(목록 · 고르기 · 패드 그림에 안 나옴)으로 둔다.
+// 붙으면 winLink가 창 목록으로 바꾸며 같은 번호의 같은 앱 창이 없으면 묶임을 푼다
+function restoreWindow(s: Snapshot, c: Snapshot["cubes"][number], x: PersistedCube) {
+  c.icon = x.icon ?? c.icon;
+  if (!x.window || !x.app || s.windows.some((w) => w.id === x.window)) return;
+  c.window = x.window;
+  c.state = "run";
+  s.windows.push({ id: x.window, app: x.app, title: "", owner: c.name, status: "gone" });
+}
 
 // 저장 파일을 읽어 store에 되살리고, 그 뒤 바뀔 때마다 쓴다. 읽을 수 있는 2판 파일을 찾았으면 true
 export function attachPersist(store: Store, dir: string): boolean {
@@ -146,10 +181,11 @@ export function attachPersist(store: Store, dir: string): boolean {
         const same = s.cubes.find((c) => c.mac4 === x.mac4);
         if (same) {
           Object.assign(same, { mode: x.mode, settings: x.settings, current: x.current });
+          restoreWindow(s, same, x);
           continue;
         }
         // 패드가 붙어 알려 줄 때까지 끊긴 채로 둔다
-        s.cubes.push({
+        const c: Snapshot["cubes"][number] = {
           slot: x.slot,
           name: x.name,
           mac4: x.mac4,
@@ -166,7 +202,9 @@ export function attachPersist(store: Store, dir: string): boolean {
           icon: "heart",
           docked: false,
           charging: false,
-        });
+        };
+        s.cubes.push(c);
+        restoreWindow(s, c, x);
       }
       s.cubes.sort((a, b) => a.slot - b.slot);
     });

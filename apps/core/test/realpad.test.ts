@@ -1,6 +1,10 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ItemResult, WinInfo } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindWindow } from "../src/bind";
+import { attachPersist } from "../src/persist";
 import { seedDev } from "../src/seed";
 import { fakeConn } from "./fakeConn";
 import { A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
@@ -272,4 +276,85 @@ it("core가 시작할 때 이미 패드 위인 묶인 큐브는 sync로 바로 �
   p.emit("sync", { cubes: [{ id: A, xy: [40, 60], link: "up", battPct: 80 }] });
   const last = w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { items: unknown[] };
   expect(last.items).toEqual([{ hwnd: "w1", rect: [0, 0, 1, 1] }]);
+});
+
+describe("앱을 다시 켜기(스펙 6.7, C1): 묶임 · 아이콘은 디스크에서 살아난다", () => {
+  const W = (hwnd: string, exe: string, rect: WinInfo["rect"] = [0, 0, 1, 1]): WinInfo => ({
+    hwnd,
+    exe,
+    title: hwnd,
+    minimized: false,
+    elevated: false,
+    top: false,
+    rect,
+    z: 0,
+  });
+  const driver = (list: WinInfo[]) =>
+    fakeConn((type, payload) =>
+      type === "listMonitors"
+        ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
+        : type === "listWindows"
+          ? list
+          : type === "applyLayout"
+            ? (payload as { items: { hwnd: string }[] }).items.map((i): ItemResult => ({ hwnd: i.hwnd, ok: true }))
+            : null,
+    );
+  const lastLayout = (w: ReturnType<typeof fakeConn>) =>
+    (w.sent.filter((x) => x.type === "applyLayout").at(-1)?.payload as { items: unknown[] } | undefined)?.items;
+
+  // 첫 실행: 큐브 A를 메모장(w3) 위에 놓아 묶고 아이콘을 star로 바꾼 뒤 끈다
+  async function firstRun(dir: string) {
+    const { store, pad, win } = setup();
+    expect(attachPersist(store, dir)).toBe(false);
+    seedDev(store);
+    await win.attach(driver([W("w3", "notepad.exe", [0, 0, 0.5, 1]), W("w9", "mspaint.exe", [0.5, 0, 1, 1])]).conn);
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p.emit("sync", { cubes: [{ id: A, xy: null, link: "up", battPct: 80 }] });
+    p.emit("cube", { id: A, xy: [40, 60] });
+    expect(store.get().cubes[0]!.window).toBe("w3");
+    store.change((s) => void (s.cubes[0]!.icon = "star"));
+  }
+
+  // 다시 켬: 새 store를 디스크에서 만들고, 창 프로그램 · 패드(pad-usb도 다시 켜져 아무도 모름)가 차례로 붙는다
+  async function restart(dir: string, list: WinInfo[]) {
+    const b = setup();
+    expect(attachPersist(b.store, dir)).toBe(true);
+    const w = driver(list);
+    await b.win.attach(w.conn);
+    const p = fakeConn();
+    b.pad.attach(p.conn);
+    p.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    p.emit("sync", { cubes: [] });
+    p.emit("sync", { cubes: [{ id: A, xy: null, link: "up", battPct: 80 }] });
+    p.emit("cube", { id: A, xy: [40, 60] }); // 식별로 확정
+    return { ...b, w, cubeA: () => b.store.get().cubes.find((c) => c.mac4 === A)! };
+  }
+
+  it("같은 창이 그대로 있으면 묶임이 살아나고 확정되는 대로 배치된다", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-restart-"));
+    await firstRun(dir);
+    const r2 = await restart(dir, [W("w3", "notepad.exe", [0, 0, 0.5, 1]), W("w9", "mspaint.exe", [0.5, 0, 1, 1])]);
+    expect(r2.cubeA()).toMatchObject({ window: "w3", icon: "star", state: "run" });
+    expect(r2.store.get().windows.find((x) => x.id === "w3")!.owner).toBe("A");
+    expect(lastLayout(r2.w)).toEqual([{ hwnd: "w3", rect: [0, 0, 1, 1] }]);
+  });
+
+  it("그 창이 없어졌으면 묶임을 풀고 아무 창도 옮기지 않는다", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-restart-"));
+    await firstRun(dir);
+    const r2 = await restart(dir, [W("w9", "mspaint.exe", [0.5, 0, 1, 1])]);
+    expect(r2.cubeA()).toMatchObject({ window: null, icon: "star", state: "idle" });
+    expect(lastLayout(r2.w) ?? []).toEqual([]);
+  });
+
+  it("같은 창 번호를 다른 프로그램 창이 쓰면(PC를 다시 켬) 묶지 않는다", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-restart-"));
+    await firstRun(dir);
+    const r2 = await restart(dir, [W("w3", "code.exe", [0.6, 0, 1, 1]), W("w9", "mspaint.exe", [0.6, 0, 1, 1])]);
+    expect(r2.cubeA().window).toBeNull();
+    expect(r2.store.get().windows.find((x) => x.id === "w3")!.owner).toBeNull();
+    expect(lastLayout(r2.w) ?? []).toEqual([]);
+  });
 });

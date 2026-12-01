@@ -128,9 +128,17 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       latest = list;
       store.change((s) => {
         s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
+        // 사라진 창을 맡던 큐브는 빈다. 같은 번호를 다른 앱 창이 쓰면(다시 켠 PC) 다른 창이라 역시 푼다
+        const before = new Map(s.windows.map((w) => [w.id, w.app]));
+        for (const cube of s.cubes) {
+          if (!cube.window) continue;
+          const w = list.find((x) => x.hwnd === cube.window);
+          const was = before.get(cube.window);
+          if (w && (was === undefined || was === appOf(w.exe))) continue;
+          cube.window = null;
+          if (cube.state === "run") cube.state = "idle";
+        }
         s.windows = list.map((w) => toWindow(s, w));
-        // 사라진 창을 맡던 큐브는 빈다
-        for (const cube of s.cubes) if (cube.window && !list.some((w) => w.hwnd === cube.window)) cube.window = null;
         relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
         prune(s);
       });
