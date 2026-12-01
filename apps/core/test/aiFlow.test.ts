@@ -49,6 +49,29 @@ describe("flowOf", () => {
     });
   });
 
+  it("여러 행동 가운데 하나라도 스킬 파일 읽기면 그 스킬 줄이다(처음 것). 줄은 항목 하나에 하나", () => {
+    const SKILL2 = "/data/ai/run-1/k2/SKILL.md";
+    const two = { ...ctx, skillFiles: new Map([...ctx.skillFiles, [SKILL2, "k2"]]), called: new Set(["k2"]) };
+    const list = { type: "listFiles", command: "ls /data/ai/run-1/k1", path: "/data/ai/run-1/k1" };
+    const read = (path: string) => ({ type: "read", command: `cat ${path}`, name: "SKILL.md", path });
+    expect(flowOf(cmd([list, read(SKILL)]), "started", ctx)).toEqual({
+      id: "c1",
+      kind: "skill",
+      skill: "k1",
+      by: "self",
+      busy: true,
+    });
+    expect(flowOf(cmd([list, read("/w/a.ts"), read(SKILL2), read(SKILL)]), "completed", two)).toEqual({
+      id: "c1",
+      kind: "skill",
+      skill: "k2",
+      by: "user",
+      busy: false,
+    });
+    // 스킬 파일 읽기가 없으면 지금처럼 첫 행동이 가른다
+    expect(flowOf(cmd([list, read("/w/a.ts")]), "completed", ctx)).toMatchObject({ kind: "act", verb: "list" });
+  });
+
   it("임시 폴더 밖이나 이름만 같은 다른 폴더의 SKILL.md는 그냥 읽음이다", () => {
     for (const path of ["/data/skills/k1/SKILL.md", "/other/ai/run-1/k1/SKILL.md", "/data/ai/run-1/k1/SKILL.md.bak"])
       expect(flowOf(cmd([{ type: "read", command: "cat", name: "SKILL.md", path }]), "completed", ctx)).toEqual({

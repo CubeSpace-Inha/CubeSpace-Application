@@ -25,12 +25,14 @@ export function flowOf(
       return { id, kind: item.phase === "final_answer" ? "end" : "say", text: cut(text) };
     }
     case "commandExecution": {
-      const a = Array.isArray(item.commandActions) && isObj(item.commandActions[0]) ? item.commandActions[0] : {};
-      if (a.type === "read") {
-        const skill = ctx.skillFiles.get(str(a.path));
+      const actions = Array.isArray(item.commandActions) ? item.commandActions.filter(isObj) : [];
+      // 폴더를 본 뒤 SKILL.md를 읽는 명령처럼 스킬 읽기가 첫 행동이 아니어도 스킬 줄이다
+      for (const x of actions) {
+        const skill = x.type === "read" ? ctx.skillFiles.get(str(x.path)) : undefined;
         if (skill !== undefined) return { id, kind: "skill", skill, by: ctx.called.has(skill) ? "user" : "self", busy };
-        return { id, kind: "act", verb: "read", text: cut(str(a.name)), busy };
       }
+      const a = Array.isArray(item.commandActions) && isObj(item.commandActions[0]) ? item.commandActions[0] : {};
+      if (a.type === "read") return { id, kind: "act", verb: "read", text: cut(str(a.name)), busy };
       if (a.type === "listFiles")
         return { id, kind: "act", verb: "list", text: cut(typeof a.path === "string" ? a.path : "."), busy };
       if (a.type === "search") return { id, kind: "act", verb: "search", text: cut(str(a.query)), busy };
