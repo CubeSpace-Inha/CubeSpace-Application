@@ -202,6 +202,17 @@ it("등록을 시작하면 안내가 따라가고 끝내기로 멈춘다", async
   expect(await screen.findByRole("button", { name: "큐브 등록 시작" })).toBeTruthy();
 });
 
+it("등록하는 중에 다른 화면으로 가면 등록을 끝낸다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  const stop = vi.spyOn(t.api, "stopPairing");
+  fireEvent.click(await screen.findByRole("button", { name: "큐브 등록 시작" }));
+  expect(await screen.findByText("큐브 하나를 확인점에 올려 주세요 (1/3)")).toBeTruthy();
+  expect(stop).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "지금" }));
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect((await t.now()).pairing).toBeNull();
+});
+
 it("스킬 목록은 수를 적고 지금 받기는 알리기만 한다", async () => {
   renderSettings("good", "/settings?group=ai");
   expect((await row("스킬 목록")).textContent).toContain("앱에 든 목록 3개");
