@@ -417,3 +417,109 @@
 .sw[aria-checked="true"]:active::after {
   translate: 12px 0;
 }
+
+/* 꾹 눌러 끌기(시안 .press · .dsrc · .dghost · .dzone): 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오르고, 놓을 자리가 나타난다 */
+.lib .pitem,
+.pside .prow {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.press {
+  transform: scale(0.97);
+  transition: transform 0.3s var(--p1o);
+}
+.dsrc {
+  opacity: 0.3;
+}
+.dghost {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  border-radius: 12px;
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    0 18px 40px -8px rgba(0, 0, 0, 0.36);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dghost > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  rotate: -2deg;
+  animation: dgin 0.2s var(--back) backwards;
+}
+.dghost .face {
+  width: 26px;
+  height: 26px;
+}
+@keyframes dgin {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+@keyframes dzin {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.dzone {
+  display: grid;
+  gap: 9px;
+  margin: 2px 4px 8px;
+  padding: 10px 10px 11px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--line2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  animation: dzin 0.16s var(--p1o) backwards;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.dzone.dover {
+  border-color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent-ink) 9%, transparent);
+  color: var(--ink);
+}
+.dcubes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 28px));
+  justify-content: space-between;
+  gap: 4px;
+}
+.dcubes .ct {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  font-size: 13px;
+  transition:
+    transform 0.2s var(--back),
+    box-shadow 0.15s,
+    opacity 0.15s;
+}
+.dcubes .ct.has {
+  opacity: 0.3;
+}
+.dcubes .ct.dover {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px var(--accent-ink);
+}

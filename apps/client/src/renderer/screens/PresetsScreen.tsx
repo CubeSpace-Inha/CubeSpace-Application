@@ -7,6 +7,7 @@ import { applyText, GREET, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, t
 import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
 import { rise } from "../parts/motion";
+import { usePresetDrag } from "../hooks/usePresetDrag";
 import { PresetLib } from "./presets/PresetLib";
 import { Sheet } from "./presets/Sheet";
 import { Talk } from "./presets/Talk";
@@ -35,6 +36,7 @@ export function PresetsScreen() {
     if (open) setPicked(open);
   }
 
+  const drag = usePresetDrag(s, api, toast);
   const isDraft = picked === "draft";
   const u = isDraft ? null : (s.usages.find((x) => x.id === picked) ?? null);
   // 화면이 열릴 때는 목록 · 대화 · 프리셋 칸이 차례로 올라오고, 다른 프리셋을 열면 대화와 프리셋 칸만 올라온다
@@ -194,7 +196,7 @@ export function PresetsScreen() {
     <>
       <h1 className="sr-only">프리셋</h1>
       <div ref={root} className="aiv">
-        <PresetLib s={s} draft={state.draft} selected={id ?? null} onSelect={setPicked} onNew={newDraft} />
+        <PresetLib s={s} draft={state.draft} selected={id ?? null} drag={drag} onSelect={setPicked} onNew={newDraft} />
         <Talk
           state={state}
           saved={u}

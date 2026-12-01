@@ -12,7 +12,14 @@ import { NowUi } from "./NowUi";
 export function CubeButton({ s, v, at }: { s: Snapshot; v: CubeView; at?: CSSProperties }) {
   const { cube: c, kind } = v;
   const ui = useContext(NowUi);
-  const cls = ["cube", kind, ui.hot.has(c.name) && "hot", ui.sel === c.name && "sel", ui.finding === c.name && "find"];
+  const cls = [
+    "cube",
+    kind,
+    ui.hot.has(c.name) && "hot",
+    ui.sel === c.name && "sel",
+    ui.finding === c.name && "find",
+    ui.over === c.name && "dover",
+  ];
   return (
     <button
       type="button"

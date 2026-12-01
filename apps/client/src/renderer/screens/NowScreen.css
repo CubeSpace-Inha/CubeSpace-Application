@@ -306,6 +306,9 @@
 .node.sel .tile {
   transform: scale(1.5);
 }
+.node.cn.dover .tile {
+  transform: scale(1.5);
+}
 .node.cn .tile {
   border-radius: 7px;
   box-shadow:
@@ -492,6 +495,7 @@
 }
 .cube.hot::after,
 .cube.sel::after,
+.cube.dover::after,
 .cube:focus-visible::after {
   opacity: 0.9;
 }

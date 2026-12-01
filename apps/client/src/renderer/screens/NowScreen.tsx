@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } fr
 import { useNavigate, useOutletContext } from "react-router";
 import type { Cube, CubeMode } from "@cubespace/protocol";
 import type { LayoutContext } from "../layout/AppLayout";
+import { usePresetDrag } from "../hooks/usePresetDrag";
+import { dropCalls } from "../model/dragDrop";
 import { cubeView, verdict } from "../model/devices";
 import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
@@ -35,6 +37,7 @@ const focusVisible = (el: Element) => {
 export function NowScreen() {
   const { snapshot: s, api, toast } = useOutletContext<LayoutContext>();
   const navigate = useNavigate();
+  const drag = usePresetDrag(s, api, toast);
   const [play, setPlay] = useState(true);
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
   const pop = open?.key ?? null;
@@ -81,9 +84,19 @@ export function NowScreen() {
   const views = s.cubes.map((c) => cubeView(s, c));
   // 패드가 PC와 끊기면 창 자리 테두리는 켜지 않는다
   const zs = s.pad.session === "up" ? zones(s) : [];
-  const ui = useMemo(() => ({ hot: new Set(hot.split(" ").filter(Boolean)), sel: pop, finding }), [hot, pop, finding]);
+  // 끄는 프리셋을 놓을 수 있는 큐브(이미 전체 과정으로 담긴 큐브는 아니다)
+  const dropOn =
+    drag.id && drag.over && drag.over !== "unused" && dropCalls(s, drag.id, drag.over).add ? drag.overName : null;
+  const ui = useMemo(
+    () => ({ hot: new Set(hot.split(" ").filter(Boolean)), sel: pop, finding, over: dropOn }),
+    [hot, pop, finding, dropOn],
+  );
+
+  // 끄는 동안에는 말풍선을 띄우지 않는다
+  if (drag.on && hov) setHov(null);
 
   const arm = (el: HTMLElement, now = false) => {
+    if (drag.on) return;
     if (hovEl.current === el && !now) return;
     clearTimeout(hovTimer.current);
     hovEl.current = el;
@@ -162,7 +175,7 @@ export function NowScreen() {
           <Rail s={s} views={views} zs={zs} />
           <Desk s={s} views={views} zs={zs} />
         </div>
-        <PresetBar s={s} />
+        <PresetBar s={s} drag={drag} />
         {popAnchor && pop === "pc" && <PcPop s={s} anchor={popAnchor} onClose={close} />}
         {popAnchor && pop === "pad" && (
           <PadPop

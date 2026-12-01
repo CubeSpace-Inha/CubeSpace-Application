@@ -15,7 +15,13 @@ export function RailNode(p: {
 }) {
   const ui = useContext(NowUi);
   const key = p.dev ?? p.cube;
-  const cls = ["node", p.className, p.cube && ui.hot.has(p.cube) && "hot", key === ui.sel && "sel"];
+  const cls = [
+    "node",
+    p.className,
+    p.cube && ui.hot.has(p.cube) && "hot",
+    key === ui.sel && "sel",
+    p.cube && ui.over === p.cube && "dover",
+  ];
   return (
     <button
       type="button"
