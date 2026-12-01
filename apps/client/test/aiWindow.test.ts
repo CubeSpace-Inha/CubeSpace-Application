@@ -174,15 +174,22 @@ describe("aiView 나머지", () => {
       ).folder,
     ).toBe("");
   });
-  it("작업이 있는 동안(끝난 뒤 포함) 폴더는 작업에 담긴 것이고, 작업이 없으면 설정의 것이다", () => {
+  it("일하는 동안(run · ask)만 폴더는 작업에 담긴 것이고, 그 밖(끝난 뒤 · 작업 없음)은 다음 작업이 쓸 설정의 것이다", () => {
     for (const phase of ["run", "ask", "done", "halt", "fail"] as const) {
       const s = edit((s2, b) => {
-        run(s2, b);
+        run(s2, b); // 작업의 폴더는 cube-space
         b.ai!.phase = phase;
         s2.settings.prefs.workDir = "/Users/me/other-proj";
       });
-      expect(aiView(s, B).folder).toBe("cube-space");
+      expect(aiView(s, B).folder).toBe(phase === "run" || phase === "ask" ? "cube-space" : "other-proj");
     }
+    const noPreset = edit((s2, b) => {
+      run(s2, b);
+      b.ai!.phase = "done";
+      b.settings = [];
+      s2.settings.prefs.workDir = "/Users/me/other-proj";
+    });
+    expect(aiView(noPreset, B)).toMatchObject({ noPreset: true, folder: "other-proj" });
     expect(
       aiView(
         edit((s) => (s.settings.prefs.workDir = "/Users/me/other-proj")),

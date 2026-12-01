@@ -30,7 +30,7 @@ export type AiView = {
   input: AiStageRef | null;
   skills: AiSkillRow[]; // input에 붙은 스킬(스킬 단추 · 목록 · $ 고르기)
   noPreset: boolean; // 일하지 않는데 지금 줄이나 그 프리셋이 없다: 보낼 수 없다
-  folder: string; // 작업 폴더의 마지막 이름(작업이 있으면 그 작업의 것, 없으면 설정의 것). 없으면 ""
+  folder: string; // 작업 폴더의 마지막 이름(일하는 동안은 그 작업의 것, 그 밖은 다음 작업이 쓸 설정의 것). 없으면 ""
   effort: 0 | 1 | 2;
   effortEdit: boolean;
 };
@@ -129,7 +129,8 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     return { id, name: sk?.name ?? id, ok: !!sk?.installed };
   });
   const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
-  const folder = (ai ? ai.workDir : s.settings.prefs.workDir).split(/[\\/]/).filter(Boolean).at(-1) ?? "";
+  // 폴더 표지도 입력칸 줄이라 일하는 동안만 그 작업의 폴더다
+  const folder = (working && ai ? ai.workDir : s.settings.prefs.workDir).split(/[\\/]/).filter(Boolean).at(-1) ?? "";
 
   return {
     cube,
