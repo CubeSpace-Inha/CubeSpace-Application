@@ -1065,4 +1065,26 @@ describe("검토 3차(웨이브 재검토)", () => {
       expect(vacated(s, n, 1)).toEqual({ nulls: 0, unlink: false });
       expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
     });
+
+  it("X1 책상 큐브의 식별이 끝내 실패하면(쉼) unlink 줄로 인식을 풀어 적외선을 끄고 잠들 수 있게 한다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed"); // 책상: 빛 없음
+    s.run(15_000);
+    const unlinks = () => s.pad().filter((l) => l === "unlink,1\n").length;
+    expect(unlinks()).toBe(1);
+    expect(s.cubes()).toEqual([]);
+    // 다시 놓으면 보통처럼 다시 식별해 자리를 잡는다
+    s.ev(1, "removed");
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(3000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+  });
+
+  it("X1 합쳐져 자리를 지키는 큐브는 식별이 쉬어도 unlink하지 않는다(적외선이 꺼지면 붙은 큐브가 사라진다)", () => {
+    const s = mergedPair();
+    s.run(15_000);
+    expect(s.pad().filter((l) => l.startsWith("unlink"))).toEqual([]);
+  });
 });

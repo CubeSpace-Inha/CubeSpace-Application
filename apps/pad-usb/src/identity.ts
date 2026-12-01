@@ -252,8 +252,14 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       return;
     }
     s.confirm = null;
-    if (++s.tries < MAX_TRIES) s.retryAt = now + RETRY_GAP_MS;
-    else s.parked = true;
+    if (++s.tries < MAX_TRIES) {
+      s.retryAt = now + RETRY_GAP_MS;
+      return;
+    }
+    s.parked = true;
+    // 자리를 모르는 큐브(책상 등)는 인식을 풀어 적외선을 끄고 잠들 수 있게 한다. 새 placed · 새 빛이 오면 다시 식별한다.
+    // 자리를 지키는 큐브(합쳐짐 등)는 풀지 않는다: 적외선이 꺼지면 패드 위 큐브가 사라진다
+    if (cubes.get(s.id)!.sentXy === null) o.push({ to: "pad", line: out.unlink(id.slot) });
   }
 
   function resolve(o: Out[]) {
