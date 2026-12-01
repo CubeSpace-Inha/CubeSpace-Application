@@ -36,9 +36,30 @@ export type CubeRunState =
 
 export type CubeMode = "window" | "ai"; // 모드는 큐브마다
 
-// 큐브가 맡은 AI 작업(지금은 견본 흐름). 실행 중에만 있고 저장하지 않는다. asked = 이번 작업에서 이미 물었다
+// 큐브가 맡은 AI 작업. 실행 중에만 있고 저장하지 않는다. asked = 이번 작업에서 이미 물었다
 export type AiPhase = "run" | "ask" | "done" | "halt" | "fail"; // 실행 · 묻는 중 · 끝 · 멈춤 · 실패
-export type AiRun = { phase: AiPhase; task: string; step: number; ask?: { q: string; d: string }; asked?: true };
+// 일하는 모습 한 줄. id는 Codex 항목의 id(접힌 앞 과정은 core가 지은 것)
+export type AiFlow =
+  | { id: string; kind: "say"; text: string } // 중간 말
+  | { id: string; kind: "act"; verb: "list" | "read" | "search" | "run" | "edit"; text: string; busy: boolean } // 한 일
+  | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
+  | { id: string; kind: "end"; text: string } // 마지막 답
+  | { id: string; kind: "prev"; text: string }; // 끝난 앞 과정의 이름
+export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[] };
+export type AiRun = {
+  phase: AiPhase;
+  task: string;
+  step: number;
+  ask?: { q: string; d: string };
+  asked?: true;
+  usage: string; // 시킬 때의 전환 목록 줄(프리셋 id와 범위)
+  stage: string;
+  name: string; // 시킬 때의 프리셋 이름
+  stages: AiStageRef[]; // 시킬 때의 범위에 든 과정(권한은 틀의 것). 도는 중에 프리셋이 바뀌어도 이것으로 간다
+  at: number; // stages에서 지금 과정의 자리
+  flow: AiFlow[];
+  error?: string; // fail의 까닭
+};
 
 export type Cube = {
   slot: Slot;
@@ -164,6 +185,7 @@ export type Prefs = {
   usageLog: boolean; // 사용 기록 모으기
   padLed: number; // 패드 LED 밝기 5~100
   cubeLed: number; // 큐브 윗면 밝기 5~100
+  workDir: string; // AI가 일할 작업 폴더. 빈 글 = 정하지 않음
 };
 
 export type Settings = {

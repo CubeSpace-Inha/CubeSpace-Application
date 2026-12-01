@@ -1,10 +1,23 @@
-import type { Cube, Snapshot } from "@cubespace/protocol";
+import type { AiRun, Cube, Snapshot } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 import { BATT_WARN, cubeView, verdict } from "../src/renderer/model/devices";
 
 const at = (s: Snapshot, n: string): Cube => s.cubes.find((c) => c.name === n)!;
 const view = (scn: string, n: string) => cubeView(FIXTURES[scn]!, at(FIXTURES[scn]!, n));
+// 시험에 필요한 칸만 바꾼 AI 작업
+const job = (more: Partial<AiRun>): AiRun => ({
+  phase: "run",
+  task: "t",
+  step: 0,
+  usage: "u1",
+  stage: "plan",
+  name: "웹 앱 개발",
+  stages: [],
+  at: 0,
+  flow: [],
+  ...more,
+});
 const scene = (fn: (s: Snapshot) => void) => {
   const s = structuredClone(FIXTURES.good!);
   fn(s);
@@ -158,14 +171,14 @@ it("AI가 묻는 큐브가 있으면 두드려 답하라고 알린다(견본 ask
     body: "파일을 고쳐도 될까요? 큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.",
   });
   const s = scene((x) => {
-    for (const n of ["A", "B"]) at(x, n).ai = { phase: "ask", task: "t", step: 2, ask: { q: `${n}의 질문`, d: "t" } };
+    for (const n of ["A", "B"]) at(x, n).ai = job({ phase: "ask", step: 2, ask: { q: `${n}의 질문`, d: "t" } });
   });
   expect(verdict(s)).toMatchObject({ title: "큐브 A, B의 GPT가 묻고 있어요" });
   expect(verdict(s).body).toContain("A의 질문"); // 처음 묻는 큐브의 질문
 });
 
 it("작업이 실패한 큐브는 에러 눈을 알린다", () => {
-  const s = scene((x) => (at(x, "B").ai = { phase: "fail", task: "t", step: 3 }));
+  const s = scene((x) => (at(x, "B").ai = job({ phase: "fail", step: 3 })));
   expect(verdict(s)).toEqual({
     level: "bad",
     title: "큐브 B의 작업이 실패로 멈췄어요",
@@ -175,8 +188,8 @@ it("작업이 실패한 큐브는 에러 눈을 알린다", () => {
 
 it("우선순위: 배터리 다 됨이 묻기보다, 묻기가 실패보다, 둘 다 충전 멈춤 · 살짝 뜸보다 먼저다", () => {
   const s = scene((x) => {
-    at(x, "B").ai = { phase: "fail", task: "t", step: 3 };
-    at(x, "A").ai = { phase: "ask", task: "t", step: 2, ask: { q: "q", d: "t" } };
+    at(x, "B").ai = job({ phase: "fail", step: 3 });
+    at(x, "A").ai = job({ phase: "ask", step: 2, ask: { q: "q", d: "t" } });
     at(x, "C").state = "lifted";
   });
   expect(verdict(s).title).toBe("큐브 A의 GPT가 묻고 있어요");

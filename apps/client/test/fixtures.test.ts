@@ -1,11 +1,11 @@
-import { aiCell, isAiCell, type Snapshot } from "@cubespace/protocol";
+import { aiCell, isAiCell, stageAccess, type Snapshot } from "@cubespace/protocol";
 import { expect, test } from "vitest";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
 const scn = (name: string) => FIXTURES[name]!;
 const cube = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
-test("견본은 good · lift · lost · usb · pwr · ask · empty · three · picker · 계정 셋이고 good이 OK다", () => {
+test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · three · picker · 계정 셋이고 good이 OK다", () => {
   expect(Object.keys(FIXTURES)).toEqual([
     "good",
     "lift",
@@ -13,6 +13,9 @@ test("견본은 good · lift · lost · usb · pwr · ask · empty · three · p
     "usb",
     "pwr",
     "ask",
+    "aiRun",
+    "aiDone",
+    "aiFail",
     "empty",
     "three",
     "picker",
@@ -37,6 +40,23 @@ test.each(Object.entries(FIXTURES))("견본 %s의 참조가 모두 있다", (_, 
       if (x.stage !== "all") expect(u!.stages.map((y) => y.key)).toContain(x.stage);
     }
     expect(c.current).toBeLessThan(Math.max(1, c.settings.length));
+    // AI 작업은 그 큐브의 지금 줄로 시킨 것이고, 과정은 그 프리셋의 범위 · 틀의 권한 그대로다
+    if (c.ai) {
+      expect(c.settings[c.current]).toEqual({ usage: c.ai.usage, stage: c.ai.stage });
+      const u = s.usages.find((y) => y.id === c.ai!.usage)!;
+      expect(c.ai.name).toBe(u.name);
+      const range = c.ai.stage === "all" ? u.stages : u.stages.filter((y) => y.key === c.ai!.stage);
+      expect(c.ai.stages).toEqual(
+        range.map((y) => ({ key: y.key, title: y.title, access: stageAccess(u.frame, y.key), skills: y.skills })),
+      );
+      expect(c.ai.at).toBeLessThan(c.ai.stages.length);
+      expect(c.ai.flow.filter((f) => f.kind === "prev").map((f) => f.text)).toEqual(
+        c.ai.stages.slice(0, c.ai.at).map((y) => y.title),
+      );
+      expect(new Set(c.ai.flow.map((f) => f.id)).size).toBe(c.ai.flow.length);
+      for (const f of c.ai.flow)
+        if (f.kind === "skill") expect(s.skills.find((k) => k.id === f.skill)?.installed).toBe(true);
+    }
   }
   for (const w of s.windows) if (w.owner) expect(cube(s, w.owner)?.window).toBe(w.id);
   // 창 열쇠는 창 목록에, ai: 열쇠는 패드 위 AI 모드 큐브에 있다
@@ -100,7 +120,52 @@ test("상황 견본은 good에서 그 상황만 다르다", () => {
   ]);
   expect(scn("empty").cubes).toEqual([]);
   expect(scn("three").cubes.map((c) => c.name)).toEqual(["A", "B", "C"]);
-  for (const name of ["lift", "lost", "usb", "pwr", "ask", "empty", "three"]) expect(scn(name).picker).toBeNull();
+  for (const name of ["lift", "lost", "usb", "pwr", "ask", "aiRun", "aiDone", "aiFail", "empty", "three"])
+    expect(scn(name).picker).toBeNull();
+});
+
+test("good의 작업 폴더는 견본 폴더이고 AI 작업은 없다", () => {
+  expect(OK.settings.prefs.workDir).toBe("/Users/me/cube-space");
+  expect(OK.cubes.filter((c) => c.ai)).toEqual([]);
+});
+
+test("AI 장면: 쓰기 과정을 열기 전 물음, 흐름이 쌓이는 중, 끝남, 실패는 모두 큐브 B의 것이다", () => {
+  const ai = (name: string) => cube(scn(name), "B").ai!;
+  for (const name of ["ask", "aiRun", "aiDone", "aiFail"])
+    expect(
+      scn(name)
+        .cubes.filter((c) => c.ai)
+        .map((c) => c.name),
+    ).toEqual(["B"]);
+  expect(ai("ask")).toMatchObject({
+    phase: "ask",
+    usage: "u3",
+    stage: "implement",
+    ask: { q: "파일을 고쳐도 될까요?", d: "구현: 로그인 화면에 비밀번호 보기 단추 넣기" },
+    flow: [],
+  });
+  expect(ai("ask").stages.map((x) => x.access)).toEqual(["write"]);
+  expect(ai("aiRun")).toMatchObject({ phase: "run", usage: "u1", stage: "all", at: 1 });
+  expect(ai("aiRun").flow.map((f) => f.kind)).toEqual(["prev", "say", "act", "act", "say", "act"]);
+  expect(
+    ai("aiRun")
+      .flow.filter((f) => "busy" in f && f.busy)
+      .map((f) => f.id),
+  ).toEqual(["c3"]);
+  expect(ai("aiDone")).toMatchObject({ phase: "done", asked: true, usage: "u3", stage: "implement" });
+  expect(ai("aiDone").flow.at(-1)!.kind).toBe("end");
+  expect(ai("aiDone").flow.map((f) => (f.kind === "act" ? f.verb : f.kind))).toEqual([
+    "say",
+    "list",
+    "read",
+    "say",
+    "skill",
+    "edit",
+    "run",
+    "end",
+  ]);
+  expect(ai("aiFail")).toMatchObject({ phase: "fail", error: "Codex가 꺼졌어요", usage: "u1", stage: "plan" });
+  for (const name of ["aiDone", "aiFail"]) expect(ai(name).flow.some((f) => "busy" in f && f.busy)).toBe(false);
 });
 
 test("good의 계정은 plus로 연결됨, 계정 견본은 그 상태만 다르다", () => {

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
@@ -82,6 +82,13 @@ async function main() {
     account: account ?? {
       connect: () => Promise.reject(new Error("지금은 쓸 수 없어요")),
       disconnect: () => Promise.reject(new Error("지금은 쓸 수 없어요")),
+    },
+    isDir: (p) => {
+      try {
+        return isAbsolute(p) && statSync(p).isDirectory();
+      } catch {
+        return false;
+      }
     },
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };

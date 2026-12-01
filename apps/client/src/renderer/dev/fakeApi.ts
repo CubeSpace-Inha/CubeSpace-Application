@@ -151,8 +151,15 @@ export function createFakeApi(initial: Snapshot = OK) {
       push({ ...current, pairing: null });
       return Promise.resolve();
     },
-    // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다
-    startAi: (slot, task) => change(slot, (_, c) => startAi(c, task)),
+    // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
+    startAi: (slot, task) =>
+      change(slot, (s, c) => {
+        if (!task.trim()) throw new Error("할 일을 적어 주세요");
+        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+        if (!s.settings.prefs.workDir) throw new Error("작업 폴더를 골라 주세요");
+        startAi(s, c, task);
+      }),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
     answerAi: (slot, yes) =>
       change(slot, (_, c) => {

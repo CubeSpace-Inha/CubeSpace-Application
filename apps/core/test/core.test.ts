@@ -47,6 +47,7 @@ describe("core", () => {
       usageLog: false,
       padLed: 60,
       cubeLed: 80,
+      workDir: "",
     });
     expect(s.skills).toEqual([]);
     expect(s.account).toEqual({ state: "off", plan: null });

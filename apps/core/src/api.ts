@@ -33,6 +33,7 @@ export type Side = {
   command(hwnd: string, cmd: WindowCommand): void;
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
+  isDir(path: string): boolean; // 작업 폴더가 있는가
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -161,7 +162,17 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return Promise.resolve(total);
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
-    startAi: (slot, task) => change(slot, (_, c) => startAi(c, task)),
+    // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
+    startAi: (slot, task) =>
+      change(slot, (s, c) => {
+        if (!task.trim()) throw new Error("할 일을 적어 주세요");
+        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+        const dir = s.settings.prefs.workDir;
+        if (!dir) throw new Error("작업 폴더를 골라 주세요");
+        if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
+        startAi(s, c, task);
+      }),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
     answerAi: (slot, yes) =>
       change(slot, (_, c) => {

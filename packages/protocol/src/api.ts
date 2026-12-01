@@ -27,8 +27,8 @@ export type CubeSpaceApi = {
   startPairing(): Promise<number>; // 장치 추가 시작: 켜진 미등록 큐브 수(빈 슬롯 수까지)를 돌려준다. 0이면 시작하지 않는다
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
-  // AI 작업(지금은 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
-  startAi(slot: Slot, task: string): Promise<void>; // AI 모드 · 패드 위 · 연결됨 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
+  // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
+  startAi(slot: Slot, task: string): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
   answerAi(slot: Slot, yes: boolean): Promise<void>; // 묻는 중일 때의 답. 아니면 거절
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)

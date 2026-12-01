@@ -2,10 +2,21 @@ import { describe, expect, it } from "vitest";
 import { answerAi, AI_STEPS, clearAi, dialAi, failAi, startAi, stepAi, stopAi, tapAi } from "../src/ai";
 import type { Cube, Snapshot, Usage } from "../src/snapshot";
 
-const usage = (id: string, ...stages: [string, "read" | "write"][]) =>
-  ({ id, stages: stages.map(([key, access]) => ({ key, access })) }) as Usage;
+// 개발 틀(dev)의 프리셋. 과정마다 [key, 적힌 권한, 스킬]. 적힌 권한은 일부러 틀과 다르게 둘 수 있다
+const usage = (id: string, ...stages: [string, "read" | "write", string[]?][]) =>
+  ({
+    id,
+    name: `이름 ${id}`,
+    frame: "dev",
+    stages: stages.map(([key, access, skills]) => ({ key, title: `제목 ${key}`, access, skills: skills ?? [] })),
+  }) as Usage;
 const s = {
-  usages: [usage("u1", ["plan", "read"], ["implement", "write"]), usage("u2", ["plan", "read"])],
+  usages: [
+    usage("u1", ["plan", "read"], ["implement", "write", ["k1"]]),
+    usage("u2", ["plan", "read"]),
+    usage("u3", ["plan", "write"], ["design", "read"], ["implement", "write"], ["review", "read"]),
+    usage("u4", ["plan", "read"], ["deploy", "write"]),
+  ],
 } as Snapshot;
 
 const cube = (more: Partial<Cube> = {}): Cube =>
@@ -22,29 +33,83 @@ const run = (c: Cube, n: number) => {
   for (let i = 0; i < n; i++) stepAi(s, c);
 };
 
+const begun = (more: Partial<Cube> = {}, task = "일") => {
+  const c = cube(more);
+  startAi(s, c, task);
+  return c;
+};
+
 describe("startAi", () => {
-  it("run 0단계로 시작하고 앞의 작업을 바꾼다", () => {
-    const c = cube({ ai: { phase: "done", task: "옛", step: 6 } });
-    startAi(c, "일");
-    expect(c.ai).toEqual({ phase: "run", task: "일", step: 0 });
+  it("run 0단계로 시작하고 지금 줄 · 프리셋 이름 · 범위의 과정을 담으며 앞의 작업을 바꾼다", () => {
+    const c = cube({
+      ai: { ...begun().ai!, phase: "done", task: "옛", step: 6, flow: [{ id: "x", kind: "say", text: "옛 말" }] },
+    });
+    startAi(s, c, "일");
+    expect(c.ai).toEqual({
+      phase: "run",
+      task: "일",
+      step: 0,
+      usage: "u1",
+      stage: "implement",
+      name: "이름 u1",
+      stages: [{ key: "implement", title: "제목 implement", access: "write", skills: ["k1"] }],
+      at: 0,
+      flow: [],
+    });
+  });
+
+  it("범위가 과정 하나면 그 과정만, 전체면 모두를 차례대로 담고 권한은 틀의 것이다", () => {
+    expect(begun({ settings: [{ usage: "u3", stage: "plan" }] }).ai!.stages).toEqual([
+      { key: "plan", title: "제목 plan", access: "read", skills: [] },
+    ]);
+    const all = begun({ settings: [{ usage: "u3", stage: "all" }] }).ai!;
+    expect(all).toMatchObject({ usage: "u3", stage: "all", at: 0 });
+    expect(all.stages.map((x) => [x.key, x.access])).toEqual([
+      ["plan", "read"],
+      ["design", "read"],
+      ["implement", "write"],
+      ["review", "read"],
+    ]);
+  });
+
+  it("담는 스킬 목록은 프리셋과 따로 쥔다", () => {
+    const c = begun();
+    c.ai!.stages[0]!.skills.push("k2");
+    expect(s.usages[0]!.stages[1]!.skills).toEqual(["k1"]);
   });
 
   it.each([
-    ["AI 모드가 아니면", { mode: "window" as const }],
-    ["패드 밖이면", { xy: null }],
-    ["연결이 끊겼으면", { link: "down" as const }],
-    ["세팅이 없으면", { settings: [] }],
-  ])("%s 이유를 적어 거절한다", (_, more) => {
+    ["AI 모드가 아니면", { mode: "window" as const }, "AI 모드에서만 작업을 시킬 수 있어요"],
+    ["패드 밖이면", { xy: null }, "패드 위에 올려야 작업을 시킬 수 있어요"],
+    ["연결이 끊겼으면", { link: "down" as const }, "연결이 끊겨 있어 작업을 시킬 수 없어요"],
+    ["세팅이 없으면", { settings: [] }, "큐브에 담은 프리셋이 없어요"],
+    ["없는 프리셋을 가리키면", { settings: [{ usage: "nope", stage: "all" }] }, "큐브에 담은 프리셋이 없어요"],
+    ["과정이 틀에 없으면", { settings: [{ usage: "u4", stage: "all" }] }, "프리셋의 과정이 틀과 달라요"],
+    ["없는 과정을 가리키면", { settings: [{ usage: "u2", stage: "design" }] }, "프리셋의 과정이 틀과 달라요"],
+  ])("%s 이유를 적어 거절한다", (_, more, why) => {
     const c = cube(more);
-    expect(() => startAi(c, "일")).toThrow(/요$/);
+    expect(() => startAi(s, c, "일")).toThrow(why);
     expect(c.ai).toBeUndefined();
+  });
+
+  it("이미 run · ask면 거절하고 작업은 그대로다", () => {
+    const c = begun();
+    expect(() => startAi(s, c, "다른 일")).toThrow("이미 일하는 중이에요");
+    c.ai!.phase = "ask";
+    expect(() => startAi(s, c, "다른 일")).toThrow("이미 일하는 중이에요");
+    expect(c.ai).toMatchObject({ phase: "ask", task: "일" });
+    for (const phase of ["done", "halt", "fail"] as const) {
+      c.ai!.phase = phase;
+      startAi(s, c, "다음 일");
+      expect(c.ai).toMatchObject({ phase: "run", task: "다음 일" });
+    }
   });
 });
 
 describe("stepAi", () => {
   it("읽기 과정은 묻지 않고 6걸음 뒤 done", () => {
     const c = cube({ settings: [{ usage: "u1", stage: "plan" }] });
-    startAi(c, "일");
+    startAi(s, c, "일");
     run(c, AI_STEPS - 1);
     expect(c.ai).toMatchObject({ phase: "run", step: 5 });
     run(c, 1);
@@ -53,7 +118,7 @@ describe("stepAi", () => {
 
   it("쓰기 과정은 2걸음째에서 한 번만 묻는다", () => {
     const c = cube();
-    startAi(c, "일");
+    startAi(s, c, "일");
     run(c, 2);
     expect(c.ai).toMatchObject({ phase: "run", step: 2 });
     run(c, 1);
@@ -69,11 +134,11 @@ describe("stepAi", () => {
 
   it("전체 과정은 첫 과정으로 쓰기 여부를 본다. 모르면 쓰기로 본다", () => {
     const all = cube({ settings: [{ usage: "u2", stage: "all" }] });
-    startAi(all, "일");
+    startAi(s, all, "일");
     run(all, 3);
     expect(all.ai!.phase).toBe("run"); // u2 첫 과정 plan = 읽기
-    const lost = cube({ settings: [{ usage: "nope", stage: "all" }] });
-    startAi(lost, "일");
+    const lost = begun({ settings: [{ usage: "u2", stage: "all" }] });
+    lost.settings = [{ usage: "nope", stage: "all" }]; // 도는 중에 프리셋이 지워졌다
     run(lost, 3);
     expect(lost.ai!.phase).toBe("ask");
   });
@@ -82,7 +147,7 @@ describe("stepAi", () => {
     const c = cube();
     stepAi(s, c);
     expect(c.ai).toBeUndefined();
-    c.ai = { phase: "halt", task: "일", step: 1 };
+    c.ai = { ...begun().ai!, phase: "halt", step: 1 };
     stepAi(s, c);
     expect(c.ai.step).toBe(1);
   });
@@ -91,7 +156,7 @@ describe("stepAi", () => {
 describe("answerAi · stopAi · failAi · clearAi", () => {
   const asking = () => {
     const c = cube();
-    startAi(c, "일");
+    startAi(s, c, "일");
     run(c, 3);
     return c;
   };
@@ -105,7 +170,7 @@ describe("answerAi · stopAi · failAi · clearAi", () => {
 
   it("ask가 아니면 답은 무시한다", () => {
     const c = cube();
-    startAi(c, "일");
+    startAi(s, c, "일");
     answerAi(c, false);
     expect(c.ai!.phase).toBe("run");
   });
@@ -115,7 +180,7 @@ describe("answerAi · stopAi · failAi · clearAi", () => {
     stopAi(a);
     expect(a.ai!.phase).toBe("halt");
     const r = cube();
-    startAi(r, "일");
+    startAi(s, r, "일");
     stopAi(r);
     expect(r.ai!.phase).toBe("halt");
     r.ai!.phase = "done";
@@ -145,7 +210,7 @@ describe("answerAi · stopAi · failAi · clearAi", () => {
 describe("tapAi", () => {
   const asking = () => {
     const c = cube();
-    startAi(c, "일");
+    startAi(s, c, "일");
     run(c, 3);
     return c;
   };
@@ -164,7 +229,7 @@ describe("tapAi", () => {
     expect(c.ai!.phase).toBe("halt");
     expect(tapAi(c, 2)).toBe("toggle");
     const r = cube();
-    startAi(r, "일");
+    startAi(s, r, "일");
     expect(tapAi(r, 2)).toBe("none");
     expect(tapAi(cube(), 2)).toBe("toggle");
     expect(tapAi(cube({ mode: "window" }), 2)).toBe("toggle");
@@ -205,7 +270,7 @@ describe("dialAi", () => {
   it("고치지 않을 때 run · ask면 무시(처리함), 아니면 고르기에 넘긴다", () => {
     const c = cube();
     expect(dialAi(c, 0, 1)).toBe(false);
-    startAi(c, "일");
+    startAi(s, c, "일");
     expect(dialAi(c, 0, 1)).toBe(true);
     run(c, 3);
     expect(dialAi(c, 0, 1)).toBe(true);

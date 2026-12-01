@@ -9,7 +9,7 @@ import { createApi } from "../src/api";
 import { findCodex, openCodex, type Codex } from "../src/codex";
 import { createStore, type Store } from "../src/store";
 import { codexDouble } from "./codexDouble";
-import { noSkills } from "./rig";
+import { anyDir, noSkills } from "./rig";
 
 const FAKE = fileURLToPath(new URL("./fakeCodex.mjs", import.meta.url));
 const LOGIN_URL = "https://example.test/login";
@@ -292,6 +292,7 @@ describe("화면 API", () => {
         connect: () => (got.push("connect"), Promise.resolve(LOGIN_URL)),
         disconnect: () => (got.push("disconnect"), Promise.resolve()),
       },
+      isDir: anyDir,
     });
     expect(await api.connectAccount()).toBe(LOGIN_URL);
     await api.disconnectAccount();

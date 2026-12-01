@@ -44,7 +44,17 @@ const toAsk = async () => {
 describe("견본 흐름", () => {
   it("700 ms마다 한 걸음, 쓰기 과정은 묻는 곳에서 멈춘다", async () => {
     await r.api.startAi(0, "버그 고치기");
-    expect(a().ai).toEqual({ phase: "run", task: "버그 고치기", step: 0 });
+    expect(a().ai).toEqual({
+      phase: "run",
+      task: "버그 고치기",
+      step: 0,
+      usage: "u1",
+      stage: "implement",
+      name: "웹 앱 개발",
+      stages: [{ key: "implement", title: "구현", access: "write", skills: ["anthropics-skills-frontend-design"] }],
+      at: 0,
+      flow: [],
+    });
     vi.advanceTimersByTime(AI_STEP_MS - 1);
     expect(a().ai!.step).toBe(0);
     vi.advanceTimersByTime(1);
@@ -269,7 +279,17 @@ describe("저장", () => {
     st.change((s) => {
       s.cubes[0]!.effort = 2;
       s.cubes[0]!.mode = "ai";
-      s.cubes[0]!.ai = { phase: "run", task: "일", step: 1 };
+      s.cubes[0]!.ai = {
+        phase: "run",
+        task: "일",
+        step: 1,
+        usage: "u1",
+        stage: "all",
+        name: "웹 앱 개발",
+        stages: [],
+        at: 0,
+        flow: [],
+      };
       s.cubes[0]!.effortEdit = true;
     });
     const file = join(dir, DATA_FILE);

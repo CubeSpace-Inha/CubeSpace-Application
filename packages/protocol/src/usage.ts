@@ -707,6 +707,7 @@ export const DEFAULT_PREFS: Prefs = {
   usageLog: false,
   padLed: 60,
   cubeLed: 80,
+  workDir: "",
 };
 
 const draftOf = (smp: PresetSample, name: string, purpose: string): UsageDraft => ({

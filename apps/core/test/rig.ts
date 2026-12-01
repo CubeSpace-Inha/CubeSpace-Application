@@ -12,9 +12,10 @@ import { fakeConn } from "./fakeConn";
 
 export const noSkills: Side["skills"] = { install: () => Promise.resolve(), importLocal: () => 0 };
 export const noAccount: Side["account"] = { connect: () => Promise.resolve(""), disconnect: () => Promise.resolve() };
+export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 것으로 본다
 
 // store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다
-export function setup() {
+export function setup(o: { isDir?: Side["isDir"] } = {}) {
   const store = createStore();
   const calls: string[] = [];
   const command: Side["command"] = (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd));
@@ -25,6 +26,7 @@ export function setup() {
     command,
     skills: noSkills,
     account: noAccount,
+    isDir: o.isDir ?? anyDir,
   });
   const pad = createPadLink(store, { command, geometry: () => win.geometry() });
   const win = createWinLink(store);
@@ -60,11 +62,16 @@ type Sent = {
 
 // 고르기 · 들기 시험 판. 큐브 A(w1) · B(w2)는 패드 위 창 모드, C는 켜진 채 패드 밖, D는 패드 위지만 무선 끊김.
 // 창은 w1 · w2 · w3(메모장) · w4(최소화) · w5(관리자 권한) · w6(응답 없음). 용도는 견본(u1 웹 앱 개발, u2 강의 슬라이드 …)
+// ChatGPT 계정은 연결됐고 작업 폴더는 정해 두었다(AI 작업을 바로 시킬 수 있게)
 // over로 창마다 자리 · 앞뒤 같은 값을 바꾼다(기본은 모두 화면 전체, 맨 앞)
-export async function rig(over: Record<string, Partial<WinInfo>> = {}) {
-  const { store, api, pad, win } = setup();
+export async function rig(over: Record<string, Partial<WinInfo>> = {}, o: Parameters<typeof setup>[0] = {}) {
+  const { store, api, pad, win } = setup(o);
   seedDev(store);
   seedUsages(store);
+  store.change((s) => {
+    s.account = { state: "on", plan: "plus" };
+    s.settings.prefs.workDir = "/work";
+  });
   const p = fakeConn();
   pad.attach(p.conn);
   p.emit("hello", { role: "pad", padId: "p1", fw: "a1b2" });

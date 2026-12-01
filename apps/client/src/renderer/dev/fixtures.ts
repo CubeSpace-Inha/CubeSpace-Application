@@ -4,6 +4,8 @@ import {
   DEFAULT_PREFS,
   FRAMES,
   PRESET_SAMPLES,
+  startAi,
+  type AiFlow,
   type AppWindow,
   type Cube,
   type Skill,
@@ -159,7 +161,7 @@ export const OK: Snapshot = {
       skipApps: [],
       order: "recent",
     },
-    prefs: { ...DEFAULT_PREFS },
+    prefs: { ...DEFAULT_PREFS, workDir: "/Users/me/cube-space" },
     favs: [],
   },
   monitor: { no: 1, count: 2, work: [0, 0, 1920, 1040] },
@@ -177,6 +179,27 @@ function scene(fn: (s: Snapshot) => void): Snapshot {
 }
 const at = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
+// AI 창 견본: 큐브 B의 전환 목록 n번째 줄로 시킨 작업(startAi가 프리셋 이름 · 범위의 과정을 채운다). 흐름은 시안 FLOW.dev에서 옮겼다
+const AI_TASK = "로그인 화면에 비밀번호 보기 단추 넣기";
+function aiJob(s: Snapshot, n: number) {
+  const b = at(s, "B");
+  b.current = n;
+  startAi(s, b, AI_TASK);
+  return b.ai!;
+}
+const say = (id: string, text: string, steps: string[] = []): AiFlow => ({
+  id,
+  kind: "say",
+  text: [text, ...steps.map((x, i) => `${i + 1}. ${x}`)].join("\n"),
+});
+const act = (id: string, verb: "list" | "read" | "search" | "run" | "edit", text: string, busy = false): AiFlow => ({
+  id,
+  kind: "act",
+  verb,
+  text,
+  busy,
+});
+
 // 개발용 미리보기의 ?scn= 견본(없거나 모르는 이름이면 good)
 export const FIXTURES: Record<string, Snapshot> = {
   good: OK,
@@ -193,14 +216,67 @@ export const FIXTURES: Record<string, Snapshot> = {
   pwr: scene((s) => {
     for (const n of ["D", "E"]) Object.assign(at(s, n), { docked: true, charging: false });
   }),
-  // AI 모드 큐브 B의 GPT가 묻고 있다
+  // AI 모드 큐브 B가 버그 고치기 · 구현(쓰기)을 열기 전에 묻고 있다
   ask: scene((s) => {
-    at(s, "B").ai = {
-      phase: "ask",
-      task: "버그 고치기",
-      step: 2,
-      ask: { q: "파일을 고쳐도 될까요?", d: "버그 고치기" },
-    };
+    const b = aiJob(s, 1);
+    b.phase = "ask";
+    b.ask = { q: "파일을 고쳐도 될까요?", d: `구현: ${AI_TASK}` };
+  }),
+  // B가 웹 앱 개발 · 전체 과정의 둘째(설계)를 하는 중: 기획은 접혔고 찾기가 도는 중이다
+  aiRun: scene((s) => {
+    at(s, "B").settings.push({ usage: "u1", stage: "all" });
+    const b = aiJob(s, 2);
+    b.at = 1;
+    b.flow = [
+      { id: "prev-0", kind: "prev", text: "기획" },
+      say("m1", "설계 과정을 다음 순서로 진행할게요.", [
+        "컴포넌트 구조와 상태 흐름을 정한다",
+        "외부 입력이 들어오는 타입 경계를 정한다",
+        "새로 쓰는 라이브러리의 최신 사용법을 확인한다",
+      ]),
+      act("c1", "list", "src/pages"),
+      act("c2", "read", "Login.tsx"),
+      say("m2", "로그인 화면은 Login.tsx 하나예요. 테스트가 어떻게 짜여 있는지 볼게요."),
+      act("c3", "search", "password", true),
+    ];
+  }),
+  // B가 버그 고치기 · 구현(쓰기)을 끝냈다: 스킬을 스스로 불러 읽고 파일을 고쳤다
+  aiDone: scene((s) => {
+    const b = aiJob(s, 1);
+    b.phase = "done";
+    b.asked = true;
+    b.flow = [
+      say("m1", "구현 과정을 다음 순서로 진행할게요.", [
+        "작은 단위로 나눠 하나씩 구현한다",
+        "단위마다 테스트를 먼저 쓴다",
+        "타입 검사와 린트를 통과시킨다",
+      ]),
+      act("c1", "list", "src/pages"),
+      act("c2", "read", "Login.tsx"),
+      say("m2", "로그인 화면은 Login.tsx 하나예요. 테스트가 어떻게 짜여 있는지 볼게요."),
+      { id: "c3", kind: "skill", skill: "anthropics-skills-frontend-design", by: "self", busy: false },
+      act("c4", "edit", "src/pages/Login.tsx"),
+      act("c5", "run", "pnpm test Login"),
+      {
+        id: "m3",
+        kind: "end",
+        text: "구현 과정을 끝냈어요.\n- 비밀번호 보기 단추는 입력칸 오른쪽 끝에 둬요.\n- 고칠 파일은 Login.tsx와 Login.test.tsx 둘이에요.\n- 테스트는 지금 있는 것과 같은 모양으로 더해요.",
+      },
+    ];
+  }),
+  // B가 웹 앱 개발 · 기획을 하다가 Codex가 꺼져 실패했다
+  aiFail: scene((s) => {
+    const b = aiJob(s, 0);
+    b.phase = "fail";
+    b.error = "Codex가 꺼졌어요";
+    b.flow = [
+      say("m1", "기획 과정을 다음 순서로 진행할게요.", [
+        "요청을 사용자가 보는 동작 한 줄로 정리한다",
+        "관련 컴포넌트와 타입 파일을 찾아 경로를 적는다",
+        "린트와 테스트 관례를 읽고 근거 파일을 적는다",
+      ]),
+      act("c1", "list", "src/pages"),
+    ];
   }),
   // 등록한 큐브가 없다
   empty: scene((s) => {
