@@ -3,6 +3,8 @@ import {
   PAD_CHECK,
   PAD_H,
   PAD_W,
+  dialAi,
+  tapAi,
   type Cube,
   type DialLevel,
   type CubeRunState,
@@ -74,12 +76,18 @@ export function createPadLink(
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
+  const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
 
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
     if (!padConn) return;
     const s = store.get();
     for (const c of s.cubes) {
+      const on = c.ai?.phase === "fail";
+      if ((sentError.get(c.mac4) ?? false) !== on) {
+        sentError.set(c.mac4, on);
+        padConn.send("error", { cubeId: c.mac4, on });
+      }
       const led = cubeLed(s, c);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
@@ -267,6 +275,7 @@ export function createPadLink(
         charging: false,
         settings: [],
         current: 0,
+        effort: 1,
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
       s.pairing!.done.push(slot);
@@ -283,6 +292,7 @@ export function createPadLink(
   function attach(conn: Conn) {
     padConn = conn;
     sentLed.clear();
+    sentError.clear();
     sentFrame = "";
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     conn.onMessage((raw) => {
@@ -328,13 +338,13 @@ export function createPadLink(
           break;
         }
         case "tap": {
-          // 두 번 두드림 = 창 모드 ↔ AI 모드. 끊김 · 패드 밖 · 고르는 중이면 무시한다
+          // 두 번 두드림 = 창 모드 ↔ AI 모드(AI가 묻는 중이면 아니오, 일하는 중이면 무시, ai.ts). 끊김 · 패드 밖 · 고르는 중이면 무시한다
           let hwnd = null as WindowId | null;
           const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
           if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
           store.change((s) => {
             const c = s.cubes.find((x) => x.slot === c0.slot)!;
-            hwnd = switchMode(s, c, c.mode === "window" ? "ai" : "window");
+            if (tapAi(c, 2) === "toggle") hwnd = switchMode(s, c, c.mode === "window" ? "ai" : "window");
           });
           if (hwnd) side.command(hwnd, "minOnly");
           break;
@@ -345,6 +355,20 @@ export function createPadLink(
           levels.set(id, level);
           const slot = store.get().cubes.find((c) => c.mac4 === id)?.slot;
           const mine = slot !== undefined && store.get().picker?.slot === slot;
+          // 일하는 중 · 생각 세기를 고치는 중인 큐브의 다이얼은 고르기를 열지 않는다
+          const c0 = store.get().cubes.find((c) => c.mac4 === id);
+          if (c0 && (c0.ai || c0.effortEdit) && !mine && c0.link === "up" && c0.xy && c0.state !== "lifted") {
+            let handled = false;
+            store.change(
+              (s) =>
+                (handled = dialAi(
+                  s.cubes.find((x) => x.slot === c0.slot)!,
+                  prev,
+                  level,
+                )),
+            );
+            if (handled) break;
+          }
           // 같은 단계의 되풀이는 그 큐브의 목록이 열려 있을 때만 받는다(취소됐거나 다른 큐브에 넘어간 목록을 다시 열지 않는다)
           if (level !== 0 && level === prev && !mine) break;
           store.change((s) => dial(s, id, level, Date.now()));
@@ -352,8 +376,18 @@ export function createPadLink(
           break;
         }
         case "tap1":
-        case "tap3":
-          break; // 한 번 · 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
+        case "tap3": {
+          // 한 번 = AI의 질문에 예, 세 번 = 생각 세기 고치기. 두 번 두드림과 같은 거름
+          const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
+          if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
+          store.change((s) =>
+            tapAi(
+              s.cubes.find((x) => x.slot === c0.slot)!,
+              e.type === "tap1" ? 1 : 3,
+            ),
+          );
+          break;
+        }
         case "padButton":
           // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
           store.change((s) => {
@@ -365,6 +399,7 @@ export function createPadLink(
     conn.onClose(() => {
       if (padConn === conn) padConn = null;
       sentLed.clear();
+      sentError.clear();
       sentFrame = "";
       known.clear();
       levels.clear();

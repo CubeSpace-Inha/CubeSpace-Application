@@ -5,6 +5,7 @@ import { createApi } from "./api";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { attachPersist } from "./persist";
+import { attachAiRun } from "./aiRun";
 import { attachPicker } from "./picker";
 import { createSkills } from "./skills";
 import { seedDev, seedUsages } from "./seed";
@@ -69,6 +70,7 @@ async function main() {
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => win.command(h, "minOnly"));
   attachNotices(store);
+  attachAiRun(store);
 
   let children: { stop(): void }[] = [];
   const shutdown = () => {

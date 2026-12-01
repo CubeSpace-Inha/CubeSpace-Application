@@ -18,6 +18,17 @@ const WHITE = "#FFFFFF";
 
 type Geo = Pick<WinInfo, "hwnd" | "rect" | "z" | "minimized">;
 
+// 생각 세기 막대: 세 막대(낮음 · 보통 · 높음 = 높이 3 · 5 · 7)가 아래에서 오르고, effort + 1개만 켠다
+const BAR_H = [3, 5, 7];
+const effortRows = (effort: number) =>
+  Array.from({ length: 8 }, (_, r) =>
+    Array.from({ length: 8 }, (_, col) => {
+      const bar = [0, 0, 0, 1, 1, 1, 2, 2][col]!;
+      const gap = col === 2 || col === 5;
+      return !gap && bar <= effort && r >= 8 - BAR_H[bar]! ? "#" : ".";
+    }).join(""),
+  );
+
 export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   const led = (glyph: LedCommand["glyph"], color: string): LedCommand => ({
     cubeId: c.mac4,
@@ -25,7 +36,12 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
     color,
     blink: false,
   });
-  if (c.mode === "ai") return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
+  if (c.mode === "ai") {
+    // 패드 위에서 고치는 중이면 막대, AI가 묻는 중이면 깜빡이는 물음표
+    if (c.xy && c.effortEdit) return led(effortRows(c.effort), AI_COLOR);
+    if (c.xy && c.ai?.phase === "ask") return { ...led("?", AI_COLOR), blink: true };
+    return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
+  }
   const w = s.windows.find((x) => x.id === c.window);
   // 안 묶인 큐브: 빈 도안을 보내면 큐브가 미지정 눈을 그린다
   if (!w) return led("none", WHITE);

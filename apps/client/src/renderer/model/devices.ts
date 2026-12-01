@@ -77,6 +77,22 @@ export function verdict(s: Snapshot): Verdict {
       body: "도크에 올리면 충전돼요. 맡고 있던 창은 그대로 두고 배정만 풀었어요.",
     };
   }
+  const asking = s.cubes.filter((c) => c.ai?.phase === "ask");
+  if (asking.length > 0) {
+    return {
+      level: "warn",
+      title: `큐브 ${names(asking).join(", ")}의 GPT가 묻고 있어요`,
+      body: `${asking[0]!.ai!.ask!.q} 큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.`,
+    };
+  }
+  const failed = s.cubes.filter((c) => c.ai?.phase === "fail");
+  if (failed.length > 0) {
+    return {
+      level: "bad",
+      title: `큐브 ${names(failed).join(", ")}의 작업이 실패로 멈췄어요`,
+      body: "큐브 윗면에 에러 눈이 보여요. 다시 시키면 꺼져요.",
+    };
+  }
   const views = s.cubes.map((c) => cubeView(s, c));
   const hold = views.filter((v) => v.kind === "hold").map((v) => v.cube.name);
   if (hold.length > 0) {

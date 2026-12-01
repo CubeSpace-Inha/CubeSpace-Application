@@ -331,6 +331,7 @@ describe("core", () => {
         charging: false,
         settings: [],
         current: 0,
+        effort: 1,
       },
       {
         slot: 1,
@@ -348,6 +349,7 @@ describe("core", () => {
         charging: false,
         settings: [],
         current: 0,
+        effort: 1,
       },
     ];
     s.windows = [
@@ -384,6 +386,7 @@ describe("core", () => {
           charging: false,
           settings: [],
           current: 0,
+          effort: 1,
         });
     });
     await expect(api.startPairing()).resolves.toBe(1);

@@ -150,3 +150,38 @@ it("배터리를 모르는 큐브는 배터리 안내에서 뺀다", () => {
   const s = scene((x) => (at(x, "F").battPct = null));
   expect(verdict(s).tip).toBeUndefined();
 });
+
+it("AI가 묻는 큐브가 있으면 두드려 답하라고 알린다(견본 ask)", () => {
+  expect(verdict(FIXTURES.ask!)).toEqual({
+    level: "warn",
+    title: "큐브 B의 GPT가 묻고 있어요",
+    body: "파일을 고쳐도 될까요? 큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.",
+  });
+  const s = scene((x) => {
+    for (const n of ["A", "B"]) at(x, n).ai = { phase: "ask", task: "t", step: 2, ask: { q: `${n}의 질문`, d: "t" } };
+  });
+  expect(verdict(s)).toMatchObject({ title: "큐브 A, B의 GPT가 묻고 있어요" });
+  expect(verdict(s).body).toContain("A의 질문"); // 처음 묻는 큐브의 질문
+});
+
+it("작업이 실패한 큐브는 에러 눈을 알린다", () => {
+  const s = scene((x) => (at(x, "B").ai = { phase: "fail", task: "t", step: 3 }));
+  expect(verdict(s)).toEqual({
+    level: "bad",
+    title: "큐브 B의 작업이 실패로 멈췄어요",
+    body: "큐브 윗면에 에러 눈이 보여요. 다시 시키면 꺼져요.",
+  });
+});
+
+it("우선순위: 배터리 다 됨이 묻기보다, 묻기가 실패보다, 둘 다 충전 멈춤 · 살짝 뜸보다 먼저다", () => {
+  const s = scene((x) => {
+    at(x, "B").ai = { phase: "fail", task: "t", step: 3 };
+    at(x, "A").ai = { phase: "ask", task: "t", step: 2, ask: { q: "q", d: "t" } };
+    at(x, "C").state = "lifted";
+  });
+  expect(verdict(s).title).toBe("큐브 A의 GPT가 묻고 있어요");
+  delete at(s, "A").ai;
+  expect(verdict(s).title).toBe("큐브 B의 작업이 실패로 멈췄어요");
+  Object.assign(at(s, "F"), { link: "down", downReason: "lowVolt" });
+  expect(verdict(s).title).toBe("큐브 F의 배터리가 다 됐어요");
+});

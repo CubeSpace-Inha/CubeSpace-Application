@@ -3,8 +3,11 @@ import {
   draftFromSample,
   filterSettings,
   NAME_MAX,
+  answerAi,
   pruneSettings,
+  startAi,
   stagesMatchFrame,
+  stopAi,
   type CubeSpaceApi,
 } from "@cubespace/protocol";
 import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
@@ -33,7 +36,11 @@ export function createFakeApi(initial: Snapshot = OK) {
     const s = structuredClone(current);
     const c = s.cubes.find((x) => x.slot === slot);
     if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
-    fn(s, c);
+    try {
+      fn(s, c);
+    } catch (e) {
+      return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
+    }
     push(s);
     return Promise.resolve();
   }
@@ -138,6 +145,14 @@ export function createFakeApi(initial: Snapshot = OK) {
       push({ ...current, pairing: null });
       return Promise.resolve();
     },
+    // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다
+    startAi: (slot, task) => change(slot, (_, c) => startAi(c, task)),
+    stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
+    answerAi: (slot, yes) =>
+      change(slot, (_, c) => {
+        if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
+        answerAi(c, yes);
+      }),
     unregisterCube: (slot) =>
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;

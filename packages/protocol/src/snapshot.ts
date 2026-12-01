@@ -36,6 +36,10 @@ export type CubeRunState =
 
 export type CubeMode = "window" | "ai"; // 모드는 큐브마다
 
+// 큐브가 맡은 AI 작업(지금은 견본 흐름). 실행 중에만 있고 저장하지 않는다. asked = 이번 작업에서 이미 물었다
+export type AiPhase = "run" | "ask" | "done" | "halt" | "fail"; // 실행 · 묻는 중 · 끝 · 멈춤 · 실패
+export type AiRun = { phase: AiPhase; task: string; step: number; ask?: { q: string; d: string }; asked?: true };
+
 export type Cube = {
   slot: Slot;
   name: string; // A–F
@@ -53,6 +57,9 @@ export type Cube = {
   charging: boolean; // 충전 중
   settings: CubeSetting[]; // 전환 목록(담은 프리셋과 범위)
   current: number; // 지금 세팅의 자리(settings가 비면 0)
+  ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
+  effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
+  effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
 };
 
 // ---- 용도

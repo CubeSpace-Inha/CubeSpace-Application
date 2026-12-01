@@ -65,6 +65,7 @@ const addCubeA = (st = store) =>
       charging: false,
       settings: [],
       current: 0,
+      effort: 1,
     };
     s.cubes.push(a);
   });
@@ -301,6 +302,7 @@ describe("저장 파일", () => {
     expect(Object.keys(file.cubes[0]!).sort()).toEqual([
       "app",
       "current",
+      "effort",
       "icon",
       "mac4",
       "mode",

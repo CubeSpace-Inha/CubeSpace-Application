@@ -31,6 +31,7 @@ export function seedDev(store: Store) {
       charging: false,
       settings: [],
       current: 0,
+      effort: 1,
     }));
   });
 }

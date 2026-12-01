@@ -49,6 +49,7 @@ const cube = (slot: Slot, mac4: string, icon: string, more: Partial<Cube>): Cube
   charging: false,
   settings: [],
   current: 0,
+  effort: 1,
   ...more,
 });
 
@@ -188,6 +189,15 @@ export const FIXTURES: Record<string, Snapshot> = {
   // 도크가 충전을 멈췄다
   pwr: scene((s) => {
     for (const n of ["D", "E"]) Object.assign(at(s, n), { docked: true, charging: false });
+  }),
+  // AI 모드 큐브 B의 GPT가 묻고 있다
+  ask: scene((s) => {
+    at(s, "B").ai = {
+      phase: "ask",
+      task: "버그 고치기",
+      step: 2,
+      ask: { q: "파일을 고쳐도 될까요?", d: "버그 고치기" },
+    };
   }),
   // 등록한 큐브가 없다
   empty: scene((s) => {

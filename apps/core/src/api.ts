@@ -5,7 +5,10 @@ import {
   filterSettings,
   NAME_MAX,
   pruneSettings,
+  answerAi,
+  startAi,
   stagesMatchFrame,
+  stopAi,
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
@@ -39,12 +42,16 @@ export const sha256 = (md: string) => createHash("sha256").update(md).digest("he
 export function createApi(store: Store, side: Side): CubeSpaceApi {
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
-    store.change((s) =>
-      fn(
-        s,
-        s.cubes.find((x) => x.slot === slot)!,
-      ),
-    );
+    try {
+      store.change((s) =>
+        fn(
+          s,
+          s.cubes.find((x) => x.slot === slot)!,
+        ),
+      );
+    } catch (e) {
+      return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
+    }
     return Promise.resolve();
   }
   const done = (fn: () => void) => {
@@ -153,6 +160,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return Promise.resolve(total);
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
+    startAi: (slot, task) => change(slot, (_, c) => startAi(c, task)),
+    stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
+    answerAi: (slot, yes) =>
+      change(slot, (_, c) => {
+        if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
+        answerAi(c, yes);
+      }),
     unregisterCube: (slot) =>
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;

@@ -21,6 +21,9 @@ const METHODS: Record<ApiMethod, true> = {
   startPairing: true,
   stopPairing: true,
   unregisterCube: true,
+  startAi: true,
+  stopAi: true,
+  answerAi: true,
 };
 
 const api = Object.fromEntries(

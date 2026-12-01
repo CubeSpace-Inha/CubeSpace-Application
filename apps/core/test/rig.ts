@@ -1,6 +1,7 @@
 import type { ItemResult, LayoutItem, WinInfo, WindowCommand } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { bindWindow } from "../src/bind";
+import { attachAiRun } from "../src/aiRun";
 import { attachNotices } from "../src/notice";
 import { createPadLink } from "../src/padLink";
 import { attachPicker } from "../src/picker";
@@ -28,6 +29,7 @@ export function setup() {
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => command(h, "minOnly"));
   attachNotices(store);
+  attachAiRun(store);
   return { store, api, pad, win, calls };
 }
 

@@ -27,6 +27,7 @@ export type PersistedCube = {
   mode: CubeMode;
   settings: CubeSetting[];
   current: number;
+  effort?: 0 | 1 | 2; // 생각 세기. 이 칸이 없는 옛 파일은 보통(1)으로 읽는다
   window?: WindowId | null; // 맡은 창 번호(없으면 null). 이 칸이 없는 옛 파일도 읽는다
   app?: string | null; // 그 창의 앱 이름: 다시 켠 PC에서 같은 번호를 다른 창이 쓰면 묶지 않으려고
   icon?: string; // 등록 아이콘(REG_ICONS 키)
@@ -65,6 +66,8 @@ const readable = (d: unknown): d is Persisted =>
       Array.isArray(c.settings) &&
       typeof c.current === "number",
   );
+
+const effortOf = (x: PersistedCube): 0 | 1 | 2 => (x.effort === 0 || x.effort === 2 ? x.effort : 1);
 
 // 기본값과 같은 종류의 값인 칸만 남긴다(모르는 칸은 버린다)
 function sameKinds<T extends object>(saved: object, base: T): T {
@@ -150,6 +153,7 @@ export const persistOf = (s: Snapshot): Persisted => ({
       mode: c.mode,
       settings: c.settings,
       current: c.current,
+      effort: c.effort,
       window: app === null ? null : c.window,
       app,
       icon: c.icon,
@@ -186,7 +190,7 @@ export function attachPersist(store: Store, dir: string): boolean {
         // 같은 mac4의 큐브가 이미 있으면(개발 견본) 저장한 것만 얹는다
         const same = s.cubes.find((c) => c.mac4 === x.mac4);
         if (same) {
-          Object.assign(same, { mode: x.mode, settings: x.settings, current: x.current });
+          Object.assign(same, { mode: x.mode, settings: x.settings, current: x.current, effort: effortOf(x) });
           restoreWindow(s, same, x);
           continue;
         }
@@ -208,6 +212,7 @@ export function attachPersist(store: Store, dir: string): boolean {
           icon: "heart",
           docked: false,
           charging: false,
+          effort: effortOf(x),
         };
         s.cubes.push(c);
         restoreWindow(s, c, x);
