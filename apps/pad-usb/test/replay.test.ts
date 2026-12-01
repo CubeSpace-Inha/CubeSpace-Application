@@ -124,13 +124,34 @@ describe("방향·재시작", () => {
     expect(restarts).toBe(0);
     r.line(0, C);
     r.line(0, frame(90000));
-    r.line(5, H); // 재시작: millis()가 다시 0 근처
+    r.line(5, H);
+    r.line(5, C);
+    r.line(5, "E,1,1,placed");
+    expect(restarts).toBe(0); // 다음 F를 봐야 안다
+    r.line(10, frame(50)); // millis()가 뒤로 감 = 재시작
     expect(restarts).toBe(1);
-    outs.length = 0;
-    r.line(10, C);
-    r.line(10, "E,1,1,placed");
-    r.line(10, frame(50));
+    r.line(60, frame(100));
     expect(r.cubes().map((c) => c.xy)).toEqual([null]);
+  });
+
+  it("부팅 H 뒤 hello 답 H가 또 와도 ms가 늘어나면 재시작이 아니고 슬롯을 지킨다", () => {
+    const outs: Out[] = [];
+    let restarts = 0;
+    const r = createRunner(
+      (o) => outs.push(o),
+      {},
+      () => restarts++,
+    );
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    r.led(cmd);
+    r.line(10, frame(150));
+    outs.length = 0;
+    r.line(20, H);
+    r.line(30, frame(200));
+    expect(restarts).toBe(0);
+    expect(leds(outs)).toHaveLength(1); // H 뒤 마지막 led 다시 보냄: 슬롯이 남아 있다
   });
 
   it("첫 F 전의 C·E는 쌓았다가 첫 F 뒤 패드 시계로 순서대로 처리한다", () => {

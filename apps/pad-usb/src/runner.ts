@@ -18,7 +18,7 @@ type Xy = [number, number];
 type Track = { pad: { ms: number; xy: Xy }[]; still: number };
 type Acc = { ms: number; ax: number; ay: number };
 
-// onRestart: USB는 그대로인데 패드가 다시 켜졌을 때(둘째 H). core가 끊김을 알도록 main이 pipe를 닫았다 연다
+// onRestart: USB는 그대로인데 패드가 다시 켜졌을 때(F의 ms가 뒤로 감). core가 끊김을 알도록 main이 pipe를 닫았다 연다
 export function createRunner(
   send: (o: Out) => void,
   trackerOpts: Partial<TrackerOpts> = {},
@@ -170,22 +170,28 @@ export function createRunner(
       const l = parseLine(text);
       if (!l || l.k === "#") return;
       if (l.k === "H") {
-        // 둘째 H = 패드가 다시 켜져 millis()가 0 근처로 돌아갔다: 시계에 매인 상태를 모두 새로 만든다
-        const restarted = info !== null;
-        clearClockState();
+        // H는 부팅 때도 hello 답으로도 온다. 재시작인지는 다음 F의 ms가 뒤로 갔는지로 가린다.
+        // 그때까지 줄은 쌓아 둔다(재시작이면 낡은 시계로 처리하면 안 됨)
         info = { padId: l.mac, fw: l.fw };
+        gotFrame = false;
         resendAll();
-        if (restarted) onRestart();
         return;
       }
       if (l.k === "F") {
+        // millis()가 뒤로 갔으면 패드가 다시 켜진 것: 시계에 매인 상태를 새로 만든다
+        const queued = pending;
+        const restarted = l.ms < padMs;
+        if (restarted) clearClockState();
+        pending = [];
         offset = l.ms - recvMs;
         padMs = l.ms;
         gotFrame = true;
-        const queued = pending;
-        pending = [];
         for (const q of queued) handle(parseLine(q.text)!, q.recvMs + offset);
         handle(l, l.ms);
+        if (restarted) {
+          resendAll();
+          onRestart();
+        }
       } else if (gotFrame) handle(l, recvMs + offset);
       else pending.push({ recvMs, text });
     },
