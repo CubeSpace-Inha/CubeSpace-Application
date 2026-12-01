@@ -382,6 +382,86 @@ describe("저장 파일", () => {
     }
   });
 
+  describe("안쪽 값이 틀린 2판 파일은 틀린 것만 버리고 나머지를 되살린다", () => {
+    const mine: Skill = {
+      id: "pc-my-notes",
+      name: "my-notes",
+      desc: "",
+      source: "pc",
+      url: null,
+      installed: true,
+      access: "write",
+      license: null,
+    };
+    // 큐브 A에 [좋은/all, 나쁜/all], 내 PC 스킬 하나, lift: close를 저장한 파일을 bad로 망가뜨린다
+    type Raw = Persisted & Record<string, unknown>;
+    it.each<[string, (f: Raw, bad: string) => void, (s: Snapshot, good: string) => void]>([
+      ["skills: [null]", (f) => (f.skills as unknown[]).unshift(null), (s) => expect(s.skills).toEqual([mine])],
+      [
+        "rules.skipApps: null(모르는 칸은 버린다)",
+        (f) => Object.assign(f.rules, { skipApps: null, backSec: 3 }),
+        (s) => expect(s.settings.rules).toEqual({ ...emptySnapshot().settings.rules, lift: "close" }),
+      ],
+      [
+        "tasks가 없는 과정",
+        (f, bad) =>
+          delete (f.usages.find((u) => u.id === bad)!.stages[0] as Partial<Snapshot["usages"][0]["stages"][0]>).tasks,
+        (s, good) => {
+          expect(s.usages.map((u) => u.name)).toEqual(["좋은"]);
+          expect(s.cubes[0]!.settings).toEqual([{ usage: good, stage: "all" }]);
+        },
+      ],
+      [
+        "한 슬롯 · 한 mac4에 큐브 둘",
+        (f) =>
+          f.cubes.push(
+            { slot: 0, name: "B", mac4: "A2:F1", mode: "ai", settings: [], current: 0 },
+            { slot: 1, name: "B", mac4: "A2:F0", mode: "ai", settings: [], current: 0 },
+          ),
+        (s) => expect(s.cubes.map((c) => [c.slot, c.mac4, c.mode])).toEqual([[0, "A2:F0", "window"]]),
+      ],
+      [
+        "usage가 글자가 아닌 줄",
+        (f) => {
+          f.cubes[0]!.settings.unshift(null as never, { usage: 1, stage: "all" } as never);
+          f.cubes[0]!.current = 3;
+        },
+        (s, good) => {
+          expect(s.cubes[0]!.settings[0]).toEqual({ usage: good, stage: "all" });
+          expect(s.cubes[0]!.current).toBe(1);
+        },
+      ],
+    ])("%s", async (_, spoil, check) => {
+      attachPersist(store, dir);
+      addCubeA();
+      const good = await api.saveUsage(draft("좋은"));
+      const bad = await api.saveUsage(draft("나쁜"));
+      await api.addCubeSetting(0, { usage: good, stage: "all" });
+      await api.addCubeSetting(0, { usage: bad, stage: "all" });
+      await api.setRules({ lift: "close" });
+      store.change((s) => (s.skills = [mine]));
+      const f = readFile() as Raw;
+      spoil(f, bad);
+      writeFileSync(join(dir, DATA_FILE), JSON.stringify(f));
+
+      const { store: store2, pad } = setup();
+      expect(attachPersist(store2, dir)).toBe(true);
+      const s = store2.get();
+      check(s, good);
+      expect(s.usages.map((u) => u.id)).toContain(good);
+      expect(s.cubes[0]).toMatchObject({ slot: 0, mac4: "A2:F0", name: "A" });
+      expect(s.settings.rules.lift).toBe("close");
+
+      // 다음 패드 메시지(돌리기)에서도 던지지 않는다
+      store2.change((x) => x.windows.push({ id: "w1", app: "notepad", title: "메모", owner: null, status: "linked" }));
+      const p = fakeConn();
+      pad.attach(p.conn);
+      p.emit("sync", { cubes: [{ id: "A2:F0", xy: [40, 60], link: "up", battPct: 80 }] });
+      p.emit("turn", { id: "A2:F0", dir: "cw" });
+      expect(store2.get().picker!.items.map((i) => i.id)).toEqual(["w1", "none"]);
+    });
+  });
+
   it("저장 파일에서 다시 불러온다. 창 · 창 제목은 파일에 없다", async () => {
     attachPersist(store, dir);
     addCubeA();

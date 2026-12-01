@@ -1,8 +1,19 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { CubeMode, CubeSetting, Prefs, Rules, Skill, Slot, Snapshot, Usage } from "@cubespace/protocol";
+import {
+  filterSettings,
+  pruneSettings,
+  type CubeMode,
+  type CubeSetting,
+  type Prefs,
+  type Rules,
+  type Skill,
+  type Slot,
+  type Snapshot,
+  type Usage,
+} from "@cubespace/protocol";
 import { battLevel } from "./api";
-import type { Store } from "./store";
+import { emptySnapshot, type Store } from "./store";
 
 // 프리셋 · 큐브 등록과 전환 목록 · rules · prefs · 내 PC 스킬을 --data 폴더의 JSON 파일에 저장한다.
 // 창 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(REQ-018, 패드가 다시 알려 준다).
@@ -40,13 +51,58 @@ const readable = (d: unknown): d is Persisted =>
       typeof c.current === "number",
   );
 
+// 기본값과 같은 종류의 값인 칸만 남긴다(모르는 칸은 버린다)
+function sameKinds<T extends object>(saved: object, base: T): T {
+  const out = { ...base };
+  for (const k of Object.keys(base) as (keyof T)[]) {
+    const v = (saved as T)[k];
+    if (typeof v === typeof base[k] && Array.isArray(v) === Array.isArray(base[k])) out[k] = v;
+  }
+  return out;
+}
+
+const isSkill = (k: unknown): k is Skill =>
+  isObj(k) &&
+  typeof k.id === "string" &&
+  typeof k.name === "string" &&
+  typeof k.desc === "string" &&
+  (k.source === "list" || k.source === "pc") &&
+  (k.url === null || typeof k.url === "string") &&
+  typeof k.installed === "boolean" &&
+  (k.access === "read" || k.access === "write") &&
+  (k.license === null || typeof k.license === "string");
+
+// 손으로 고친 파일처럼 안쪽 값이 틀려도 켤 때마다 죽지 않게, 틀린 프리셋 · 줄 · 스킬 · 겹친 큐브만 버린다
+function clean(d: Persisted): Persisted {
+  const base = emptySnapshot().settings;
+  const usages = d.usages.filter((u) =>
+    u.stages.every((x: unknown) => isObj(x) && Array.isArray(x.tasks) && Array.isArray(x.skills)),
+  );
+  const cubes: Persisted["cubes"] = [];
+  for (const c of d.cubes) {
+    if (cubes.some((x) => x.slot === c.slot || x.mac4 === c.mac4)) continue; // 슬롯 · mac4마다 앞의 것 하나
+    const x = { ...c };
+    filterSettings(x, (r: unknown) => isObj(r) && typeof r.usage === "string" && typeof r.stage === "string");
+    pruneSettings(usages, x); // 버린 프리셋을 가리키던 줄도 뺀다
+    cubes.push(x);
+  }
+  return {
+    v: 2,
+    usages,
+    rules: sameKinds(d.rules, base.rules),
+    prefs: sameKinds(d.prefs, base.prefs),
+    skills: d.skills.filter(isSkill),
+    cubes,
+  };
+}
+
 // 없으면 null. 못 읽는 파일(1판 포함)은 .bad로 옮기고 null
 export function loadData(dir: string): Persisted | null {
   const file = join(dir, DATA_FILE);
   if (!existsSync(file)) return null;
   try {
     const d: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (readable(d)) return d;
+    if (readable(d)) return clean(d);
   } catch {
     // 아래에서 같이 처리한다
   }
