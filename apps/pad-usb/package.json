@@ -1,0 +1,25 @@
+{
+  "name": "@cubespace/pad-usb",
+  "version": "0.1.0",
+  "private": true,
+  "description": "실물 패드 프로그램. USB 시리얼 줄을 읽어 pad-sim과 같은 형식으로 core에 보낸다",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:serialport --outfile=dist/main.cjs",
+    "dev": "pnpm build && node dist/main.cjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@cubespace/protocol": "workspace:*",
+    "serialport": "13.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.1",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.0.3"
+  }
+}
