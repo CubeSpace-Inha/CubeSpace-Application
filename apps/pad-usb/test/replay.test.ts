@@ -134,6 +134,23 @@ describe("방향·재시작", () => {
     expect(outs.flatMap((x) => (x.to === "pad" ? [x.line] : []))).toEqual(["error,1,1\n", "error,1,0\n"]);
   });
 
+  it("X3 큐브는 오류 표시를 쥐고 있으므로 다시 붙을 때(C,up)와 H 뒤에 그 큐브의 오류 상태를 다시 보낸다", () => {
+    const { outs, r } = setup();
+    const errs = () => outs.flatMap((x) => (x.to === "pad" && x.line.startsWith("error,") ? [x.line] : []));
+    r.error("E1:F1", true);
+    outs.length = 0;
+    r.line(4100, "C,1,down");
+    r.line(4100, C);
+    expect(errs()).toEqual(["error,1,1\n"]);
+    expect(leds(outs)).toHaveLength(1);
+    outs.length = 0;
+    r.line(4100, "C,2,up,aa:bb:cc:dd:e2:f2"); // core가 오류를 말한 적 없는 큐브는 끔으로 맞춘다
+    expect(errs()).toEqual(["error,2,0\n"]);
+    outs.length = 0;
+    r.line(4100, H);
+    expect(errs()).toEqual(["error,1,1\n", "error,2,0\n"]);
+  });
+
   it("둘째 H는 시계 상태를 새로 만들고 onRestart를 부른다", () => {
     const outs: Out[] = [];
     let restarts = 0;

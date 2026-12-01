@@ -30,6 +30,7 @@ export function createRunner(
   const headings = createHeadings();
   const slotOf = new Map<number, string>();
   const leds = new Map<string, LedCommand>();
+  const errors = new Map<string, boolean>(); // core가 마지막으로 말한 큰 에러 표시(큐브가 쥐고 있어 다시 붙으면 다시 보낸다)
   const finds = new Map<string, number>(); // 큐브 id → 깜빡임 끝낼 패드 ms
   const tracks = new Map<string, Track>();
   const accs = new Map<string, Acc[]>();
@@ -59,6 +60,11 @@ export function createRunner(
   const sendLastLed = (id: string) => {
     const cmd = leds.get(id);
     if (cmd) sendLed(id, cmd);
+  };
+  // 말한 적 없는 큐브는 끔으로 맞춘다(앞 연결에서 켠 표시가 남아 있을 수 있다)
+  const sendError = (id: string) => {
+    const slot = slotFor(id);
+    if (slot !== undefined) toPad(out.error(slot, errors.get(id) ?? false));
   };
   // 방향이 바뀌면 그림을 다시 보낸다. 찾기 깜빡임 중이면 끝날 때 새 방향으로 돌아간다
   const redraw = (id: string) => {
@@ -135,6 +141,7 @@ export function createRunner(
         slotOf.set(l.slot, id);
         emit(identity.link(l.slot, l.mac, now), false);
         sendLastLed(id);
+        sendError(id);
         break;
       }
       case "E":
@@ -175,6 +182,7 @@ export function createRunner(
 
   function resendAll() {
     for (const id of leds.keys()) sendLastLed(id);
+    for (const id of slotOf.values()) sendError(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
   }
 
@@ -224,10 +232,10 @@ export function createRunner(
       leds.set(cmd.cubeId, cmd);
       if (!finds.has(cmd.cubeId)) sendLed(cmd.cubeId, cmd);
     },
-    // 큰 에러 표시: 연결된 큐브만(모르는 큐브는 버린다)
+    // 큰 에러 표시: 기억해 두고 연결된 큐브에만 보낸다(모르는 큐브는 다시 붙을 때 보낸다)
     error(id: string, on: boolean) {
-      const slot = slotFor(id);
-      if (slot !== undefined) toPad(out.error(slot, on));
+      errors.set(id, on);
+      sendError(id);
     },
     padFrame(cells: string) {
       lastFrame = cells;
