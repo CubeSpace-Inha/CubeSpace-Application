@@ -13,6 +13,8 @@ export type WinInfo = {
   minimized: boolean;
   elevated: boolean; // 그 창의 프로세스를 열지 못함(관리자 권한 창으로 본다)
   top: boolean; // 항상 위
+  rect: [number, number, number, number]; // 주 모니터 작업 영역 정규화 [x0, y0, x1, y1]. 화면 밖이면 0~1을 넘는다
+  z: number; // 앞뒤 순서. 0 = 맨 앞
 };
 
 export type MonitorInfo = {

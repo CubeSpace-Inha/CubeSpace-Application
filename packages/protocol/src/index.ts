@@ -7,3 +7,4 @@ export * from "./envelope";
 export * from "./pad";
 export * from "./win";
 export * from "./client";
+export * from "./glyphs";

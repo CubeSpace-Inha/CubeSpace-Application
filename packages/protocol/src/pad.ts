@@ -17,6 +17,8 @@ export type PadCube = {
   docked?: boolean; // 도크에 있다
   charging?: boolean; // 충전 중
   lifted?: boolean; // 살짝 뜸: 바닥 스위치는 떨어졌지만 적외선은 아직 잡힌다
+  lowVolt?: boolean; // 저전압
+  asleep?: boolean; // 잠듦
 };
 
 export type PadToCore =
@@ -24,9 +26,21 @@ export type PadToCore =
   | Envelope<"sync", { cubes: PadCube[] }> // 연결 직후 · 재연결 때 전체 상태
   | Envelope<"cube", { id: string; xy: Xy | null; lifted?: true }> // 놓기 · 옮기기(xy), 살짝 뜸(lifted), 빼기(null)
   | Envelope<"turn", { id: string; dir: "cw" | "ccw" }> // 90도 한 칸. cw = 오른쪽 = 다음
-  | Envelope<"diag", { id: string; rssi: number | null; battPct: number | null; docked?: boolean; charging?: boolean }>;
+  | Envelope<"tap", { id: string }> // 두드림
+  | Envelope<
+      "diag",
+      {
+        id: string;
+        rssi: number | null;
+        battPct: number | null;
+        docked?: boolean;
+        charging?: boolean;
+        lowVolt?: boolean;
+        asleep?: boolean;
+      }
+    >;
 
-// 큐브 8 × 8 LED (앱 설계 명세 4장). glyph: "1".."4" | "on" | "off" | 8줄 도안
+// 큐브 8 × 8 LED (앱 설계 명세 4장). glyph: "1".."9" | "on" | "off" | "?" | 8줄 도안
 export type LedCommand = {
   cubeId: string;
   glyph: string | string[];
@@ -35,4 +49,6 @@ export type LedCommand = {
 };
 
 // find = 큐브 찾기: 그 큐브의 윗면을 깜빡이게 한다
-export type CoreToPad = Envelope<"led", LedCommand> | Envelope<"find", { cubeId: string }>;
+// padFrame = 패드 24 × 16 LED 한 판(칸마다 한 글자, 행 우선)
+export type CoreToPad =
+  Envelope<"led", LedCommand> | Envelope<"find", { cubeId: string }> | Envelope<"padFrame", { cells: string }>;

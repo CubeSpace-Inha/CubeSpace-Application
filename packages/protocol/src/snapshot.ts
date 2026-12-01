@@ -19,7 +19,7 @@ export type Pad = {
 export type Slot = 0 | 1 | 2 | 3 | 4 | 5; // 패드에 등록되는 큐브 자리 6칸
 
 // 패드–큐브 무선이 끊긴 이유
-export type DownReason = "link" | "dock" | "lowVolt"; // 무선 끊김 · 도크(충전 중) · 저전압
+export type DownReason = "link" | "dock" | "lowVolt" | "sleep"; // 무선 끊김 · 도크(충전 중) · 저전압 · 잠듦
 
 export type BattLevel = "ok" | "low30" | "low10";
 

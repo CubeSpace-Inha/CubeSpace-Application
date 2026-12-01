@@ -106,7 +106,18 @@ describe("안 될 때 이유 알림", () => {
       t === "listMonitors"
         ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
         : t === "listWindows"
-          ? [{ hwnd: "1", exe: "code.exe", title: "a", minimized: false, elevated: false, top: false }]
+          ? [
+              {
+                hwnd: "1",
+                exe: "code.exe",
+                title: "a",
+                minimized: false,
+                elevated: false,
+                top: false,
+                rect: [0, 0, 1, 1],
+                z: 0,
+              },
+            ]
           : (p as { items: { hwnd: string }[] }).items.map((i): ItemResult => ({
               hwnd: i.hwnd,
               ok: false,

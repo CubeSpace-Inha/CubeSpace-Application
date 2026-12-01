@@ -4,7 +4,7 @@ import { pipeServer } from "./sim";
 // 가짜 창(Mac 개발용). win pipe에서 win-driver 노릇을 한다: 견본 창 목록을 주고, 받은 배치를 남긴다.
 // 응답 없음은 창 목록의 속성이 아니라서 창마다 스위치로 켜고, 켜진 창은 배치 결과에 오류로 돌려준다.
 
-export type FakeWindow = WinInfo & { noResponse: boolean };
+export type FakeWindow = Omit<WinInfo, "rect" | "z"> & { noResponse: boolean };
 
 const fake = (hwnd: number, exe: string, title: string, more: Partial<FakeWindow> = {}): FakeWindow => ({
   hwnd: String(hwnd),
@@ -46,6 +46,8 @@ export async function startFakeWin(winPath: string, onChange: () => void) {
     minimized: w.minimized,
     elevated: w.elevated,
     top: w.top,
+    rect: [0, 0, 1, 1],
+    z: wins.indexOf(w),
   });
   const find = (hwnd: string) => wins.find((w) => w.hwnd === hwnd);
   const toCore = (type: string, payload: unknown) => server.conns.forEach((c) => c.send(type, payload));

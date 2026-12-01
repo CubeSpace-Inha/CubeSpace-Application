@@ -150,7 +150,18 @@ describe("core", () => {
           ? monitors
           : t !== "listWindows"
             ? []
-            : [{ hwnd: "9", exe: "taskmgr.exe", title: "작업 관리자", minimized: false, elevated: true, top: false }],
+            : [
+                {
+                  hwnd: "9",
+                  exe: "taskmgr.exe",
+                  title: "작업 관리자",
+                  minimized: false,
+                  elevated: true,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
       );
       await win.attach(w.conn);
       expect(store.get().windows.find((x) => x.id === "9")!.status).toBe("excluded");
@@ -167,8 +178,26 @@ describe("core", () => {
           ? monitors
           : t === "listWindows"
             ? [
-                { hwnd: "1", exe: "code.exe", title: "a", minimized: false, elevated: false, top: false },
-                { hwnd: "2", exe: "notepad.exe", title: "b", minimized: false, elevated: false, top: false },
+                {
+                  hwnd: "1",
+                  exe: "code.exe",
+                  title: "a",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+                {
+                  hwnd: "2",
+                  exe: "notepad.exe",
+                  title: "b",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
               ]
             : [
                 { hwnd: "1", ok: false, error: "Win32 오류 1400" },
@@ -206,7 +235,18 @@ describe("core", () => {
           ? monitors
           : t !== "listWindows"
             ? []
-            : [{ hwnd: "5", exe: "notepad.exe", title: "메모", minimized: false, elevated: false, top: true }],
+            : [
+                {
+                  hwnd: "5",
+                  exe: "notepad.exe",
+                  title: "메모",
+                  minimized: false,
+                  elevated: false,
+                  top: true,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
       );
       await win.attach(w.conn);
       expect(store.get().windows.find((x) => x.id === "5")!.top).toBe(true);
@@ -219,7 +259,18 @@ describe("core", () => {
           ? monitors
           : t !== "listWindows"
             ? []
-            : [{ hwnd: "7", exe: "electron.exe", title: "x", minimized: false, elevated: false, top: false }],
+            : [
+                {
+                  hwnd: "7",
+                  exe: "electron.exe",
+                  title: "x",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
       );
       await win.attach(w.conn);
       w.emit("windowOpened", {
@@ -229,6 +280,8 @@ describe("core", () => {
         minimized: false,
         elevated: false,
         top: false,
+        rect: [0, 0, 1, 1],
+        z: 0,
       });
       expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
     });

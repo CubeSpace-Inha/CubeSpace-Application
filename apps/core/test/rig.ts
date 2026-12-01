@@ -43,6 +43,8 @@ const info = (hwnd: string, exe: string, more: Partial<WinInfo> = {}): WinInfo =
   minimized: false,
   elevated: false,
   top: false,
+  rect: [0, 0, 1, 1],
+  z: 0,
   ...more,
 });
 
