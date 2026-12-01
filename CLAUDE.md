@@ -1,12 +1,12 @@
 # CUBE SPACE
 
-큐브를 패드에 올려 PC 창을 배치하는 Windows 앱(MVP). 화면 · core 개발과 테스트는 macOS에서도 된다. 구조는 `README.md`, 커밋 · 브랜치 · PR 규칙은 아래 파일을 따른다.
+큐브를 패드에 올려 PC 창을 배치하는 Windows 앱(MVP). 화면 · core 개발과 테스트는 macOS에서도 된다. 화면은 지금(`/home`) · 프리셋(`/presets`) · 설정(`/settings`) 셋이다. 구조는 `README.md`, 커밋 · 브랜치 · PR 규칙은 아래 파일을 따른다.
 
 @CONTRIBUTING.md
 
 ## [CRITICAL] 반드시 지킬 것
 
-- 화면 API(`CubeSpaceApi`) 동작을 바꾸면 `apps/core/src/api.ts`(실제)와 `apps/client/test/fakeApi.ts`(테스트 대역)를 같은 커밋에서 함께 고친다. 두 곳의 규칙이 같아야 화면 테스트가 실제 동작을 검증한다.
+- 화면 API(`CubeSpaceApi`) 동작을 바꾸면 `apps/core/src/api.ts`(실제)와 `apps/client/src/renderer/dev/fakeApi.ts`(가짜 API. 테스트와 `preview:web`이 쓴다)를 같은 커밋에서 함께 고친다. 두 곳의 규칙이 같아야 화면 테스트가 실제 동작을 검증한다.
 - 프로그램끼리 주고받는 메시지 형식은 `packages/protocol/src`에만 정의한다. `win.ts`를 고치면 `packages/protocol/fixtures/win` 견본도 고치고 Windows에서 `pnpm check:win`으로 C# 쪽이 읽는지 확인한다(macOS에서는 실행되지 않으니 PR에 확인 못 했다고 적는다).
 - 커밋 · PR 명령을 주기 전에 올라갈 diff에 키 · 토큰 · 비밀번호(`sk-ant-` · `ghp_` · `AKIA` · `PRIVATE KEY` 등)가 없는지 확인하고, 있으면 멈추고 알린다.
 - 작업을 끝냈다고 말하기 전에 루트에서 `pnpm check`(포맷 · lint · 타입 · 테스트)를 실행해 통과를 확인한다. 한 패키지만 볼 때는 `pnpm --filter @cubespace/client check`.
@@ -18,7 +18,8 @@
   cmd.exe /c "cd /d <레포의 Windows 경로> && pnpm check"
   ```
 - core는 client 창을 닫아도 계속 돈다(트레이 "종료"에서만 꺼진다). `apps/core` · `packages/protocol`을 고친 뒤에는 트레이 "종료"로 core까지 끄고 `pnpm dev`로 다시 띄운다. 그래야 바뀐 코드가 돈다. `apps/pad-sim`을 고쳤으면 시뮬레이터 창을 닫고 `pnpm sim`으로 다시 켠다(core가 몇 초 안에 다시 붙는다).
-- 시뮬레이터(`apps/pad-sim`)는 앱과 따로 켜는 프로그램이다. 앱(`apps/client` · `apps/core`)에는 가상 패드를 띄우거나 시뮬레이터를 아는 코드를 넣지 않는다. 하드웨어가 오면 시뮬레이터만 켜지 않는다.
+- 시뮬레이터(`apps/pad-sim`)는 앱과 따로 켜는 프로그램이다. 앱(`apps/client` · `apps/core`)에는 가상 패드를 띄우거나 시뮬레이터를 아는 코드를 넣지 않는다. 하드웨어가 오면 시뮬레이터만 켜지 않는다. 시뮬레이터에서는 큐브마다 돌리기 · 살짝 들기 · 도크 스위치를, 도크 전원 스위치 하나를 조작한다.
+- 화면만 볼 때는 `pnpm --filter @cubespace/client preview:web`(가짜 API, `http://127.0.0.1:5199/`). 개발 도구라 배포 빌드에는 들어가지 않는다.
 
 ## [PREFERRED] 권장
 
