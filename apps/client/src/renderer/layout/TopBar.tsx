@@ -2,11 +2,12 @@ import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Snapshot } from "@cubespace/protocol";
 import { useTheme } from "../hooks/useTheme";
+import { cubeView } from "../model/devices";
 import { NAV } from "./nav";
 import "./TopBar.css";
 
 // 탭 줄(시안 .tb): 왼쪽 상표, 가운데 탭 셋, 오른쪽 도구. 창 단추는 OS 창 틀이 맡으므로 그리지 않는다.
-// 지금이 아닌 화면에서는 작은 연결 표시를 둔다(점 색은 아직 패드 세션과 큐브 link만 본다).
+// 지금이 아닌 화면에서는 작은 연결 표시를 둔다(점 색은 지금 화면의 연결 줄과 같은 cubeView 상태).
 export function TopBar({ snapshot }: { snapshot: Snapshot | null }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -73,9 +74,10 @@ export function TopBar({ snapshot }: { snapshot: Snapshot | null }) {
         {snapshot && pathname !== "/home" && (
           <button type="button" className="mini" aria-label="연결 상태 보기" onClick={() => navigate("/home")}>
             <i className={snapshot.pad.session === "up" ? "p" : "p lost"} />
-            {snapshot.cubes.map((c) => (
-              <i key={c.slot} className={c.link === "up" ? undefined : "lost"} />
-            ))}
+            {snapshot.cubes.map((c) => {
+              const { kind } = cubeView(snapshot, c);
+              return <i key={c.slot} className={kind === "ok" ? undefined : kind} />;
+            })}
           </button>
         )}
         <button type="button" className="tool" aria-label={dark ? "밝게 보기" : "어둡게 보기"} onClick={toggle}>

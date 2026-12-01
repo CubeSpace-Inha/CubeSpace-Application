@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import type { CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { useToast } from "../hooks/useToast";
+import { HwDefs } from "../parts/HwDefs";
 import { Toast } from "../parts/Toast";
 import { TopBar } from "./TopBar";
 
@@ -18,6 +19,7 @@ export function AppLayout({ api }: { api: CubeSpaceApi }) {
   const toast = useToast();
   return (
     <div className="app">
+      <HwDefs />
       <TopBar snapshot={snapshot} />
       <main className="view">
         {snapshot ? (

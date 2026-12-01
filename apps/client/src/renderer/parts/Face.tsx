@@ -1,0 +1,63 @@
+import { useEffect, useRef } from "react";
+import { APP_ICONS, glyphPixels } from "../cube/appIcons";
+import { ICON_ROWS, toPixels, type Pixels } from "../cube/led";
+
+// 아이콘 키는 두 가지다. 앱 이름(APP_ICONS의 키: 창 모드 큐브가 맡은 창의 앱)이면 앱 도안을, 아니면 LED 도안 이름
+// (ICON_ROWS의 키: code · doc · q · dot · chg · full …)이면 그 도안을, 둘 다 아니면 빈 틀을 그린다. 앱 이름이 먼저다.
+function pixelsOf(icon: string): Pixels {
+  if (Object.hasOwn(APP_ICONS, icon)) return glyphPixels(APP_ICONS[icon]!);
+  if (Object.hasOwn(ICON_ROWS, icon)) return toPixels(ICON_ROWS[icon as keyof typeof ICON_ROWS]);
+  return toPixels(ICON_ROWS.frame);
+}
+
+const P = 27.2 / 8;
+const f2 = (n: number) => Math.round(n * 100) / 100;
+
+// 큐브 윗면(시안 face()): 검정 몸체, LED 창, 8 × 8 칸. 켜진 칸은 흐린 겹을 한 번 더 깔아 번지게 한다.
+// tiny는 목록용 작은 그림(꺼진 칸과 번짐 없음), dim은 패드 밖이거나 연결을 모를 때.
+export function Face({ icon, dim = false, tiny = false }: { icon: string; dim?: boolean; tiny?: boolean }) {
+  const ref = useRef<SVGSVGElement>(null);
+  const shown = useRef(`${icon}|${dim}`);
+  // 그려 둔 큐브 그림이 바뀌면 한 번 번쩍인다(시안 FRESH: 0.5초, --p1o). 처음 그릴 때와 움직임 줄이기에서는 안 한다
+  useEffect(() => {
+    const now = `${icon}|${dim}`;
+    if (shown.current === now) return;
+    shown.current = now;
+    const el = ref.current;
+    if (tiny || !el?.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{ offset: 0, filter: "brightness(2.2)" }], {
+      duration: 500,
+      easing: getComputedStyle(document.documentElement).getPropertyValue("--p1o").trim(),
+      fill: "backwards",
+    });
+  }, [icon, dim, tiny]);
+
+  const off: React.ReactNode[] = [];
+  const lit: React.ReactNode[] = [];
+  pixelsOf(icon).forEach((color, i) => {
+    const at = {
+      key: i,
+      x: f2(4.4 + (i % 8) * P + 0.38),
+      y: f2(4.4 + Math.floor(i / 8) * P + 0.38),
+      width: 2.64,
+      height: 2.64,
+      rx: 0.7,
+    };
+    if (color) lit.push(<rect {...at} fill={color} />);
+    else if (!tiny) off.push(<rect {...at} />);
+  });
+  return (
+    <svg ref={ref} className="face" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="4.6" fill="url(#gBody)" />
+      <rect className="rim" x=".35" y=".35" width="35.3" height="35.3" rx="4.3" />
+      <rect className="well" x="3.6" y="3.6" width="28.8" height="28.8" rx="2.6" />
+      {!tiny && <g className="off">{off}</g>}
+      {!tiny && !dim && (
+        <g filter="url(#bloom)" opacity=".8">
+          {lit}
+        </g>
+      )}
+      <g opacity={dim ? 0.34 : 1}>{lit}</g>
+    </svg>
+  );
+}
