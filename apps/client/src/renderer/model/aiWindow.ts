@@ -1,5 +1,7 @@
 import {
   aiCell,
+  FRAMES,
+  isSmall,
   settingLabel,
   stageAccess,
   type AiPhase,
@@ -122,7 +124,11 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     pipe,
     stage,
     tasks,
-    small: ai ? ai.stages.length === 1 : cur?.frame === "quick",
+    small: ai
+      ? u
+        ? isSmall(u.frame)
+        : ai.stages.length === 1 && ai.stages[0]!.key === FRAMES.quick.stages[0]![0]
+      : !!cur && isSmall(cur.frame),
     ai,
     cell: place ? cellName(place.rect) : "",
     skills,

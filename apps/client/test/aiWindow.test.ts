@@ -203,6 +203,52 @@ describe("aiView 지워진 프리셋", () => {
     expect(v.state).toBe("run");
     expect(v.name).toBe("웹 앱 개발");
     expect(v.pipe.map((x) => x.key)).toEqual(["plan"]);
-    expect(v.small).toBe(true); // 작업의 과정이 하나
+    expect(v.small).toBe(false); // dev 틀의 기획만이라 간단이 아니다
+  });
+});
+
+describe("aiView small", () => {
+  // u1을 간단 틀(과정 하나 "do")로 바꾼다
+  const quick = (s: Snapshot) => {
+    const u = s.usages.find((x) => x.id === "u1")!;
+    u.frame = "quick";
+    u.stages = [{ ...u.stages[0]!, key: "do", title: "바로 하기" }];
+  };
+  const own = (s: Snapshot, b: Cube) => {
+    b.settings[0] = { usage: "u1", stage: "all" };
+    b.current = 0;
+    run(s, b);
+  };
+  it("기획만 돌리는 있는 dev 프리셋은 small이 아니다", () => {
+    const s = edit((s2, b) => {
+      b.settings[0] = { usage: "u1", stage: "plan" };
+      b.current = 0;
+      run(s2, b);
+    });
+    expect(s.cubes[1]!.ai!.stages).toHaveLength(1);
+    expect(aiView(s, B).small).toBe(false);
+  });
+  it("있는 간단 프리셋의 작업은 small이다", () => {
+    expect(
+      aiView(
+        edit((s, b) => (quick(s), own(s, b))),
+        B,
+      ).small,
+    ).toBe(true);
+  });
+  it("작업 중 프리셋이 지워지면: 간단의 과정이면 small, dev의 기획만이면 아니다", () => {
+    const q = edit((s, b) => {
+      quick(s);
+      own(s, b);
+      s.usages = s.usages.filter((u) => u.id !== "u1");
+    });
+    expect(aiView(q, B).small).toBe(true);
+    const d = edit((s, b) => {
+      b.settings[0] = { usage: "u1", stage: "plan" };
+      b.current = 0;
+      run(s, b);
+      s.usages = s.usages.filter((u) => u.id !== "u1");
+    });
+    expect(aiView(d, B).small).toBe(false);
   });
 });
