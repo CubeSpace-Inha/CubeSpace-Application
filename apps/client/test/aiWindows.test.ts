@@ -156,3 +156,21 @@ test("Windows에서만 screenToDipRect를 거친다", () => {
   createAiWindows(vi.fn()).update(w);
   expect(dip).toEqual([{ x: 0, y: 0, width: 1440, height: 900 }]);
 });
+
+test("큐브의 슬롯이 바뀌면 옛 창을 없애고 새 창을 만든다", () => {
+  const a = createAiWindows(vi.fn());
+  a.update(OK);
+  a.update({ ...OK, cubes: OK.cubes.map((c) => (c.mac4 === "7C:22" ? { ...c, slot: 4 as const } : c)) });
+  expect(made).toHaveLength(2);
+  expect(made[0]!.calls.at(-1)).toEqual(["destroy"]);
+  expect(made[1]!.calls.map((c) => c[0])).toEqual(["setBounds", "show"]);
+});
+
+test("밖에서 없어진 창은 다시 쓰지 않고 다음 update에 새로 만든다", () => {
+  const a = createAiWindows(vi.fn());
+  a.update(OK);
+  (made[0] as unknown as { destroyed: boolean }).destroyed = true;
+  a.update(OK);
+  expect(made).toHaveLength(2);
+  expect(made[1]!.calls.map((c) => c[0])).toEqual(["setBounds", "show"]);
+});
