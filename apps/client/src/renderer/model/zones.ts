@@ -1,7 +1,7 @@
-import { cellOf, type Cube, type Snapshot } from "@cubespace/protocol";
+import { cellOf, isAiCell, type Cube, type Snapshot } from "@cubespace/protocol";
 import { PAD_COLS, PAD_ROWS } from "../cube/led";
 
-// 패드 위 칸 자리: layout 사각형 → LED 칸(24 × 16). 창 칸과 AI 칸(ai:<mac4>)이 같은 차례로 색을 받는다
+// 패드 위 칸 자리: layout 사각형 → LED 칸(24 × 16). 창 칸은 배치 차례 색, AI 칸(ai:<mac4>)은 늘 --z4(시안 zcol)
 
 export type Zone = {
   cube: Cube;
@@ -25,7 +25,7 @@ export function zones(s: Snapshot): Zone[] {
         Math.round(y0 * PAD_ROWS),
         Math.round(y1 * PAD_ROWS) - 1,
       ],
-      color: `var(--z${(i % 4) + 1})`,
+      color: isAiCell(p.window) ? "var(--z4)" : `var(--z${(i % 4) + 1})`,
       lifted: cube.state === "lifted",
     });
   });
