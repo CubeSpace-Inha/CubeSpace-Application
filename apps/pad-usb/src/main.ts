@@ -6,9 +6,12 @@ import { keepAlive, listen, pipePath, type Conn } from "../../../packages/protoc
 import type { CoreToPad } from "../../../packages/protocol/src/pad";
 import { DEFAULT_CONFIG_PATH, loadConfig } from "./config";
 import type { Out } from "./identity";
+import { out, parseLine } from "./lines";
 import { createRunner } from "./runner";
+import { createPortWatch, nextPort, type SessionEnd } from "./watch";
 
 const RETRY_MS = 1000;
+const WATCH_MS = 250;
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -81,18 +84,22 @@ function feed(ms: number, line: string) {
   if (!wasUp && runner.info()) openPipeSoon();
 }
 
-async function pickPort(): Promise<string | undefined> {
+// VID가 맞는 포트 모두. 큐브도 같은 칩이라 USB로 꽂혀 있으면 함께 나온다
+async function listPorts(): Promise<string[]> {
   const given = arg("port");
-  if (given) return given;
+  if (given) return [given];
   const { SerialPort } = await import("serialport");
   const list = await SerialPort.list();
-  return list.find((p) => p.vendorId?.toLowerCase() === config.vendorId.toLowerCase())?.path;
+  return list.filter((p) => p.vendorId?.toLowerCase() === config.vendorId.toLowerCase()).map((p) => p.path);
 }
 
-// 포트 하나를 연 동안 기다렸다가, 닫히면 돌려준다
-async function session(path: string) {
+// 포트 하나를 연 동안 기다렸다가, 끝난 까닭을 돌려준다. 2 s 안에 H가 없으면 패드가 아니고, H 뒤 F가 2 s 끊기면 다시 연다
+async function session(path: string): Promise<SessionEnd> {
   const { SerialPort, ReadlineParser } = await import("serialport");
   const t0 = Date.now();
+  const watch = createPortWatch(t0);
+  let end: SessionEnd = "closed";
+  let timer: NodeJS.Timeout | undefined;
   await new Promise<void>((resolve) => {
     const port = new SerialPort({ path, baudRate: 115200 }, (err) => {
       if (err) {
@@ -101,19 +108,30 @@ async function session(path: string) {
         return;
       }
       write = (line) => port.write(line);
-      write("hello\n");
-      console.log(`패드 포트 열림: ${path}`);
+      write(out.hello());
+      console.log(`포트 열림: ${path}`);
+      timer = setInterval(() => {
+        const v = watch.check(Date.now());
+        if (v === "hello") write(out.hello());
+        if (v !== "notPad" && v !== "stale") return;
+        end = v;
+        console.error(v === "notPad" ? `패드가 아님(H 없음): ${path}` : `F 줄이 끊김: ${path} 다시 엶`);
+        port.close();
+      }, WATCH_MS);
     });
     // 펌웨어가 줄 끝을 \n으로 보낸다(parseLine이 \r도 받는다)
     port.pipe(new ReadlineParser({ delimiter: "\n" })).on("data", (line: string) => {
       const ms = Date.now() - t0;
       if (recordPath) appendFileSync(recordPath, `${ms}\t${line.replace(/\r$/, "")}\n`);
+      watch.line(parseLine(line)?.k, Date.now());
       feed(ms, line);
     });
     port.on("close", resolve);
     port.on("error", () => {}); // 뒤따르는 close에서 처리한다
   });
+  clearInterval(timer);
   write = () => {};
+  return end;
 }
 
 async function replay(path: string) {
@@ -131,10 +149,14 @@ async function replay(path: string) {
 
 async function main() {
   if (replayPath) return replay(replayPath);
+  let last: string | null = null;
+  let end: SessionEnd | null = null;
   for (;;) {
-    const path = await pickPort();
-    if (path) await session(path);
-    else console.error(`포트 없음(vendorId ${config.vendorId}). ${RETRY_MS / 1000} s 뒤 다시`);
+    const path = nextPort(await listPorts(), last, end);
+    if (path) {
+      last = path;
+      end = await session(path);
+    } else console.error(`포트 없음(vendorId ${config.vendorId}). ${RETRY_MS / 1000} s 뒤 다시`);
     // 끊기면 core pipe를 닫아 core가 패드 없음을 알게 한다. 다시 붙어 H가 오면 pipe가 다시 열린다
     closePipe();
     runner.reset();
