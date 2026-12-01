@@ -1,4 +1,4 @@
-import { copyFileSync, lstatSync, mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { stopAi, type AiFlow, type AiRun, type AiStageRef, type Cube, type Slot } from "@cubespace/protocol";
 import { flowOf, TEXT_MAX } from "./aiFlow";
@@ -33,7 +33,7 @@ type Job = {
   workDir: string;
   priorities: string[];
   stages: Stage[]; // 시작할 때 복사해 쥔다: 도는 중에 프리셋 · 작업 폴더가 바뀌어도 그대로 간다
-  tmp: string; // 이 작업의 스킬 임시 폴더
+  tmp: string | null; // 이 작업이 만든 스킬 임시 폴더(프로세스를 열기 전에 만든다)
   at: number;
   over: boolean;
   codex: Codex | null;
@@ -92,7 +92,6 @@ function put(flow: AiFlow[], row: AiFlow) {
 export function createAiExec(o: { store: Store; dataDir: string; open: () => Promise<Codex> }): AiExec {
   const jobs = new Map<Slot, Job>(); // 슬롯마다 지금 도는 작업
   const live = new Set<Codex>(); // 아직 끝나지 않은 프로세스(닫은 뒤 끝나기를 기다리는 것 포함)
-  let seq = 0;
 
   const cubeOf = (job: Job) => o.store.get().cubes.find((c) => c.slot === job.slot && c.mac4 === job.mac4);
 
@@ -123,9 +122,9 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
     job.resume?.();
     job.codex?.close();
     try {
-      rmSync(job.tmp, { recursive: true, force: true });
+      if (job.tmp) rmSync(job.tmp, { recursive: true, force: true });
     } catch {
-      // 못 지워도 다음 작업은 새 번호의 폴더를 쓴다
+      // 못 지워도 다음 작업은 새 이름의 폴더를 쓴다
     }
     if (!mine) return;
     write(job, (a, c) => {
@@ -138,11 +137,23 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
     });
   }
 
-  // 과정의 받은 스킬만 임시 폴더에 복사한다: 한 조각짜리 안전한 id · 스냅샷에 받음으로 있음 · <데이터 폴더>/skills/<id>가
-  // 링크가 아닌 폴더이고 그 안의 SKILL.md가 보통 파일인 것. 복사한 id를 돌려준다
-  function copySkills(job: Job, st: Stage): string[] {
-    rmSync(job.tmp, { recursive: true, force: true });
-    mkdirSync(job.tmp, { recursive: true });
+  // 작업마다 <데이터 폴더>/ai 안에 새 이름의 폴더를 만든다. ai가 링크(Windows 연결점 포함)면 그 너머에 쓰거나
+  // 지우지 않게 아무것도 지우지 않고 실패한다
+  function makeTmp(): string {
+    const root = resolve(o.dataDir, "ai");
+    try {
+      mkdirSync(root, { recursive: true });
+      if (!lstat(root)?.isDirectory()) throw new Error("not a directory");
+      return mkdtempSync(join(root, "run-"));
+    } catch {
+      throw new Error("작업 폴더를 준비하지 못했어요");
+    }
+  }
+
+  // 과정의 받은 스킬만 이 작업의 임시 폴더에 복사한다(앞 과정의 것은 비운다): 한 조각짜리 안전한 id · 스냅샷에 받음으로
+  // 있음 · <데이터 폴더>/skills/<id>가 링크가 아닌 폴더이고 그 안의 SKILL.md가 보통 파일인 것. 복사한 id를 돌려준다
+  function copySkills(tmp: string, st: Stage): string[] {
+    for (const name of readdirSync(tmp)) rmSync(join(tmp, name), { recursive: true, force: true });
     const installed = new Set(
       o.store
         .get()
@@ -154,15 +165,15 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
       if (!safeId(id) || !installed.has(id)) continue;
       const src = join(o.dataDir, "skills", id);
       if (!lstat(src)?.isDirectory() || !lstat(join(src, "SKILL.md"))?.isFile()) continue;
-      copyTree(src, join(job.tmp, id));
+      copyTree(src, join(tmp, id));
       out.push(id);
     }
     return out;
   }
 
   // skills/list에서 실제 경로가 임시 폴더의 <id>/SKILL.md와 같은 것만 추린다
-  function loaded(job: Job, copied: string[], list: unknown): Loaded[] {
-    const files = new Map(copied.map((id) => [realpathSync(join(job.tmp, id, "SKILL.md")), id]));
+  function loaded(job: Job, tmp: string, copied: string[], list: unknown): Loaded[] {
+    const files = new Map(copied.map((id) => [realpathSync(join(tmp, id, "SKILL.md")), id]));
     const out: Loaded[] = [];
     for (const d of items(list, "data"))
       for (const k of items(d, "skills")) {
@@ -247,6 +258,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         if (gone()) return;
       }
       if (!job.codex) {
+        job.tmp = makeTmp();
         let codex: Codex;
         try {
           codex = await o.open();
@@ -268,12 +280,13 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         void codex.exited.then(() => finish(job, "fail", "Codex가 꺼졌어요"));
       }
       const codex = job.codex;
-      const copied = copySkills(job, st);
-      await codex.call("skills/extraRoots/set", { extraRoots: [job.tmp] });
+      const tmp = job.tmp!;
+      const copied = copySkills(tmp, st);
+      await codex.call("skills/extraRoots/set", { extraRoots: [tmp] });
       if (gone()) return;
       const list = await codex.call("skills/list", { cwds: [job.workDir], forceReload: true });
       if (gone()) return;
-      const skills = loaded(job, copied, list);
+      const skills = loaded(job, tmp, copied, list);
       const asked = new Set([...job.task.matchAll(/\$([\w.-]+)/g)].map((m) => m[1]));
       const called = skills.filter((k) => asked.has(k.name) || asked.has(k.id));
       job.ctx.called = new Set(called.map((k) => k.id));
@@ -333,7 +346,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
           skills: [...x.skills],
           md: u?.stages.find((y) => y.key === x.key)?.md ?? "",
         })),
-        tmp: resolve(o.dataDir, "ai", `run-${++seq}`),
+        tmp: null,
         at: 0,
         over: false,
         codex: null,

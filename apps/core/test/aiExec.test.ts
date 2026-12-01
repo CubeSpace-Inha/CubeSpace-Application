@@ -10,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { draftFromSample, type AiFlow, type AiRun, type Skill } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,7 +251,9 @@ describe("실행기(대역 · 가짜 시계)", () => {
       .get()
       .usages.find((u) => u.id === usage)!
       .stages.find((x) => x.key === key)!.md;
-  const tmpOf = (n: number) => join(data, "ai", `run-${n}`);
+  // n번째 프로세스(작업마다 하나)에 준 스킬 임시 폴더
+  const tmpOf = (n: number) =>
+    (calls("skills/extraRoots/set", opened[n - 1]!)[0] as { extraRoots: string[] }).extraRoots[0]!;
   const busyRows = () => flow().filter((f) => "busy" in f && f.busy);
   const start = async (task = "로그인 고치기") => {
     await r.api.startAi(0, task);
@@ -281,6 +283,8 @@ describe("실행기(대역 · 가짜 시계)", () => {
     ]);
     expect(turnsOf()).toEqual([{ threadId: "T1", input: [{ type: "text", text: "로그인 고치기" }] }]);
     expect(existsSync(tmpOf(1))).toBe(true);
+    expect(dirname(tmpOf(1))).toBe(join(data, "ai"));
+    expect(basename(tmpOf(1))).toMatch(/^run-.+/);
     item(1, "completed", say("m1", "볼게요"));
     expect(flow()).toEqual([{ id: "m1", kind: "say", text: "볼게요" }]);
     item(1, "started", ls("c1"));
@@ -503,7 +507,61 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(turnsOf()[0]!.input).toHaveLength(1);
       expect(readFileSync(join(base, "x", "SKILL.md"), "utf8")).toBe(before);
       expect(readdirSync(base).sort()).toEqual(["data", "outside.txt", "x"]);
+      expect(readdirSync(join(data, "ai"))).toEqual([basename(tmpOf(1))]);
+    });
+  });
+
+  describe("임시 폴더", () => {
+    it("작업은 제가 만든 새 이름의 폴더만 쓰고 지운다: 이미 있는 ai/run-1은 그대로다", async () => {
+      mkdirSync(join(data, "ai", "run-1"), { recursive: true });
+      writeFileSync(join(data, "ai", "run-1", "marker.txt"), "남의 것");
+      await start();
+      expect(tmpOf(1)).not.toBe(join(data, "ai", "run-1"));
+      await finishTurn(1, "끝");
+      expect(ai().phase).toBe("done");
+      expect(existsSync(tmpOf(1))).toBe(false);
       expect(readdirSync(join(data, "ai"))).toEqual(["run-1"]);
+      expect(readFileSync(join(data, "ai", "run-1", "marker.txt"), "utf8")).toBe("남의 것");
+    });
+
+    it("ai가 다른 폴더로 가는 링크면 fail '작업 폴더를 준비하지 못했어요', 링크 너머는 그대로다", async () => {
+      const other = freshDir("other");
+      mkdirSync(join(other, "run-1"));
+      writeFileSync(join(other, "run-1", "marker.txt"), "남의 것");
+      writeFileSync(join(other, "keep.txt"), "둠");
+      symlinkSync(other, join(data, "ai"));
+      await start();
+      expect(ai()).toMatchObject({ phase: "fail", error: "작업 폴더를 준비하지 못했어요" });
+      expect(opened).toEqual([]);
+      expect(readdirSync(other).sort()).toEqual(["keep.txt", "run-1"]);
+      expect(readdirSync(join(other, "run-1"))).toEqual(["marker.txt"]);
+    });
+
+    it("다음 과정은 같은 폴더를 비우고 그 과정의 스킬만 둔다", async () => {
+      mkdirSync(join(data, "skills", "k-good"), { recursive: true });
+      writeFileSync(join(data, "skills", "k-good", "SKILL.md"), "---\nname: good-skill\n---\n본문\n");
+      r.store.change((s) => {
+        s.usages.find((u) => u.id === "u1")!.stages[0]!.skills = ["k-good"];
+        s.usages.find((u) => u.id === "u1")!.stages[1]!.skills = [];
+        s.skills = [
+          {
+            id: "k-good",
+            name: "k-good",
+            desc: "",
+            source: "pc",
+            url: null,
+            installed: true,
+            access: "read",
+            license: null,
+          },
+        ];
+      });
+      setting("u1", "all");
+      await start();
+      expect(readdirSync(tmpOf(1))).toEqual(["k-good"]);
+      await finishTurn(1, "기획 끝");
+      expect(calls("skills/extraRoots/set")).toEqual([{ extraRoots: [tmpOf(1)] }, { extraRoots: [tmpOf(1)] }]);
+      expect(readdirSync(tmpOf(1))).toEqual([]);
     });
   });
 
@@ -700,7 +758,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
       make = () => Promise.reject(new CodexMissing("이 PC에 Codex가 없어요"));
       await start();
       expect(ai()).toMatchObject({ phase: "fail", error: "이 PC에 Codex가 없어요" });
-      expect(existsSync(join(data, "ai", "run-1"))).toBe(false);
+      expect(readdirSync(join(data, "ai"))).toEqual([]);
     });
 
     it("요청이 거절되면 fail과 그 오류 글", async () => {
@@ -927,10 +985,14 @@ describe("실행기(가짜 서버 자식)", () => {
   let opened: Codex[];
   let n: number;
 
-  // 프로세스마다 시나리오 · 기록 파일을 따로 둔다(scn-1.json · log-1.jsonl …)
-  const open = async (scns: object[]) => {
+  // 프로세스마다 시나리오 · 기록 파일을 따로 둔다(scn-1.json · log-1.jsonl …). 함수면 프로세스를 열 때 부른다
+  const open = async (scns: (object | (() => object))[]) => {
     const k = ++n;
-    writeFileSync(join(base, `scn-${k}.json`), JSON.stringify({ account: null, ...scns[k - 1] }));
+    const scn = scns[k - 1];
+    writeFileSync(
+      join(base, `scn-${k}.json`),
+      JSON.stringify({ account: null, ...(typeof scn === "function" ? scn() : scn) }),
+    );
     const c = await openCodex({
       cmd: findCodex({ path: FAKE, platform: process.platform, env: process.env, exists: existsSync }),
       home: base,
@@ -983,7 +1045,7 @@ describe("실행기(가짜 서버 자식)", () => {
     await Promise.all(opened.map((c) => c.exited));
   });
 
-  const ready = async (scns: object[]) => {
+  const ready = async (scns: (object | (() => object))[]) => {
     const r = await rig(
       {},
       { exec: (store) => (exec = createAiExec({ store, dataDir: data, open: () => open(scns) })) },
@@ -1002,22 +1064,26 @@ describe("실행기(가짜 서버 자식)", () => {
   it("읽기 과정 하나와 스스로 부른 스킬: done, 프로세스가 끝나고 임시 폴더가 없다", async () => {
     mkdirSync(join(data, "skills", "k-good"), { recursive: true });
     writeFileSync(join(data, "skills", "k-good", "SKILL.md"), "---\nname: good-skill\ndescription: 견본\n---\n본문\n");
-    const tmp = join(data, "ai", "run-1");
-    const file = join(realpathSync(data), "ai", "run-1", "k-good", "SKILL.md");
+    let tmp = "";
     const ev = (ms: number, method: string, it: object) => [ms, method, { threadId: "T1", turnId: "U1", item: it }];
+    // 작업의 임시 폴더는 이름이 정해져 있지 않아, 프로세스를 열 때(폴더를 만든 뒤) 읽는 경로를 짓는다
     const r = await ready([
-      {
-        turns: [
-          {
-            events: [
-              ev(5, "item/completed", say("m1", "볼게요")),
-              ev(5, "item/started", readOf("c1", file)),
-              ev(5, "item/completed", readOf("c1", file)),
-              ev(5, "item/completed", final("m2", "끝났어요")),
-            ],
-            end: "completed",
-          },
-        ],
+      () => {
+        tmp = join(data, "ai", readdirSync(join(data, "ai"))[0]!);
+        const file = join(realpathSync(tmp), "k-good", "SKILL.md");
+        return {
+          turns: [
+            {
+              events: [
+                ev(5, "item/completed", say("m1", "볼게요")),
+                ev(5, "item/started", readOf("c1", file)),
+                ev(5, "item/completed", readOf("c1", file)),
+                ev(5, "item/completed", final("m2", "끝났어요")),
+              ],
+              end: "completed",
+            },
+          ],
+        };
       },
     ]);
     r.store.change((s) => {
