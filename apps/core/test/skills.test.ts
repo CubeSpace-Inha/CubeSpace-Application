@@ -150,6 +150,28 @@ it("목록에 없는 id는 거절한다", async () => {
   await expect(skills.install("x")).rejects.toThrow("목록에 없는 스킬이에요");
 });
 
+it.each([
+  ["../x.md가 든 목록", { files: ["SKILL.md", "../x.md"] }],
+  ["/etc/x.md가 든 목록", { files: ["SKILL.md", "/etc/x.md"] }],
+  ["역슬래시가 든 목록", { files: ["SKILL.md", "a\\b.md"] }],
+  ["빈 경로가 든 목록", { files: ["SKILL.md", ""] }],
+  ["/가 든 id", { id: "t/evil" }],
+  ["..인 id", { id: ".." }],
+])("%s는 받지도 쓰지도 않고 거절한다", async (_, more) => {
+  const evil = { ...item, id: "t-evil", ...more };
+  evil.sha256 = skillHash(evil.files.map((path) => ({ path, text: "글" }))); // 해시는 맞아도
+  fetchText = () => Promise.resolve("글");
+  LIST.push(evil);
+  try {
+    const { skills } = make();
+    await expect(skills.install(evil.id)).rejects.toThrow("파일 경로가 잘못된 스킬이에요");
+    expect(fetched).toEqual([]);
+    expect(readdirSync(dir)).toEqual([]);
+  } finally {
+    LIST.splice(LIST.indexOf(evil), 1);
+  }
+});
+
 it("45초 안에 끝나지 않으면 거절하고 폴더를 남기지 않는다", async () => {
   vi.useFakeTimers();
   fetchText = () => new Promise<string>(() => {}); // 끝나지 않는다
