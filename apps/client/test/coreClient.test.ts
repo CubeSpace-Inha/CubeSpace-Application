@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { expect, test, vi } from "vitest";
-import type { Snapshot } from "@cubespace/protocol";
-import { OK } from "../src/renderer/dev/fixtures";
+import type { AiRun, Snapshot } from "@cubespace/protocol";
+import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
-// 계정 칸과 모니터 작업 영역이 없는 옛 core의 스냅샷
+// 계정 칸 · 모니터 작업 영역 · 작업 폴더가 없는 옛 core의 스냅샷
 const old = (): Partial<Snapshot> => {
   const s: Partial<Snapshot> = structuredClone(OK);
   delete s.account;
   delete (s.monitor as Partial<Snapshot["monitor"]>).work;
+  delete (s.settings!.prefs as Partial<Snapshot["settings"]["prefs"]>).workDir;
   return s;
 };
 
@@ -43,4 +44,33 @@ test("옛 core의 스냅샷에 계정이 없으면 연결 안 됨을, 모니터 
   const got2 = (await core.call("getSnapshot", [])) as Snapshot;
   expect(got2.account).toEqual({ state: "off", plan: null });
   expect(got2.monitor.work).toBeNull();
+  expect(got2.settings.prefs.workDir).toBe("");
+});
+
+test("작업 폴더가 없으면 빈 글을 채우고, 이 화면이 읽는 칸(과정 · 흐름 · 작업 폴더)이 빠진 AI 작업은 버린다", async () => {
+  const core = createCoreClient("/app", { dataDir: "/d", devSeed: false }, () => {});
+  await vi.waitFor(() => expect(receive).toBeDefined());
+  const got: Snapshot[] = [];
+  core.onSnapshot((s) => got.push(s));
+  const s = structuredClone(FIXTURES.aiRun!);
+  delete (s.settings.prefs as Partial<Snapshot["settings"]["prefs"]>).workDir;
+  const full = s.cubes[1]!.ai!;
+  const lacking = (drop: keyof AiRun): AiRun => {
+    const a: Partial<AiRun> = structuredClone(full);
+    delete a[drop];
+    return a as AiRun;
+  };
+  s.cubes[1]!.ai = lacking("workDir");
+  s.cubes[3]!.ai = lacking("stages");
+  s.cubes[4]!.ai = lacking("flow");
+  s.cubes[5]!.ai = { ...structuredClone(full), workDir: "/Users/me/cube-space" };
+  receive!({ type: "snapshot", payload: s });
+  const now = got.at(-1)!;
+  expect(now.settings.prefs).toEqual({ ...FIXTURES.aiRun!.settings.prefs, workDir: "" });
+  expect(now.cubes.map((c) => !!c.ai)).toEqual([false, false, false, false, false, true]);
+  expect(now.cubes[5]!.ai).toEqual(s.cubes[5]!.ai);
+  expect(now.cubes[1]).toMatchObject({ name: "B", mode: "ai", settings: FIXTURES.aiRun!.cubes[1]!.settings });
+  // 다 갖춘 스냅샷은 그대로 넘긴다
+  receive!({ type: "snapshot", payload: FIXTURES.aiRun });
+  expect(got.at(-1)).toEqual(FIXTURES.aiRun);
 });

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
-import type { ApiMethod, Snapshot } from "@cubespace/protocol";
+import type { AiRun, ApiMethod, Cube, Snapshot } from "@cubespace/protocol";
 import { callTimeout } from "./callTimeout";
 
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
@@ -20,11 +20,22 @@ export function coreArgs(appPath: string, opts: CoreOpts) {
   return [core, "--data", opts.dataDir, ...(opts.devSeed ? ["--dev-seed"] : []), ...(win ? ["--win", win] : [])];
 }
 
-// 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에 없는 칸을 채운다: 계정은 연결 안 됨, 모니터 작업 영역은 null
+// 이 화면이 읽는 AI 작업 칸이 다 있는가(앞선 판의 core는 과정 · 흐름 · 작업 폴더가 없는 작업을 보낸다)
+const fullAi = (a: Partial<AiRun>) => Array.isArray(a.stages) && Array.isArray(a.flow) && typeof a.workDir === "string";
+const dropAi = (c: Cube): Cube => {
+  const x = { ...c };
+  delete x.ai;
+  return x;
+};
+
+// 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에 없는 칸을 채운다: 계정은 연결 안 됨, 모니터 작업 영역은 null,
+// 작업 폴더는 빈 글. 칸이 빠진 AI 작업은 AI 창이 그리다 멈추지 않게 버린다
 const fromOldCore = (s: Snapshot): Snapshot => ({
   ...s,
   account: s.account ?? { state: "off", plan: null },
   monitor: { ...s.monitor, work: s.monitor.work ?? null },
+  settings: { ...s.settings, prefs: { ...s.settings.prefs, workDir: s.settings.prefs.workDir ?? "" } },
+  cubes: s.cubes.map((c) => (c.ai && !fullAi(c.ai) ? dropAi(c) : c)),
 });
 
 function launchCore(appPath: string, opts: CoreOpts) {
