@@ -22,14 +22,14 @@ const P1: Xy = sensorXy(2, 2);
 const P2: Xy = sensorXy(4, 8);
 const P3: Xy = sensorXy(1, 9);
 
-// 합성 패드: 켜진 빛을 50 ms마다 F 줄로 만들고, ident 줄을 받으면 그 슬롯 빛을 잠깐 끈다
+// 합성 패드: 켜진 빛을 50 ms마다 F 줄로 만들고, ident 줄을 받으면(identDelay 뒤) 그 슬롯 빛을 잠깐 끈다
 class Sim {
   t = 0;
   id = createIdentity(createTracker());
-  lights = new Map<number, { xy: Xy; on: boolean; darkUntil: number }>();
+  lights = new Map<number, { xy: Xy; darkFrom: number; darkUntil: number }>();
   outs: Out[] = [];
   seq = new Map<number, number>();
-  constructor() {
+  constructor(public identDelay = 0) {
     this.feed(this.id.frame(0, synth([])));
   }
   feed(o: Out[]) {
@@ -38,7 +38,10 @@ class Sim {
       const m = x.to === "pad" ? /^ident,(\d),(\d+)/.exec(x.line) : null;
       if (m) {
         const l = this.lights.get(Number(m[1]));
-        if (l) l.darkUntil = this.t + Number(m[2]);
+        if (l) {
+          l.darkFrom = this.t + this.identDelay;
+          l.darkUntil = l.darkFrom + Number(m[2]);
+        }
       }
     }
   }
@@ -51,13 +54,13 @@ class Sim {
     this.feed(this.id.event(slot, n, ev, this.t));
   }
   light(slot: number, xy: Xy | null) {
-    if (xy) this.lights.set(slot, { xy, on: true, darkUntil: 0 });
+    if (xy) this.lights.set(slot, { xy, darkFrom: 0, darkUntil: 0 });
     else this.lights.delete(slot);
   }
   run(ms: number) {
     for (let e = this.t + ms; this.t < e; ) {
       this.t += 50;
-      const xs = [...this.lights.values()].filter((l) => l.on && this.t >= l.darkUntil).map((l) => l.xy);
+      const xs = [...this.lights.values()].filter((l) => !(this.t >= l.darkFrom && this.t < l.darkUntil)).map((l) => l.xy);
       this.feed(this.id.frame(this.t, synth(xs)));
     }
   }
@@ -139,7 +142,7 @@ describe("둘 동시 놓기", () => {
     expect(s.cubes().every((c) => c.payload.xy !== null)).toBe(true);
   });
 
-  it("식별 시작 전에는 cube 메시지가 없다", () => {
+  it("식별 줄이 나가고 0.5 s 동안은 cube 메시지가 없다", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -148,9 +151,10 @@ describe("둘 동시 놓기", () => {
     s.run(100);
     s.light(1, P1);
     s.light(2, P2);
-    s.run(250);
+    while (!s.pad().some((l) => l.startsWith("ident"))) s.run(50);
     expect(s.cubes()).toHaveLength(0);
-    expect(s.pad().some((l) => l.startsWith("ident"))).toBe(false);
+    s.run(500);
+    expect(s.cubes()).toHaveLength(0);
   });
 
   it("사건 순서 24가지 모두 A·B가 맞는 자리, 확정 전 cube 메시지 없음", () => {
@@ -377,5 +381,108 @@ describe("사건과 전지", () => {
     const s = one();
     const pct = (mv: number) => (s.id.battery(1, mv)[0] as Extract<Out, { type: "diag" }>).payload.battPct;
     expect([pct(3600), pct(3900), pct(4200), pct(5000), pct(3000)]).toEqual([0, 50, 100, 100, 0]);
+  });
+});
+
+describe("검토 1차 수정", () => {
+  const first = (s: Sim, slot: number) => s.cubes().find((c) => c.payload.id === idOf(slot) && c.payload.xy !== null);
+
+  it("C1 책상 큐브가 식별하는 사이 다른 큐브를 놓아도 그 빛을 가져가지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.run(1550);
+    s.ev(2, "placed");
+    s.light(2, P2);
+    s.run(1000);
+    expect(first(s, 1)).toBeUndefined();
+  });
+
+  it("C1 책상 큐브가 있어도 둘을 0.5 s 간격으로 놓으면 각자 맞는 자리", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(3);
+    s.link(4);
+    s.ev(1, "placed");
+    s.run(4000);
+    s.ev(3, "placed");
+    s.light(3, P1);
+    s.run(500);
+    s.ev(4, "placed");
+    s.light(4, P2);
+    s.run(6000);
+    expect(first(s, 1)).toBeUndefined();
+    const last = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+    expect(near(last.get(idOf(3)) ?? null, P1)).toBe(true);
+    expect(near(last.get(idOf(4)) ?? null, P2)).toBe(true);
+  });
+
+  it("I3 이웃 곁에서 빛이 사라져도 합쳐진 게 아니면 이웃은 자리를 지키고 1.5 s 뒤 null", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.light(1, [60, 60]);
+    s.run(1500);
+    s.ev(2, "placed");
+    s.light(2, [110, 60]);
+    s.run(1500);
+    s.light(1, null);
+    s.run(300);
+    expect(s.id.seated(2)).toBe(idOf(2));
+    s.run(3000);
+    expect(s.cubes().some((c) => c.payload.id === idOf(1) && c.payload.xy === null)).toBe(true);
+    expect(s.id.seated(2)).toBe(idOf(2));
+  });
+
+  it("I1 합쳐진 둘 중 하나를 살짝 들어도(빛 그대로) xy: null을 보내지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.light(1, [60, 60]);
+    s.run(1500);
+    s.ev(2, "placed");
+    s.light(2, [130, 60]);
+    s.run(1500);
+    for (let x = 130; x > 85; x -= 15) {
+      s.light(2, [x, 60]);
+      s.run(50);
+    }
+    s.light(2, [75, 60]);
+    s.run(1000);
+    s.ev(2, "removed");
+    s.run(300);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+    expect(s.pad()).not.toContain("unlink,2\n");
+  });
+
+  it("I2 다시 붙은 큐브를 식별 전에 살짝 들어도 null 뒤 xy가 되풀이되지 않는다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1500);
+    s.feed(s.id.link(1, null, s.t));
+    s.run(500);
+    s.link(1);
+    s.ev(1, "placed");
+    s.run(100);
+    s.ev(1, "removed");
+    s.run(300);
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
+  });
+
+  it("I4 ident 줄이 650 ms 늦게 먹어도 다시 시도해 결국 자리를 잡는다", () => {
+    const s = new Sim(650);
+    s.link(1);
+    s.run(100);
+    s.light(1, P1);
+    s.run(2000);
+    s.ev(1, "placed");
+    s.run(15000);
+    expect(s.id.seated(1)).toBe(idOf(1));
+    expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
   });
 });

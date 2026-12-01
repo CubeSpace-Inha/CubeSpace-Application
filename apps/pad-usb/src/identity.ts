@@ -28,7 +28,12 @@ const PAIR_WINDOW_MS = 1500;
 const PAIR_SETTLE_MS = 300;
 const IDENT_OFF_MS = 200;
 const IDENT_WATCH_MS = 600;
-const HOLD_MS = 900; // 어두워진 동안 빛이 사라짐으로 세어지지 않게 감시 시간보다 길게
+const HOLD_EXTRA_MS = 300; // 어두워진 동안 빛이 사라짐으로 세어지지 않게 감시 시간보다 길게
+const RETRY_GAP_MS = 500;
+const MAX_TRIES = 3; // 늦게 먹는 ident를 위해 시도마다 감시 시간을 600 ms씩 늘린다
+const LIFT_NULL_MS = 3500; // 빛을 모르는 채 뜬 큐브: 적외선 3 s 뒤에도 안 보이면 내린 것
+const TRAIL = 8;
+const MERGE_SHIFT_MM = 4; // 합쳐졌다면 남은 빛이 사라진 빛 쪽으로 이만큼은 끌려온다
 const MOVE_MM = 2;
 const MERGE_MM = 60; // 붙은 두 큐브(35 mm)가 한 빛으로 합쳐졌다고 볼 거리
 
@@ -43,6 +48,7 @@ type Cube = {
   docked: boolean;
   charging: boolean;
   lifted: boolean;
+  trail: Xy[]; // 최근 프레임의 빛 자리
   lowVolt: boolean;
   asleep: boolean;
 };
@@ -54,6 +60,9 @@ type Slot = {
   needIdent: boolean; // 여럿이 섞였던 적이 있어 짝짓기로 못 정함
   parked: boolean; // 식별이 실패해 새 사건 전까지 쉼
   merged: boolean; // 다른 큐브와 한 빛으로 합쳐짐: 떨어지면 식별
+  tries: number; // 실패한 식별 횟수
+  retryAt: number;
+  liftedAt: number; // 빛을 모른 채 뗀 때(0 = 아님)
 };
 type Orphan = { since: number; needIdent: boolean };
 type Ident = {
@@ -62,6 +71,7 @@ type Ident = {
   end: number;
   dark: Set<number>;
   born: Set<number>;
+  dirty: boolean; // 식별 중 다른 슬롯의 placed·연결이 있었다
 };
 
 const dist = (a: Xy, b: Xy) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -124,6 +134,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     owners.set(key, c.id);
     orphans.delete(key);
     c.spotKey = key;
+    c.trail = [];
     c.lifted = false;
     s.seated = true;
     s.merged = false;
@@ -133,8 +144,9 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   }
 
   function startIdent(slotNo: number, o: Out[]) {
-    ident = { slot: slotNo, start: now, end: now + IDENT_WATCH_MS, dark: new Set(), born: new Set() };
-    for (const key of spots.keys()) if (isFree(key)) tracker.hold(key, HOLD_MS, now);
+    const watch = IDENT_WATCH_MS * (1 + Math.min(slots.get(slotNo)!.tries, MAX_TRIES - 1));
+    ident = { slot: slotNo, start: now, end: now + watch, dark: new Set(), born: new Set(), dirty: false };
+    for (const key of spots.keys()) if (isFree(key)) tracker.hold(key, watch + HOLD_EXTRA_MS, now);
     o.push({ to: "pad", line: out.ident(slotNo, IDENT_OFF_MS) });
   }
 
@@ -143,10 +155,20 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     ident = null;
     const s = slots.get(id.slot);
     if (!s || !s.pressed || s.seated) return;
-    const cands = [...new Set([...id.dark, ...id.born])].filter((k) => spots.has(k) && isFree(k));
-    if (cands.length === 1) seat(id.slot, cands[0]!, o);
-    // 후보가 없거나 여럿이면 잘못 짝짓지 않고 쉰다. 식별 중 새 사건이 있었으면 곧 다시 해 본다
-    else if (lastArrival <= id.start) s.parked = true;
+    // 다른 큐브가 놓이는 중이면 새 빛이 누구 것인지 모르니 결과를 버리고 다시 한다
+    if (id.dirty) {
+      s.retryAt = now + RETRY_GAP_MS;
+      return;
+    }
+    // 꺼졌다 돌아온 빛이 증거. 어두워진 빛이 없을 때만(배경이 된 빛) 새로 나타난 빛을 쓴다
+    const free = (set: Set<number>) => [...set].filter((k) => spots.has(k) && isFree(k));
+    const dark = free(id.dark);
+    const cands = dark.length ? dark : free(id.born);
+    if (cands.length === 1) {
+      seat(id.slot, cands[0]!, o);
+      s.tries = 0;
+    } else if (++s.tries < MAX_TRIES) s.retryAt = now + RETRY_GAP_MS;
+    else s.parked = true;
   }
 
   function resolve(o: Out[]) {
@@ -173,6 +195,15 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       if (!s.merged && c.spotKey === null && c.sentXy !== null && now - s.since >= PAIR_WINDOW_MS) nullCube(c, o);
     }
 
+    for (const [slotNo, s] of slots) {
+      const c = cubes.get(s.id)!;
+      if (s.liftedAt && !s.seated && !s.pressed && c.spotKey === null && now - s.liftedAt >= LIFT_NULL_MS) {
+        s.liftedAt = 0;
+        o.push({ to: "pad", line: out.unlink(slotNo) });
+        nullCube(c, o);
+      }
+    }
+
     if (now - lastArrival < PAIR_SETTLE_MS) return;
     const O2 = [...orphans.entries()];
     if (W.length === 1 && O2.length === 1) {
@@ -185,7 +216,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       }
     }
     for (const [slotNo, s] of W) {
-      if (s.parked) continue;
+      if (s.parked || now < s.retryAt) continue;
       const c = cubes.get(s.id)!;
       const hasFree = [...spots.keys()].some(isFree);
       // 빛이 아직 안 보이면 1.5 s 기다린 뒤에만 식별한다(꺼 둔 빛은 배경이라 안 보일 수 있음)
@@ -199,6 +230,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   function link(slotNo: number, mac: string | null, nowMs: number): Out[] {
     now = nowMs;
     const o: Out[] = [];
+    if (ident && mac && slotNo !== ident.slot) ident.dirty = true;
     const old = slots.get(slotNo);
     if (old) {
       cubes.get(old.id)!.slot = null;
@@ -210,12 +242,12 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       if (!c)
         cubes.set(
           id,
-          (c = { id, slot: null, spotKey: null, sentXy: null, battPct: null, docked: false, charging: false, lifted: false, lowVolt: false, asleep: false }),
+          (c = { id, slot: null, spotKey: null, sentXy: null, battPct: null, docked: false, charging: false, lifted: false, trail: [], lowVolt: false, asleep: false }),
         );
       if (c.slot !== null) slots.delete(c.slot);
       c.slot = slotNo;
       c.docked = c.charging = c.lowVolt = c.asleep = false;
-      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false });
+      slots.set(slotNo, { id, pressed: false, seated: false, since: now, needIdent: false, parked: false, merged: false, tries: 0, retryAt: 0, liftedAt: 0 });
       const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
       st.lastSeq = null;
       stat.set(slotNo, st);
@@ -240,21 +272,32 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       switch (ev) {
         case "placed":
           arrive();
+          if (ident && ident.slot !== slotNo) ident.dirty = true;
           s.pressed = true;
+          s.tries = 0;
+          s.retryAt = 0;
+          s.liftedAt = 0;
           if (s.seated && c.lifted) {
             c.lifted = false;
             o.push(cubeMsg(c, c.sentXy));
           } else if (!s.seated) {
             s.since = now;
             s.parked = false;
+            c.lifted = false;
           }
           break;
         case "removed":
           s.pressed = false;
           s.parked = false;
           if (!s.seated) {
-            // 기다리던 큐브가 떼졌다: 빛이 없으니 밖으로 뺀 것
-            if (c.sentXy !== null) {
+            const own = c.spotKey !== null && spots.get(c.spotKey)?.seen;
+            if (c.sentXy !== null && (s.merged || own)) {
+              // 합쳐졌거나 빛이 아직 보이면 살짝 든 것(6.3·6.6)
+              c.lifted = true;
+              s.liftedAt = now;
+              o.push(cubeMsg(c, c.sentXy, true));
+            } else if (c.sentXy !== null) {
+              // 기다리던 큐브가 떼졌다: 빛이 없으니 밖으로 뺀 것
               o.push({ to: "pad", line: out.unlink(slotNo) });
               nullCube(c, o);
             }
@@ -321,8 +364,10 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       const c = cubes.get(owner)!;
       c.spotKey = null;
       const s = c.slot === null ? undefined : slots.get(c.slot);
-      if (!s || !s.seated) nullCube(c, o);
-      else if (!s.pressed) {
+      if (!s || !s.seated) {
+        if (s) o.push({ to: "pad", line: out.unlink(c.slot!) });
+        nullCube(c, o);
+      } else if (!s.pressed) {
         o.push({ to: "pad", line: out.unlink(c.slot!) });
         s.seated = false;
         nullCube(c, o);
@@ -330,10 +375,16 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         s.seated = false;
         s.since = ms;
         s.parked = false;
-        // 다른 큐브 빛 곁에서 사라졌으면 한 빛으로 합쳐진 것: 둘 다 자리를 잠시 비우고 떨어지면 식별
+        // 이웃 빛 곁에서 사라지고 이웃 빛이 이쪽으로 끌려왔으면 한 빛으로 합쳐진 것: 둘 다 자리를 잠시 비우고 떨어지면 식별.
+        // 끌려오지 않았으면 그냥 사라진 것(패드 가장자리 등)이라 이웃은 건드리지 않는다
         const near = [...spots.values()].find((x) => {
           const oc = owners.get(x.key);
-          return oc && cubes.get(oc)!.slot !== null && slots.get(cubes.get(oc)!.slot!)!.seated && dist(x.xy, sp.xy) <= MERGE_MM;
+          if (!oc || dist(x.xy, sp.xy) > MERGE_MM) return false;
+          const oq = cubes.get(oc)!;
+          if (oq.slot === null || !slots.get(oq.slot)!.seated || oq.trail.length < 3) return false;
+          const t0 = oq.trail[0]!;
+          const sh: Xy = [x.xy[0] - t0[0], x.xy[1] - t0[1]];
+          return Math.hypot(sh[0], sh[1]) >= MERGE_SHIFT_MM && sh[0] * (sp.xy[0] - t0[0]) + sh[1] * (sp.xy[1] - t0[1]) > 0;
         });
         if (near) {
           s.merged = true;
@@ -355,6 +406,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       const owner = owners.get(sp.key);
       if (!owner || !sp.seen) continue;
       const c = cubes.get(owner)!;
+      c.trail.push(sp.xy);
+      if (c.trail.length > TRAIL) c.trail.shift();
       const s = c.slot === null ? undefined : slots.get(c.slot);
       if (s?.seated && !s.pressed && !c.lifted) {
         c.lifted = true;
