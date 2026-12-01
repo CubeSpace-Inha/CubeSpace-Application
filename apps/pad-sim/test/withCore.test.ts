@@ -71,3 +71,11 @@ it("가상 패드를 껐다 켜면 3초 안에 다시 붙고 자리가 돌아온
     3000,
   );
 });
+
+it("도크에 둔 채 배터리만 바꿔도 core 스냅샷의 docked가 남는다", async () => {
+  sim.ops.dock("A2:F0", true);
+  await until(() => store.get().cubes[0]!.docked === true);
+  sim.ops.battery("A2:F0", 40);
+  await until(() => store.get().cubes[0]!.battPct === 40);
+  expect(store.get().cubes[0]).toMatchObject({ docked: true, charging: true });
+});

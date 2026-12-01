@@ -42,6 +42,7 @@ type Cube = {
   row: HTMLElement;
   up: boolean;
   placed: boolean;
+  lifted: boolean; // 살짝 든 채(다시 놓기를 누르거나 사라질 때까지)
   nx: number;
   ny: number;
   x: number;
@@ -85,7 +86,8 @@ function makeCubes(list: PadCube[]) {
     row.innerHTML = `<span class="tok">${n}</span><span class="nm"><b>큐브 ${n}</b><small>${esc(p.id)}</small></span>
       <button type="button" class="tg" role="switch" data-a="link" aria-label="큐브 ${n} 켜기"></button>
       <input class="tx num" type="number" min="0" max="100" aria-label="큐브 ${n} 배터리(%)" />
-      <div class="turn"><button type="button" class="mbtn" data-a="ccw">↺ 왼쪽으로 돌리기</button><button type="button" class="mbtn" data-a="cw">↻ 오른쪽으로 돌리기</button></div>`;
+      <small>도크</small><button type="button" class="tg" role="switch" data-a="dock" aria-label="큐브 ${n} 도크"></button>
+      <div class="turn"><button type="button" class="mbtn" data-a="lift">살짝 들기</button><button type="button" class="mbtn" data-a="ccw">↺ 왼쪽으로 돌리기</button><button type="button" class="mbtn" data-a="cw">↻ 오른쪽으로 돌리기</button></div>`;
     $("#cubeRows").append(row);
     const c: Cube = {
       id: p.id,
@@ -95,6 +97,7 @@ function makeCubes(list: PadCube[]) {
       row,
       up: true,
       placed: false,
+      lifted: false,
       nx: 0.5,
       ny: 0.5,
       x: 0,
@@ -105,6 +108,20 @@ function makeCubes(list: PadCube[]) {
     row.addEventListener("click", (e) => {
       const a = (e.target as HTMLElement).closest<HTMLElement>("[data-a]")?.dataset["a"];
       if (a === "link") void sim.link(c.id, c.up ? "down" : "up");
+      if (a === "dock") void sim.dock(c.id, !st?.cubes[c.i]?.docked);
+      if (a === "lift") {
+        // 다시 놓기는 같은 자리에 cube를 다시 보내 3초 타이머를 지운다
+        const xy = st?.cubes[c.i]?.xy;
+        if (!xy) return;
+        if (c.lifted) {
+          c.lifted = false;
+          void sim.cube(c.id, xy);
+        } else {
+          c.lifted = true;
+          void sim.lift(c.id);
+        }
+        if (st) renderCubes(st);
+      }
       if (a === "cw" || a === "ccw") void sim.turn(c.id, a);
     });
     row.querySelector("input")!.addEventListener("change", (e) => {
@@ -303,6 +320,17 @@ function renderCubes(s: SimState) {
     const tg = c.row.querySelector(".tg")!;
     tg.classList.toggle("on", c.up);
     tg.setAttribute("aria-checked", String(c.up));
+    const dk = c.row.querySelector('[data-a="dock"]')!;
+    dk.classList.toggle("on", !!p.docked);
+    dk.setAttribute("aria-checked", String(!!p.docked));
+    if (!p.xy) c.lifted = false; // 사라졌거나 도크로 갔다
+    const lb = c.row.querySelector<HTMLButtonElement>('[data-a="lift"]')!;
+    lb.textContent = c.lifted ? "다시 놓기" : "살짝 들기";
+    lb.disabled = !p.xy || !c.up;
+    const finding = s.finding === c.id;
+    c.el.classList.toggle("find", finding);
+    c.row.classList.toggle("find", finding);
+    c.el.classList.toggle("lifted", c.lifted);
     const input = c.row.querySelector("input")!;
     if (document.activeElement !== input) input.value = p.battPct === null ? "" : String(p.battPct);
     if (drag?.c === c) return;
@@ -407,6 +435,8 @@ function render(s: SimState) {
   $("#pill").classList.toggle("off", !s.padOn);
   $("#pill").classList.toggle("wait", s.padOn && !s.coreConnected);
   $("#pillT").textContent = !s.padOn ? "패드 꺼짐" : s.coreConnected ? "앱 연결됨" : "앱 기다리는 중";
+  $("#dockPwr").classList.toggle("on", s.dockPower);
+  $("#dockPwr").setAttribute("aria-checked", String(s.dockPower));
   renderDesk(s);
   renderWinList(s);
   renderLog(s.log);
@@ -415,6 +445,7 @@ function render(s: SimState) {
 /* ───────── 시작 ───────── */
 $<HTMLSelectElement>("#exe").innerHTML = EXES.map((x) => `<option>${x}</option>`).join("");
 $("#padBtn").onclick = () => void sim.pad(!st?.padOn);
+$("#dockPwr").onclick = () => void sim.dockPower(!st?.dockPower);
 $("#winOn").onclick = () => void sim.winEnable(!st?.win.enabled);
 $("#winAdd").onclick = () => void sim.winAdd($<HTMLSelectElement>("#exe").value);
 $("#winList").onclick = (e) => {

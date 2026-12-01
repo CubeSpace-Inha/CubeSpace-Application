@@ -20,7 +20,19 @@ function note(m: string) {
 }
 
 void app.whenReady().then(async () => {
-  const sim = await startSim(pipePath("pad"), note);
+  let finding: string | null = null;
+  let findTimer: NodeJS.Timeout | undefined;
+  const sim = await startSim(pipePath("pad"), note, {
+    onFind(id) {
+      finding = id;
+      clearTimeout(findTimer);
+      findTimer = setTimeout(() => {
+        finding = null;
+        push();
+      }, 2000);
+      push();
+    },
+  });
   const fake = await startFakeWin(pipePath("win"), () => push());
   // Windows에는 진짜 win-driver가 있으니 가짜 창은 꺼 둔다
   if (process.platform !== "win32") await fake.enable(true);
@@ -29,6 +41,8 @@ void app.whenReady().then(async () => {
     cubes: sim.ops.state(),
     padOn: sim.ops.padIsOn(),
     coreConnected: sim.ops.coreConnected(),
+    dockPower: sim.ops.dockPowerIsOn(),
+    finding,
     win: { enabled: fake.enabled(), windows: fake.windows(), layout: fake.layout() },
     log: [...lines],
   });
@@ -47,6 +61,18 @@ void app.whenReady().then(async () => {
   on("link", (id: string, link: "up" | "down") => {
     sim.ops.link(id, link);
     note(`sync ${id} → ${link}`);
+  });
+  on("lift", (id: string) => {
+    sim.ops.lift(id);
+    note(`lift ${id} → 살짝 들기`);
+  });
+  on("dock", (id: string, v: boolean) => {
+    sim.ops.dock(id, v);
+    note(`dock ${id} → ${v ? "도크에 두기" : "도크에서 빼기"}`);
+  });
+  on("dockPower", (v: boolean) => {
+    sim.ops.dockPower(v);
+    note(`dock 전원 → ${v ? "켬" : "끔"}`);
   });
   on("battery", (id: string, pct: number) => {
     sim.ops.battery(id, pct);

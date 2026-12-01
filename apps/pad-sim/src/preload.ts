@@ -8,6 +8,8 @@ export type SimState = {
   cubes: PadCube[];
   padOn: boolean;
   coreConnected: boolean;
+  dockPower: boolean;
+  finding: string | null; // 찾기를 받아 깜빡이는 큐브 id
   win: { enabled: boolean; windows: FakeWindow[]; layout: LayoutItem[] };
   log: string[]; // 최근 30줄, 오래된 것부터
 };
@@ -18,6 +20,9 @@ export type SimApi = {
   cube(id: string, xy: Xy | null): Promise<void>;
   turn(id: string, dir: "cw" | "ccw"): Promise<void>;
   link(id: string, link: "up" | "down"): Promise<void>;
+  lift(id: string): Promise<void>;
+  dock(id: string, on: boolean): Promise<void>;
+  dockPower(on: boolean): Promise<void>;
   battery(id: string, pct: number): Promise<void>;
   pad(on: boolean): Promise<void>;
   winEnable(on: boolean): Promise<void>;
@@ -32,6 +37,9 @@ const METHODS: Record<Exclude<keyof SimApi, "onState">, true> = {
   cube: true,
   turn: true,
   link: true,
+  lift: true,
+  dock: true,
+  dockPower: true,
   battery: true,
   pad: true,
   winEnable: true,
