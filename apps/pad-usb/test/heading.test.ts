@@ -95,3 +95,67 @@ describe("createHeadings", () => {
     expect(h.get("A1:B2")).toBe(270);
   });
 });
+
+// 잡음 있는 밀기: 틀린 칸으로 답하느니 null이어야 한다(null은 허용, 오답은 2 % 이하)
+function gauss(r: () => number) {
+  let x = 0;
+  for (let i = 0; i < 6; i++) x += r();
+  return (x - 3) / Math.sqrt(0.5);
+}
+
+function noisy(durMs: number, mm: number, deg: number, padN: number, cubeN: number, seed: number, still = false) {
+  const r = rng(seed);
+  const pad: { ms: number; xy: [number, number] }[] = [];
+  for (let ms = -200; ms <= durMs + 200; ms += 50) {
+    const d = mm * s(ms / durMs);
+    pad.push({ ms: 1000 + ms, xy: [100 + d + padN * gauss(r), 80 + padN * gauss(r)] });
+  }
+  const cube: { ms: number; ax: number; ay: number }[] = [];
+  const a = (-deg * Math.PI) / 180;
+  for (let ms = -300; ms <= durMs + 300; ms += 40) {
+    const k = still ? 0 : (mm * s2(ms / durMs)) / (durMs / 1000) ** 2 / G;
+    cube.push({
+      ms: 1000 + ms + Math.round(r() * 8 - 4),
+      ax: k * Math.cos(a) + cubeN * gauss(r),
+      ay: k * Math.sin(a) + cubeN * gauss(r),
+    });
+  }
+  return estimateHeading(pad, cube);
+}
+
+describe("estimateHeading 잡음", () => {
+  it.each([
+    ["25 mm 2 s", 2000, 25],
+    ["30 mm 1.5 s", 1500, 30],
+    ["40 mm 0.8 s", 800, 40],
+  ])("패드 1 mm·큐브 10 mg 잡음, %s: 오답 2 % 이하", (_n, dur, mm) => {
+    let wrong = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const v = noisy(dur, mm, 90, 1, 10, seed);
+      if (v !== null && v !== 90) wrong++;
+    }
+    expect(wrong).toBeLessThanOrEqual(4);
+  });
+
+  it("패드만 25 mm 움직이고 큐브는 가만히 있으면 null", () => {
+    let spurious = 0;
+    for (let seed = 1; seed <= 200; seed++) if (noisy(800, 25, 0, 1, 10, seed, true) !== null) spurious++;
+    expect(spurious).toBeLessThanOrEqual(4);
+  });
+
+  it("같은 시각 빛점 프레임이 겹쳐도 null(유한하지 않은 값 거름)", () => {
+    const pad = [
+      { ms: 0, xy: [0, 0] },
+      { ms: 0, xy: [10, 0] },
+      { ms: 50, xy: [30, 0] },
+      { ms: 100, xy: [50, 0] },
+      { ms: 150, xy: [50, 0] },
+    ] as { ms: number; xy: [number, number] }[];
+    const cube = [
+      { ms: 0, ax: 0, ay: 0 },
+      { ms: 100, ax: 50, ay: 0 },
+      { ms: 200, ax: 0, ay: 0 },
+    ];
+    expect(estimateHeading(pad, cube)).toBeNull();
+  });
+});

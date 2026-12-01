@@ -8,6 +8,7 @@ export const CUBE_AXES = { flipX: false, flipY: false, swap: false };
 const MIN_MOVE_MM = 20;
 const MIN_PAD_ACC = 100; // mm/s², 봉우리 크기(밀지 않은 구간이 평균을 깎아서)
 const MIN_CUBE_ACC = 15; // mg, 봉우리 크기
+const MIN_COHERENCE = 0.5; // 두 가속도 모양이 닮은 정도(0~1). 잡음끼리는 이보다 훨씬 낮다
 const MAX_LAG_MS = 100;
 const LAG_STEP_MS = 10;
 const HALF_WINDOW_MS = 75; // 빛점 가속도의 3프레임 평균과 같은 폭
@@ -52,7 +53,7 @@ function correlate(
   pa: Sample[],
   cube: Sample[],
   lag: number,
-): { dot: number; cross: number; pm: number; cm: number } | null {
+): { dot: number; cross: number; pm: number; cm: number; norm: number } | null {
   const ps: V[] = [];
   const cs: V[] = [];
   for (const p of pa) {
@@ -69,6 +70,8 @@ function correlate(
   let cross = 0;
   let pSum = 0;
   let cSum = 0;
+  let pSq = 0;
+  let cSq = 0;
   ps.forEach((p, i) => {
     const px = p[0] - pm[0];
     const py = p[1] - pm[1];
@@ -78,8 +81,10 @@ function correlate(
     cross += cx * py - cy * px;
     pSum = Math.max(pSum, Math.hypot(px, py));
     cSum = Math.max(cSum, Math.hypot(cx, cy));
+    pSq += px * px + py * py;
+    cSq += cx * cx + cy * cy;
   });
-  return { dot, cross, pm: pSum, cm: cSum };
+  return { dot, cross, pm: pSum, cm: cSum, norm: Math.sqrt(pSq * cSq) };
 }
 
 export function estimateHeading(
@@ -92,14 +97,16 @@ export function estimateHeading(
   const pa = padAcc(pad);
   const cs = cube.map((c) => ({ ms: c.ms, v: toCubeFrame(c) }));
   // 큐브 쪽이 늦게 도착하므로 빛점 시각보다 lag만큼 뒤의 큐브 값과 맞춘다. 방향과 무관하게 상관 크기가 큰 지연을 고른다.
-  let best: { dot: number; cross: number; pm: number; cm: number } | null = null;
+  let best: { dot: number; cross: number; pm: number; cm: number; norm: number } | null = null;
   for (let lag = 0; lag <= MAX_LAG_MS; lag += LAG_STEP_MS) {
     const r = correlate(pa, cs, lag);
     if (r && (!best || Math.hypot(r.dot, r.cross) > Math.hypot(best.dot, best.cross))) best = r;
   }
   if (!best || best.pm < MIN_PAD_ACC || best.cm < MIN_CUBE_ACC) return null;
+  if (Math.hypot(best.dot, best.cross) < MIN_COHERENCE * best.norm) return null;
   // 큐브 쪽 벡터를 패드 쪽으로 돌리는 각(Y가 아래라 양수가 시계 방향)
   const theta = Math.atan2(best.cross, best.dot);
+  if (!Number.isFinite(theta)) return null;
   return ((((Math.round(theta / (Math.PI / 2)) % 4) + 4) % 4) * 90) as Deg;
 }
 
