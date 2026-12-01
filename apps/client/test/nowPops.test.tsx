@@ -117,11 +117,48 @@ it("패드를 누르면 연결과 센서, 밝기가 뜨고 패드 설정은 설�
   const pop = dialog();
   expect(within(pop).getByText("USB로 PC에 연결됨")).toBeTruthy();
   expect(within(pop).getByText("큐브 연결").nextElementSibling!.textContent).toBe("6 / 6");
-  expect(within(pop).getByText("77개 모두 정상")).toBeTruthy();
+  expect(within(pop).getByText("모두 정상")).toBeTruthy();
   expect(within(pop).getByText("24 × 16칸, 밝기 60%")).toBeTruthy();
   fireEvent.click(within(pop).getByRole("button", { name: "패드 설정" }));
   expect(screen.getByLabelText("경로").textContent).toBe("/settings?group=device");
   expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
+});
+
+it("패드 창의 큐브 수와 밝기는 스냅샷을 따른다", async () => {
+  renderNow("three");
+  fireEvent.click(await screen.findByRole("button", { name: "패드, USB 연결됨" }));
+  expect(within(dialog()).getByText("큐브 연결").nextElementSibling!.textContent).toBe("3 / 3");
+  cleanup();
+
+  const s = structuredClone(FIXTURES.good!);
+  s.settings.prefs.padLed = 40;
+  s.pad.badSensors = [4];
+  renderNow(s);
+  fireEvent.click(await screen.findByRole("button", { name: "패드, USB 연결됨" }));
+  expect(within(dialog()).getByText("24 × 16칸, 밝기 40%")).toBeTruthy();
+  expect(within(dialog()).getByText("1개 고장")).toBeTruthy();
+});
+
+it("창이 떠 있는 동안 새 스냅샷이 와도 같은 큐브의 창이 열려 있고 값만 바뀌며 초점이 그대로다", async () => {
+  const fake = createFakeApi(FIXTURES.good!);
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={fake.api} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await cubeButton("A"));
+  const find = within(dialog()).getByRole("button", { name: "큐브 찾기" });
+  act(() => find.focus());
+  expect(document.activeElement).toBe(find);
+  const next = structuredClone(FIXTURES.good!);
+  next.cubes[0]!.xy = [120, 40];
+  next.cubes[0]!.battPct = 55;
+  act(() => fake.push(next));
+  const pop = dialog();
+  expect(within(pop).getByText("큐브 A")).toBeTruthy();
+  expect(within(pop).getByText("55%")).toBeTruthy();
+  expect(pop.contains(document.activeElement)).toBe(true);
+  expect(document.activeElement).toBe(within(pop).getByRole("button", { name: "큐브 찾기" }));
 });
 
 it("패드가 빠지면 패드 창은 연결 0개와 알 수 없음을 적는다", async () => {

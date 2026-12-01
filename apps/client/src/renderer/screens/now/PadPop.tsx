@@ -1,6 +1,6 @@
 import type { Snapshot } from "@cubespace/protocol";
 import { Pop } from "../../parts/Pop";
-import { cubeView } from "../../model/devices";
+import { padSummary } from "../../model/padSummary";
 import { zones } from "../../model/zones";
 import { MiniPad } from "./MiniPad";
 import { PopHeader } from "./PopHeader";
@@ -18,8 +18,7 @@ export function PadPop({
   onSettings: () => void;
 }) {
   const usb = s.pad.session === "up";
-  const linked = s.cubes.map((c) => cubeView(s, c)).filter((v) => v.kind !== "lost").length;
-  const bad = s.pad.badSensors.length;
+  const sum = padSummary(s);
   return (
     <Pop anchor={anchor}>
       <PopHeader
@@ -30,11 +29,13 @@ export function PadPop({
       />
       <dl className="facts">
         <dt>큐브 연결</dt>
-        <dd>{usb ? linked : 0} / 6</dd>
+        <dd>
+          {sum.linked} / {sum.total}
+        </dd>
         <dt>광센서</dt>
-        <dd>{!usb ? "알 수 없음" : bad === 0 ? "77개 모두 정상" : `${77 - bad}개 정상, ${bad}개 이상`}</dd>
+        <dd>{sum.sensors}</dd>
         <dt>LED</dt>
-        <dd>24 × 16칸, 밝기 60%</dd>
+        <dd>24 × 16칸, 밝기 {sum.brightness}%</dd>
         <dt>큐브 놓는 면</dt>
         <dd>200 × 133 mm</dd>
       </dl>
