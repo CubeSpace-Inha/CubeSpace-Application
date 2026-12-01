@@ -270,13 +270,13 @@ it("계정 off: 연결이 거절되면 알림에 까닭이 뜬다", async () => 
   expect(await screen.findByText("브라우저를 열지 못했어요")).toBeTruthy();
 });
 
-it("계정 wait: 기다리는 글과 그만두기, 누르면 disconnectAccount", async () => {
+it("계정 wait: 기다리는 글과 취소, 누르면 disconnectAccount", async () => {
   const t = acct("waitAccount");
   const spy = vi.spyOn(t.api, "disconnectAccount");
   const r = await row("ChatGPT 계정");
   expect(within(r).getByText(/브라우저에서 로그인을 기다리고 있어요/)).toBeTruthy();
   expect(within(r).queryByRole("button", { name: "연결" })).toBeNull();
-  fireEvent.click(within(r).getByRole("button", { name: "그만두기" }));
+  fireEvent.click(within(r).getByRole("button", { name: "취소" }));
   expect(spy).toHaveBeenCalledTimes(1);
 });
 
@@ -284,7 +284,7 @@ it("계정 on: 요금제 글과 연결 끊기", async () => {
   const t = acct("good");
   const spy = vi.spyOn(t.api, "disconnectAccount");
   const r = await row("ChatGPT 계정");
-  expect(within(r).getByText(/plus 요금제로 연결됐어요/i)).toBeTruthy();
+  expect(within(r).getByText("Plus 요금제로 연결됐어요")).toBeTruthy();
   fireEvent.click(within(r).getByRole("button", { name: "연결 끊기" }));
   expect(spy).toHaveBeenCalledTimes(1);
 });
