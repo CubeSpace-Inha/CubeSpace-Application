@@ -4,11 +4,13 @@ export function AddInput({
   label,
   placeholder,
   max,
+  disabled = false,
   onAdd,
 }: {
   label: string;
   placeholder: string;
   max: number;
+  disabled?: boolean;
   onAdd: (text: string) => boolean;
 }) {
   return (
@@ -17,6 +19,7 @@ export function AddInput({
       maxLength={max}
       aria-label={label}
       placeholder={placeholder}
+      disabled={disabled}
       onKeyDown={(e) => {
         if (e.key !== "Enter" || e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
         const el = e.currentTarget;

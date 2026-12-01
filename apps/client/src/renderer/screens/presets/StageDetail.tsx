@@ -22,12 +22,13 @@ type Edit = {
 
 // 고른 과정의 할 일과 스킬(시안 .sd). 과정을 바꾸면 줄이 0.03초 간격으로 올라온다.
 // edit가 있으면(초안) 할 일을 고치고 더하고 지울 수 있다. 스킬은 저장한 프리셋도 넣고 뺄 수 있다.
-// building이면 아직 만들고 있는 과정이라 빈 자리만 보인다.
+// building이면 아직 만들고 있는 과정이라 빈 자리만 보인다. locked면(저장을 기다리는 중) 칸과 단추가 잠기고 스킬 넣기 목록을 닫는다.
 export function StageDetail({
   stage,
   skills,
   askInstall,
   building = false,
+  locked = false,
   closeKey,
   edit,
   onAddSkill,
@@ -37,6 +38,7 @@ export function StageDetail({
   skills: Skill[];
   askInstall: boolean;
   building?: boolean;
+  locked?: boolean;
   closeKey?: number;
   edit?: Edit;
   onAddSkill: (k: Skill, install: boolean) => Promise<void>;
@@ -69,7 +71,7 @@ export function StageDetail({
       </div>
     );
   }
-  const open = picking;
+  const open = picking && !locked;
   return (
     <div ref={ref} className="sd">
       <div className="sdh">
@@ -85,6 +87,7 @@ export function StageDetail({
               index={i}
               text={t}
               label={stage.title}
+              disabled={locked}
               onCommit={(v) => edit.onTask(i, v)}
               onRemove={() => edit.onRemoveTask(i)}
             />
@@ -102,6 +105,7 @@ export function StageDetail({
               label={`${stage.title}에 할 일 더하기`}
               placeholder="할 일을 적고 Enter"
               max={LIMITS.task}
+              disabled={locked}
               onAdd={edit.onAddTask}
             />
           </div>
@@ -119,6 +123,7 @@ export function StageDetail({
                 type="button"
                 className="xb"
                 aria-label={`${stage.title}에서 ${k?.name ?? id} 빼기`}
+                disabled={locked}
                 onClick={() => onRemoveSkill(id)}
               >
                 {X}
@@ -126,7 +131,7 @@ export function StageDetail({
             </span>
           );
         })}
-        <button type="button" className="addb" aria-expanded={open} onClick={() => setPicking(!open)}>
+        <button type="button" className="addb" aria-expanded={open} disabled={locked} onClick={() => setPicking(!open)}>
           스킬 넣기
         </button>
       </div>

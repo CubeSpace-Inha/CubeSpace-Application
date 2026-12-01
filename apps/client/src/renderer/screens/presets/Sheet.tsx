@@ -99,6 +99,8 @@ export function Sheet({
   const d = draft?.draft;
   const src = (d ?? preset)!;
   const busy = !!draft && draft.progress < 5;
+  // 저장을 기다리는 동안은 초안을 고칠 수 없다(저장이 끝나면 초안을 비우므로 그사이 고친 것이 버려진다)
+  const locked = !!draft?.saving;
   const built = draft ? Math.max(0, draft.progress - 1) : src.stages.length;
   const si = Math.min(draft ? draft.stage : savedStage, src.stages.length - 1);
   const st = src.stages[si]!;
@@ -208,6 +210,7 @@ export function Sheet({
               className="tin"
               maxLength={LIMITS.name}
               aria-label="프리셋 이름"
+              disabled={locked}
               value={d.name}
               onChange={(e) => draft.onEdit((x) => ({ ...x, name: e.target.value }))}
             />
@@ -245,6 +248,7 @@ export function Sheet({
                   type="button"
                   className="xb"
                   aria-label={`${p} 빼기`}
+                  disabled={locked}
                   onClick={() => draft.onEdit((x) => ({ ...x, priorities: x.priorities.filter((n) => n !== p) }))}
                 >
                   {X}
@@ -261,6 +265,7 @@ export function Sheet({
               label="일하는 태도 더하기"
               placeholder="더하고 Enter"
               max={LIMITS.priority}
+              disabled={locked}
               onAdd={(text) => {
                 const before = draft.draft;
                 if (addPriority(before, text) === before) return false;
@@ -279,6 +284,7 @@ export function Sheet({
           skills={s.skills}
           askInstall={s.settings.prefs.askInstall}
           building={si >= built}
+          locked={locked}
           closeKey={draft?.sent}
           edit={edit}
           onAddSkill={(k, install) => addSkill(si, k, install)}
@@ -296,7 +302,7 @@ export function Sheet({
               onChange={onScope}
             />
           </div>
-          <LoadCubes s={s} usage={live?.id} label={labelOf} onToggle={toggle} />
+          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked} onToggle={toggle} />
           <p className="note">
             담으면 그 큐브의 전환 목록에 들어가요. AI 모드에서 큐브를 돌리면 이 목록에서 골라요. 어느 큐브에도 담지 않은
             프리셋은 쓰지 않는 프리셋이에요.

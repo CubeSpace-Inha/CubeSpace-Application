@@ -405,6 +405,35 @@ it("저장한 프리셋에서 받는 동안 고치기를 누르면 받은 스킬
   expect(save).not.toHaveBeenCalled();
 });
 
+it("저장을 기다리는 동안 초안의 칸과 단추가 잠겨 고친 것이 버려지지 않고, 실패하면 풀린다", async () => {
+  const fake = await finished();
+  let fail!: () => void;
+  fake.api.saveUsage = () =>
+    new Promise((_, rej) => (fail = () => rej(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"))));
+  fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
+  press("스킬 넣기");
+  press("저장");
+  await settle();
+  const sh = within(sheet());
+  const off = (el: HTMLElement) => (el as HTMLInputElement | HTMLButtonElement).disabled;
+  const controls = () => [
+    nameBox(),
+    sh.getByRole("textbox", { name: "일하는 태도 더하기" }),
+    ...sh.getAllByRole("button", { name: / 빼기$/ }), // 일하는 태도 · 스킬
+    sh.getByRole("textbox", { name: "기획 할 일 1" }),
+    sh.getByRole("button", { name: "할 일 1 지우기" }),
+    sh.getByRole("textbox", { name: "기획에 할 일 더하기" }),
+    sh.getByRole("button", { name: "스킬 넣기" }),
+    sh.getByRole("button", { name: "큐브 A" }),
+  ];
+  expect(controls().map(off).every(Boolean)).toBe(true);
+  expect(sh.queryByRole("group", { name: "넣을 스킬" })).toBeNull(); // 열어 둔 스킬 목록도 닫힌다
+  fail();
+  await settle();
+  expect(controls().map(off).some(Boolean)).toBe(false);
+  expect(sh.getByRole("group", { name: "넣을 스킬" })).toBeTruthy();
+});
+
 it("초안의 할 일을 고치고 더하고 지운다", async () => {
   await finished();
   const area = () => within(sheet());

@@ -13,12 +13,14 @@ export function TaskRow({
   index,
   text,
   label,
+  disabled = false,
   onCommit,
   onRemove,
 }: {
   index: number;
   text: string;
   label: string;
+  disabled?: boolean;
   onCommit: (text: string) => void;
   onRemove: () => void;
 }) {
@@ -40,6 +42,7 @@ export function TaskRow({
         className="tin"
         maxLength={LIMITS.task}
         aria-label={`${label} 할 일 ${index + 1}`}
+        disabled={disabled}
         value={v}
         onChange={(e) => setV(e.target.value)}
         onBlur={commit}
@@ -47,7 +50,13 @@ export function TaskRow({
           if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) e.currentTarget.blur();
         }}
       />
-      <button type="button" className="xb" aria-label={`할 일 ${index + 1} 지우기`} onClick={onRemove}>
+      <button
+        type="button"
+        className="xb"
+        aria-label={`할 일 ${index + 1} 지우기`}
+        disabled={disabled}
+        onClick={onRemove}
+      >
         {X}
       </button>
     </div>

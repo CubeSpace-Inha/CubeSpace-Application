@@ -10,11 +10,13 @@ export function LoadCubes({
   s,
   usage,
   label,
+  disabled = false,
   onToggle,
 }: {
   s: Snapshot;
   usage?: string;
   label: (c: Cube) => string | null;
+  disabled?: boolean;
   onToggle: (c: Cube, held: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -48,6 +50,7 @@ export function LoadCubes({
             aria-pressed={!!line}
             aria-label={`큐브 ${c.name}`}
             data-cube={c.name}
+            disabled={disabled}
             onClick={() => onToggle(c, !!line)}
           >
             <CubeTile name={c.name} />
