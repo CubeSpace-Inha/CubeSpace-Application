@@ -64,12 +64,25 @@ describe("led·find·재연결", () => {
     r.led(cmd);
     outs.length = 0;
     r.find("E1:F1");
-    expect(padLines(outs)[0]).toMatch(/^led,1,FFFFFF,1,/);
+    // 찾기는 맡은 도안과 상관없이 켬 도안(동그라미)을 흰색으로 깜빡인다
+    expect(padLines(outs)[0]).toBe("led,1,FFFFFF,1,3C4299A5A599423C\n");
     r.line(1000, frame(1100));
     expect(padLines(outs)).toHaveLength(1);
     r.line(2200, frame(2200));
     expect(padLines(outs)[1]).toMatch(/^led,1,00FF00,0,/);
   });
+});
+
+it("I10 안 묶인 큐브(빈 도안)를 찾아도 깜빡임이 보인다", () => {
+  const outs: Out[] = [];
+  const r = createRunner((o) => outs.push(o));
+  r.line(0, "H,1.0,aa:bb:cc:dd:e1:f1,0,0,0,0,0,0,0");
+  r.line(0, "C,1,up,aa:bb:cc:dd:e1:f1");
+  r.line(0, `F,100,${Array(77).fill(0).join(",")}`);
+  r.led({ cubeId: "E1:F1", glyph: "none", color: "#FFFFFF", blink: false });
+  outs.length = 0;
+  r.find("E1:F1");
+  expect(outs).toEqual([{ to: "pad", line: "led,1,FFFFFF,1,3C4299A5A599423C\n" }]);
 });
 
 describe("방향·재시작", () => {

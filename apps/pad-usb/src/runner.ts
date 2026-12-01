@@ -232,11 +232,11 @@ export function createRunner(
       lastFrame = cells;
       toPad(out.frame(cells));
     },
-    // 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다)
+    // 켬 도안 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
+    // 맡은 도안을 쓰면 안 묶인 큐브(빈 도안)는 깜빡여도 아무것도 안 보인다
     find(id: string) {
-      const base = leds.get(id);
       finds.set(id, padMs + FIND_MS);
-      sendLed(id, { cubeId: id, glyph: base?.glyph ?? "on", color: "#FFFFFF", blink: true });
+      sendLed(id, { cubeId: id, glyph: "on", color: "#FFFFFF", blink: true });
     },
     resendAll,
     // 포트가 끊겼다: 다시 붙어 H가 올 때까지 패드를 모르는 상태로(led·padFrame 기억은 남김)
