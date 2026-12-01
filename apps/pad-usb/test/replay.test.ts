@@ -109,11 +109,11 @@ describe("방향·재시작", () => {
     const { outs, r } = setup();
     const first = leds(outs)[0]!;
     outs.length = 0;
-    r.line(10, "D,1,1,2");
+    r.line(10, "D,1,2,2");
     expect(outs).toContainEqual({ to: "core", type: "dial", payload: { id: "E1:F1", level: 2 } });
     expect(leds(outs)).toHaveLength(0);
     outs.length = 0;
-    r.line(20, "E,1,2,dock");
+    r.line(20, "E,1,3,dock");
     expect(leds(outs)).toEqual([first]);
   });
 

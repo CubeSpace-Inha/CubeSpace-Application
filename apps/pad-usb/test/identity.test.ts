@@ -232,6 +232,45 @@ describe("stats", () => {
   });
 });
 
+describe("순번(seq)", () => {
+  it("uint8이 255 → 0으로 넘어가도 빠짐이 아니고, 건너뛴 만큼만 센다", () => {
+    const id = createIdentity(createTracker());
+    id.link(1, mac(1), 0);
+    id.event(1, 254, "tap3", 0);
+    id.dial(1, 255, 1, 0);
+    id.battery(1, 0, 40, 0);
+    id.event(1, 1, "tap3", 0);
+    expect(id.stats()).toEqual([{ slot: 1, events: 4, missed: 0 }]);
+    id.event(1, 250, "tap3", 0);
+    id.event(1, 2, "tap3", 0); // 251..255, 0, 1이 빠짐
+    expect(id.stats()).toEqual([{ slot: 1, events: 6, missed: 248 + 7 }]);
+  });
+
+  it("A 줄의 순번도 같은 셈에 든다", () => {
+    const id = createIdentity(createTracker());
+    id.link(1, mac(1), 0);
+    id.event(1, 1, "tap3", 0);
+    id.accel(1, 2);
+    id.accel(1, 4);
+    expect(id.stats()).toEqual([{ slot: 1, events: 3, missed: 1 }]);
+  });
+
+  it("같은 순번의 E · D 줄이 또 오면 한 번만 처리한다(두 번 두드림이 두 번 바뀌지 않게)", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1000);
+    s.feed(s.id.event(1, 7, "tap2", s.t));
+    s.feed(s.id.event(1, 7, "tap2", s.t));
+    s.feed(s.id.dial(1, 8, 1, s.t));
+    s.feed(s.id.dial(1, 8, 1, s.t));
+    const core = s.outs.filter((x) => x.to === "core" && (x.type === "tap" || x.type === "dial"));
+    expect(core.map((x) => x.type)).toEqual(["tap", "dial"]);
+    expect(s.id.stats()).toEqual([{ slot: 1, events: 3, missed: 5 }]); // placed(1) 뒤 2..6 빠짐, 중복은 사건이 아니다
+  });
+});
+
 describe("식별 중 빛 사라짐", () => {
   it("놓인 채 C down → C up + placed → ident로 같은 자리, xy: null 없음", () => {
     const s = new Sim();
@@ -383,14 +422,15 @@ describe("사건과 전지", () => {
   it("자리 안 잡은 큐브의 D·tap3 → 없음, 자리 잡은 큐브 → dial{level}·tap3", () => {
     const s = one();
     const core = () => s.outs.filter((x) => x.to === "core" && (x.type === "dial" || x.type === "tap3"));
-    s.feed(s.id.dial(1, 1, 1, s.t));
+    // 펌웨어는 E · D · B가 한 순번을 같이 쓴다: Sim.ev의 순번(1, 2, 3)과 겹치지 않게 둔다
+    s.feed(s.id.dial(1, 101, 1, s.t));
     s.ev(1, "tap3");
     expect(core()).toEqual([]);
     s.ev(1, "placed");
     s.light(1, P1);
     s.run(1500);
-    s.feed(s.id.dial(1, 2, 2, s.t));
-    s.feed(s.id.dial(1, 3, 0, s.t));
+    s.feed(s.id.dial(1, 102, 2, s.t));
+    s.feed(s.id.dial(1, 103, 0, s.t));
     s.ev(1, "tap3");
     expect(core().map((x) => [x.type, (x as { payload: object }).payload])).toEqual([
       ["dial", { id: idOf(1), level: 2 }],

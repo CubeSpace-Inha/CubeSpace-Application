@@ -372,20 +372,22 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   }
 
   // 큐브 seq는 사건(E)·다이얼(D)·배터리(B)가 같이 쓴다: 빠진 수를 센다
-  function counted(slotNo: number, seq: number) {
+  // 순번은 uint8이라 255 다음은 0이다. 같은 순번이 또 오면(패드가 두 번 낸 줄) 사건이 아니라 false
+  function counted(slotNo: number, seq: number): boolean {
     const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
     stat.set(slotNo, st);
+    const gap = st.lastSeq === null ? 1 : (seq - st.lastSeq + 256) % 256;
+    if (gap === 0) return false;
     st.events++;
-    if (st.lastSeq !== null && seq > st.lastSeq + 1) st.missed += seq - st.lastSeq - 1;
+    st.missed += gap - 1;
     st.lastSeq = seq;
+    return true;
   }
 
   function event(slotNo: number, seq: number, ev: string, nowMs: number): Out[] {
     now = nowMs;
     const o: Out[] = [];
-    counted(slotNo, seq);
-
-    const s = slots.get(slotNo);
+    const s = counted(slotNo, seq) ? slots.get(slotNo) : undefined;
     if (s) {
       const c = cubes.get(s.id)!;
       switch (ev) {
@@ -461,8 +463,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   function dialed(slotNo: number, seq: number, level: DialLevel, nowMs: number): Out[] {
     now = nowMs;
     const o: Out[] = [];
-    counted(slotNo, seq);
-    const s = slots.get(slotNo);
+    const s = counted(slotNo, seq) ? slots.get(slotNo) : undefined;
     if (s && (s.seated || level === 0)) o.push({ to: "core", type: "dial", payload: { id: s.id, level } });
     resolve(o);
     return o;
@@ -470,8 +471,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
 
   // %는 큐브가 자기 전압 표로 낸 값을 그대로 쓴다(B 줄의 mV는 기록에만 남는다)
   function battery(slotNo: number, seq: number, pct: number, state: BattState): Out[] {
-    counted(slotNo, seq);
-    const s = slots.get(slotNo);
+    const s = counted(slotNo, seq) ? slots.get(slotNo) : undefined;
     if (!s) return [];
     const c = cubes.get(s.id)!;
     c.battPct = pct;
@@ -610,6 +610,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     link,
     event,
     dial: dialed,
+    accel: (slotNo: number, seq: number) => void counted(slotNo, seq), // A 줄: 빠진 사건 셈에만 든다
     battery,
     frame,
     tick,
