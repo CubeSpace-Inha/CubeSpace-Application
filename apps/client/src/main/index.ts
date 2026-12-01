@@ -1,7 +1,9 @@
 /// <reference types="electron-vite/node" />
 import { app, BrowserWindow, Menu } from "electron";
 import { join } from "node:path";
+import type { Prefs } from "@cubespace/protocol";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
+import { closeAction } from "./closeAction";
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
 import { createPickerWindow } from "./pickerWindow";
@@ -9,6 +11,8 @@ import { createTray } from "./tray";
 
 let win: BrowserWindow | null = null;
 let quitting = false;
+let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 트레이에 남길지 정한다)
+let quit = () => {}; // 트레이 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
 
 function createWindow(): BrowserWindow {
   const w = new BrowserWindow({
@@ -39,11 +43,12 @@ function createWindow(): BrowserWindow {
     });
   } else void w.loadFile(join(__dirname, "../renderer/index.html"));
 
-  // ✕는 숨기기만 한다(트레이 상주). 트레이 "종료"에서만 닫힌다
+  // ✕는 숨기기만 한다(트레이 상주). 트레이에 남기가 꺼져 있으면 트레이 "종료"와 같은 길로 끝낸다
   w.on("close", (e) => {
     if (quitting) return;
     e.preventDefault();
-    w.hide();
+    if (closeAction(prefs) === "quit") quit();
+    else w.hide();
   });
   win = w;
   return w;
@@ -66,16 +71,16 @@ else
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: "picker=1" });
     });
     core.onSnapshot(picker.update);
+    core.onSnapshot((s) => {
+      prefs = s.settings.prefs;
+    });
+    quit = () => {
+      quitting = true;
+      picker.destroy();
+      core.shutdown();
+      app.quit();
+    };
     createWindow();
-    const { show } = createTray(
-      icon,
-      () => win ?? createWindow(),
-      () => {
-        quitting = true;
-        picker.destroy();
-        core.shutdown();
-        app.quit();
-      },
-    );
+    const { show } = createTray(icon, () => win ?? createWindow(), quit);
     app.on("second-instance", show);
   });

@@ -76,6 +76,7 @@ it("등록한 큐브가 없으면 등록 안내와 단추가 나오고 설정의
   fireEvent.click(screen.getByRole("button", { name: "큐브 등록하기" }));
   expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
   expect(screen.getByLabelText("경로").textContent).toBe("/settings?group=device");
+  expect(await screen.findByRole("heading", { level: 3, name: "등록한 큐브" })).toBeTruthy(); // 장치 묶음이 열려 있다
 });
 
 it.each([

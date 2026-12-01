@@ -1,0 +1,247 @@
+/* 설정 화면: 묶음 이름 | 줄. 시안 app-screens.html의 값 그대로. 다른 두 화면처럼 창 높이를 채우고 칸마다 안에서 굴린다 */
+.set {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 742px;
+  background: var(--side);
+}
+.set > * {
+  min-width: 0;
+  min-height: 0;
+}
+.sg {
+  border-right: 1px solid var(--line2);
+  padding: 18px 12px;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  overflow-y: auto;
+}
+.sg button {
+  position: relative;
+  isolation: isolate;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: left;
+  transition:
+    transform 0.15s var(--p1o),
+    translate 0.12s var(--p1o),
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.sg button:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.sg button:active {
+  transform: scale(0.96);
+}
+.sg button[aria-current="true"],
+.sg button[aria-current="true"]:hover {
+  background: none;
+  color: var(--ink);
+}
+.sg button[aria-current="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--sunk2);
+}
+.sp {
+  padding: 30px clamp(20px, 5cqw, 56px) 40px;
+  overflow-y: auto;
+}
+.sp > * {
+  max-width: 660px;
+}
+.sp h2 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-bottom: 14px;
+}
+.sp h3 {
+  margin-top: 26px;
+  padding: 0 16px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sp > .note {
+  padding: 0 16px;
+}
+.sp > .acts {
+  padding: 10px 16px 0;
+}
+
+/* 줄: 흰 면 위에 한 줄씩, 묶음의 첫 줄과 끝 줄만 둥글다 */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 56px;
+  padding: 11px 16px;
+  background: var(--raise);
+}
+.row + .row::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--line);
+}
+.sp :not(.row) + .row {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+.row:has(+ :not(.row)),
+.row:last-child {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+.row > div:first-child {
+  min-width: 0;
+}
+.row b {
+  display: block;
+  font-weight: 600;
+}
+.row small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.row .val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--sunk);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.row .ctl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.row input[type="range"] {
+  width: 150px;
+  accent-color: var(--accent);
+}
+
+/* 화면 나누기 모양 고르기: 올리면 4px 뜨고 1.02배, 고른 것은 파란 테두리 */
+.tpl {
+  display: flex;
+  gap: 8px;
+}
+.tpl button {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 7px 8px 5px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  transition:
+    transform 0.25s var(--p2o),
+    box-shadow 0.25s var(--p2o),
+    border-color 0.15s;
+}
+.tpl button:hover {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+}
+.tpl button[aria-pressed="true"] {
+  border-color: var(--accent-ink);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--accent-ink);
+}
+.tpl button[aria-pressed="true"]:hover {
+  box-shadow:
+    inset 0 0 0 0.5px var(--accent-ink),
+    0 12px 24px rgba(0, 0, 0, 0.12);
+}
+.tpl svg {
+  width: 46px;
+  height: 28px;
+}
+.tpl rect {
+  fill: var(--sunk);
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+.tpl button[aria-pressed="true"] rect {
+  stroke: var(--accent-ink);
+  fill: color-mix(in srgb, var(--accent-ink) 14%, transparent);
+}
+
+/* 장치 추가 세 걸음 */
+.steps3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  counter-reset: s;
+  list-style: none;
+  padding-left: 0;
+}
+.steps3 li {
+  counter-increment: s;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--raise);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.steps3 li b {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.steps3 li b::before {
+  content: counter(s) ". ";
+}
+
+@container app (max-width: 860px) {
+  .set {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .sg {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    grid-auto-flow: column;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
+@container app (max-width: 620px) {
+  .steps3 {
+    grid-template-columns: 1fr;
+  }
+  .row {
+    flex-wrap: wrap;
+  }
+}
