@@ -1,6 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import type { Snapshot } from "@cubespace/protocol";
+import { useGlide } from "../hooks/useGlide";
 import { useTheme } from "../hooks/useTheme";
 import { cubeView } from "../model/devices";
 import { NAV } from "./nav";
@@ -12,32 +13,8 @@ export function TopBar({ snapshot }: { snapshot: Snapshot | null }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const tabs = useRef<HTMLElement>(null);
-  const was = useRef<DOMRect | null>(null);
-  // 고른 탭의 조각만 예전 자리에서 새 자리로 미끄러진다(시안 GLIDE .tabs: 0.38초, --eo). 움직임 줄이기를 켠 사람에게는 움직이지 않는다
-  useLayoutEffect(() => {
-    const el = tabs.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    const a = was.current;
-    const r = el?.getBoundingClientRect() ?? null;
-    was.current = r;
-    if (!el || !r || !a || !el.animate || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const dx = a.left + a.width / 2 - r.left - r.width / 2;
-    const dy = a.top + a.height / 2 - r.top - r.height / 2;
-    if (Math.abs(dx) + Math.abs(dy) <= 1) return;
-    const f2 = (n: number) => Math.round(n * 100) / 100;
-    el.animate(
-      [
-        {
-          transform: `translate(${f2(dx)}px, ${f2(dy)}px) scale(${f2(a.width / r.width)}, ${f2(a.height / r.height)})`,
-        },
-        { transform: "none" },
-      ],
-      {
-        duration: 380,
-        easing: getComputedStyle(document.documentElement).getPropertyValue("--eo").trim(),
-        pseudoElement: "::before",
-      },
-    );
-  }, [pathname]);
+  // 고른 탭의 조각만 예전 자리에서 새 자리로 미끄러진다(시안 GLIDE .tabs: 0.38초, --eo)
+  useGlide(tabs, '[aria-current="page"]');
   const { theme, toggle } = useTheme();
   const dark = theme === "dark";
   return (

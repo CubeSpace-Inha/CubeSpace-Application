@@ -1,8 +1,8 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import type { Cube, CubeMode, Snapshot } from "@cubespace/protocol";
+import { useGlide } from "../../hooks/useGlide";
 import { Face } from "../../parts/Face";
 import { Pop } from "../../parts/Pop";
-import { calm, ease } from "../../parts/motion";
 import { cubeView } from "../../model/devices";
 import { faceOf } from "../../model/held";
 import { cubeList } from "../../model/presets";
@@ -24,26 +24,8 @@ export function CubePop(p: {
   const { s, c } = p;
   const v = cubeView(s, c);
   const list = useRef<HTMLDivElement>(null);
-  const was = useRef<DOMRect | null>(null);
   // 모드가 바뀌면 지금 줄의 바탕 조각만 예전 자리에서 새 자리로 미끄러진다(시안 GLIDE: 0.38초 --eo)
-  useLayoutEffect(() => {
-    const el = list.current?.querySelector<HTMLElement>(".now");
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const a = was.current;
-    was.current = r;
-    if (!a || calm() || !el.animate) return;
-    const dx = a.left + a.width / 2 - r.left - r.width / 2;
-    const dy = a.top + a.height / 2 - r.top - r.height / 2;
-    if (Math.abs(dx) + Math.abs(dy) <= 1) return;
-    el.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${a.width / r.width}, ${a.height / r.height})` },
-        { transform: "none" },
-      ],
-      { duration: 380, easing: ease("eo"), pseudoElement: "::before" },
-    );
-  }, [c.mode]);
+  useGlide(list, ".now");
   return (
     <Pop anchor={p.anchor}>
       <PopHeader tile={<Face {...faceOf(s, c)} />} title={`큐브 ${c.name}`} sub={v.text} onClose={p.onClose}>
