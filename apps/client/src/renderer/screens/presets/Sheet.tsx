@@ -86,6 +86,14 @@ export function Sheet({
     latest.current = preset;
   });
   const saving = useRef(false);
+  // 스킬을 받는 동안 이 칸이 닫혔는지(다른 초안 · 고치기). 효과 본문에서 켜야 StrictMode의 두 번 실행 뒤에도 켜져 있다
+  const alive = useRef(false);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const fail = (e: unknown) => toast(errText(e));
 
   const d = draft?.draft;
@@ -173,6 +181,8 @@ export function Sheet({
         if (!m.includes(NET_FAIL)) return toast(m);
         note = m;
       }
+      // 받는 동안 초안이 바뀌었으면(이 칸이 닫혔으면) 그때 누른 초안이 아니므로 넣지 않는다
+      if (!alive.current) return toast(note ?? "받았지만 초안이 바뀌어 넣지 않았어요");
     }
     await setSkill(at, k.id, true, note);
   };

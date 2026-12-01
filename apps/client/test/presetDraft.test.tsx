@@ -369,6 +369,42 @@ it("통신이 안 되는데 저장한 프리셋이면 설치 필요로 넣어 �
   expect(within(sheet()).getByText("theme-factory").querySelector("small")!.textContent).toBe("설치 필요");
 });
 
+it("받는 동안 다른 프리셋을 고치기 시작하면 받은 스킬을 그 초안에 넣지 않고 알린다", async () => {
+  const fake = await finished();
+  let finish!: () => void;
+  fake.api.installSkill = () => new Promise<void>((r) => (finish = r));
+  fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
+  pickSkill(/theme-factory/);
+  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  await settle();
+  fireEvent.click(within(lib()).getByRole("button", { name: /^발표 자료 프리셋/ }));
+  press("고치기");
+  finish();
+  await settle();
+  const told = screen.queryByRole("status")?.textContent;
+  const save = vi.spyOn(fake.api, "saveUsage");
+  press("고친 판 저장");
+  await settle();
+  const before = FIXTURES.good!.usages.find((u) => u.id === "u4")!;
+  expect(save.mock.calls[0]![0].stages.map((x) => x.skills)).toEqual(before.stages.map((x) => x.skills));
+  expect(told).toBe("받았지만 초안이 바뀌어 넣지 않았어요");
+});
+
+it("저장한 프리셋에서 받는 동안 고치기를 누르면 받은 스킬로 판을 올리지 않고 알린다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  let finish!: () => void;
+  fake.api.installSkill = () => new Promise<void>((r) => (finish = r));
+  const save = vi.spyOn(fake.api, "saveUsage");
+  pickSkill(/theme-factory/);
+  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  await settle();
+  press("고치기");
+  finish();
+  await settle();
+  expect(status()).toBe("받았지만 초안이 바뀌어 넣지 않았어요");
+  expect(save).not.toHaveBeenCalled();
+});
+
 it("초안의 할 일을 고치고 더하고 지운다", async () => {
   await finished();
   const area = () => within(sheet());
