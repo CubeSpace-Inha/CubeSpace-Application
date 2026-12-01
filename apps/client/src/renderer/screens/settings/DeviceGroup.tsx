@@ -8,7 +8,8 @@ import type { GroupProps } from "./GroupProps";
 // 장치(시안 GROUPS[1]): 패드 · 등록한 큐브 · 장치 추가
 export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
   const p = s.settings.prefs;
-  const [armed, setArmed] = useState<number | null>(null); // 등록 해제는 한 번 더 눌러야 한다
+  // 등록 해제는 한 번 더 눌러야 한다. 준비는 큐브(mac4)에 걸어서, 그사이 그 자리에 다른 큐브가 오면 풀린 것으로 본다
+  const [armed, setArmed] = useState<string | null>(null);
   return (
     <>
       <h3>패드</h3>
@@ -33,15 +34,15 @@ export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
         <Row key={c.slot} title={`큐브 ${c.name}`} desc={`등록 번호 ${c.slot}, ${cubeView(s, c).text}`}>
           <button
             type="button"
-            className={armed === c.slot ? "btn sm danger" : "btn sm ghost"}
-            onBlur={() => setArmed((a) => (a === c.slot ? null : a))}
+            className={armed === c.mac4 ? "btn sm danger" : "btn sm ghost"}
+            onBlur={() => setArmed((a) => (a === c.mac4 ? null : a))}
             onClick={() => {
-              if (armed !== c.slot) return setArmed(c.slot);
+              if (armed !== c.mac4) return setArmed(c.mac4);
               setArmed(null);
               void api.unregisterCube(c.slot).catch(fail);
             }}
           >
-            {armed === c.slot ? "정말 해제" : "등록 해제"}
+            {armed === c.mac4 ? "정말 해제" : "등록 해제"}
           </button>
         </Row>
       ))}

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -157,6 +157,21 @@ it("등록 해제는 두 번 눌러야 한다", async () => {
   fireEvent.click(within(f).getByRole("button", { name: "정말 해제" }));
   await waitFor(async () => expect((await t.now()).cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D", "E"]));
   expect(screen.queryByText("큐브 F")).toBeNull();
+});
+
+it("등록 해제를 한 번 누른 뒤 그 자리에 다른 큐브가 오면 그 큐브는 준비되지 않은 채다", async () => {
+  const t = renderSettings("good", "/settings?group=device");
+  fireEvent.click(within(await row("큐브 A")).getByRole("button", { name: "등록 해제" }));
+  const next = structuredClone(await t.now());
+  next.cubes[0]!.mac4 = "ZZ:99"; // 슬롯 0에 다른 큐브가 등록됐다
+  act(() => t.push(next));
+  const spy = vi.spyOn(t.api, "unregisterCube");
+  const button = within(await row("큐브 A")).getByRole("button", { name: /해제/ });
+  const label = button.textContent;
+  fireEvent.click(button);
+  expect(spy).not.toHaveBeenCalled();
+  expect((await t.now()).cubes).toHaveLength(6);
+  expect(label).toBe("등록 해제");
 });
 
 it("자리가 다 찼으면 안내만, 비었으면 등록 시작 단추가 있다", async () => {
