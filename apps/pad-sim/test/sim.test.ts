@@ -262,17 +262,17 @@ it("두드림 한 번 · 두 번 · 세 번은 tap1 · tap · tap3, 옆 버튼�
   ]);
 });
 
-it("저전압 · 잠듦을 켜고 끄면 diag에 모든 표시를 싣고 sync에도 남는다", async () => {
+it("저전압 · 잠듦을 켜면 diag에 모든 표시를 싣고, 끄면 sync로 알린다(연결을 되돌리려면 sync가 필요하다)", async () => {
   const { sim, of, got, wait } = await rig();
   sim.ops.dock("A2:F0", true);
   sim.ops.lowVolt("A2:F0", true);
   sim.ops.asleep("A2:F0", true);
   await wait();
   expect(of("diag").at(-1)).toMatchObject({ id: "A2:F0", docked: true, lowVolt: true, asleep: true });
+  const n = got.length;
   sim.ops.lowVolt("A2:F0", false);
-  sim.ops.link("A2:F1", "down");
   await wait();
-  expect(of("diag").at(-1)).toMatchObject({ lowVolt: false, asleep: true });
-  const cubes = (got.filter((e) => e.type === "sync").at(-1)!.payload as { cubes: PadCube[] }).cubes;
-  expect(cubes[0]).toMatchObject({ lowVolt: false, asleep: true });
+  expect(got.slice(n).map((e) => e.type)).toEqual(["sync"]);
+  const cubes = (got.at(-1)!.payload as { cubes: PadCube[] }).cubes;
+  expect(cubes[0]).toMatchObject({ link: "up", lowVolt: false, asleep: true });
 });

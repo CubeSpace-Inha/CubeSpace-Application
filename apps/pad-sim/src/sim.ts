@@ -208,13 +208,16 @@ export async function startSim(
     padButton() {
       toCore("padButton", {});
     },
+    // 켜면 diag, 끄면 sync: core는 저전압 · 잠듦을 끊김으로 보고 연결은 sync로만 되돌린다(실물은 다시 붙을 때 sync)
     lowVolt(id: string, on: boolean) {
       get(id).lowVolt = on;
-      diag(id);
+      if (on) diag(id);
+      else sync();
     },
     asleep(id: string, on: boolean) {
       get(id).asleep = on;
-      diag(id);
+      if (on) diag(id);
+      else sync();
     },
     // 끊김은 따로 보내는 메시지가 없어 전체 상태(sync)로 알린다. 끊긴 큐브는 다이얼을 보낼 수 없다
     link(id: string, link: "up" | "down") {
