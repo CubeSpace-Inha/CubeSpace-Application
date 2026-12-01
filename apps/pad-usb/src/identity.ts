@@ -80,6 +80,7 @@ type Slot = {
   retryAt: number;
   liftedAt: number; // 빛을 모른 채 뗀 때(0 = 아님)
   confirm: number | null; // 새 빛 하나만 보여 확인 식별 중인 그 빛의 key: 같은 빛이 꺼졌다 돌아와야 짝
+  alone: number | null; // 합쳐진 큐브의 마지막 자리 곁에 빛이 없어진 때(null = 곁에 빛이 있음)
 };
 type Orphan = { since: number; needIdent: boolean };
 type Ident = {
@@ -178,6 +179,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     c.lifted = false;
     s.seated = true;
     s.merged = false;
+    s.alone = null;
     s.needIdent = false;
     c.sentXy = spots.get(key)!.xy;
     o.push({ to: "pad", line: out.ack(slotNo) }, cubeMsg(c, c.sentXy));
@@ -281,10 +283,21 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
           spots.delete(key);
         }
 
-    // 빛을 잃고 3 s 안에 새 빛이 없는데 무선은 그대로면 패드 밖으로 밀린 것: 적외선을 끄게 인식도 푼다
+    // 빛을 잃고 3 s 안에 새 빛이 없는데 무선은 그대로면 패드 밖으로 밀린 것: 적외선을 끄게 인식도 푼다.
+    // 합쳐진 큐브는 마지막 자리 곁에 빛이 남아 있는 동안은 섞여 있을 수 있어 기다리고, 곁에 빛이 없어진 때부터 센다.
+    // 식별 중에는 여기 오지 않는다(식별로 끈 빛을 사라짐으로 보지 않게)
     for (const [slotNo, s] of W) {
       const c = cubes.get(s.id)!;
-      if (!s.merged && c.spotKey === null && c.sentXy !== null && now - s.since >= VACATE_MS) {
+      if (c.spotKey !== null || c.sentXy === null) continue;
+      if (s.merged) {
+        const at = c.sentXy;
+        if ([...spots.values()].some((sp) => sp.seen && dist(sp.xy, at) <= MERGE_MM)) {
+          s.alone = null;
+          continue;
+        }
+        s.alone ??= now;
+      }
+      if (now - (s.merged ? s.alone! : s.since) >= VACATE_MS) {
         o.push({ to: "pad", line: out.unlink(slotNo) });
         nullCube(c, o);
       }
@@ -376,6 +389,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         retryAt: 0,
         liftedAt: 0,
         confirm: null,
+        alone: null,
       });
       const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
       st.lastSeq = null;
@@ -566,10 +580,12 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         });
         if (near) {
           s.merged = true;
+          s.alone = null;
           const sc = cubes.get(owners.get(near.key)!)!;
           const ss = slots.get(sc.slot!)!;
           ss.seated = false;
           ss.merged = true;
+          ss.alone = null;
           ss.since = ms;
           ss.parked = false;
           owners.delete(near.key);

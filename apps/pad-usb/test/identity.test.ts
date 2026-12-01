@@ -1004,4 +1004,51 @@ describe("검토 3차(웨이브 재검토)", () => {
     expect(id.seated(1)).toBe(idOf(1));
     expect(outs.filter((o) => o.to === "pad" && o.line.startsWith("ident"))).toHaveLength(1);
   });
+
+  // 붙어 한 빛이 된 두 큐브(합쳐짐, 6.3)
+  function mergedPair() {
+    const s = new Sim();
+    s.link(1);
+    s.link(2);
+    s.ev(1, "placed");
+    s.light(1, [60, 60]);
+    s.run(1500);
+    s.ev(2, "placed");
+    s.light(2, [130, 60]);
+    s.run(1500);
+    for (let x = 130; x > 85; x -= 15) {
+      s.light(2, [x, 60]);
+      s.run(50);
+    }
+    s.light(2, [75, 60]);
+    s.run(1000);
+    return s;
+  }
+  const vacated = (s: Sim, n: number, slot: number) => ({
+    nulls: s.outs
+      .slice(n)
+      .filter((x) => x.to === "core" && x.type === "cube" && x.payload.id === idOf(slot) && !x.payload.xy).length,
+    unlink: s.outs.slice(n).some((x) => x.to === "pad" && x.line === `unlink,${slot}\n`),
+  });
+
+  it("N6 합쳐진 두 큐브가 같이 밀려 나가면(S1 눌린 채 빛 없음) 3 s 뒤 둘 다 unlink · xy: null", () => {
+    const s = mergedPair();
+    const n = s.outs.length;
+    s.light(1, null);
+    s.light(2, null);
+    s.run(2500);
+    expect(vacated(s, n, 1)).toEqual({ nulls: 0, unlink: false });
+    expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
+    s.run(3000);
+    expect(vacated(s, n, 1)).toEqual({ nulls: 1, unlink: true });
+    expect(vacated(s, n, 2)).toEqual({ nulls: 1, unlink: true });
+  });
+
+  it("N6 합쳐진 큐브는 마지막 자리 곁에 빛이 남아 있는 동안(아직 섞여 있을 수 있음) 자리를 비우지 않는다", () => {
+    const s = mergedPair();
+    const n = s.outs.length;
+    s.run(10_000);
+    expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
+    expect(vacated(s, n, 1)).toEqual({ nulls: 0, unlink: false });
+  });
 });
