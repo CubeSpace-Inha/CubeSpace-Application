@@ -1,6 +1,8 @@
 import {
   DEFAULT_PREFS,
   linesFromRects,
+  PAD_H,
+  PAD_W,
   pushLine,
   rectsFromLines,
   splitRects,
@@ -83,6 +85,11 @@ export function computeLayout(s: Snapshot): Placement[] {
   return arrange(s).layout;
 }
 
+// 배치에 드는 큐브인가(5번째 큐브 · AI 모드 · 안 묶인 큐브는 움직여도 배치를 건드리지 않는다)
+export function inLayout(s: Snapshot, c: Cube): boolean {
+  return placedFour(s).some((o) => o.slot === c.slot);
+}
+
 // 놓인 큐브가 움직이면 나누기는 그대로 두고 그 큐브 앞면이 닿는 선만 옮긴다. 선을 쥔 큐브가 아니면 false(새로 나눠야 한다)
 export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
   const sp = s.split;
@@ -98,6 +105,9 @@ export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
     const dir = l.before.includes(c.window!) ? 1 : l.after.includes(c.window!) ? -1 : 0;
     if (!dir) return;
     mine.push(i);
+    // 시작 조건(6절): 중심이 자기 쪽에 있고 선 쪽으로 움직일 때만 민다. 아니면 선도 한계 표시도 그대로
+    const [a, S] = l.axis === "x" ? [0, PAD_W] : [1, PAD_H];
+    if ((c.xy![a]! / S - l.pos) * dir > 0 || (xy[a]! - c.xy![a]!) * dir <= 0) return;
     const r = pushLine(sp.lines, i, xy, dir, blockers);
     l.pos = r.pos;
     if (r.limited) limited ??= i;

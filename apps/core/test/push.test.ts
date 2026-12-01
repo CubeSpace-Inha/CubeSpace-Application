@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindWindow } from "../src/bind";
+import { relayout } from "../src/store";
 import { A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
 
 // 놓인 큐브를 움직이면 선만 옮기고, 놓기 · 빼기 때만 나누기를 새로 정한다(스펙 6.4, 배치 엔진 6절)
@@ -72,12 +73,13 @@ describe("큐브 셋 · 넷", () => {
     move(C_OFF_PAD, [150, 120]); // w3에 묶여 오른쪽 아래 칸이 된다(가로선 0.6)
     expect(r.cube(C_OFF_PAD).window).toBe("w3");
     const before = lines();
+    const w1Before = rect("w1");
     expect(before).toHaveLength(2);
     move(B, [150, 75]); // 앞면 92.5 mm / 133.3 = 0.694 > 가로선 0.6
     const after = lines();
     expect(after.find((l) => l.axis === "y")!.pos).toBeCloseTo(92.5 / (400 / 3));
     expect(after.find((l) => l.axis === "x")).toEqual(before.find((l) => l.axis === "x"));
-    expect(rect("w1")).toEqual(r.store.get().layout.find((p) => p.window === "w1")!.rect);
+    expect(rect("w1")).toEqual(w1Before);
     expect(rect("w2")[3]).toBeCloseTo(0.69375);
     expect(rect("w3")[1]).toBeCloseTo(0.69375);
   });
@@ -107,5 +109,58 @@ describe("큐브 셋 · 넷", () => {
     move(A, [112, 30]); // 앞면 129.5 mm. 아래 D(130, 100)가 구간 밖이라 막지 않는다
     expect(rect("w1")[2]).toBeCloseTo(129.5 / 200);
     expect(r.store.get().pushLimit).toBeNull();
+  });
+});
+
+describe("배치에 들지 않는 큐브와 시작 조건", () => {
+  it("AI 모드 큐브를 움직이거나 놓아도 민 선 · 창 순서는 그대로다", () => {
+    move(C_OFF_PAD, [100, 120]);
+    r.pad.send("tap", { id: C_OFF_PAD }); // AI 모드: 창 w3은 배치에서 빠진다
+    move(A, [160, 60]);
+    const pushed = r.store.get().layout;
+    expect(rect("w1")).toEqual([0, 0, 0.7, 1]);
+    move(C_OFF_PAD, [104, 120]);
+    expect(r.store.get().layout).toEqual(pushed);
+    move(C_OFF_PAD, null as never);
+    move(C_OFF_PAD, [110, 120]);
+    expect(r.store.get().layout).toEqual(pushed);
+  });
+
+  it("세로 3칸: 선은 옆 선과 최소 크기(45 mm)를 남기고 막힌다", () => {
+    r.store.change((s) => {
+      s.settings.rules.split3 = "col";
+      relayout(s);
+    });
+    move(A, [20, 30]);
+    move(B, [40, 100]);
+    move(C_OFF_PAD, [180, 60]);
+    expect(lines().map((l) => l.pos)).toEqual([expect.closeTo(1 / 3), expect.closeTo(2 / 3)]);
+    move(C_OFF_PAD, [80, 60]);
+    for (const p of r.store.get().layout) expect(p.rect[2] - p.rect[0]).toBeGreaterThanOrEqual(45 / 200 - 1e-9);
+  });
+
+  // A·B를 패드에서 빼고 차례로 놓아 원하는 자리로 나눈다
+  const resplit = (a: [number, number], b: [number, number]) => {
+    move(B, null as never);
+    move(A, null as never);
+    move(A, a);
+    move(B, b);
+  };
+
+  it("중심이 자기 쪽 밖에 있는 큐브는 선을 밀지 않고 한계 표시도 없다", () => {
+    resplit([20, 60], [50, 100]); // 선 0.3(60 mm), B 중심 50 mm는 선 앞쪽
+    const pos = lines()[0]!.pos;
+    move(B, [49, 100]);
+    expect(lines()[0]!.pos).toBe(pos);
+    expect(r.store.get().pushLimit).toBeNull();
+  });
+
+  it("앞면이 선에 걸려 놓인 큐브가 옆으로만 움직이면 선은 그대로다", () => {
+    resplit([95, 60], [100, 60]); // 선 97.5 mm, A 앞면 112.5 mm
+    const pos = lines()[0]!.pos;
+    move(A, [95, 70]);
+    expect(lines()[0]!.pos).toBe(pos);
+    move(A, [94, 70]); // 선에서 멀어지는 움직임도 밀지 않는다
+    expect(lines()[0]!.pos).toBe(pos);
   });
 });

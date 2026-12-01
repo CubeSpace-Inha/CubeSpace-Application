@@ -16,7 +16,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { turn, windowItems } from "./picker";
-import { pushLines, relayout, type Store } from "./store";
+import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
@@ -65,6 +65,7 @@ export function createPadLink(
     const lift = store.get().settings.rules.lift;
     const lower: string[] = [];
     store.change((s) => {
+      const shifted: { c: Cube; was: boolean }[] = []; // 선을 밀지 않은 채 움직인 큐브(창 상태가 정해진 뒤 배치를 건드리는지 본다)
       for (const c of s.cubes) {
         const p = known.get(c.mac4);
         // 저전압 · 잠듦은 BLE가 아직 붙어 있다고 패드가 적어도 끊김으로 본다
@@ -90,11 +91,13 @@ export function createPadLink(
         const wasOff = c.xy === null;
         const xy = p?.xy ?? null;
         // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다.
-        // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다(놓기 · 빼기만 새로 나눈다)
+        // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다. 배치에 들지 않는 큐브는 자리만 바꾼다(막기는 한다)
         const shown = s.layout.some((l) => l.window === c.window);
-        if (JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown) && !(xy && pushLines(s, c, xy)))
-          relayout(s);
+        const moved = JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
+        const was = inLayout(s, c);
+        const pushed = moved && !!xy && pushLines(s, c, xy);
         c.xy = xy;
+        if (moved && !pushed) shifted.push({ c, was });
         restore(c);
         // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)
         if (c.mac4 === placed && wasOff && c.xy && c.mode === "window" && !c.window) {
@@ -112,6 +115,7 @@ export function createPadLink(
           lower.push(w.id);
         }
       }
+      if (shifted.some(({ c, was }) => was || inLayout(s, c))) relayout(s);
       // 고르던 큐브를 뺐거나 무선이 끊기면 아무것도 바꾸지 않고 목록을 닫는다. 살짝 뜬 동안은 남긴다
       const pc = s.picker && s.cubes.find((c) => c.slot === s.picker!.slot);
       if (pc && (pc.link === "down" || !pc.xy)) s.picker = null;

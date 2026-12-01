@@ -55,6 +55,7 @@ export function splitRects(list: { xy: [number, number] }[], rules: Rules): [num
 
 export const CUBE_HALF = 17.5; // 큐브 한 변(35 mm)의 절반
 const PUSH_RANGE: [number, number] = [0.3, 0.7];
+const MIN_MM = 45; // 창 한 칸의 최소 폭 · 높이(큐브 한 변 + 여유, 배치 엔진 8절)
 const LIMIT_MM = 2; // 앞면이 선을 이만큼 넘게 지나 있으면 한계 표시
 const EPS = 1e-9;
 
@@ -122,6 +123,17 @@ export function pushLine(
     const inSpan = o[p]! >= l.span[0] * P - CUBE_HALF && o[p]! <= l.span[1] * P + CUBE_HALF;
     if (!inSpan || (o[a]! - cubeXy[a]!) * dir <= 0) continue;
     limit = dir === 1 ? Math.min(limit, o[a]! - CUBE_HALF) : Math.max(limit, o[a]! + CUBE_HALF);
+  }
+  // 이 선의 창과 칸을 같이 쓰는 앞쪽 평행선은 최소 크기만큼 앞에서 막는다
+  for (const m of lines) {
+    if (
+      m === l ||
+      m.axis !== l.axis ||
+      ![...m.before, ...m.after].some((w) => l.before.includes(w) || l.after.includes(w))
+    )
+      continue;
+    if ((m.pos - l.pos) * dir <= 0) continue;
+    limit = dir === 1 ? Math.min(limit, m.pos * S - MIN_MM) : Math.max(limit, m.pos * S + MIN_MM);
   }
   const L0 = l.pos * S;
   const pos = dir === 1 ? Math.max(L0, Math.min(front, limit)) : Math.min(L0, Math.max(front, limit));

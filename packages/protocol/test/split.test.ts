@@ -137,4 +137,19 @@ describe("pushLine", () => {
     expect(pushLine(grid, i, [95, 30], 1, [blocker]).pos).toBeCloseTo(x(112.5));
     expect(pushLine(grid, i, [95, 30], 1, [[125, grid[i]!.span[1] * PAD_H]]).pos).toBeCloseTo(x(107.5));
   });
+
+  it("옆 평행선과 최소 크기(45 mm) 안으로 겹치지 않게 막힌다", () => {
+    const col = linesFromRects(
+      place(
+        [
+          [20, 30],
+          [100, 60],
+          [180, 100],
+        ],
+        { ...rules, split3: "col" },
+      ),
+    );
+    expect(pushLine(col, 0, [150, 60], 1, []).pos).toBeCloseTo(col[1]!.pos - 45 / PAD_W);
+    expect(pushLine(col, 1, [50, 60], -1, []).pos).toBeCloseTo(col[0]!.pos + 45 / PAD_W);
+  });
 });

@@ -197,7 +197,7 @@ export type Snapshot = {
   cubes: Cube[];
   windows: AppWindow[];
   layout: Placement[];
-  split: SplitState | null; // 큐브 둘 이상이 나눈 배치의 선. 없으면 null
+  split: SplitState | null; // 배치에 든 창이 있으면 선과 칸 주인(창 하나면 선 없음). 없으면 null
   pushLimit: { line: number } | null; // 선(split.lines 번호)이 밀 수 있는 끝에 걸려 큐브가 더 밀고 있을 때
   skills: Skill[];
   usages: Usage[];
