@@ -23,11 +23,13 @@ const FD = "anthropics-skills-frontend-design";
 const TF = "anthropics-skills-theme-factory";
 const BG = "anthropics-skills-brand-guidelines";
 
-// 큐브 B의 지금 과정에 스킬 ids를 붙인다(받은 것은 frontend-design뿐)
+// 끝난 작업이 있는 큐브 B의 다음 작업(지금 줄 u3 구현만의 첫 과정)에 스킬 ids를 붙인다(받은 것은 frontend-design뿐).
+// 끝난 뒤의 입력칸 줄은 다음에 보내면 시킬 작업을 보인다
 function scene(ids: string[], askInstall = true): Snapshot {
   const s = structuredClone(FIXTURES.aiDone!);
-  const ai = s.cubes.find((c) => c.slot === 1)!.ai!;
-  ai.stages[ai.at]!.skills = ids;
+  const b = s.cubes.find((c) => c.slot === 1)!;
+  const set = b.settings[b.current]!;
+  s.usages.find((u) => u.id === set.usage)!.stages.find((x) => x.key === set.stage)!.skills = ids;
   s.settings.prefs.askInstall = askInstall;
   return s;
 }

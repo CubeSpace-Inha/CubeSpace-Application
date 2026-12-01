@@ -203,6 +203,85 @@ describe("aiView 나머지", () => {
   });
 });
 
+describe("aiView 입력칸 줄(다음 작업)", () => {
+  // B의 전환 목록: 0 = u1 전체 과정(A), 1 = u3 구현만(B). u1 전체로 시켜 마지막 과정(검토, 읽기)까지 끝낸 작업
+  const finished = (s: Snapshot, b: Cube, phase: "done" | "halt" | "fail" = "done") => {
+    b.settings = [
+      { usage: "u1", stage: "all" },
+      { usage: "u3", stage: "implement" },
+    ];
+    b.current = 0;
+    run(s, b);
+    b.ai!.at = b.ai!.stages.length - 1;
+    b.ai!.phase = phase;
+  };
+  const skillIds = (s: Snapshot) => {
+    const u1 = s.usages.find((u) => u.id === "u1")!;
+    u1.stages[0]!.skills = [s.skills[1]!.id]; // 기획
+    u1.stages[3]!.skills = ["x-review"]; // 검토
+    s.usages.find((u) => u.id === "u3")!.stages.find((x) => x.key === "implement")!.skills = [s.skills[0]!.id];
+  };
+
+  it("끝난 작업(A의 마지막 읽기 과정)이 있고 지금 줄이 B면, 머리는 작업의 것 · 입력칸 줄은 B의 첫 과정이다", () => {
+    for (const phase of ["done", "halt", "fail"] as const) {
+      const s = edit((s2, b) => {
+        skillIds(s2);
+        finished(s2, b, phase);
+        b.current = 1;
+      });
+      const v = aiView(s, B);
+      expect(v.state).toBe(phase);
+      expect(v.name).toBe("웹 앱 개발");
+      expect(v.stage?.key).toBe("review");
+      expect(v.input).toMatchObject({ key: "implement", access: "write" });
+      expect(v.skills.map((x) => x.id)).toEqual([s.skills[0]!.id]);
+      expect(v.noPreset).toBe(false);
+    }
+  });
+
+  it("같은 프리셋으로 마지막 과정까지 끝났으면 입력칸 줄은 첫 과정(기획)의 스킬이다", () => {
+    const s = edit((s2, b) => {
+      skillIds(s2);
+      finished(s2, b);
+    });
+    const v = aiView(s, B);
+    expect(v.stage?.key).toBe("review");
+    expect(v.input).toMatchObject({ key: "plan", access: "read" });
+    expect(v.skills.map((x) => x.id)).toEqual([s.skills[1]!.id]);
+  });
+
+  it("일하는 동안(run · ask)은 입력칸 줄이 하는 중인 과정이다(지금 줄이 바뀌어도)", () => {
+    for (const phase of ["run", "ask"] as const) {
+      const s = edit((s2, b) => {
+        skillIds(s2);
+        finished(s2, b);
+        b.ai!.phase = phase;
+        b.current = 1;
+      });
+      const v = aiView(s, B);
+      expect(v.input).toMatchObject({ key: "review", access: "read" });
+      expect(v.skills.map((x) => x.id)).toEqual(["x-review"]);
+      expect(v.noPreset).toBe(false);
+    }
+  });
+
+  it("끝난 작업이 있고 지금 줄(또는 그 프리셋)이 없으면 noPreset이고 입력칸 줄에 과정 · 스킬이 없다", () => {
+    for (const drop of [(b: Cube) => (b.settings = []), (_: Cube, s: Snapshot) => (s.usages = [])]) {
+      const s = edit((s2, b) => {
+        finished(s2, b);
+        drop(b, s2);
+      });
+      const v = aiView(s, B);
+      expect(v.state).toBe("done");
+      expect(v.ai?.flow).toEqual([]);
+      expect(v.noPreset).toBe(true);
+      expect(v.input).toBeNull();
+      expect(v.skills).toEqual([]);
+    }
+    expect(aiView(OK, B).noPreset).toBe(false);
+  });
+});
+
 describe("aiView 지워진 프리셋", () => {
   it("작업의 프리셋이 지워지면 지금 줄이 가리키는 다른 프리셋의 과정을 빌리지 않는다", () => {
     const s = edit((s2, b) => {

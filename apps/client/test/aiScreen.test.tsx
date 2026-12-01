@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Snapshot } from "@cubespace/protocol";
+import { startAi, type Snapshot } from "@cubespace/protocol";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
@@ -127,6 +127,50 @@ it("done · fail은 이어서 시킬 수 있다고 알린다", async () => {
   mount(FIXTURES.aiFail!);
   expect(await screen.findByText("일하다 멈췄어요. 이어서 시킬 일을 적어 주세요.")).toBeTruthy();
   expect(screen.getByRole("alert").textContent).toBe("Codex가 꺼졌어요");
+});
+
+// B가 u1 전체 과정을 마지막 과정(검토, 읽기 · 스킬 없음)까지 끝냈다. 기획에는 스킬 하나를 단다
+function finishedAll(fn: (s: Snapshot) => void = () => {}): Snapshot {
+  const s = structuredClone(OK);
+  const b = s.cubes[1]!;
+  s.usages.find((u) => u.id === "u1")!.stages[0]!.skills = [s.skills[0]!.id];
+  b.settings[0] = { usage: "u1", stage: "all" };
+  b.current = 0;
+  startAi(s, b, "일");
+  b.ai!.at = b.ai!.stages.length - 1;
+  b.ai!.phase = "done";
+  fn(s);
+  return s;
+}
+
+it("끝난 뒤 입력칸 줄은 다음 작업: 지금 줄이 다른 프리셋이면 그 첫 과정의 권한과 스킬", async () => {
+  mount(finishedAll((s) => (s.cubes[1]!.current = 1))); // u3 구현만: 쓰기, 스킬 하나
+  expect(await screen.findByText("이어서 시킬 일을 적어 주세요.")).toBeTruthy();
+  expect(screen.getByText("웹 앱 개발")).toBeTruthy(); // 머리는 끝난 작업의 것
+  expect(screen.getByText("파일을 고쳐요")).toBeTruthy();
+  expect(screen.queryByText("읽기만 해요")).toBeNull();
+  expect(screen.getByRole("button", { name: /스킬 1개/ })).toBeTruthy();
+});
+
+it("같은 프리셋으로 마지막 과정까지 끝났으면 입력칸 줄은 첫 과정(기획)의 스킬", async () => {
+  mount(finishedAll());
+  expect(await screen.findByText("읽기만 해요")).toBeTruthy();
+  expect(screen.getByRole("button", { name: /스킬 1개/ })).toBeTruthy();
+});
+
+it("끝난 작업이 있고 지금 줄이 없으면 보내기가 잠기고 입력칸 줄에 프리셋이 없다고 보인다", async () => {
+  const { spies } = mount(finishedAll((s) => (s.cubes[1]!.settings = [])));
+  expect(await screen.findByText("이어서 시킬 일을 적어 주세요.")).toBeTruthy();
+  expect(screen.getByText("큐브에 담은 프리셋이 없어요")).toBeTruthy();
+  expect(screen.queryByText("읽기만 해요")).toBeNull();
+  expect(screen.queryByText("파일을 고쳐요")).toBeNull();
+  const send = screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement;
+  expect(send.disabled).toBe(true);
+  const t = await box();
+  fireEvent.change(t, { target: { value: "일" } });
+  fireEvent.keyDown(t, { key: "Enter" });
+  fireEvent.click(send);
+  expect(spies.startAi).not.toHaveBeenCalled();
 });
 
 it("halt: 멈췄다고 알린다", async () => {

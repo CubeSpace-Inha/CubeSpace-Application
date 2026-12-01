@@ -21,12 +21,15 @@ export type AiView = {
   name: string; // 프리셋 이름. 작업이 있으면 작업에 담긴 것
   scope: string; // 범위 글("전체 과정", "기획만")
   pipe: { key: string; title: string; on: boolean; now: boolean; done: boolean }[];
-  stage: AiStageRef | null; // 지금(또는 처음) 과정
+  stage: AiStageRef | null; // 머리 · 안내가 보이는 과정: 작업이 있으면 그 작업의 지금 과정, 없으면 지금 줄의 첫 과정
   tasks: string[]; // 작업이 없을 때 처음 과정의 할 일
   small: boolean; // 작은 작업 틀(quick)
   ai: AiRun | null;
   cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
-  skills: AiSkillRow[]; // 지금 과정에 붙은 스킬
+  // 입력칸 줄이 보이는 과정: 일하는 동안(run · ask)은 하는 중인 과정, 아니면 다음에 보내면 시킬 작업(지금 줄)의 첫 과정
+  input: AiStageRef | null;
+  skills: AiSkillRow[]; // input에 붙은 스킬(스킬 단추 · 목록 · $ 고르기)
+  noPreset: boolean; // 일하지 않는데 지금 줄이나 그 프리셋이 없다: 보낼 수 없다
   folder: string; // 작업 폴더의 마지막 이름(작업이 있으면 그 작업의 것, 없으면 설정의 것). 없으면 ""
   effort: 0 | 1 | 2;
   effortEdit: boolean;
@@ -61,8 +64,20 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
   const cube = s.cubes.find((c) => c.slot === slot) ?? null;
   const ai = cube?.ai ?? null;
   const set = cube?.settings[cube.current];
-  const u = s.usages.find((x) => x.id === (ai ? ai.usage : set?.usage)); // 작업이 있으면 그 작업의 프리셋만(지워졌으면 없음)
-  const cur = ai ? undefined : u && set ? u : undefined; // 작업이 없을 때 쓰는 지금 줄의 프리셋
+  const nu = set && s.usages.find((x) => x.id === set.usage); // 지금 줄의 프리셋: 다음에 보내면 시킬 작업
+  const u = ai ? s.usages.find((x) => x.id === ai.usage) : nu; // 작업이 있으면 그 작업의 프리셋만(지워졌으면 없음)
+  const cur = ai ? undefined : nu; // 작업이 없을 때 쓰는 지금 줄의 프리셋
+  const range = nu && set ? nu.stages.filter((x) => set.stage === "all" || x.key === set.stage) : [];
+  const first = range[0];
+  const next: AiStageRef | null =
+    nu && first
+      ? {
+          key: first.key,
+          title: first.title,
+          access: stageAccess(nu.frame, first.key) ?? first.access,
+          skills: [...first.skills],
+        }
+      : null;
 
   let state: AiState;
   if (ai) state = ai.phase;
@@ -93,8 +108,6 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     });
     stage = ai.stages[Math.min(ai.at, ai.stages.length - 1)] ?? null;
   } else if (cur && set) {
-    const range = cur.stages.filter((x) => set.stage === "all" || x.key === set.stage);
-    const first = range[0];
     pipe = cur.stages.map((x) => ({
       key: x.key,
       title: x.title,
@@ -103,17 +116,15 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       done: false,
     }));
     if (first) {
-      stage = {
-        key: first.key,
-        title: first.title,
-        access: stageAccess(cur.frame, first.key) ?? first.access,
-        skills: [...first.skills],
-      };
+      stage = next;
       tasks = [...first.tasks];
     }
   }
 
-  const skills = (stage?.skills ?? []).map((id) => {
+  // 끝난 작업의 모습은 남아도, 입력칸 줄은 다음에 보내면 시킬 작업을 보인다(끝난 작업의 과정 · 스킬이 아니다)
+  const working = ai?.phase === "run" || ai?.phase === "ask";
+  const input = working ? stage : next;
+  const skills = (input?.skills ?? []).map((id) => {
     const sk = s.skills.find((x) => x.id === id);
     return { id, name: sk?.name ?? id, ok: !!sk?.installed };
   });
@@ -135,7 +146,9 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       : !!cur && isSmall(cur.frame),
     ai,
     cell: place ? cellName(place.rect) : "",
+    input,
     skills,
+    noPreset: !working && !nu,
     folder,
     effort: cube?.effort ?? 1,
     effortEdit: !!cube?.effortEdit,

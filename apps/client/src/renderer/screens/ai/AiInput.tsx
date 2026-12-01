@@ -74,7 +74,7 @@ export function AiInput({
   const ready = view.state === "ready";
 
   const send = () => {
-    if (running || sending) return;
+    if (running || sending || view.noPreset) return;
     const sent = text;
     setError("");
     setSending(true);
@@ -148,7 +148,13 @@ export function AiInput({
             </i>
             {view.effortEdit && <span>다이얼로 바꿔요</span>}
           </i>
-          <i className="tag">{view.stage?.access === "read" ? "읽기만 해요" : "파일을 고쳐요"}</i>
+          <i className="tag">
+            {view.noPreset
+              ? "큐브에 담은 프리셋이 없어요"
+              : view.input?.access === "read"
+                ? "읽기만 해요"
+                : "파일을 고쳐요"}
+          </i>
           {view.skills.length > 0 && (
             <button
               type="button"
@@ -180,7 +186,7 @@ export function AiInput({
             </svg>
           </button>
         ) : (
-          <button type="button" className="send" aria-label="보내기" disabled={sending} onClick={send}>
+          <button type="button" className="send" aria-label="보내기" disabled={sending || view.noPreset} onClick={send}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
             </svg>
