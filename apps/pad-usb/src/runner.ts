@@ -5,7 +5,7 @@ import type { LedCommand } from "../../../packages/protocol/src/pad";
 import { createHeadings, estimateHeading } from "./heading";
 import { createIdentity, type Out } from "./identity";
 import { ledLine } from "./glyph";
-import { cubeId, out, parseLine } from "./lines";
+import { cubeId, out, parseLine, type PadLine } from "./lines";
 import { createTracker, type TrackerOpts } from "./tracker";
 
 const FIND_MS = 2000;
@@ -18,14 +18,22 @@ type Xy = [number, number];
 type Track = { pad: { ms: number; xy: Xy }[]; still: number };
 type Acc = { ms: number; ax: number; ay: number };
 
-export function createRunner(send: (o: Out) => void, trackerOpts: Partial<TrackerOpts> = {}) {
-  const identity = createIdentity(createTracker(trackerOpts));
+// onRestart: USB는 그대로인데 패드가 다시 켜졌을 때(둘째 H). core가 끊김을 알도록 main이 pipe를 닫았다 연다
+export function createRunner(
+  send: (o: Out) => void,
+  trackerOpts: Partial<TrackerOpts> = {},
+  onRestart: () => void = () => {},
+) {
+  let identity = createIdentity(createTracker(trackerOpts));
   const headings = createHeadings();
   const slotOf = new Map<number, string>();
   const leds = new Map<string, LedCommand>();
   const finds = new Map<string, number>(); // 큐브 id → 깜빡임 끝낼 패드 ms
   const tracks = new Map<string, Track>();
   const accs = new Map<string, Acc[]>();
+  // 첫 F 전의 C·E·B는 패드 시계 차를 모르니 쌓아 뒀다가 첫 F 뒤에 순서대로 처리한다
+  let pending: { recvMs: number; text: string }[] = [];
+  let gotFrame = false;
   let lastFrame: string | null = null;
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
@@ -42,6 +50,10 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
     const cmd = leds.get(id);
     if (cmd) sendLed(id, cmd);
   };
+  // 방향이 바뀌면 그림을 다시 보낸다. 찾기 깜빡임 중이면 끝날 때 새 방향으로 돌아간다
+  const redraw = (id: string) => {
+    if (!finds.has(id)) sendLastLed(id);
+  };
 
   function finishTrack(id: string) {
     const t = tracks.get(id)!;
@@ -54,7 +66,7 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
     );
     if (d === null || d === headings.get(id)) return;
     headings.pushed(id, d);
-    sendLastLed(id);
+    redraw(id);
   }
 
   function emit(outs: Out[], isFrame: boolean) {
@@ -74,8 +86,13 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
         t.still = 0;
         tracks.set(id, t);
         touched.add(id);
-      } else if (o.type === "turn") headings.turned(o.payload.id, o.payload.dir);
-      else if (o.type === "diag" && o.payload.docked) headings.docked(o.payload.id);
+      } else if (o.type === "turn") {
+        headings.turned(o.payload.id, o.payload.dir);
+        redraw(o.payload.id);
+      } else if (o.type === "diag" && o.payload.docked) {
+        headings.docked(o.payload.id);
+        redraw(o.payload.id);
+      }
     }
     if (!isFrame) return;
     for (const [id, t] of [...tracks]) {
@@ -94,6 +111,55 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
       }
   }
 
+  function handle(l: Exclude<PadLine, { k: "H" | "#" }>, now: number) {
+    switch (l.k) {
+      case "F":
+        emit(identity.frame(l.ms, l.mv), true);
+        emit(identity.tick(l.ms), false);
+        endFinds();
+        break;
+      case "C": {
+        if (!l.up) {
+          slotOf.delete(l.slot);
+          emit(identity.link(l.slot, null, now), false);
+          break;
+        }
+        const id = cubeId(l.mac);
+        slotOf.set(l.slot, id);
+        emit(identity.link(l.slot, l.mac, now), false);
+        sendLastLed(id);
+        break;
+      }
+      case "E":
+        emit(identity.event(l.slot, l.seq, l.ev, now), false);
+        break;
+      case "B":
+        emit(identity.battery(l.slot, l.mv), false);
+        break;
+      case "A": {
+        const id = slotOf.get(l.slot);
+        if (!id) break;
+        const a = (accs.get(id) ?? []).filter((x) => x.ms > l.ms - KEEP_A_MS);
+        a.push({ ms: l.ms, ax: l.ax, ay: l.ay });
+        accs.set(id, a);
+        break;
+      }
+    }
+  }
+
+  // 패드 시계(millis)에 매인 상태. led·padFrame·방향 기억은 남긴다
+  function clearClockState() {
+    identity = createIdentity(createTracker(trackerOpts));
+    slotOf.clear();
+    finds.clear();
+    tracks.clear();
+    accs.clear();
+    pending = [];
+    gotFrame = false;
+    offset = 0;
+    padMs = 0;
+  }
+
   function resendAll() {
     for (const id of leds.keys()) sendLastLed(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
@@ -103,48 +169,25 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
     line(recvMs: number, text: string) {
       const l = parseLine(text);
       if (!l || l.k === "#") return;
-      const now = l.k === "F" ? l.ms : recvMs + offset;
+      if (l.k === "H") {
+        // 둘째 H = 패드가 다시 켜져 millis()가 0 근처로 돌아갔다: 시계에 매인 상태를 모두 새로 만든다
+        const restarted = info !== null;
+        clearClockState();
+        info = { padId: l.mac, fw: l.fw };
+        resendAll();
+        if (restarted) onRestart();
+        return;
+      }
       if (l.k === "F") {
         offset = l.ms - recvMs;
         padMs = l.ms;
-      }
-      switch (l.k) {
-        case "H":
-          info = { padId: l.mac, fw: l.fw };
-          resendAll();
-          break;
-        case "F":
-          emit(identity.frame(l.ms, l.mv), true);
-          emit(identity.tick(l.ms), false);
-          endFinds();
-          break;
-        case "C": {
-          if (!l.up) {
-            slotOf.delete(l.slot);
-            emit(identity.link(l.slot, null, now), false);
-            break;
-          }
-          const id = cubeId(l.mac);
-          slotOf.set(l.slot, id);
-          emit(identity.link(l.slot, l.mac, now), false);
-          sendLastLed(id);
-          break;
-        }
-        case "E":
-          emit(identity.event(l.slot, l.seq, l.ev, now), false);
-          break;
-        case "B":
-          emit(identity.battery(l.slot, l.mv), false);
-          break;
-        case "A": {
-          const id = slotOf.get(l.slot);
-          if (!id) break;
-          const a = (accs.get(id) ?? []).filter((x) => x.ms > l.ms - KEEP_A_MS);
-          a.push({ ms: l.ms, ax: l.ax, ay: l.ay });
-          accs.set(id, a);
-          break;
-        }
-      }
+        gotFrame = true;
+        const queued = pending;
+        pending = [];
+        for (const q of queued) handle(parseLine(q.text)!, q.recvMs + offset);
+        handle(l, l.ms);
+      } else if (gotFrame) handle(l, recvMs + offset);
+      else pending.push({ recvMs, text });
     },
     led(cmd: LedCommand) {
       leds.set(cmd.cubeId, cmd);
@@ -163,8 +206,8 @@ export function createRunner(send: (o: Out) => void, trackerOpts: Partial<Tracke
     resendAll,
     // 포트가 끊겼다: 다시 붙어 H가 올 때까지 패드를 모르는 상태로(led·padFrame 기억은 남김)
     reset() {
+      clearClockState();
       info = null;
-      slotOf.clear();
     },
     info: () => info,
     cubes: () => identity.cubes(),

@@ -25,11 +25,19 @@ let server: Server | null = null;
 const conns = new Set<Conn>();
 
 const toCore = (type: string, payload: unknown) => conns.forEach((c) => c.send(type, payload));
-const runner = createRunner((o: Out) => {
-  if (o.to === "pad") write(o.line);
-  else if (o.type === "sync") toCore("sync", { cubes: runner.cubes() });
-  else toCore(o.type, o.payload);
-}, config.tracker);
+const runner = createRunner(
+  (o: Out) => {
+    if (o.to === "pad") write(o.line);
+    else if (o.type === "sync") toCore("sync", { cubes: runner.cubes() });
+    else toCore(o.type, o.payload);
+  },
+  config.tracker,
+  () => {
+    // 패드만 다시 켜졌다: core가 "패드 끊김"을 보고 hello부터 다시 하도록 pipe를 닫았다 연다
+    closePipe();
+    openPipeSoon();
+  },
+);
 
 // core가 붙으면 hello + sync. core의 요청은 받았다고만 답한다(pad-sim과 같다)
 function onCore(c: Conn) {
@@ -52,6 +60,13 @@ function onCore(c: Conn) {
 async function openPipe() {
   if (!server) server = await listen(pipePath("pad"), onCore);
 }
+// 열기에 실패하면 1 s 뒤 다시(이미 열려 있으면 그대로)
+function openPipeSoon() {
+  openPipe().catch((e: Error) => {
+    console.error(`pad pipe를 못 엶: ${e.message}`);
+    setTimeout(openPipeSoon, RETRY_MS);
+  });
+}
 function closePipe() {
   for (const c of [...conns]) c.close();
   conns.clear();
@@ -62,7 +77,7 @@ function closePipe() {
 function feed(ms: number, line: string) {
   const wasUp = runner.info() !== null;
   runner.line(ms, line);
-  if (!wasUp && runner.info()) void openPipe();
+  if (!wasUp && runner.info()) openPipeSoon();
 }
 
 async function pickPort(): Promise<string | undefined> {

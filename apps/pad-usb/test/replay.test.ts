@@ -41,12 +41,15 @@ describe("led·find·재연결", () => {
     const outs: Out[] = [];
     const r = createRunner((o) => outs.push(o));
     r.line(0, H);
+    r.line(0, frame(100));
     r.line(0, C);
     r.led(cmd);
     r.padFrame("a".repeat(384));
     expect(padLines(outs).filter((l) => l.startsWith("led,1,00FF00,0,"))).toHaveLength(1);
     outs.length = 0;
     r.line(10, H);
+    r.line(10, frame(5));
+    r.line(10, C); // 재시작한 패드의 슬롯은 C가 다시 알린다
     expect(padLines(outs).some((l) => l.startsWith("led,1,00FF00,0,"))).toBe(true);
     expect(padLines(outs)).toContain(`W${"a".repeat(384)}\n`);
     expect(r.info()).toEqual({ padId: "AABBCCDDE1F1", fw: "1.0" });
@@ -66,6 +69,79 @@ describe("led·find·재연결", () => {
     expect(padLines(outs)).toHaveLength(1);
     r.line(2200, frame(2200));
     expect(padLines(outs)[1]).toMatch(/^led,1,00FF00,0,/);
+  });
+});
+
+describe("방향·재시작", () => {
+  const H = "H,1.0,AABBCCDDE1F1,0,0,0,0,0,0,0";
+  const C = "C,1,up,AABBCCDDE1F1";
+  const frame = (ms: number) => `F,${ms},${Array(77).fill(0).join(",")}`;
+  const cmd = { cubeId: "E1:F1", glyph: ["#", "", "", "", "", "", "", ""], color: "#00FF00", blink: false };
+  const leds = (o: Out[]) => o.flatMap((x) => (x.to === "pad" && x.line.startsWith("led,") ? [x.line] : []));
+  // 기록의 놓기·옮기기 구간까지 먹여 큐브가 자리를 잡은 상태로 만든다
+  const setup = () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    const rows = readFileSync(new URL("./fixtures/place-move-lift.txt", import.meta.url), "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((x) => x.split("\t") as [string, string]);
+    const end = rows.findIndex((x) => x[1].startsWith("E,1,2,removed"));
+    for (const [ms, line] of rows.slice(0, end)) r.line(Number(ms), line);
+    r.led(cmd);
+    return { outs, r };
+  };
+
+  it("turn 사건마다 그림을 돌려 다시 보내고, dock이면 0도로 돌아간다", () => {
+    const { outs, r } = setup();
+    const first = leds(outs)[0]!;
+    outs.length = 0;
+    r.line(10, "E,1,1,turn_r");
+    expect(leds(outs)).toHaveLength(1);
+    expect(leds(outs)[0]).not.toBe(first);
+    outs.length = 0;
+    r.line(20, "E,1,2,dock");
+    expect(leds(outs)).toEqual([first]);
+  });
+
+  it("찾기 깜빡임 중에는 turn이 그림을 덮지 않는다", () => {
+    const { outs, r } = setup();
+    r.find("E1:F1");
+    outs.length = 0;
+    r.line(10, "E,1,1,turn_r");
+    expect(leds(outs)).toHaveLength(0);
+  });
+
+  it("둘째 H는 시계 상태를 새로 만들고 onRestart를 부른다", () => {
+    const outs: Out[] = [];
+    let restarts = 0;
+    const r = createRunner(
+      (o) => outs.push(o),
+      {},
+      () => restarts++,
+    );
+    r.line(0, H);
+    expect(restarts).toBe(0);
+    r.line(0, C);
+    r.line(0, frame(90000));
+    r.line(5, H); // 재시작: millis()가 다시 0 근처
+    expect(restarts).toBe(1);
+    outs.length = 0;
+    r.line(10, C);
+    r.line(10, "E,1,1,placed");
+    r.line(10, frame(50));
+    expect(r.cubes().map((c) => c.xy)).toEqual([null]);
+  });
+
+  it("첫 F 전의 C·E는 쌓았다가 첫 F 뒤 패드 시계로 순서대로 처리한다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(500, H);
+    r.line(500, C);
+    r.line(500, "E,1,1,placed");
+    expect(r.cubes()).toEqual([]);
+    r.line(600, frame(7000));
+    expect(r.cubes().map((c) => c.id)).toEqual(["E1:F1"]);
   });
 });
 
