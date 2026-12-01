@@ -34,3 +34,17 @@ it("알림 글은 프리셋 화면의 글과 같다", () => {
     "큐브 A, C에서 ‘웹 앱 개발’ 프리셋을 뺐어요. 이제 쓰지 않는 프리셋이에요",
   );
 });
+
+it("지금 화면 CSS: 1180 아래는 바를 오른쪽에 두고 폭만 256으로 줄이며, 860 아래에서만 한 열로 내려간다", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync("src/renderer/screens/NowScreen.css", "utf8"); // 시험은 apps/client에서 돈다
+  const block = (w: number) => {
+    const at = css.indexOf(`@container app (max-width: ${w}px) {`);
+    expect(at).toBeGreaterThan(-1);
+    return css.slice(at, css.indexOf("\n}\n", at));
+  };
+  expect(block(1180)).toContain("grid-template-columns: minmax(0, 1fr) 256px");
+  expect(block(1180)).not.toContain("border-top");
+  expect(block(860)).toContain("grid-template-columns: minmax(0, 1fr);");
+  expect(block(860)).toContain("border-top: 1px solid var(--line)");
+});

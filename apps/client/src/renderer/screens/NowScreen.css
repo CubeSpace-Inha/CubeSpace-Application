@@ -761,7 +761,16 @@
     font-size: 10.5px;
   }
 }
+/* 프리셋 바는 창이 좁아져도 오른쪽에 둔다(폭만 줄인다). 아래로 내리는 것은 다른 화면도 한 열로 쌓이는 860부터다 */
 @container app (max-width: 1180px) {
+  .homew {
+    grid-template-columns: minmax(0, 1fr) 256px;
+  }
+  .home {
+    padding-inline: 28px;
+  }
+}
+@container app (max-width: 860px) {
   .homew {
     grid-template-columns: minmax(0, 1fr);
   }
