@@ -28,6 +28,7 @@ export function StageDetail({
   skills,
   askInstall,
   building = false,
+  closeKey,
   edit,
   onAddSkill,
   onRemoveSkill,
@@ -36,14 +37,20 @@ export function StageDetail({
   skills: Skill[];
   askInstall: boolean;
   building?: boolean;
+  closeKey?: number;
   edit?: Edit;
   onAddSkill: (k: Skill, install: boolean) => Promise<void>;
   onRemoveSkill: (id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = useRef(stage.key);
-  // 스킬 넣기 목록은 연 과정(key)에서만 열려 있다. 다른 과정으로 옮기면 닫힌다
-  const [picking, setPicking] = useState<string | null>(null);
+  // 스킬 넣기 목록은 다른 과정을 고르거나 말을 보내면(closeKey가 바뀜) 닫힌다. 스냅샷이 와도 그대로다
+  const [picking, setPicking] = useState(false);
+  const [at, setAt] = useState(`${stage.key}|${closeKey}`);
+  if (at !== `${stage.key}|${closeKey}`) {
+    setAt(`${stage.key}|${closeKey}`);
+    setPicking(false);
+  }
   useEffect(() => {
     if (shown.current === stage.key) return;
     shown.current = stage.key;
@@ -62,7 +69,7 @@ export function StageDetail({
       </div>
     );
   }
-  const open = picking === stage.key;
+  const open = picking;
   return (
     <div ref={ref} className="sd">
       <div className="sdh">
@@ -119,7 +126,7 @@ export function StageDetail({
             </span>
           );
         })}
-        <button type="button" className="addb" aria-expanded={open} onClick={() => setPicking(open ? null : stage.key)}>
+        <button type="button" className="addb" aria-expanded={open} onClick={() => setPicking(!open)}>
           스킬 넣기
         </button>
       </div>
@@ -129,7 +136,7 @@ export function StageDetail({
           askInstall={askInstall}
           onPick={async (k, install) => {
             await onAddSkill(k, install);
-            setPicking(null);
+            setPicking(false);
           }}
         />
       )}

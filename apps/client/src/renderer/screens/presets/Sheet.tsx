@@ -44,6 +44,7 @@ export type DraftSheet = {
   draft: Draft;
   progress: number; // 5면 다 만듦
   stage: number;
+  sent: number; // 대화에 말이 붙을 때마다 달라진다(스킬 넣기 목록을 닫는 신호)
   saving: boolean;
   onStage: (i: number) => void;
   onEdit: (fn: (d: Draft) => Draft) => void;
@@ -268,6 +269,7 @@ export function Sheet({
           skills={s.skills}
           askInstall={s.settings.prefs.askInstall}
           building={si >= built}
+          closeKey={draft?.sent}
           edit={edit}
           onAddSkill={(k, install) => addSkill(si, k, install)}
           onRemoveSkill={(id) => void setSkill(si, id, false)}

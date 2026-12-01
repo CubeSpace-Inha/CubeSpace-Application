@@ -524,3 +524,50 @@ it("초안 줄을 누르면 초안이 열리고, 저장한 프리셋을 누르�
   fireEvent.click(within(lib()).getByRole("button", { name: new RegExp(`^${PURPOSE} 초안`) }));
   expect(nameBox().value).toBe(PURPOSE);
 });
+
+it("고친 판 알림은 저장 응답이 스냅샷보다 먼저 와도 새 판 번호를 말한다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  // 저장은 다른 가짜에서 계산하고, 새 스냅샷은 응답이 끝난 다음에 보낸다(실제 앱은 둘이 따로 온다)
+  const other = createFakeApi(structuredClone(FIXTURES.good!));
+  let next!: Snapshot;
+  other.api.onSnapshot((s) => (next = s));
+  fake.api.saveUsage = async (d, id) => {
+    const r = await other.api.saveUsage(d, id);
+    setTimeout(() => fake.push(next), 0);
+    return r;
+  };
+  press("고치기");
+  press("고친 판 저장");
+  await settle();
+  expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
+});
+
+it("초안 줄에도 고른 큐브가 보인다", async () => {
+  await finished();
+  const row = () => within(lib()).getByRole("button", { name: new RegExp(`^${PURPOSE} 초안`) });
+  expect(row().querySelectorAll(".ct")).toHaveLength(0);
+  press("큐브 C");
+  press("큐브 A");
+  expect([...row().querySelectorAll(".ct")].map((e) => e.textContent)).toEqual(["C", "A"]);
+  press("큐브 C");
+  expect([...row().querySelectorAll(".ct")].map((e) => e.textContent)).toEqual(["A"]);
+});
+
+it("스킬 넣기 목록은 다른 과정을 고르면 닫힌다", async () => {
+  await renderPresets("good", "/presets?open=u4");
+  press("스킬 넣기");
+  const pipe = () => screen.getByRole("group", { name: "과정" });
+  fireEvent.click(within(pipe()).getByRole("button", { name: /자료 조사/ }));
+  expect(screen.queryByRole("group", { name: "넣을 스킬" })).toBeNull();
+  fireEvent.click(within(pipe()).getByRole("button", { name: /기획/ }));
+  expect(screen.queryByRole("group", { name: "넣을 스킬" })).toBeNull(); // 돌아와도 닫혀 있다
+});
+
+it("스킬 넣기 목록은 말을 보내면 닫힌다", async () => {
+  await finished();
+  press("스킬 넣기");
+  expect(screen.getByRole("group", { name: "넣을 스킬" })).toBeTruthy();
+  type("바꿀 것", "검토에서 성능도 봐 줘"); // 같은 과정에 할 일이 붙는다
+  press("보내기");
+  expect(screen.queryByRole("group", { name: "넣을 스킬" })).toBeNull();
+});

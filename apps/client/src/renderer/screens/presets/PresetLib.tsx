@@ -68,7 +68,12 @@ export function PresetLib({
           >
             <Face icon={frameIcon(draft.frame)} tiny />
             <b>{draft.name || "이름 없음"}</b>
-            <small>{FRAMES[draft.frame].name} 틀</small>
+            <small>
+              {draft.loads.map((l) => (
+                <CubeTile key={l.slot} name={s.cubes.find((c) => c.slot === l.slot)?.name ?? "ABCDEF"[l.slot]!} />
+              ))}
+              {FRAMES[draft.frame].name} 틀
+            </small>
           </button>
         </>
       )}

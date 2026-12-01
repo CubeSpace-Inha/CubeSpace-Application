@@ -134,6 +134,8 @@ export function PresetsScreen() {
     if (!d || cur.progress < 5 || saving) return;
     setSaving(true);
     try {
+      // 알릴 판 번호는 저장을 기다리기 전에 잡는다(스냅샷은 응답과 따로 와서, 기다린 뒤에는 아직 옛 판일 수 있다)
+      const before = d.editId ? now.current.usages.find((x) => x.id === d.editId)?.version : undefined;
       let id: string;
       try {
         id = await api.saveUsage(toUsageDraft(d), d.editId);
@@ -163,7 +165,7 @@ export function PresetsScreen() {
         set(NO_DRAFT);
         setPicked(id);
       }
-      const ver = d.editId ? now.current.usages.find((x) => x.id === id)?.version : undefined;
+      const ver = before === undefined ? undefined : before + 1;
       toast(
         failed.length
           ? `큐브 ${failed.join(", ")}에는 담지 못했어요`
@@ -206,6 +208,7 @@ export function PresetsScreen() {
               draft: state.draft,
               progress: state.progress,
               stage: state.stage,
+              sent: state.msgs.length,
               saving,
               onStage: (i) => set({ ...get(), stage: i }),
               onEdit: edit,
