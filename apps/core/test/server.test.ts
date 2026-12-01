@@ -39,3 +39,25 @@ it("client pipe: 붙으면 스냅샷을 받고, call로 화면 API를 부른다"
   await new Promise((r) => setTimeout(r, 30));
   expect(down).toBe(true);
 });
+
+it("client pipe: 화면 API가 바로 던져도 그 호출만 실패하고 core는 계속 답한다", async () => {
+  const store = createStore();
+  const api = createApi(store, {
+    padCubes: () => [],
+    tryPair: () => {},
+    find: () => false,
+    command: () => {},
+    skills: {
+      ...noSkills,
+      importLocal: () => {
+        throw Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
+      },
+    },
+  });
+  const path = pipePath("core", `srvthrow${process.pid}`);
+  server = await serveClients(path, api, () => {});
+  client = await connect(path);
+
+  await expect(client.request("call", { method: "importLocalSkills", args: [] })).rejects.toThrow("ENOSPC");
+  await expect(client.request("call", { method: "getSnapshot", args: [] })).resolves.toMatchObject({ cubes: [] });
+});
