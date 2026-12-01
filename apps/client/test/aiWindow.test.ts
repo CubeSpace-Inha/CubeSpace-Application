@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest";
+import { startAi, type Cube, type Snapshot } from "@cubespace/protocol";
+import { aiView, cellName } from "../src/renderer/model/aiWindow";
+import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
+
+const B = 1 as const;
+const edit = (fn: (s: Snapshot, b: Cube) => void, base: Snapshot = OK) => {
+  const s = structuredClone(base);
+  fn(
+    s,
+    s.cubes.find((c) => c.slot === B)!,
+  );
+  return s;
+};
+const run = (s: Snapshot, b: Cube, task = "일") => startAi(s, b, task);
+
+describe("cellName", () => {
+  it("칸 모양마다 이름을 붙인다", () => {
+    expect(cellName([0, 0, 0.5, 1])).toBe("화면 왼쪽 절반");
+    expect(cellName([0.5, 0, 1, 0.5])).toBe("화면 오른쪽 위 칸");
+    expect(cellName([0.5, 0.5, 1, 1])).toBe("화면 오른쪽 아래 칸");
+    expect(cellName([0, 0, 1, 1])).toBe("화면 전체");
+    expect(cellName([0, 0, 1, 0.5])).toBe("화면 위 절반");
+    expect(cellName([0.25, 0, 0.75, 1])).toBe("화면 가운데 절반");
+  });
+});
+
+describe("aiView 상태", () => {
+  it("작업이 없고 계정이 연결돼 프리셋이 있으면 ready", () => {
+    const v = aiView(OK, B);
+    expect(v.state).toBe("ready");
+    expect(v.name).toBe("웹 앱 개발");
+    expect(v.scope).toBe("기획만");
+    expect(v.cell).toBe("화면 오른쪽 위 칸");
+    expect(v.folder).toBe("cube-space");
+    expect(v.effort).toBe(1);
+  });
+  it("Codex가 없으면 noCodex, 계정이 on이 아니면 noAccount", () => {
+    expect(aiView(FIXTURES.noCodex!, B).state).toBe("noCodex");
+    expect(aiView(FIXTURES.noAccount!, B).state).toBe("noAccount");
+    expect(aiView(FIXTURES.waitAccount!, B).state).toBe("noAccount");
+  });
+  it("지금 줄이 없으면 noPreset", () => {
+    const s = edit((_, b) => (b.settings = []));
+    expect(aiView(s, B).state).toBe("noPreset");
+    expect(
+      aiView(
+        edit((_, b) => (b.current = 5)),
+        B,
+      ).state,
+    ).toBe("noPreset");
+  });
+  it("작업이 있으면 그 phase(계정보다 먼저)", () => {
+    expect(aiView(FIXTURES.aiRun!, B).state).toBe("run");
+    expect(aiView(FIXTURES.ask!, B).state).toBe("ask");
+    expect(aiView(FIXTURES.aiDone!, B).state).toBe("done");
+    expect(aiView(FIXTURES.aiFail!, B).state).toBe("fail");
+    const halt = edit((s, b) => {
+      run(s, b);
+      b.ai!.phase = "halt";
+    });
+    expect(aiView(halt, B).state).toBe("halt");
+    const noAcc = edit((s, b) => {
+      run(s, b);
+      s.account = { state: "none", plan: null };
+    });
+    expect(aiView(noAcc, B).state).toBe("run");
+  });
+  it("큐브가 없으면 cube null", () => {
+    expect(aiView(OK, 1).cube).not.toBeNull();
+    expect(aiView(FIXTURES.empty!, B).cube).toBeNull();
+  });
+});
+
+describe("aiView 과정 줄", () => {
+  it("범위가 기획만이면 on은 기획만 참이다", () => {
+    const v = aiView(OK, B);
+    expect(v.pipe.length).toBeGreaterThan(1);
+    expect(v.pipe.filter((x) => x.on).map((x) => x.key)).toEqual(["plan"]);
+    expect(v.pipe[0]).toMatchObject({ on: true, now: true, done: false });
+    expect(v.stage?.key).toBe("plan");
+    expect(v.tasks.length).toBeGreaterThan(0);
+  });
+  it("전체 과정이면 모두 on", () => {
+    const s = edit((_, b) => (b.settings[0] = { usage: "u1", stage: "all" }));
+    const v = aiView(s, B);
+    expect(v.scope).toBe("전체 과정");
+    expect(v.pipe.every((x) => x.on)).toBe(true);
+  });
+  it("구현만으로 도는 중이면 구현이 now", () => {
+    const s = edit((s2, b) => {
+      b.current = 1; // u3 구현
+      run(s2, b);
+    });
+    const v = aiView(s, B);
+    expect(v.scope).toBe("구현만");
+    expect(v.pipe.filter((x) => x.on).map((x) => x.key)).toEqual(["implement"]);
+    expect(v.pipe.find((x) => x.now)?.key).toBe("implement");
+    expect(v.stage?.key).toBe("implement");
+  });
+  it("전체 과정 둘째를 하는 중이면 첫째는 done, 둘째가 now", () => {
+    const v = aiView(FIXTURES.aiRun!, B);
+    expect(v.pipe.map((x) => [x.on, x.done, x.now])).toEqual([
+      [true, true, false],
+      [true, false, true],
+      [true, false, false],
+      ...v.pipe.slice(3).map(() => [true, false, false]),
+    ]);
+  });
+  it("끝나면 작업의 과정이 모두 done이고 now는 없다", () => {
+    const v = aiView(FIXTURES.aiDone!, B);
+    expect(v.pipe.filter((x) => x.on).every((x) => x.done)).toBe(true);
+    expect(v.pipe.some((x) => x.now)).toBe(false);
+  });
+  it("도는 중에 프리셋을 지워도 이름과 과정 줄은 작업의 것이다", () => {
+    const s = edit((s2, b) => {
+      b.settings[0] = { usage: "u1", stage: "all" };
+      run(s2, b);
+      s2.usages = s2.usages.filter((u) => u.id !== "u1");
+    });
+    const v = aiView(s, B);
+    expect(v.name).toBe("웹 앱 개발");
+    expect(v.scope).toBe("전체 과정");
+    expect(v.pipe.map((x) => x.key)).toEqual(s.cubes[1]!.ai!.stages.map((x) => x.key));
+    expect(v.pipe.every((x) => x.on)).toBe(true);
+  });
+  it("과정이 다른 프리셋으로 덮어써지면 작업의 과정만 보인다", () => {
+    const s = edit((s2, b) => {
+      b.settings[0] = { usage: "u1", stage: "all" };
+      run(s2, b);
+      const u = s2.usages.find((x) => x.id === "u1")!;
+      u.name = "바뀐 이름";
+      u.stages = u.stages.slice().reverse(); // 차례가 달라짐
+    });
+    const v = aiView(s, B);
+    expect(v.name).toBe("웹 앱 개발");
+    expect(v.pipe.map((x) => x.key)).toEqual(s.cubes[1]!.ai!.stages.map((x) => x.key));
+  });
+  it("작업의 과정이 일부이고 프리셋이 그대로면 프리셋의 과정 전부, on은 작업의 것", () => {
+    const s = edit((s2, b) => {
+      b.current = 1; // u3 구현만
+      run(s2, b);
+    });
+    const v = aiView(s, B);
+    expect(v.pipe.length).toBe(s.usages.find((u) => u.id === "u3")!.stages.length);
+    expect(v.pipe.filter((x) => !x.on).length).toBe(v.pipe.length - 1);
+  });
+});
+
+describe("aiView 나머지", () => {
+  it("스킬은 지금 과정의 것만, 받아 둔 것은 ok", () => {
+    const s = edit((s2) => {
+      s2.skills[0]!.installed = true;
+      s2.skills[1]!.installed = false;
+      s2.usages.find((u) => u.id === "u1")!.stages[0]!.skills = [s2.skills[0]!.id, s2.skills[1]!.id, "없는-것"];
+    });
+    expect(aiView(s, B).skills).toEqual([
+      { id: s.skills[0]!.id, name: "frontend-design", ok: true },
+      { id: s.skills[1]!.id, name: "theme-factory", ok: false },
+      { id: "없는-것", name: "없는-것", ok: false },
+    ]);
+  });
+  it("작업 폴더는 마지막 폴더 이름, 없으면 빈 글", () => {
+    expect(
+      aiView(
+        edit((s) => (s.settings.prefs.workDir = "C:\\Users\\me\\proj\\")),
+        B,
+      ).folder,
+    ).toBe("proj");
+    expect(
+      aiView(
+        edit((s) => (s.settings.prefs.workDir = "")),
+        B,
+      ).folder,
+    ).toBe("");
+  });
+  it("칸이 없으면 cell은 빈 글, 세기 고치는 중이면 effortEdit", () => {
+    const s = edit((s2, b) => {
+      s2.layout = [];
+      b.effortEdit = true;
+      b.effort = 2;
+    });
+    const v = aiView(s, B);
+    expect(v.cell).toBe("");
+    expect(v.effortEdit).toBe(true);
+    expect(v.effort).toBe(2);
+  });
+});

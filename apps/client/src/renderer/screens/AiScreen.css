@@ -1,0 +1,369 @@
+/* AI 창(시안 .aiw). 창 크기가 곧 그 큐브의 칸 크기라 칸이 낮으면(높이 460 아래) 머리와 과정 줄을 한 줄로 줄인다 */
+html.aihost,
+html.aihost body,
+html.aihost #root {
+  background: var(--bg);
+  overflow: hidden;
+}
+.aiw {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  background: var(--bg);
+  overflow: clip;
+  container: aiw / size;
+}
+.aiw > * {
+  flex: none;
+  min-width: 0;
+}
+.aiw .aim {
+  flex: 1;
+  min-height: 0;
+}
+@container aiw (max-height: 460px) {
+  .aiw .aih {
+    height: 44px;
+  }
+  .aiw .aih > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+  .aiw .aih small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .aiw .aip {
+    padding: 9px 14px;
+  }
+  .aiw .aip li {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+  }
+  .aiw .aip li::before {
+    display: none;
+  }
+  .aiw .aim {
+    gap: 12px;
+    padding: 14px 18px 12px;
+  }
+}
+.aih {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 11px;
+  height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.aih .ct {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.aih > div {
+  min-width: 0;
+}
+.aih b {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aih small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.aip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--line);
+  list-style: none;
+}
+.aip li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+  min-width: 0;
+}
+.aip li::before {
+  content: "";
+  position: absolute;
+  top: 10.25px;
+  left: -50%;
+  right: 50%;
+  height: 1.5px;
+  background: var(--line2);
+}
+.aip li:first-child::before {
+  display: none;
+}
+.aip .num {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.5px solid var(--line2);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.aip .num svg {
+  width: 11px;
+  height: 11px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aip .on {
+  color: var(--ink);
+}
+.aip .on .num {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+.aip .fin {
+  color: var(--ink);
+}
+.aip .fin .num {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.aip .skip {
+  color: var(--faint);
+  font-weight: 500;
+}
+.aip .skip .num {
+  border-style: dashed;
+  color: var(--faint);
+}
+.aim {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 20px 16px;
+  overflow-y: auto;
+}
+.aim > * {
+  flex: none;
+}
+.aim .note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.aicap {
+  margin-top: 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.aitasks {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 0;
+  color: var(--muted);
+  list-style: none;
+}
+.aitasks li {
+  position: relative;
+  padding-left: 14px;
+}
+.aitasks li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0.72em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.aiask {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--z4) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z4) 34%, transparent);
+}
+.aiask p {
+  display: grid;
+  gap: 2px;
+  font-weight: 600;
+}
+.aiask p small {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.aiask p.note {
+  font-weight: 500;
+}
+.aiask .askb {
+  display: flex;
+  gap: 8px;
+}
+.aiask [role="alert"] {
+  color: var(--bad);
+  font-weight: 500;
+}
+.tag.eff {
+  gap: 6px;
+}
+.tag.eff i {
+  display: inline-flex;
+  gap: 2px;
+}
+.tag.eff i b {
+  width: 4px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--line2);
+}
+.tag.eff i b.on {
+  background: currentColor;
+}
+.tag.eff.on {
+  background: color-mix(in srgb, var(--z4) 18%, transparent);
+  color: color-mix(in srgb, var(--z4) 72%, var(--ink));
+}
+.aiw .composer {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 0 14px 14px;
+  padding: 10px 8px 8px 14px;
+  border-radius: 22px;
+  border: 1px solid var(--line2);
+  background: var(--raise);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.aiw .composer:focus-within {
+  border-color: var(--accent-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 25%, transparent);
+}
+.aiw .composer textarea {
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  padding: 2px 6px 2px 0;
+  line-height: 1.5;
+}
+.aiw .composer textarea::placeholder {
+  color: var(--faint);
+}
+.aierr {
+  margin: 0 6px 4px 0;
+  font-size: 12.5px;
+  color: var(--bad);
+}
+.cbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.aimeta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.aimeta .tag {
+  flex: none;
+}
+.aimeta .tag.fold {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+  padding: 0 8px;
+  line-height: 20px;
+  background: var(--sunk);
+}
+.send {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  flex: none;
+}
+.send:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.send svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.send.halt {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.send.halt svg {
+  fill: currentColor;
+  stroke: none;
+}
+.aiempty {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 30px 24px 32px;
+}
+.aiempty h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.aiempty p {
+  color: var(--muted);
+}
+.aiempty .btn {
+  margin-top: 10px;
+}

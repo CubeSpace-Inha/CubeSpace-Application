@@ -1,0 +1,133 @@
+import {
+  aiCell,
+  settingLabel,
+  stageAccess,
+  type AiPhase,
+  type AiRun,
+  type AiStageRef,
+  type Cube,
+  type Slot,
+  type Snapshot,
+} from "@cubespace/protocol";
+
+// AI 창(?ai=<슬롯>)이 그릴 값. 스냅샷에서 셈만 하고 화면 글자는 컴포넌트가 붙인다.
+export type AiState = "noCodex" | "noAccount" | "noPreset" | "ready" | AiPhase;
+export type AiSkillRow = { id: string; name: string; ok: boolean }; // ok = 받아 둠
+export type AiView = {
+  cube: Cube | null;
+  state: AiState;
+  name: string; // 프리셋 이름. 작업이 있으면 작업에 담긴 것
+  scope: string; // 범위 글("전체 과정", "기획만")
+  pipe: { key: string; title: string; on: boolean; now: boolean; done: boolean }[];
+  stage: AiStageRef | null; // 지금(또는 처음) 과정
+  tasks: string[]; // 작업이 없을 때 처음 과정의 할 일
+  small: boolean; // 작은 작업 틀(quick)
+  ai: AiRun | null;
+  cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
+  skills: AiSkillRow[]; // 지금 과정에 붙은 스킬
+  folder: string; // workDir의 마지막 폴더 이름. 없으면 ""
+  effort: 0 | 1 | 2;
+  effortEdit: boolean;
+};
+
+const EPS = 1e-9;
+
+// 정규화 사각형 [x0, y0, x1, y1]을 화면 칸 이름으로
+export const cellName = ([x0, y0, x1, y1]: [number, number, number, number]): string => {
+  const h = x0 <= EPS && x1 >= 1 - EPS ? "" : x1 <= 0.5 + EPS ? "왼쪽" : x0 >= 0.5 - EPS ? "오른쪽" : "가운데";
+  const v = y0 <= EPS && y1 >= 1 - EPS ? "" : y1 <= 0.5 + EPS ? "위" : y0 >= 0.5 - EPS ? "아래" : "가운데";
+  if (!h && !v) return "화면 전체";
+  return `화면 ${[h, v].filter(Boolean).join(" ")} ${h && v ? "칸" : "절반"}`;
+};
+
+// 작업에 담긴 과정으로 만든 범위 글(settingLabel과 같은 모양)
+const runScope = (a: AiRun): string =>
+  a.stage === "all" ? (a.stages.length === 1 ? a.stages[0]!.title : "전체 과정") : `${a.stages[0]?.title ?? a.stage}만`;
+
+// keys가 all의 부분 수열(같은 차례)인가
+function inOrder(keys: string[], all: string[]): boolean {
+  let i = 0;
+  for (const k of all) if (k === keys[i]) i++;
+  return i === keys.length;
+}
+
+export function aiView(s: Snapshot, slot: Slot): AiView {
+  const cube = s.cubes.find((c) => c.slot === slot) ?? null;
+  const ai = cube?.ai ?? null;
+  const set = cube?.settings[cube.current];
+  const u = (ai ? s.usages.find((x) => x.id === ai.usage) : undefined) ?? s.usages.find((x) => x.id === set?.usage);
+  const cur = ai ? undefined : u && set ? u : undefined; // 작업이 없을 때 쓰는 지금 줄의 프리셋
+
+  let state: AiState;
+  if (ai) state = ai.phase;
+  else if (s.account.state === "none") state = "noCodex";
+  else if (s.account.state !== "on") state = "noAccount";
+  else if (!cur || !set) state = "noPreset";
+  else state = "ready";
+
+  let pipe: AiView["pipe"] = [];
+  let stage: AiStageRef | null = null;
+  let tasks: string[] = [];
+  if (ai) {
+    const keys = ai.stages.map((x) => x.key);
+    const nowKey = ai.stages[Math.min(ai.at, ai.stages.length - 1)]?.key;
+    const fin = ai.phase === "done";
+    const all =
+      u &&
+      inOrder(
+        keys,
+        u.stages.map((x) => x.key),
+      )
+        ? u.stages
+        : ai.stages;
+    pipe = all.map((x) => {
+      const k = keys.indexOf(x.key);
+      const on = k >= 0;
+      return { key: x.key, title: x.title, on, now: on && !fin && x.key === nowKey, done: on && (fin || k < ai.at) };
+    });
+    stage = ai.stages[Math.min(ai.at, ai.stages.length - 1)] ?? null;
+  } else if (cur && set) {
+    const range = cur.stages.filter((x) => set.stage === "all" || x.key === set.stage);
+    const first = range[0];
+    pipe = cur.stages.map((x) => ({
+      key: x.key,
+      title: x.title,
+      on: range.includes(x),
+      now: x === first,
+      done: false,
+    }));
+    if (first) {
+      stage = {
+        key: first.key,
+        title: first.title,
+        access: stageAccess(cur.frame, first.key) ?? first.access,
+        skills: [...first.skills],
+      };
+      tasks = [...first.tasks];
+    }
+  }
+
+  const skills = (stage?.skills ?? []).map((id) => {
+    const sk = s.skills.find((x) => x.id === id);
+    return { id, name: sk?.name ?? id, ok: !!sk?.installed };
+  });
+  const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
+  const folder = s.settings.prefs.workDir.split(/[\\/]/).filter(Boolean).at(-1) ?? "";
+
+  return {
+    cube,
+    state,
+    name: ai?.name ?? cur?.name ?? "",
+    scope: ai ? runScope(ai) : cur && set ? settingLabel(cur, set.stage) : "",
+    pipe,
+    stage,
+    tasks,
+    small: (ai ? u : cur)?.frame === "quick",
+    ai,
+    cell: place ? cellName(place.rect) : "",
+    skills,
+    folder,
+    effort: cube?.effort ?? 1,
+    effortEdit: !!cube?.effortEdit,
+  };
+}
