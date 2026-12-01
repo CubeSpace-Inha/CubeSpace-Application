@@ -434,6 +434,27 @@ it("저장을 기다리는 동안 초안의 칸과 단추가 잠겨 고친 것�
   expect(sh.getByRole("group", { name: "넣을 스킬" })).toBeTruthy();
 });
 
+it("저장한 프리셋의 스킬을 바꾸는 저장을 기다리는 동안 스킬 단추가 잠겨 두 번째 바꾸기가 묻히지 않는다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  s.usages.find((u) => u.id === "u4")!.stages[0]!.skills = ["anthropics-skills-frontend-design", "pc-my-notes"];
+  const fake = await renderPresets(s, "/presets?open=u4");
+  const real = fake.api.saveUsage;
+  let go!: () => void;
+  fake.api.saveUsage = (d, id) => new Promise((res) => (go = () => res(real(d, id))));
+  const second = () => screen.getByRole("button", { name: "기획에서 my-notes 빼기" }) as HTMLButtonElement;
+  const add = () => screen.getByRole("button", { name: "스킬 넣기" }) as HTMLButtonElement;
+  press("기획에서 frontend-design 빼기");
+  expect([second().disabled, add().disabled]).toEqual([true, true]);
+  go();
+  await settle();
+  expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
+  expect([second().disabled, add().disabled]).toEqual([false, false]);
+  press("기획에서 my-notes 빼기");
+  go();
+  await settle();
+  expect(within(sheet()).getByText("스킬 없음")).toBeTruthy();
+});
+
 it("초안의 할 일을 고치고 더하고 지운다", async () => {
   await finished();
   const area = () => within(sheet());

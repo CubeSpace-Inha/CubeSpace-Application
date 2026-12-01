@@ -86,6 +86,8 @@ export function Sheet({
     latest.current = preset;
   });
   const saving = useRef(false);
+  // 저장한 프리셋의 스킬 바꾸기를 저장하는 중: 그동안 스킬 단추를 잠근다(누른 것이 말없이 버려지지 않게)
+  const [savingSkill, setSavingSkill] = useState(false);
   // 스킬을 받는 동안 이 칸이 닫혔는지(다른 초안 · 고치기). 효과 본문에서 켜야 StrictMode의 두 번 실행 뒤에도 켜져 있다
   const alive = useRef(false);
   useEffect(() => {
@@ -157,6 +159,7 @@ export function Sheet({
     const u = latest.current;
     if (!u || saving.current) return;
     saving.current = true;
+    setSavingSkill(true);
     try {
       await api.saveUsage(toUsageDraft(withSkill(toDraft(u), at, id, on)), u.id);
       const saved = `‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`;
@@ -165,6 +168,7 @@ export function Sheet({
       fail(e);
     } finally {
       saving.current = false;
+      setSavingSkill(false);
     }
   };
   const setSkill = async (at: number, id: string, on: boolean, note?: string) => {
@@ -284,7 +288,7 @@ export function Sheet({
           skills={s.skills}
           askInstall={s.settings.prefs.askInstall}
           building={si >= built}
-          locked={locked}
+          locked={locked || savingSkill}
           closeKey={draft?.sent}
           edit={edit}
           onAddSkill={(k, install) => addSkill(si, k, install)}
