@@ -1,4 +1,5 @@
-import type { Cube, Snapshot, WindowId } from "@cubespace/protocol";
+import type { Cube, CubeMode, Snapshot, WindowId } from "@cubespace/protocol";
+import { relayout } from "./store";
 
 // 창을 큐브에 묶거나 푸는 규칙. 스냅샷 초안(store.change 안)을 고친다.
 
@@ -14,6 +15,7 @@ export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   w.status = "linked";
   c.window = w.id;
   if (c.state === "idle" && c.link === "up") c.state = "run";
+  relayout(s);
 }
 
 // 묶음을 푼다: 창은 담당 없는 최소화 창, 큐브는 빈다. 최소화를 시킬 창 id를 돌려준다(없으면 null)
@@ -22,5 +24,30 @@ export function unbind(s: Snapshot, c: Cube): WindowId | null {
   if (w) Object.assign(w, { owner: null, status: "minimized" });
   c.window = null;
   c.state = "idle";
+  relayout(s);
   return w?.id ?? null;
+}
+
+// 배터리가 다 된 큐브의 묶임만 푼다. 창은 상태 · 자리 그대로, 배치는 다음 계기에 다시 한다(스펙 6.7)
+export function release(s: Snapshot, c: Cube): void {
+  const w = s.windows.find((x) => x.id === c.window);
+  if (w) w.owner = null;
+  c.window = null;
+  c.state = "idle";
+}
+
+// 맡은 창은 묶임째 기억한다. AI로 가면 내리고, 창으로 오면 패드 위일 때 큐브를 다시 놓을 때처럼 올린다.
+// 내릴 창 id를 돌려준다(없으면 null)
+export function switchMode(s: Snapshot, c: Cube, mode: CubeMode): WindowId | null {
+  if (c.mode === mode) return null;
+  c.mode = mode;
+  relayout(s);
+  if (s.picker?.slot === c.slot) s.picker = null; // 고르던 것은 바꾸지 않고 닫는다
+  const w = s.windows.find((x) => x.id === c.window);
+  if (mode === "ai" && w?.status === "linked") {
+    w.status = "minimized";
+    return w.id;
+  }
+  if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse")) w.status = "linked";
+  return null;
 }

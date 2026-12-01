@@ -23,7 +23,7 @@ export function setup() {
     command,
     skills: noSkills,
   });
-  const pad = createPadLink(store, { command });
+  const pad = createPadLink(store, { command, geometry: () => win.geometry() });
   const win = createWinLink(store);
   attachPicker(store, { command });
   attachNotices(store);
@@ -55,7 +55,8 @@ type Sent = {
 
 // 고르기 · 들기 시험 판. 큐브 A(w1) · B(w2)는 패드 위 창 모드, C는 켜진 채 패드 밖, D는 패드 위지만 무선 끊김.
 // 창은 w1 · w2 · w3(메모장) · w4(최소화) · w5(관리자 권한) · w6(응답 없음). 용도는 견본(u1 웹 앱 개발, u2 강의 슬라이드 …)
-export async function rig() {
+// over로 창마다 자리 · 앞뒤 같은 값을 바꾼다(기본은 모두 화면 전체, 맨 앞)
+export async function rig(over: Record<string, Partial<WinInfo>> = {}) {
   const { store, api, pad, win } = setup();
   seedDev(store);
   seedUsages(store);
@@ -75,12 +76,12 @@ export async function rig() {
       ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
       : type === "listWindows"
         ? [
-            info("w1", "code.exe"),
-            info("w2", "chrome.exe"),
-            info("w3", "notepad.exe"),
-            info("w4", "mspaint.exe", { minimized: true }),
-            info("w5", "taskmgr.exe", { elevated: true }),
-            info("w6", "explorer.exe"),
+            info("w1", "code.exe", over.w1),
+            info("w2", "chrome.exe", over.w2),
+            info("w3", "notepad.exe", over.w3),
+            info("w4", "mspaint.exe", { minimized: true, ...over.w4 }),
+            info("w5", "taskmgr.exe", { elevated: true, ...over.w5 }),
+            info("w6", "explorer.exe", over.w6),
           ]
         : type === "applyLayout"
           ? (payload as Sent["applyLayout"]).items.map((i): ItemResult => ({ hwnd: i.hwnd, ok: true }))

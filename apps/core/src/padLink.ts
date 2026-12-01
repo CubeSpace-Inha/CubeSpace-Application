@@ -1,20 +1,34 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
   PAD_CHECK,
+  PAD_H,
+  PAD_W,
   type Cube,
   type CubeRunState,
   type PadCube,
   type PadToCore,
+  type Snapshot,
+  type WinInfo,
   type WindowCommand,
+  type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
-import { turn } from "./picker";
-import type { Store } from "./store";
+import { bindWindow, release, switchMode } from "./bind";
+import { leftOut } from "./notice";
+import { turn, windowItems } from "./picker";
+import { relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
 // 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
+// 안 묶인 창 모드 큐브를 놓으면 밑의 보이는 안 묶인 창에 묶고, 저전압이면 창은 둔 채 묶임만 푼다(스펙 6.2 · 6.7).
 // 미정: 끊김 보류 같은 나머지 상태 기계와 LED 명령은 아직 없다.
-export function createPadLink(store: Store, side: { command(hwnd: string, cmd: WindowCommand): void }) {
+export function createPadLink(
+  store: Store,
+  side: {
+    command(hwnd: string, cmd: WindowCommand): void;
+    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number }>; // 창 자리 · 앞뒤(winLink)
+  },
+) {
   const known = new Map<string, PadCube>();
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
@@ -28,16 +42,32 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
     if (c.state === "lifted") c.state = back === "idle" && c.window ? "run" : back;
   }
 
-  // 등록된 큐브에 패드 상태를 옮긴다. 패드가 모르는 큐브는 끊김. gone = 이번에 자리가 값 → null로 바뀐 큐브
-  function reflect(gone: string[] = []) {
+  // 놓은 자리(배치와 같은 PAD_W · PAD_H 비율로 화면에 옮김) 밑에서 가장 앞의 보이는 안 묶인 창. 고르기 후보 규칙을 따른다
+  function windowUnder(s: Snapshot, c: Cube): WindowId | undefined {
+    const x = c.xy![0] / PAD_W;
+    const y = c.xy![1] / PAD_H;
+    const geo = side.geometry();
+    const ok = new Set(windowItems(s, c).map((i) => i.id));
+    let best: { id: WindowId; z: number } | undefined;
+    for (const w of s.windows) {
+      const g = geo.get(w.id);
+      // 최소화된 창의 자리는 믿지 않는다(화면 밖 값)
+      if (!g || !ok.has(w.id) || w.status !== "linked" || w.owner !== null) continue;
+      const [x0, y0, x1, y1] = g.rect;
+      if (x0 <= x && x <= x1 && y0 <= y && y <= y1 && (!best || g.z < best.z)) best = { id: w.id, z: g.z };
+    }
+    return best?.id;
+  }
+
+  // 등록된 큐브에 패드 상태를 옮긴다. 패드가 모르는 큐브는 끊김. gone = 이번에 자리가 값 → null로 바뀐 큐브,
+  // placed = 이번 cube 사건의 큐브(놓인 순간이면 밑의 창에 묶는다)
+  function reflect(gone: string[] = [], placed?: string) {
     const lift = store.get().settings.rules.lift;
     const lower: string[] = [];
     store.change((s) => {
       for (const c of s.cubes) {
         const p = known.get(c.mac4);
         c.link = p?.link ?? "down";
-        if (c.link === "down") c.downReason = "link";
-        else delete c.downReason;
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
         if (p) {
           c.battPct = p.battPct;
@@ -45,6 +75,9 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
           c.docked = p.docked ?? false;
           c.charging = p.charging ?? false;
         }
+        if (c.link === "down") c.downReason = p?.lowVolt ? "lowVolt" : p?.asleep ? "sleep" : c.docked ? "dock" : "link";
+        else delete c.downReason;
+        if (p?.lowVolt && c.window) release(s, c);
         // 살짝 뜸: 자리는 앞 값을 지킨다(패드 밖이던 큐브는 밖에 남는다). 패드 위 큐브만 상태를 바꾼다
         if (p?.lifted && p.xy) {
           if (c.xy && !held.has(c.mac4)) {
@@ -54,8 +87,17 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
           continue;
         }
         const wasOff = c.xy === null;
-        c.xy = p?.xy ?? null;
+        const xy = p?.xy ?? null;
+        // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다
+        const shown = s.layout.some((l) => l.window === c.window);
+        if (JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown)) relayout(s);
+        c.xy = xy;
         restore(c);
+        // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)
+        if (c.mac4 === placed && wasOff && c.xy && c.mode === "window" && !c.window) {
+          const id = windowUnder(s, c);
+          if (id) bindWindow(s, c, id);
+        }
         // AI 모드 큐브가 기억하는 창은 놓거나 빼도 건드리지 않는다
         const w = c.mode === "window" ? s.windows.find((x) => x.id === c.window) : undefined;
         if (!w) continue;
@@ -74,11 +116,11 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
     for (const hwnd of lower) side.command(hwnd, lift === "min" ? "minOnly" : "close");
   }
 
-  function update(id: string, patch: Partial<PadCube>) {
+  function update(id: string, patch: Partial<PadCube>, placed?: string) {
     const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null };
     const next = { ...p, ...patch };
     known.set(id, next);
-    reflect(p.xy && !next.xy ? [id] : []);
+    reflect(p.xy && !next.xy ? [id] : [], placed);
   }
 
   // 장치 추가 중이면 확인점 안의 켜진 미등록 큐브 하나를 가장 앞 빈 슬롯에 등록한다. 이름은 슬롯 알파벳(0 = A … 5 = F)
@@ -146,16 +188,42 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
           break;
         }
         case "cube":
-          update(e.payload.id, { xy: e.payload.xy, link: "up", lifted: e.payload.lifted ?? false });
+          // 빼기(xy: null)는 연결을 되살리지 않는다(저전압으로 꺼진 큐브의 빛이 사라질 때도 온다)
+          update(
+            e.payload.id,
+            {
+              xy: e.payload.xy,
+              lifted: e.payload.lifted ?? false,
+              ...(e.payload.xy && { link: "up" as const, lowVolt: false, asleep: false }),
+            },
+            e.payload.id,
+          );
           tryPair();
           break;
-        case "diag":
+        case "diag": {
+          const off = e.payload.lowVolt || e.payload.asleep;
           update(e.payload.id, {
             battPct: e.payload.battPct,
             docked: e.payload.docked ?? false,
             charging: e.payload.charging ?? false,
+            lowVolt: e.payload.lowVolt ?? false,
+            asleep: e.payload.asleep ?? false,
+            ...(off && { link: "down" as const }),
           });
           break;
+        }
+        case "tap": {
+          // 두 번 두드림 = 창 모드 ↔ AI 모드. 끊김 · 패드 밖 · 고르는 중이면 무시한다
+          let hwnd = null as WindowId | null;
+          const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
+          if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
+          store.change((s) => {
+            const c = s.cubes.find((x) => x.slot === c0.slot)!;
+            hwnd = switchMode(s, c, c.mode === "window" ? "ai" : "window");
+          });
+          if (hwnd) side.command(hwnd, "minOnly");
+          break;
+        }
         case "turn":
           store.change((s) => turn(s, e.payload.id, e.payload.dir, Date.now()));
           break;
@@ -174,6 +242,12 @@ export function createPadLink(store: Store, side: { command(hwnd: string, cmd: W
       });
     });
   }
+
+  // 4개 안에 못 드는 큐브가 새로 생기면 그 큐브를 깜빡여 알린다(화면 알림 full4는 notice.ts)
+  store.subscribe((s, prev) => {
+    const before = leftOut(prev);
+    for (const slot of leftOut(s)) if (!before.includes(slot)) find(s.cubes.find((c) => c.slot === slot)!.mac4);
+  });
 
   return { attach, cubes: () => [...known.values()], tryPair, find };
 }

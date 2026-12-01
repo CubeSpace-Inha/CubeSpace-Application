@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
 import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
-import { computeLayout, createStore, emptySnapshot } from "../src/store";
+import { computeLayout, createStore, emptySnapshot, relayout } from "../src/store";
 import { fakeConn } from "./fakeConn";
 import { A, B, rig, setup } from "./rig";
 
@@ -452,7 +452,10 @@ describe("모드별 기억과 큐브 찾기", () => {
 
   it("AI 모드 큐브의 창은 배치에 들지 않는다", () => {
     expect(placed("w1")).toBe(true);
-    r.store.change((s) => (s.cubes[0]!.mode = "ai"));
+    r.store.change((s) => {
+      s.cubes[0]!.mode = "ai";
+      relayout(s); // 모드 전환은 배치 계기
+    });
     expect(win("w1").status).toBe("linked");
     expect(placed("w1")).toBe(false);
   });

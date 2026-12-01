@@ -15,8 +15,9 @@ import {
   type Usage,
   type WindowCommand,
 } from "@cubespace/protocol";
+import { switchMode } from "./bind";
 import { prune } from "./picker";
-import type { Store } from "./store";
+import { relayout, type Store } from "./store";
 
 // 화면 API의 core 쪽 구현. 규칙은 client 가짜 API(renderer/dev/fakeApi.ts)와 같다.
 // 창 영역(layout)은 store가 큐브 자리로 다시 계산하므로 여기서는 고치지 않는다.
@@ -60,21 +61,10 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
   return {
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
-    // 맡은 창은 묶임째 기억한다. AI로 가면 내리고, 창으로 오면 패드 위일 때 큐브를 다시 놓을 때처럼 올린다(applyLayout)
+    // 패드의 두 번 두드림과 같은 규칙(bind.ts switchMode)
     setMode(slot, mode) {
       let hwnd = null as string | null;
-      const result = change(slot, (s, c) => {
-        if (c.mode === mode) return;
-        c.mode = mode;
-        if (s.picker?.slot === slot) s.picker = null; // 고르던 것은 바꾸지 않고 닫는다
-        const w = s.windows.find((x) => x.id === c.window);
-        if (mode === "ai" && w?.status === "linked") {
-          w.status = "minimized";
-          hwnd = w.id;
-        } else if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse")) {
-          w.status = "linked";
-        }
-      });
+      const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
     },
@@ -147,6 +137,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       done(() =>
         store.change((s) => {
           Object.assign(s.settings.rules, patch);
+          relayout(s); // 나누기 규칙이 바뀌면 바로 다시 배치한다
           prune(s, Date.now()); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
         }),
       ),
@@ -166,6 +157,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        relayout(s); // 등록 해제도 묶임을 푼다
         prune(s, Date.now());
       }),
   };

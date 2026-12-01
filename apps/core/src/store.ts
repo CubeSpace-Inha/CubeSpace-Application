@@ -32,16 +32,29 @@ export function emptySnapshot(): Snapshot {
   };
 }
 
-// 배치에 들 자격이 있는 큐브: 창 모드 · 연결됨 · 패드 위 · 켜져 있는 창을 맡음(AI 모드 큐브는 창을 기억만 한다)
+// 배치에 들 자격이 있는 큐브: 창 모드 · 패드가 자리를 보냄 · 켜져 있는 창을 맡음(AI 모드 큐브는 창을 기억만 한다).
+// 빛이 보이는 동안은 무선이 끊겨도 남는다(스펙 6.7). 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로
 export function placeable(s: Snapshot): Snapshot["cubes"] {
+  const shown = (c: Snapshot["cubes"][number]) => s.layout.some((p) => p.window === c.window);
   return s.cubes
-    .filter((c) => c.mode === "window" && c.link === "up" && c.xy && c.window)
-    .filter((c) => s.windows.some((w) => w.id === c.window && w.status === "linked"));
+    .filter((c) => c.mode === "window" && c.xy && c.window)
+    .filter((c) => s.windows.some((w) => w.id === c.window && w.status === "linked"))
+    .sort((a, b) => Number(shown(b)) - Number(shown(a)));
+}
+
+// 배치 계기(놓기 · 옮기기 · 빼기 · 모드 전환 · 묶기 · 풀기)로 표시한 변경만 끝날 때 배치를 다시 계산한다.
+// 배터리 · 목록 갱신 같은 다른 변경으로는 창이 움직이지 않는다(스펙 6.7)
+const dirty = new WeakSet<Snapshot>();
+export function relayout(s: Snapshot): void {
+  dirty.add(s);
 }
 
 // 패드 위에 있고 창이 켜져 있는 큐브의 창을 규칙대로 나눈다(4개까지)
 export function computeLayout(s: Snapshot): Placement[] {
-  const placed = placeable(s).slice(0, 4);
+  // 고른 넷은 슬롯 순서로 둔다(배치 줄 순서가 넣은 순서에 따라 흔들리지 않게)
+  const placed = placeable(s)
+    .slice(0, 4)
+    .sort((a, b) => a.slot - b.slot);
   const rects = splitRects(placed as { xy: [number, number] }[], s.settings.rules);
   return placed.map((c, i) => {
     const [x, y, w, h] = rects[i]!;
@@ -57,7 +70,7 @@ export function createStore(initial: Snapshot = emptySnapshot()) {
 
   function set(next: Snapshot) {
     const prev = current;
-    current = { ...next, layout: computeLayout(next) };
+    current = dirty.has(next) ? { ...next, layout: computeLayout(next) } : next;
     for (const l of listeners) l(current, prev);
   }
 

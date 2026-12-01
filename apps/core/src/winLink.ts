@@ -13,7 +13,7 @@ import type {
 import { SELF_EXES, appOf } from "./apps";
 import { notify } from "./notice";
 import { prune } from "./picker";
-import type { Store } from "./store";
+import { relayout, type Store } from "./store";
 
 const POLL_MS = 250;
 
@@ -48,6 +48,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
           w.status = r.error === "관리자 권한 창" ? "excluded" : "noResponse";
           const owner = s.cubes.find((c) => c.name === w.owner);
           if (owner && w.status !== was) notify(s, owner.slot, "cantMove", Date.now());
+          if (w.status !== was) relayout(s); // 옮기지 못한 창을 빼고 이번 배치를 마저 맞춘다
           log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
         }
       }
@@ -109,7 +110,11 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       if (e.type === "windowClosed")
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
-          for (const cube of s.cubes) if (cube.window === e.payload.hwnd) cube.window = null;
+          for (const cube of s.cubes)
+            if (cube.window === e.payload.hwnd) {
+              cube.window = null;
+              relayout(s); // 맡은 창이 닫히면 묶임이 풀린다
+            }
           prune(s, Date.now());
         });
     });
@@ -122,6 +127,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         s.windows = list.map((w) => toWindow(s, w));
         // 사라진 창을 맡던 큐브는 빈다
         for (const cube of s.cubes) if (cube.window && !list.some((w) => w.hwnd === cube.window)) cube.window = null;
+        relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
         prune(s, Date.now());
       });
       applyLayout(store.get());
