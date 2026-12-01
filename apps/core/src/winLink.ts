@@ -93,6 +93,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
     c.onClose(() => {
       if (conn === c) {
         conn = null;
+        latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
         clearTimeout(timer);
       }
     });

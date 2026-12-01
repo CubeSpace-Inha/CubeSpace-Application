@@ -42,7 +42,9 @@ describe("winLink 창 자리", () => {
     await vi.advanceTimersByTimeAsync(250);
     expect(polls(w)).toBe(2);
 
+    expect(win.geometry().size).toBe(1);
     w.conn.close();
+    expect(win.geometry().size).toBe(0);
     await vi.advanceTimersByTimeAsync(2000);
     expect(polls(w)).toBe(2);
 
