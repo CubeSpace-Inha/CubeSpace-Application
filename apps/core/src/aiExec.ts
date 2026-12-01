@@ -284,6 +284,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         sandbox: st.access === "read" ? "read-only" : "workspace-write",
         approvalPolicy: "never",
         developerInstructions: (job.priorities.length ? `일하는 태도: ${job.priorities.join(", ")}\n\n` : "") + st.md,
+        ephemeral: true, // 할 일 · 답이 든 대화 기록을 codex-home에 남기지 않는다
       });
       if (gone()) return;
       const threadId = isObj(t) && isObj(t.thread) ? t.thread.id : undefined;

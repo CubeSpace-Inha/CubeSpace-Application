@@ -276,6 +276,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
         sandbox: "read-only",
         approvalPolicy: "never",
         developerInstructions: `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", "plan")}`,
+        ephemeral: true,
       },
     ]);
     expect(turnsOf()).toEqual([{ threadId: "T1", input: [{ type: "text", text: "로그인 고치기" }] }]);
@@ -350,6 +351,8 @@ describe("실행기(대역 · 가짜 시계)", () => {
       item(4, "completed", say("m4", "검토할게요"));
       await finishTurn(4, "검토 끝");
       expect(threads().map((x) => x.sandbox)).toEqual(["read-only", "read-only", "workspace-write", "read-only"]);
+      // 과정마다 Codex가 대화 기록을 디스크에 남기지 않게 한다
+      expect(threads().map((x) => x.ephemeral)).toEqual([true, true, true, true]);
       expect(threads().map((x) => x.developerInstructions)).toEqual(
         ["plan", "design", "implement", "review"].map(
           (k) => `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", k)}`,
@@ -1044,7 +1047,7 @@ describe("실행기(가짜 서버 자식)", () => {
     expect(existsSync(tmp)).toBe(false);
     expect(sent(1, "skills/extraRoots/set")).toEqual([{ extraRoots: [tmp] }]);
     expect(sent(1, "thread/start")).toEqual([
-      expect.objectContaining({ cwd: work, sandbox: "read-only", approvalPolicy: "never" }),
+      expect.objectContaining({ cwd: work, sandbox: "read-only", approvalPolicy: "never", ephemeral: true }),
     ]);
     expect(sent(1, "turn/start")).toEqual([{ threadId: "T1", input: [{ type: "text", text: "요약해 줘" }] }]);
   });
