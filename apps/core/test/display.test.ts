@@ -90,6 +90,7 @@ describe("padCells", () => {
           { id: NONE, title: "", sub: "" },
         ],
         index: 0,
+        level: 1,
         until: 0,
       };
     });
@@ -107,6 +108,7 @@ describe("padCells", () => {
           { id: NONE, title: "", sub: "" },
         ],
         index: 1,
+        level: 1,
         until: 0,
       };
     });

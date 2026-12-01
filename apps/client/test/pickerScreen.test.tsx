@@ -13,6 +13,7 @@ const withList: Snapshot = {
     slot: 0,
     kind: "window",
     index: 1,
+    level: 1,
     until: Date.now() + 1000,
     items: [
       { id: "w1", title: "cube-space", sub: "VS Code", app: "VS Code" },
@@ -23,17 +24,15 @@ const withList: Snapshot = {
   },
 };
 
-test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄과 남은 시간 테두리", async () => {
+test("목록: 칸 4개, 둘째만 선택, 마지막은 묶지 않음, 이름 줄. 남은 시간 테두리는 없다", async () => {
   const { container } = render(<PickerScreen api={createFakeApi(withList).api} />);
   const options = await screen.findAllByRole("option");
   expect(options).toHaveLength(4);
   expect(options.map((o) => o.getAttribute("aria-selected"))).toEqual(["false", "true", "false", "false"]);
   expect(options[3]!.getAttribute("aria-label")).toBe("묶지 않음");
   expect(container.querySelector(".pcap b")!.textContent).toBe("데이터시트");
-  // 남은 시간은 강조 칸 둘레를 도는 테두리다(막대 없음)
-  const ring = screen.getByRole("progressbar");
-  expect(options[1]!.contains(ring)).toBe(true);
-  expect(ring.querySelector("path")!.getAttribute("d")).toMatch(/^M56 1\.5/); // 위쪽 가운데에서 시작
+  // 셔틀 다이얼은 0으로 되돌릴 때 확정해 확정 시각이 없다. 남은 시간 테두리 · 막대 모두 없다
+  expect(screen.queryByRole("progressbar")).toBeNull();
   expect(container.querySelector(".pbar")).toBeNull();
   expect(screen.getByRole("listbox").getAttribute("aria-label")).toBe("큐브 A · 창 고르기");
 });

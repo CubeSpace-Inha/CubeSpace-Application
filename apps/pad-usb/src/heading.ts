@@ -115,7 +115,6 @@ export function createHeadings() {
   const set = (id: string, d: number) => deg.set(id, (((d % 360) + 360) % 360) as Deg);
   return {
     docked: (id: string) => set(id, 0),
-    turned: (id: string, dir: "cw" | "ccw") => set(id, (deg.get(id) ?? 0) + (dir === "cw" ? 90 : -90)),
     pushed: (id: string, d: Deg) => set(id, d),
     get: (id: string): Deg => deg.get(id) ?? 0,
   };

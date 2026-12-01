@@ -16,7 +16,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
-import { turn, windowItems } from "./picker";
+import { dial, windowItems } from "./picker";
 import { inLayout, pushLines, relayout, type Store } from "./store";
 
 // 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
@@ -260,9 +260,14 @@ export function createPadLink(
           if (hwnd) side.command(hwnd, "minOnly");
           break;
         }
-        case "turn":
-          store.change((s) => turn(s, e.payload.id, e.payload.dir, Date.now()));
+        case "dial": {
+          let hwnd = null as WindowId | null;
+          store.change((s) => (hwnd = dial(s, e.payload.id, e.payload.level, Date.now())));
+          if (hwnd) side.command(hwnd, "minOnly");
           break;
+        }
+        case "tap3":
+          break; // 세 번 두드림에 무엇을 할지는 아직 정하지 않았다(Task 21)
       }
     });
     conn.onClose(() => {

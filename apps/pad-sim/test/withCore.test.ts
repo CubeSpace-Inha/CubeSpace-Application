@@ -18,7 +18,7 @@ seedDev(store);
 const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
 const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
 const win = createWinLink(store);
-const picker = attachPicker(store, side);
+const picker = attachPicker(store);
 let kids: { stop(): void }[] = [];
 let sim: Awaited<ReturnType<typeof startSim>>;
 let fake: Awaited<ReturnType<typeof startFakeWin>>;
@@ -53,10 +53,12 @@ it("가상 패드에서 큐브를 놓고 돌리면 core에 고르기 목록이 �
   sim.ops.cube("A2:F0", [40, 60]);
   await until(() => store.get().cubes[0]!.xy?.[0] === 40);
   await until(() => store.get().windows.length === 10);
-  sim.ops.turn("A2:F0", "cw");
+  sim.ops.dial("A2:F0", 1);
   await until(() => store.get().picker?.slot === 0);
   expect(store.get().picker!.items.some((i) => i.id === "1008")).toBe(false); // 관리자 권한 창(taskmgr)은 후보에 없다
-  store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 1.5초 확정은 core 고르기 시험이 가짜 시계로 본다
+  sim.ops.dial("A2:F0", 0); // 0으로 되돌리면 확정하고 닫는다
+  await until(() => store.get().picker === null);
+  store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 칸 넘기기는 core 고르기 시험이 가짜 시계로 본다
   await until(() => fake.layout().some((i) => i.hwnd === "1001"));
 });
 

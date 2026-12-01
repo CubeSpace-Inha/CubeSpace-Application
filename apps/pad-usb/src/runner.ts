@@ -1,5 +1,5 @@
 // 패드 줄 → core 메시지. 포트·pipe를 모르는 순수 부분이라 기록 파일로 시험한다(명세 7.5).
-// 시계: identity·tracker·heading은 모두 패드 millis()(F·A 줄의 ms)로 돈다. 줄에 ms가 없는 C·E·B는
+// 시계: identity·tracker·heading은 모두 패드 millis()(F·A 줄의 ms)로 돈다. 줄에 ms가 없는 C·E·D·B는
 // 받은 시각(recvMs)에 마지막 F의 (패드 ms − recvMs) 차를 더해 패드 시계로 옮긴다.
 import type { LedCommand } from "../../../packages/protocol/src/pad";
 import { createHeadings, estimateHeading } from "./heading";
@@ -31,7 +31,7 @@ export function createRunner(
   const finds = new Map<string, number>(); // 큐브 id → 깜빡임 끝낼 패드 ms
   const tracks = new Map<string, Track>();
   const accs = new Map<string, Acc[]>();
-  // 첫 F 전의 C·E·B는 패드 시계 차를 모르니 쌓아 뒀다가 첫 F 뒤에 순서대로 처리한다
+  // 첫 F 전의 C·E·D·B는 패드 시계 차를 모르니 쌓아 뒀다가 첫 F 뒤에 순서대로 처리한다
   let pending: { recvMs: number; text: string }[] = [];
   let gotFrame = false;
   let lastFrame: string | null = null;
@@ -86,9 +86,6 @@ export function createRunner(
         t.still = 0;
         tracks.set(id, t);
         touched.add(id);
-      } else if (o.type === "turn") {
-        headings.turned(o.payload.id, o.payload.dir);
-        redraw(o.payload.id);
       } else if (o.type === "diag" && o.payload.docked) {
         headings.docked(o.payload.id);
         redraw(o.payload.id);
@@ -133,8 +130,11 @@ export function createRunner(
       case "E":
         emit(identity.event(l.slot, l.seq, l.ev, now), false);
         break;
+      case "D":
+        emit(identity.dial(l.slot, l.seq, l.level, now), false);
+        break;
       case "B":
-        emit(identity.battery(l.slot, l.mv), false);
+        emit(identity.battery(l.slot, l.pct, l.state), false);
         break;
       case "A": {
         const id = slotOf.get(l.slot);
@@ -198,6 +198,11 @@ export function createRunner(
     led(cmd: LedCommand) {
       leds.set(cmd.cubeId, cmd);
       if (!finds.has(cmd.cubeId)) sendLed(cmd.cubeId, cmd);
+    },
+    // 큰 에러 표시: 연결된 큐브만(모르는 큐브는 버린다)
+    error(id: string, on: boolean) {
+      const slot = slotFor(id);
+      if (slot !== undefined) toPad(out.error(slot, on));
     },
     padFrame(cells: string) {
       lastFrame = cells;

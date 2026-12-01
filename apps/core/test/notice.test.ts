@@ -33,14 +33,14 @@ const aiCube = (settings: CubeSetting[]) =>
 describe("안 될 때 이유 알림", () => {
   it("후보가 없는 큐브를 돌리면 noWindows가 뜨고 목록은 열리지 않는다", () => {
     noCandidates();
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     expect(store.get().picker).toBeNull();
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "noWindows" });
   });
 
   it("2500 ms 뒤에 사라진다(2499 ms에는 아직 있다)", () => {
     noCandidates();
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     vi.advanceTimersByTime(NOTICE_MS - 1);
     expect(store.get().notice).not.toBeNull();
     vi.advanceTimersByTime(1);
@@ -49,23 +49,23 @@ describe("안 될 때 이유 알림", () => {
 
   it("목록이 열리는 돌리기는 앞 알림을 지운다", () => {
     aiCube([]);
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     expect(store.get().notice?.kind).toBe("noSettings");
     aiCube([
       { usage: "u1", stage: "all" },
       { usage: "u2", stage: "all" },
     ]);
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     expect(store.get().picker).not.toBeNull();
     expect(store.get().notice).toBeNull();
   });
 
   it("AI 큐브: 세팅 0개는 noSettings, 1개는 oneSetting", () => {
     aiCube([]);
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "noSettings" });
     aiCube([{ usage: "u1", stage: "all" }]);
-    pad.send("turn", { id: A, dir: "cw" });
+    pad.send("dial", { id: A, level: 1 });
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "oneSetting" });
     expect(store.get().picker).toBeNull();
   });
@@ -73,7 +73,7 @@ describe("안 될 때 이유 알림", () => {
   it("패드 밖 · 끊긴 큐브를 돌려도 알림은 없다", () => {
     aiCube([]);
     pad.send("cube", { id: B, xy: null }); // 패드에서 뺐다(살짝 뜬 큐브는 돌리기를 받는다)
-    for (const id of [C_OFF_PAD, D_DOWN, B]) pad.send("turn", { id, dir: "cw" });
+    for (const id of [C_OFF_PAD, D_DOWN, B]) pad.send("dial", { id, level: 1 });
     expect(store.get().notice).toBeNull();
   });
 

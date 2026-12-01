@@ -7,11 +7,14 @@ describe("parseLine", () => {
     expect(parseLine("F,1,2,3")).toBeNull();
   });
   it("E·C·B·A·H·# 줄", () => {
-    expect(parseLine("E,2,9,turn_r")).toEqual({ k: "E", slot: 2, seq: 9, ev: "turn_r" });
+    expect(parseLine("E,2,9,tap3")).toEqual({ k: "E", slot: 2, seq: 9, ev: "tap3" });
+    expect(parseLine("E,2,9,turn_r")).toBeNull(); // 90도 돌리기는 다이얼로 바뀌었다
     expect(parseLine("E,2,9,bogus")).toBeNull();
     expect(parseLine("C,4,up,A1B2C3D4E5F6")).toEqual({ k: "C", slot: 4, up: true, mac: "A1B2C3D4E5F6" });
     expect(parseLine("C,4,down")).toEqual({ k: "C", slot: 4, up: false });
-    expect(parseLine("B,3,3700")).toEqual({ k: "B", slot: 3, mv: 3700 });
+    expect(parseLine("B,3,3700,42,1")).toEqual({ k: "B", slot: 3, mv: 3700, pct: 42, state: 1 });
+    expect(parseLine("B,3,3700")).toBeNull();
+    expect(parseLine("B,3,3700,42,3")).toBeNull();
     expect(parseLine("A,500,1,7,-12,30")).toEqual({ k: "A", ms: 500, slot: 1, seq: 7, ax: -12, ay: 30 });
     expect(parseLine("H,1.0.0,AABBCCDDEEFF,0,1,2,3,4,5,6")).toEqual({
       k: "H",
@@ -20,6 +23,13 @@ describe("parseLine", () => {
       zero: [0, 1, 2, 3, 4, 5, 6],
     });
     expect(parseLine("#boot ok")).toEqual({ k: "#", text: "boot ok" });
+  });
+  it("D 줄: 다이얼 단계 −2..2", () => {
+    expect(parseLine("D,2,9,-2")).toEqual({ k: "D", slot: 2, seq: 9, level: -2 });
+    expect(parseLine("D,2,10,0\r")).toEqual({ k: "D", slot: 2, seq: 10, level: 0 });
+    expect(parseLine("D,2,9,3")).toBeNull();
+    expect(parseLine("D,2,9")).toBeNull();
+    expect(parseLine("D,7,9,1")).toBeNull();
   });
   it("잡글·범위 밖 칸·줄 끝 CR은 처리한다", () => {
     expect(parseLine("rst:0x1 (POWERON)")).toBeNull();
@@ -38,6 +48,8 @@ describe("out", () => {
     expect(out.led(1, "FFDC00", true, [0x18, 0x3c, 0x7e, 0xff, 0xff, 0x7e, 0x3c, 0x18])).toBe(
       "led,1,FFDC00,1,183C7EFFFF7E3C18\n",
     );
+    expect(out.error(2, true)).toBe("error,2,1\n");
+    expect(out.error(2, false)).toBe("error,2,0\n");
     expect(out.frame(".".repeat(384))).toBe("W" + ".".repeat(384) + "\n");
   });
 });

@@ -200,7 +200,7 @@ export const FIXTURES: Record<string, Snapshot> = {
     s.cubes = s.cubes.slice(0, 3);
     for (const w of s.windows) if (w.owner && !s.cubes.some((c) => c.name === w.owner)) w.owner = null;
   }),
-  // 큐브 A의 창 고르기 목록이 열렸다(고르기 바 미리보기). 후보는 core windowItems 규칙대로이고, 끝나지 않게 확정 시각을 멀리 둔다
+  // 큐브 A의 창 고르기 목록이 열렸다(고르기 바 미리보기). 후보는 core windowItems 규칙대로이고, 창이 숨지 않게 다음 칸 시각을 멀리 둔다
   picker: scene((s) => {
     const items = s.windows
       .filter((w) => (w.owner === null || w.owner === "A") && (w.status === "linked" || w.status === "minimized"))
@@ -210,6 +210,7 @@ export const FIXTURES: Record<string, Snapshot> = {
       kind: "window",
       items: [...items, { id: "none", title: "묶지 않음", sub: "" }],
       index: 0,
+      level: 1,
       until: Number.MAX_SAFE_INTEGER,
     };
   }),

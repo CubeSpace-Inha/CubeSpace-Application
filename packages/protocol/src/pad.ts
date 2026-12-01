@@ -8,6 +8,9 @@ export type Xy = [number, number]; // 패드 위 자리(mm)
 // 살짝 뜬 큐브가 적외선을 더 내는 시간(초). 지나면 패드가 xy: null을 보낸다(core는 세지 않는다)
 export const LIFT_HOLD_SEC = 3;
 
+// 큐브 다이얼 단계: 놓은 방향이 0, 조금 돌리면 ±1, 많이 돌리면 ±2(+ = 오른쪽 = 다음). 바뀔 때만 온다
+export type DialLevel = -2 | -1 | 0 | 1 | 2;
+
 // docked · charging은 없으면 거짓이다
 export type PadCube = {
   id: string;
@@ -25,8 +28,9 @@ export type PadToCore =
   | Envelope<"hello", { role: "pad"; padId: string; fw: string }>
   | Envelope<"sync", { cubes: PadCube[] }> // 연결 직후 · 재연결 때 전체 상태
   | Envelope<"cube", { id: string; xy: Xy | null; lifted?: true }> // 놓기 · 옮기기(xy), 살짝 뜸(lifted), 빼기(null)
-  | Envelope<"turn", { id: string; dir: "cw" | "ccw" }> // 90도 한 칸. cw = 오른쪽 = 다음
-  | Envelope<"tap", { id: string }> // 두드림
+  | Envelope<"dial", { id: string; level: DialLevel }> // 셔틀 다이얼. 넘기기는 core가 한다
+  | Envelope<"tap", { id: string }> // 두 번 두드림
+  | Envelope<"tap3", { id: string }> // 세 번 두드림
   | Envelope<
       "diag",
       {
@@ -50,5 +54,9 @@ export type LedCommand = {
 
 // find = 큐브 찾기: 그 큐브의 윗면을 깜빡이게 한다
 // padFrame = 패드 24 × 16 LED 한 판(칸마다 한 글자, 행 우선)
+// error = 큰 에러 표시(윗면 테두리 빨강 깜빡임) 켬 · 끔
 export type CoreToPad =
-  Envelope<"led", LedCommand> | Envelope<"find", { cubeId: string }> | Envelope<"padFrame", { cells: string }>;
+  | Envelope<"led", LedCommand>
+  | Envelope<"find", { cubeId: string }>
+  | Envelope<"padFrame", { cells: string }>
+  | Envelope<"error", { cubeId: string; on: boolean }>;

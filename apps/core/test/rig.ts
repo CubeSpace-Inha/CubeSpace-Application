@@ -26,7 +26,7 @@ export function setup() {
   const pad = createPadLink(store, { command, geometry: () => win.geometry() });
   const win = createWinLink(store);
   win.onGeometry(() => pad.redraw());
-  attachPicker(store, { command });
+  attachPicker(store);
   attachNotices(store);
   return { store, api, pad, win, calls };
 }

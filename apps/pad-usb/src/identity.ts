@@ -1,14 +1,15 @@
 // 빛점과 큐브 BLE 사건을 짝지어 "이 빛이 어느 큐브인가"를 정한다(명세 6.2·6.3·6.6·6.7). 순수 함수만 둔다.
 // 시간은 전부 인자로 받고, 프레임 ms와 nowMs는 같은 시계여야 한다(tracker.hold도 같은 가정).
 import type { PadCube } from "../../../packages/protocol/src/pad";
-import { cubeId, out } from "./lines";
+import { cubeId, out, type BattState, type DialLevel } from "./lines";
 import { sensorXy } from "./tracker";
 
 export type Out =
   | { to: "pad"; line: string }
   | { to: "core"; type: "cube"; payload: { id: string; xy: [number, number] | null; lifted?: true } }
-  | { to: "core"; type: "turn"; payload: { id: string; dir: "cw" | "ccw" } }
+  | { to: "core"; type: "dial"; payload: { id: string; level: DialLevel } }
   | { to: "core"; type: "tap"; payload: { id: string } }
+  | { to: "core"; type: "tap3"; payload: { id: string } }
   | { to: "core"; type: "sync" }
   | {
       to: "core";
@@ -356,14 +357,19 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     return o;
   }
 
-  function event(slotNo: number, seq: number, ev: string, nowMs: number): Out[] {
-    now = nowMs;
-    const o: Out[] = [];
+  // 큐브 seq는 사건(E)과 다이얼(D)이 같이 쓴다: 빠진 수를 센다
+  function counted(slotNo: number, seq: number) {
     const st = stat.get(slotNo) ?? { events: 0, missed: 0, lastSeq: null };
     stat.set(slotNo, st);
     st.events++;
     if (st.lastSeq !== null && seq > st.lastSeq + 1) st.missed += seq - st.lastSeq - 1;
     st.lastSeq = seq;
+  }
+
+  function event(slotNo: number, seq: number, ev: string, nowMs: number): Out[] {
+    now = nowMs;
+    const o: Out[] = [];
+    counted(slotNo, seq);
 
     const s = slots.get(slotNo);
     if (s) {
@@ -414,10 +420,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         case "tap2":
           if (s.seated) o.push({ to: "core", type: "tap", payload: { id: c.id } });
           break;
-        case "turn_r":
-        case "turn_l":
-          if (s.seated)
-            o.push({ to: "core", type: "turn", payload: { id: c.id, dir: ev === "turn_r" ? "cw" : "ccw" } });
+        case "tap3":
+          if (s.seated) o.push({ to: "core", type: "tap3", payload: { id: c.id } });
           break;
         case "dock":
           // 큐브는 잠들어 충전 끝을 모르므로 도크 위 = 충전 중
@@ -438,12 +442,25 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     return o;
   }
 
-  function battery(slotNo: number, mv: number): Out[] {
+  // 자리 잡은 큐브만: 누구인지 모르는 빛의 큐브가 목록을 열면 안 된다
+  function dialed(slotNo: number, seq: number, level: DialLevel, nowMs: number): Out[] {
+    now = nowMs;
+    const o: Out[] = [];
+    counted(slotNo, seq);
+    const s = slots.get(slotNo);
+    if (s?.seated) o.push({ to: "core", type: "dial", payload: { id: s.id, level } });
+    resolve(o);
+    return o;
+  }
+
+  // %는 큐브가 자기 전압 표로 낸 값을 그대로 쓴다(B 줄의 mV는 기록에만 남는다)
+  function battery(slotNo: number, pct: number, state: BattState): Out[] {
     const s = slots.get(slotNo);
     if (!s) return [];
     const c = cubes.get(s.id)!;
-    c.battPct = Math.round(Math.min(100, Math.max(0, ((mv - 3600) / 600) * 100)));
-    return [diag(c, {})];
+    c.battPct = pct;
+    c.docked = c.charging = state === 1;
+    return [diag(c, state === 1 ? { docked: true, charging: true } : {})];
   }
 
   function frame(ms: number, mv: number[]): Out[] {
@@ -564,6 +581,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   return {
     link,
     event,
+    dial: dialed,
     battery,
     frame,
     tick,

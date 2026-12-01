@@ -365,17 +365,23 @@ describe("사건과 전지", () => {
     return s;
   }
 
-  it("자리 안 잡은 큐브의 turn_r → 없음, 자리 잡은 큐브 → turn{cw}", () => {
+  it("자리 안 잡은 큐브의 D·tap3 → 없음, 자리 잡은 큐브 → dial{level}·tap3", () => {
     const s = one();
-    s.ev(1, "turn_r");
-    expect(s.outs.some((x) => x.to === "core" && x.type === "turn")).toBe(false);
+    const core = () => s.outs.filter((x) => x.to === "core" && (x.type === "dial" || x.type === "tap3"));
+    s.feed(s.id.dial(1, 1, 1, s.t));
+    s.ev(1, "tap3");
+    expect(core()).toEqual([]);
     s.ev(1, "placed");
     s.light(1, P1);
     s.run(1500);
-    s.ev(1, "turn_r");
-    s.ev(1, "turn_l");
-    const t = s.outs.filter((x) => x.to === "core" && x.type === "turn") as Extract<Out, { type: "turn" }>[];
-    expect(t.map((x) => x.payload.dir)).toEqual(["cw", "ccw"]);
+    s.feed(s.id.dial(1, 2, 2, s.t));
+    s.feed(s.id.dial(1, 3, 0, s.t));
+    s.ev(1, "tap3");
+    expect(core().map((x) => [x.type, (x as { payload: object }).payload])).toEqual([
+      ["dial", { id: idOf(1), level: 2 }],
+      ["dial", { id: idOf(1), level: 0 }],
+      ["tap3", { id: idOf(1) }],
+    ]);
   });
 
   it("lowbatt · sleep · dock → diag", () => {
@@ -390,10 +396,15 @@ describe("사건과 전지", () => {
     expect(s.id.cubes()[0]).toMatchObject({ lowVolt: true, asleep: true, docked: true, link: "up" });
   });
 
-  it("B 줄 → battPct", () => {
+  it("B 줄의 %를 그대로 battPct로, 상태 1(도크)이면 docked · charging", () => {
     const s = one();
-    const pct = (mv: number) => (s.id.battery(1, mv)[0] as Extract<Out, { type: "diag" }>).payload.battPct;
-    expect([pct(3600), pct(3900), pct(4200), pct(5000), pct(3000)]).toEqual([0, 50, 100, 100, 0]);
+    const d = (pct: number, state: 0 | 1 | 2) =>
+      (s.id.battery(1, pct, state)[0] as Extract<Out, { type: "diag" }>).payload;
+    expect(d(42, 0)).toEqual({ id: idOf(1), rssi: null, battPct: 42 });
+    expect(d(88, 1)).toEqual({ id: idOf(1), rssi: null, battPct: 88, docked: true, charging: true });
+    expect(s.id.cubes()[0]).toMatchObject({ battPct: 88, docked: true, charging: true });
+    expect(d(90, 2)).toEqual({ id: idOf(1), rssi: null, battPct: 90 });
+    expect(s.id.cubes()[0]!.docked).toBeUndefined();
   });
 });
 

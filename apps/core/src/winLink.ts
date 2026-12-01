@@ -54,7 +54,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
           log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
         }
       }
-      prune(s, Date.now());
+      prune(s);
     });
   }
 
@@ -119,7 +119,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
               cube.window = null;
               relayout(s); // 맡은 창이 닫히면 묶임이 풀린다
             }
-          prune(s, Date.now());
+          prune(s);
         });
     });
     try {
@@ -132,7 +132,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
         // 사라진 창을 맡던 큐브는 빈다
         for (const cube of s.cubes) if (cube.window && !list.some((w) => w.hwnd === cube.window)) cube.window = null;
         relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
-        prune(s, Date.now());
+        prune(s);
       });
       geoChanged(); // 창 목록이 상태에 들어간 뒤에 그려야 중간 그림이 안 나간다
       applyLayout(store.get());

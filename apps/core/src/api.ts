@@ -101,7 +101,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         else s.usages.push(next);
         // 틀이 바뀌어 사라진 과정을 가리키는 줄을 뺀다
         for (const c of s.cubes) pruneSettings(s.usages, c);
-        prune(s, Date.now());
+        prune(s);
       });
       return Promise.resolve(saved);
     },
@@ -112,7 +112,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           seeIds(s.usages);
           s.usages = s.usages.filter((u) => u.id !== id);
           for (const c of s.cubes) pruneSettings(s.usages, c);
-          prune(s, Date.now());
+          prune(s);
         }),
       ),
     addCubeSetting(slot, setting) {
@@ -122,13 +122,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return change(slot, (s, c) => {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });
-        prune(s, Date.now());
+        prune(s);
       });
     },
     removeCubeSetting: (slot, usage) =>
       change(slot, (s, c) => {
         filterSettings(c, (x) => x.usage !== usage);
-        prune(s, Date.now());
+        prune(s);
       }),
     installSkill: (id) => side.skills.install(id),
     importLocalSkills: () => Promise.resolve(side.skills.importLocal()),
@@ -138,7 +138,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         store.change((s) => {
           Object.assign(s.settings.rules, patch);
           relayout(s); // 나누기 규칙이 바뀌면 바로 다시 배치한다
-          prune(s, Date.now()); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
+          prune(s); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
         }),
       ),
     setPrefs: (patch) => done(() => store.change((s) => Object.assign(s.settings.prefs, patch))),
@@ -158,7 +158,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
         relayout(s); // 등록 해제도 묶임을 푼다
-        prune(s, Date.now());
+        prune(s);
       }),
   };
 }

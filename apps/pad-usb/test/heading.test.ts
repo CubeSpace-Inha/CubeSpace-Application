@@ -80,19 +80,15 @@ describe("estimateHeading", () => {
 });
 
 describe("createHeadings", () => {
-  it("도크 0, 시계 방향 두 번 180, 밀기 270", () => {
+  it("도크 0, 밀기 270, 다시 도크 0. 다이얼은 방향을 바꾸지 않아 돌리기 함수가 없다", () => {
     const h = createHeadings();
     h.docked("A1:B2");
     expect(h.get("A1:B2")).toBe(0);
-    h.turned("A1:B2", "cw");
-    h.turned("A1:B2", "cw");
-    expect(h.get("A1:B2")).toBe(180);
     h.pushed("A1:B2", 270);
     expect(h.get("A1:B2")).toBe(270);
-    h.turned("A1:B2", "cw");
+    h.docked("A1:B2");
     expect(h.get("A1:B2")).toBe(0);
-    h.turned("A1:B2", "ccw");
-    expect(h.get("A1:B2")).toBe(270);
+    expect("turned" in h).toBe(false);
   });
 });
 

@@ -1,5 +1,7 @@
 // 실물 패드와 주고받는 USB 시리얼 줄(명세 7.4). 순수 함수만 둔다.
-export type PadEvent = "placed" | "removed" | "tap2" | "turn_r" | "turn_l" | "dock" | "lowbatt" | "sleep";
+export type PadEvent = "placed" | "removed" | "tap2" | "tap3" | "dock" | "lowbatt" | "sleep";
+export type DialLevel = -2 | -1 | 0 | 1 | 2;
+export type BattState = 0 | 1 | 2; // 배터리 · 도크 · USB
 
 export type PadLine =
   | { k: "H"; fw: string; mac: string; zero: number[] }
@@ -7,11 +9,12 @@ export type PadLine =
   | { k: "C"; slot: number; up: true; mac: string }
   | { k: "C"; slot: number; up: false }
   | { k: "E"; slot: number; seq: number; ev: PadEvent }
-  | { k: "B"; slot: number; mv: number }
+  | { k: "D"; slot: number; seq: number; level: DialLevel }
+  | { k: "B"; slot: number; mv: number; pct: number; state: BattState }
   | { k: "A"; ms: number; slot: number; seq: number; ax: number; ay: number }
   | { k: "#"; text: string };
 
-const EVENTS: readonly string[] = ["placed", "removed", "tap2", "turn_r", "turn_l", "dock", "lowbatt", "sleep"];
+const EVENTS: readonly string[] = ["placed", "removed", "tap2", "tap3", "dock", "lowbatt", "sleep"];
 const CELLS = 77;
 
 function int(s: string | undefined): number | null {
@@ -56,10 +59,19 @@ export function parseLine(raw: string): PadLine | null {
         ? { k: "E", slot, seq, ev: p[3] as PadEvent }
         : null;
     }
+    case "D": {
+      const slot = slotOf(p[1]);
+      const n = ints([p[2] ?? "", p[3] ?? ""]);
+      return p.length === 4 && slot !== null && n && Math.abs(n[1]!) <= 2
+        ? { k: "D", slot, seq: n[0]!, level: n[1] as DialLevel }
+        : null;
+    }
     case "B": {
       const slot = slotOf(p[1]);
-      const mv = int(p[2]);
-      return p.length === 3 && slot !== null && mv !== null ? { k: "B", slot, mv } : null;
+      const n = ints([p[2] ?? "", p[3] ?? "", p[4] ?? ""]);
+      return p.length === 5 && slot !== null && n && n[2]! >= 0 && n[2]! <= 2
+        ? { k: "B", slot, mv: n[0]!, pct: n[1]!, state: n[2] as BattState }
+        : null;
     }
     case "A": {
       const slot = slotOf(p[2]);
@@ -80,6 +92,7 @@ export const out = {
   ident: (slot: number, ms: number) => `ident,${slot},${ms}\n`,
   led: (slot: number, rgb: string, blink: boolean, rows: number[]) =>
     `led,${slot},${rgb},${blink ? 1 : 0},${rows.map((r) => r.toString(16).toUpperCase().padStart(2, "0")).join("")}\n`,
+  error: (slot: number, on: boolean) => `error,${slot},${on ? 1 : 0}\n`,
   frame: (cells: string) => `W${cells}\n`,
 };
 

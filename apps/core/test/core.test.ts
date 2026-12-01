@@ -287,17 +287,29 @@ describe("core", () => {
     });
   });
 
-  it("돌리기(turn)를 받아도 던지지 않고, 고를 창이 없으면 알림만 더해진다", async () => {
+  it("돌리기(dial)를 받아도 던지지 않고, 고를 창이 없으면 알림만 더해진다", async () => {
     const { store, api, pad } = setup();
     const p = fakeConn();
     pad.attach(p.conn);
     p.emit("sync", { cubes });
     await register(api, p, ["A2:F0"]);
     const before = store.get();
-    p.emit("turn", { id: "A2:F0", dir: "cw" });
+    p.emit("dial", { id: "A2:F0", level: 1 });
     await flush();
     expect(store.get().notice).toMatchObject({ slot: 0, kind: "noWindows" });
     expect({ ...store.get(), notice: null }).toEqual(before);
+  });
+
+  it("세 번 두드림(tap3)은 받기만 하고 아무것도 바꾸지 않는다", async () => {
+    const { store, api, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("sync", { cubes });
+    await register(api, p, ["A2:F0"]);
+    const before = store.get();
+    p.emit("tap3", { id: "A2:F0" });
+    await flush();
+    expect(store.get()).toEqual(before);
   });
 
   it("배치: 패드 밖 · 최소화된 창은 빠진다", () => {
@@ -484,7 +496,7 @@ describe("모드별 기억과 큐브 찾기", () => {
   });
 
   it("같은 모드로 다시 정하면 창과 고르기 목록을 건드리지 않는다", async () => {
-    r.pad.send("turn", { id: A, dir: "cw" });
+    r.pad.send("dial", { id: A, level: 1 });
     await r.api.setMode(0, "window");
     expect(r.store.get().picker?.slot).toBe(0);
     expect(cmds()).toEqual([]);
@@ -503,11 +515,11 @@ describe("모드별 기억과 큐브 찾기", () => {
   });
 
   it("고르는 중에 모드를 바꾸면 목록이 닫히고 고르던 창으로 바뀌지 않는다", async () => {
-    r.pad.send("turn", { id: A, dir: "cw" });
-    r.pad.send("turn", { id: A, dir: "cw" }); // w3
+    r.pad.send("dial", { id: A, level: 1 });
+    vi.advanceTimersByTime(1000); // w3
     await r.api.setMode(0, "ai");
     expect(r.store.get().picker).toBeNull();
-    vi.advanceTimersByTime(1500);
+    r.pad.send("dial", { id: A, level: 0 });
     expect(r.cube(A).window).toBe("w1");
   });
 
@@ -522,17 +534,17 @@ describe("모드별 기억과 큐브 찾기", () => {
         current: 0,
       });
     });
-    r.pad.send("turn", { id: A, dir: "cw" });
-    r.pad.send("turn", { id: A, dir: "cw" });
+    r.pad.send("dial", { id: A, level: 1 });
+    vi.advanceTimersByTime(1000);
     expect(r.store.get().picker).toMatchObject({ slot: 0, kind: "usage", index: 1 });
     await r.api.setMode(0, "window");
     expect(r.store.get().picker).toBeNull();
-    vi.advanceTimersByTime(1500);
+    r.pad.send("dial", { id: A, level: 0 });
     expect(r.cube(A).current).toBe(0);
   });
 
   it("다른 큐브가 고르는 중이면 모드를 바꿔도 그 목록은 남는다", async () => {
-    r.pad.send("turn", { id: B, dir: "cw" });
+    r.pad.send("dial", { id: B, level: 1 });
     await r.api.setMode(0, "ai");
     expect(r.store.get().picker?.slot).toBe(1);
   });

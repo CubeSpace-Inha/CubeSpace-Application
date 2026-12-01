@@ -49,6 +49,7 @@ function onCore(c: Conn) {
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
     else if (m.type === "find") runner.find(m.payload.cubeId);
+    else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);
     if (e.id) c.reply(e.id, { ok: true, value: null });
   });
   const info = runner.info();

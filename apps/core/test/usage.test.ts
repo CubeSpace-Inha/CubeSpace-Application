@@ -258,7 +258,8 @@ describe("용도 API", () => {
         kind: "usage",
         items: [a, b, c].map((id) => ({ id: `${id}|all`, title: id, sub: "전체 과정" })),
         index: 1,
-        until: Date.now() + 1500,
+        level: 1,
+        until: Date.now() + 1000,
       };
     });
     await api.removeCubeSetting(0, a);
@@ -472,7 +473,7 @@ describe("저장 파일", () => {
       const p = fakeConn();
       pad.attach(p.conn);
       p.emit("sync", { cubes: [{ id: "A2:F0", xy: [40, 60], link: "up", battPct: 80 }] });
-      p.emit("turn", { id: "A2:F0", dir: "cw" });
+      p.emit("dial", { id: "A2:F0", level: 1 });
       expect(store2.get().picker!.items.map((i) => i.id)).toEqual(["w1", "none"]);
     });
   });

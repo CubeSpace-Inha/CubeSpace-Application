@@ -1,19 +1,20 @@
 import {
   settingLabel,
   type Cube,
+  type DialLevel,
   type PickerItem,
   type Snapshot,
-  type WindowCommand,
   type WindowId,
 } from "@cubespace/protocol";
 import { bindWindow, unbind } from "./bind";
 import { notify } from "./notice";
 import type { Store } from "./store";
 
-// 큐브를 돌려 고르기. 창 모드 큐브는 묶을 창을, AI 모드 큐브는 전환 목록의 프리셋을 고른다.
-// 마지막 돌리기에서 PICK_HOLD_MS가 지나면 확정한다. 스냅샷 초안을 고치는 함수와 확정 타이머(attachPicker)로 나뉜다.
+// 큐브를 돌려 고르기(셔틀 다이얼, 스펙 6.5). 창 모드 큐브는 묶을 창을, AI 모드 큐브는 전환 목록의 프리셋을 고른다.
+// 돌려 둔 동안 core가 칸을 넘기고 0으로 돌아오면 확정한다. 스냅샷 초안을 고치는 함수와 넘기기 타이머(attachPicker)로 나뉜다.
 
-export const PICK_HOLD_MS = 1500;
+// 단계 크기별 한 칸 간격(ms): 조금(±1)은 1 s, 많이(±2)는 0.5 s
+export const STEP_MS = { 1: 1000, 2: 500 } as const;
 export const NONE = "none"; // 묶지 않음 줄
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
@@ -43,33 +44,49 @@ export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
 const itemsOf = (s: Snapshot, c: Cube, kind: "window" | "usage") =>
   kind === "window" ? windowItems(s, c) : usageItems(s, c);
 
-export function turn(s: Snapshot, mac4: string, dir: "cw" | "ccw", now: number): void {
+const stepMs = (level: Exclude<DialLevel, 0>) => STEP_MS[Math.abs(level) as 1 | 2];
+
+// 큐브의 다이얼 단계가 바뀌었다. 0이 되어 확정했으면 최소화할 창 id를 돌려준다(commit과 같다)
+export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): WindowId | null {
   const c = s.cubes.find((x) => x.mac4 === mac4);
-  if (!c || c.link === "down" || !c.xy) return; // 살짝 뜬 동안에도 받는다
+  if (!c || c.link === "down" || !c.xy) return null; // 살짝 뜬 동안에도 받는다
   const p = s.picker;
   if (p?.slot === c.slot) {
-    p.index = (p.index + (dir === "cw" ? 1 : p.items.length - 1)) % p.items.length;
-    p.until = now + PICK_HOLD_MS;
-    return;
+    if (level === 0) return commit(s);
+    // 단계가 바뀌면 그때부터 새 간격으로 센다
+    p.level = level;
+    p.until = now + stepMs(level);
+    return null;
   }
-  // 한 번에 한 큐브의 목록만 뜬다. 첫 돌리기는 열기만 하고 강조는 지금 묶인 창 · 지금 세팅에서 시작한다
+  // 목록이 닫혀 있거나 다른 큐브 것이면 0은 아무 일도 아니다(다른 큐브를 돌리다 되돌린 것)
+  if (level === 0) return null;
+  // 한 번에 한 큐브의 목록만 뜬다. 열기만 하고 강조는 지금 묶인 창 · 지금 세팅에서 시작한다
   s.picker = null;
   const kind = c.mode === "window" ? "window" : "usage";
   const items = itemsOf(s, c, kind);
   if (items.length < 2) {
     // 창: 묶지 않음 말고 후보가 없다. 세팅: 고를 것이 하나 이하
     notify(s, c.slot, kind === "window" ? "noWindows" : items.length ? "oneSetting" : "noSettings", now);
-    return;
+    return null;
   }
   s.notice = null;
   const set = c.settings[c.current];
   const cur = kind === "window" ? c.window : set && settingId(set);
   const at = items.findIndex((i) => i.id === cur);
-  s.picker = { slot: c.slot, kind, items, index: Math.max(0, at), until: now + PICK_HOLD_MS };
+  s.picker = { slot: c.slot, kind, items, index: Math.max(0, at), level, until: now + stepMs(level) };
+  return null;
+}
+
+// 다음 칸 시각이 지났으면 단계 방향으로 한 칸 넘긴다(끝에서 반대쪽으로)
+export function step(s: Snapshot, now: number): void {
+  const p = s.picker;
+  if (!p || now < p.until) return;
+  p.index = (p.index + (p.level > 0 ? 1 : p.items.length - 1)) % p.items.length;
+  p.until = now + stepMs(p.level);
 }
 
 // 목록을 연 뒤 사라졌거나 조건을 잃은 줄을 뺀다. 후보를 바꾸는 store.change 안에서 부른다
-export function prune(s: Snapshot, now: number): void {
+export function prune(s: Snapshot): void {
   const p = s.picker;
   if (!p) return;
   const c = s.cubes.find((x) => x.slot === p.slot);
@@ -84,12 +101,11 @@ export function prune(s: Snapshot, now: number): void {
   p.items = p.items.filter(keep);
   const at = p.items.findIndex((i) => i.id === hi);
   if (at >= 0) {
-    p.index = at; // 앞 줄이 빠져도 강조는 같은 줄에 남고 시간도 그대로
+    p.index = at; // 앞 줄이 빠져도 강조는 같은 줄에 남는다
   } else {
-    // 강조 줄 자신이 빠지면 남은 다음 줄(끝이었으면 마지막 줄)로 옮기고 다시 센다.
+    // 강조 줄 자신이 빠지면 남은 다음 줄(끝이었으면 마지막 줄)로 옮긴다. 넘기는 박자는 그대로 둔다.
     // 전환 목록 current를 옮기는 규칙(filterSettings)과 같아야 지금 줄을 강조하던 목록이 지금 줄에 남는다
     p.index = Math.min(before, Math.max(0, p.items.length - 1));
-    p.until = now + PICK_HOLD_MS;
   }
   // 창: 묶지 않음만 남음, 세팅: 하나 이하
   if (p.items.length < 2) s.picker = null;
@@ -117,24 +133,22 @@ export function commit(s: Snapshot): WindowId | null {
   return prev.id;
 }
 
-// picker.until마다 타이머 하나를 걸고, 울리면 확정한다. 창 명령은 store.change가 끝난 뒤 보낸다
-export function attachPicker(store: Store, side: { command(hwnd: string, cmd: WindowCommand): void }) {
+// picker.until마다 타이머 하나를 걸고, 울리면 한 칸 넘긴다. 확정은 다이얼 0을 받을 때 padLink가 한다
+export function attachPicker(store: Store) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let armed: number | null = null;
 
   function fire() {
     const p = store.get().picker;
     if (!p) return;
-    // 아직 확정 시각 전이면(타이머가 Date.now보다 조금 일찍 울릴 수 있다) 남은 만큼 다시 건다
+    // 아직 다음 칸 시각 전이면(타이머가 Date.now보다 조금 일찍 울릴 수 있다) 남은 만큼 다시 건다
     const left = p.until - Date.now();
     if (left > 0) {
       clearTimeout(timer);
       timer = setTimeout(fire, left);
       return;
     }
-    let hwnd = null as WindowId | null;
-    store.change((s) => (hwnd = commit(s)));
-    if (hwnd) side.command(hwnd, "minOnly");
+    store.change((s) => step(s, Date.now()));
   }
 
   function arm(s: Snapshot) {

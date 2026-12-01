@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { LayoutItem, PadCube, Xy } from "@cubespace/protocol";
+import type { DialLevel, LayoutItem, PadCube, Xy } from "@cubespace/protocol";
 import type { FakeWindow } from "./fakeWin";
 
 // 화면에 window.sim을 연다. 조작은 main을 거쳐 가상 패드 · 가짜 창으로 간다(채널 이름 = "sim:" + 메서드 이름).
@@ -18,7 +18,7 @@ export type SimApi = {
   state(): Promise<SimState>;
   onState(fn: (s: SimState) => void): () => void;
   cube(id: string, xy: Xy | null): Promise<void>;
-  turn(id: string, dir: "cw" | "ccw"): Promise<void>;
+  dial(id: string, level: DialLevel): Promise<void>;
   link(id: string, link: "up" | "down"): Promise<void>;
   lift(id: string): Promise<void>;
   dock(id: string, on: boolean): Promise<void>;
@@ -35,7 +35,7 @@ export type SimApi = {
 const METHODS: Record<Exclude<keyof SimApi, "onState">, true> = {
   state: true,
   cube: true,
-  turn: true,
+  dial: true,
   link: true,
   lift: true,
   dock: true,

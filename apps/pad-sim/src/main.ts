@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { join } from "node:path";
 import { pipePath } from "@cubespace/protocol/pipe";
-import type { Xy } from "@cubespace/protocol";
+import type { DialLevel, Xy } from "@cubespace/protocol";
 import { startFakeWin } from "./fakeWin";
 import type { SimState } from "./preload";
 import { startSim } from "./sim";
@@ -54,9 +54,9 @@ void app.whenReady().then(async () => {
     sim.ops.cube(id, xy);
     note(`cube ${id} → ${xy ? xy.join(", ") : "패드 밖"}`);
   });
-  on("turn", (id: string, dir: "cw" | "ccw") => {
-    sim.ops.turn(id, dir);
-    note(`turn ${id} → ${dir}`);
+  on("dial", (id: string, level: DialLevel) => {
+    sim.ops.dial(id, level);
+    note(`dial ${id} → ${level}`);
   });
   on("link", (id: string, link: "up" | "down") => {
     sim.ops.link(id, link);

@@ -1,6 +1,6 @@
 import type { Server } from "node:net";
 import { listen, type Conn } from "@cubespace/protocol/pipe";
-import { LIFT_HOLD_SEC, type PadCube, type Xy } from "@cubespace/protocol";
+import { LIFT_HOLD_SEC, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
 
 // 가상 패드. pad pipe로 core에 실물 패드와 같은 메시지를 보내고,
 // ops로 받은 조작으로 가상 큐브를 움직인다.
@@ -147,9 +147,10 @@ export async function startSim(
       }
     },
     dockPowerIsOn: () => dockPowerOn,
-    turn(id: string, dir: "cw" | "ccw") {
+    // 실물 큐브처럼 단계가 바뀔 때 한 번 보낸다. 넘기기는 core가 한다
+    dial(id: string, level: DialLevel) {
       get(id);
-      toCore("turn", { id, dir });
+      toCore("dial", { id, level });
     },
     // 끊김은 따로 보내는 메시지가 없어 전체 상태(sync)로 알린다
     link(id: string, link: "up" | "down") {

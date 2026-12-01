@@ -9,10 +9,9 @@ export type PickerView = {
   head: string; // "큐브 A · 창 고르기" 또는 "큐브 A · 프리셋 고르기"
   tiles: { item: PickerItem; on: boolean }[]; // 보이는 칸(왼쪽부터, 최대 VISIBLE)
   more: { before: number; after: number }; // 왼쪽·오른쪽에 가려진 칸 수
-  left: number; // 남은 시간 비율 0~1
 };
 
-export function pickerView(s: Snapshot, now: number): PickerView | null {
+export function pickerView(s: Snapshot): PickerView | null {
   const p = s.picker;
   const c = p && s.cubes.find((x) => x.slot === p.slot);
   if (!p || !c) return null;
@@ -24,6 +23,5 @@ export function pickerView(s: Snapshot, now: number): PickerView | null {
     head: `큐브 ${c.name} · ${p.kind === "window" ? "창" : "프리셋"} 고르기`,
     tiles: p.items.slice(from, to).map((item, k) => ({ item, on: from + k === p.index })),
     more: { before: from, after: n - to },
-    left: Math.min(Math.max((p.until - now) / HOLD_MS, 0), 1),
   };
 }

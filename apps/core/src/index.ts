@@ -67,7 +67,7 @@ async function main() {
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
   const win = createWinLink(store, log);
   win.onGeometry(() => pad.redraw());
-  attachPicker(store, side);
+  attachPicker(store);
   attachNotices(store);
 
   let children: { stop(): void }[] = [];

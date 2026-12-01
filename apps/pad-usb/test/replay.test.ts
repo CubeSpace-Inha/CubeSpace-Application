@@ -92,24 +92,33 @@ describe("방향·재시작", () => {
     return { outs, r };
   };
 
-  it("turn 사건마다 그림을 돌려 다시 보내고, dock이면 0도로 돌아간다", () => {
+  it("D 줄은 core에 dial로 가고 그림을 다시 보내지 않는다. dock이면 0도 그림을 다시 보낸다", () => {
     const { outs, r } = setup();
     const first = leds(outs)[0]!;
     outs.length = 0;
-    r.line(10, "E,1,1,turn_r");
-    expect(leds(outs)).toHaveLength(1);
-    expect(leds(outs)[0]).not.toBe(first);
+    r.line(10, "D,1,1,2");
+    expect(outs).toContainEqual({ to: "core", type: "dial", payload: { id: "E1:F1", level: 2 } });
+    expect(leds(outs)).toHaveLength(0);
     outs.length = 0;
     r.line(20, "E,1,2,dock");
     expect(leds(outs)).toEqual([first]);
   });
 
-  it("찾기 깜빡임 중에는 turn이 그림을 덮지 않는다", () => {
+  it("B 줄 상태 1이면 dock처럼 0도 그림을 다시 보낸다", () => {
     const { outs, r } = setup();
-    r.find("E1:F1");
+    const first = leds(outs)[0]!;
     outs.length = 0;
-    r.line(10, "E,1,1,turn_r");
-    expect(leds(outs)).toHaveLength(0);
+    r.line(10, "B,1,4100,88,1");
+    expect(leds(outs)).toEqual([first]);
+  });
+
+  it("core의 error는 그 큐브 슬롯의 error 줄로 간다. 모르는 큐브는 버린다", () => {
+    const { outs, r } = setup();
+    outs.length = 0;
+    r.error("E1:F1", true);
+    r.error("ZZ:99", true);
+    r.error("E1:F1", false);
+    expect(outs.flatMap((x) => (x.to === "pad" ? [x.line] : []))).toEqual(["error,1,1\n", "error,1,0\n"]);
   });
 
   it("둘째 H는 시계 상태를 새로 만들고 onRestart를 부른다", () => {

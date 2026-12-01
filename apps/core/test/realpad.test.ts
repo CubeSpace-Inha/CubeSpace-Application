@@ -39,7 +39,7 @@ describe("두 번 두드림", () => {
   it("끊김 · 패드 밖 · 고르는 중이면 그대로", () => {
     r.pad.send("tap", { id: D_DOWN });
     r.pad.send("tap", { id: C_OFF_PAD });
-    r.pad.send("turn", { id: A, dir: "cw" });
+    r.pad.send("dial", { id: A, level: 1 });
     expect(r.store.get().picker?.slot).toBe(0);
     r.pad.send("tap", { id: A });
     expect([r.cube(D_DOWN), r.cube(C_OFF_PAD), r.cube(A)].map((c) => c.mode)).toEqual(["window", "window", "window"]);

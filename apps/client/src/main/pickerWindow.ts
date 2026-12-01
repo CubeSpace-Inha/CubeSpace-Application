@@ -19,7 +19,7 @@ export const PICKER_WINDOW_OPTS: BrowserWindowConstructorOptions = {
 
 // != null: 알림 칸이 없는 예전 core의 스냅샷도 "없음"으로 본다
 export const pickerShown = (s: Snapshot): boolean => s.picker != null || s.notice != null;
-const STALE_MS = 500; // 확정 시각 뒤에도 소식이 없을 때 기다리는 시간
+const STALE_MS = 500; // 다음 칸 시각 뒤에도 소식이 없을 때 기다리는 시간
 
 export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s: Snapshot): void; destroy(): void } {
   let win: BrowserWindow | null = null;
@@ -50,7 +50,7 @@ export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s
       clearTimeout(stale);
       if (!pickerShown(s)) return hide();
       ensure().showInactive();
-      // core가 끊기면 닫으라는 소식이 오지 않는다. 목록 확정 · 알림 사라짐 가운데 늦은 시각이 지나면 스스로 숨긴다
+      // core가 끊기면 닫으라는 소식이 오지 않는다. 목록의 다음 칸 · 알림 사라짐 가운데 늦은 시각이 지나면 스스로 숨긴다
       const until = Math.max(s.picker?.until ?? 0, s.notice?.until ?? 0);
       stale = setTimeout(hide, Math.max(0, until - Date.now()) + STALE_MS);
     },

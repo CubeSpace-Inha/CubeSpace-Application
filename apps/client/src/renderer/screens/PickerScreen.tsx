@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { CubeSpaceApi, PickerItem, Snapshot } from "@cubespace/protocol";
 import { LedIcon } from "../cube/LedIcon";
 import { ICON_ROWS, toPixels } from "../cube/led";
@@ -6,7 +6,7 @@ import { useSnapshot } from "../hooks/useSnapshot";
 import { readSaved } from "../hooks/useTheme";
 import { appIcon, cubeLine, NEUTRAL } from "../model/cubeColor";
 import { noticeText } from "../model/notice";
-import { HOLD_MS, pickerView } from "../model/picker";
+import { pickerView } from "../model/picker";
 import "./PickerScreen.css";
 
 const NONE = "none"; // core의 묶지 않음 줄
@@ -22,16 +22,8 @@ function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
 // 큐브를 돌려 고르는 중에 모니터 가운데 뜨는 목록. 보기만 하고 클릭·키 입력은 받지 않는다.
 export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   const { snapshot } = useSnapshot(api);
-  const [now, setNow] = useState(() => Date.now());
-  const open = !!snapshot?.picker;
   const note = snapshot ? noticeText(snapshot) : null;
-  const shown = open || !!note;
-  // 목록이 떠 있는 동안만 남은 시간을 다시 계산한다(창은 숨겨도 살아 있다)
-  useEffect(() => {
-    if (!open) return;
-    const t = setInterval(() => setNow(Date.now()), 100);
-    return () => clearInterval(t);
-  }, [open]);
+  const shown = !!snapshot?.picker || !!note;
   // 앱에서 고른 테마를 따른다. 목록이나 알림이 뜰 때마다 다시 읽는다
   useEffect(() => {
     const saved = readSaved();
@@ -40,7 +32,7 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   }, [shown]);
 
   const capRef = useRef<HTMLParagraphElement>(null);
-  const view = snapshot ? pickerView(snapshot, now) : null;
+  const view = snapshot ? pickerView(snapshot) : null;
   const picker = snapshot?.picker ?? null;
   const index = view?.tiles.findIndex((t) => t.on) ?? -1;
 
@@ -90,23 +82,6 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
                 className={[!pixels && "none", on && "on"].filter(Boolean).join(" ") || undefined}
               >
                 {pixels && <LedIcon pixels={pixels} size={88} />}
-                {on && (
-                  <svg
-                    className="pring"
-                    viewBox="0 0 112 112"
-                    role="progressbar"
-                    aria-label="남은 시간"
-                    aria-valuemin={0}
-                    aria-valuemax={HOLD_MS / 1000}
-                    aria-valuenow={Math.round(view.left * (HOLD_MS / 100)) / 10}
-                  >
-                    <path
-                      d="M56 1.5H86A24.5 24.5 0 0 1 110.5 26V86A24.5 24.5 0 0 1 86 110.5H26A24.5 24.5 0 0 1 1.5 86V26A24.5 24.5 0 0 1 26 1.5Z"
-                      pathLength={1}
-                      style={{ strokeDashoffset: view.left }}
-                    />
-                  </svg>
-                )}
               </li>
             );
           })}

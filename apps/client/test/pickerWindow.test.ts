@@ -30,7 +30,7 @@ const { PICKER_WINDOW_OPTS, createPickerWindow, pickerShown } = await import("..
 
 const picking = (until: number) => ({
   ...OK,
-  picker: { slot: 0 as const, kind: "window" as const, items: [], index: 0, until },
+  picker: { slot: 0 as const, kind: "window" as const, items: [], index: 0, level: 1 as const, until },
 });
 
 beforeEach(() => {

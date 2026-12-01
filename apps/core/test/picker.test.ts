@@ -13,6 +13,9 @@ beforeEach(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
+// 큐브 다이얼 단계(셔틀): 0이 아니면 열기 · 넘기기, 0이면 확정
+const dial = (id: string, level: -2 | -1 | 0 | 1 | 2) => pad.send("dial", { id, level });
+
 // 큐브 A를 AI 모드로 하고 세팅을 담는다
 const aiCube = (settings: CubeSetting[]) =>
   store.change((s) => {
@@ -27,27 +30,43 @@ const THREE: CubeSetting[] = [
   { usage: "u2", stage: "all" },
 ];
 
-describe("큐브를 돌려 창 고르기", () => {
-  it("첫 돌리기는 목록을 열기만 한다. 후보에 다른 큐브의 창 · 관리자 권한 · 응답 없음 창은 없다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
+describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
+  it("닫힌 목록은 단계가 0이 아니게 되면 열기만 한다. 후보에 다른 큐브의 창 · 관리자 권한 · 응답 없음 창은 없다", () => {
+    dial(A, 1);
     const p = store.get().picker!;
     expect(p.kind).toBe("window");
     expect(p.items.map((i) => i.id)).toEqual(["w1", "w3", "w4", "none"]);
     expect(p.index).toBe(0); // 지금 묶인 창
   });
 
-  it("돌릴 때마다 강조가 옮겨 가고 1.5초를 다시 센다. 끝에서 반대쪽으로 넘어간다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "ccw" });
-    expect(store.get().picker!.index).toBe(3);
-    vi.advanceTimersByTime(1000);
-    pad.send("turn", { id: A, dir: "cw" });
+  it("±1이면 1000 ms마다 한 칸, ±2로 바꾸면 그때부터 500 ms마다. 끝에서 반대쪽으로 넘어간다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(999);
     expect(store.get().picker!.index).toBe(0);
-    vi.advanceTimersByTime(1499);
-    expect(store.get().picker).not.toBeNull();
+    vi.advanceTimersByTime(1);
+    expect(store.get().picker!.index).toBe(1);
+    vi.advanceTimersByTime(700);
+    dial(A, 2); // 여기서부터 500 ms를 센다
+    vi.advanceTimersByTime(499);
+    expect(store.get().picker!.index).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(store.get().picker!.index).toBe(2);
+    vi.advanceTimersByTime(1000);
+    expect(store.get().picker!.index).toBe(0); // 4줄이라 끝에서 처음으로
+    dial(A, -1);
+    vi.advanceTimersByTime(1000);
+    expect(store.get().picker!.index).toBe(3);
   });
 
-  it("1.5초 멈추면 그 창에 묶이고 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
+  it("돌려 둔 채로는 확정하지 않는다(멈추면 확정하는 시간 없음)", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(10_000);
+    expect(store.get().picker).not.toBeNull();
+    expect(cube(A).window).toBe("w1");
+    expect(win.sent("command")).toEqual([]);
+  });
+
+  it("0이 되면 강조 줄로 확정한다. 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
     const rectOf = (hwnd: string) =>
       win
         .sent("applyLayout")
@@ -55,23 +74,23 @@ describe("큐브를 돌려 창 고르기", () => {
         .items.find((i) => i.hwnd === hwnd)?.rect;
     const before = rectOf("w1");
     expect(before).toBeDefined();
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
-    vi.advanceTimersByTime(1499);
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
     expect(cube(A).window).toBe("w1");
-    vi.advanceTimersByTime(1);
+    dial(A, 0);
     expect(store.get().picker).toBeNull();
     expect(cube(A).window).toBe("w3");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
     expect(rectOf("w3")).toEqual(before);
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("앞 창이 옮길 수 없는 창이면 상태를 그대로 두고 최소화하지 않는다", () => {
     store.change((s) => void (s.windows.find((w) => w.id === "w1")!.status = "noResponse"));
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(1500);
+    dial(A, 1);
+    vi.advanceTimersByTime(1000);
+    dial(A, 0);
     expect(cube(A).window).not.toBe("w1");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "noResponse" });
     expect(win.sent("command")).toEqual([]);
@@ -85,81 +104,86 @@ describe("큐브를 돌려 창 고르기", () => {
           s.cubes.find((x) => x.mac4 === A)!,
         ),
     );
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(1500);
+    dial(A, 1);
+    vi.advanceTimersByTime(1000);
+    dial(A, 0);
     expect(cube(A).window).not.toBeNull();
     expect(win.sent("command")).toEqual([]);
   });
 
-  it("타이머가 확정 시각보다 조금 일찍 울려도 남은 만큼 기다렸다 한 번만 확정한다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
+  it("타이머가 다음 칸 시각보다 조금 일찍 울려도 남은 만큼 기다렸다 한 칸만 넘긴다", () => {
+    dial(A, 1);
     vi.setSystemTime(Date.now() - 5); // 벽시계가 타이머보다 5 ms 늦다
-    vi.advanceTimersByTime(1500);
-    expect(store.get().picker).not.toBeNull();
+    vi.advanceTimersByTime(1000);
+    expect(store.get().picker!.index).toBe(0);
     expect(vi.getTimerCount()).toBe(1);
     vi.advanceTimersByTime(5);
-    expect(store.get().picker).toBeNull();
-    expect(cube(A).window).toBe("w3");
+    expect(store.get().picker!.index).toBe(1);
   });
 
-  it("지금 묶인 창에서 1.5초가 지나면 아무것도 바뀌지 않는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
+  it("지금 묶인 창에서 확정하면 아무것도 바뀌지 않는다", () => {
+    dial(A, 1);
     const before = win.sent("applyLayout").length;
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
+    expect(store.get().picker).toBeNull();
     expect(cube(A).window).toBe("w1");
     expect(win.sent("applyLayout")).toHaveLength(before);
   });
 
-  it("묶지 않음에서 1.5초면 묶임을 풀고 그 창을 최소화한다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "ccw" }); // none
-    vi.advanceTimersByTime(1500);
+  it("묶지 않음에서 확정하면 묶임을 풀고 그 창을 최소화한다", () => {
+    dial(A, -1);
+    vi.advanceTimersByTime(1000); // none
+    dial(A, 0);
     expect(cube(A).window).toBeNull();
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
 
+  it("목록이 닫힌 채 단계가 0이 되면 아무 일도 없다", () => {
+    dial(A, 0);
+    expect(store.get().picker).toBeNull();
+    expect(store.get().notice).toBeNull();
+  });
+
   it("고르는 중에 큐브를 패드에서 빼면 바로 닫히고 묶임은 바뀌지 않는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" });
+    dial(A, 1);
+    vi.advanceTimersByTime(1000);
     pad.send("cube", { id: A, xy: null });
     expect(store.get().picker).toBeNull();
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).window).toBe("w1");
   });
 
-  it("살짝 뜬 동안에도 돌리기를 받는다", () => {
+  it("살짝 뜬 동안에도 다이얼을 받는다", () => {
     pad.send("cube", { id: A, xy: [42, 61], lifted: true });
     expect(cube(A).state).toBe("lifted");
-    pad.send("turn", { id: A, dir: "cw" });
+    dial(A, 1);
     expect(store.get().picker).toMatchObject({ slot: cube(A).slot, kind: "window" });
   });
 
   it("고르는 중에 살짝 떠도 목록이 남고, 사라지면 닫힌다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
     pad.send("cube", { id: A, xy: [42, 61], lifted: true });
     expect(cube(A).state).toBe("lifted");
     expect(store.get().picker).toMatchObject({ slot: cube(A).slot, index: 1 });
     pad.send("cube", { id: A, xy: null });
     expect(store.get().picker).toBeNull();
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).window).toBe("w1");
   });
 
   it("고르는 중에 큐브를 밀어 옮겨도 목록은 그대로다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
     pad.send("cube", { id: A, xy: [60, 70] });
     expect(store.get().picker!.index).toBe(1);
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).window).toBe("w3");
   });
 
   it("고르는 중에 그 큐브의 무선이 끊기면 목록을 닫고 아무것도 바뀌지 않는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
     pad.send("sync", {
       cubes: [
         { id: A, xy: [40, 60], link: "down", battPct: null },
@@ -167,18 +191,20 @@ describe("큐브를 돌려 창 고르기", () => {
       ],
     });
     expect(store.get().picker).toBeNull();
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).window).toBe("w1");
   });
 
-  it("강조된 창이 닫히면 그 줄이 빠지고 1.5초를 다시 센다. 후보가 없어지면 닫는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
-    vi.advanceTimersByTime(1000);
+  it("강조된 창이 닫히면 그 줄이 빠지고 다음 줄로 옮긴다(넘기는 박자는 그대로). 후보가 없어지면 닫는다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
+    vi.advanceTimersByTime(500);
     win.send("windowClosed", { hwnd: "w3" });
-    expect(store.get().picker!.items.map((i) => i.id)).toEqual(["w1", "w4", "none"]);
-    vi.advanceTimersByTime(1499);
-    expect(store.get().picker).not.toBeNull();
+    const p = store.get().picker!;
+    expect(p.items.map((i) => i.id)).toEqual(["w1", "w4", "none"]);
+    expect(p.items[p.index]!.id).toBe("w4");
+    vi.advanceTimersByTime(500);
+    expect(store.get().picker!.index).toBe(2);
 
     // 남은 후보 창이 모두 닫혀 "묶지 않음"만 남으면 닫힌다
     win.send("windowClosed", { hwnd: "w1" });
@@ -186,74 +212,77 @@ describe("큐브를 돌려 창 고르기", () => {
     expect(store.get().picker).toBeNull();
   });
 
-  it("강조 줄보다 앞의 창이 닫혀도 강조는 같은 창에 남고 1.5초를 다시 세지 않는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3
-    vi.advanceTimersByTime(1000);
+  it("강조 줄보다 앞의 창이 닫혀도 강조는 같은 창에 남는다", () => {
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3
     win.send("windowClosed", { hwnd: "w1" });
     const p = store.get().picker!;
     expect(p.items[p.index]!.id).toBe("w3");
-    vi.advanceTimersByTime(500);
+    dial(A, 0);
     expect(cube(A).window).toBe("w3");
   });
 
   it("고르는 중에 규칙이 바뀌어 후보에서 빠진 창은 확정되지 않는다", async () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // w3 (앱 "메모장")
+    dial(A, 1);
+    vi.advanceTimersByTime(1000); // w3 (앱 "메모장")
     await api.setRules({ skipApps: ["메모장"] });
     expect(store.get().picker!.items.some((i) => i.id === "w3")).toBe(false);
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).window).not.toBe("w3");
   });
 
-  it("패드 밖(빼낸 큐브 포함) · 끊긴 큐브와 모르는 큐브의 돌리기는 무시한다", () => {
-    pad.send("turn", { id: "ZZ:99", dir: "cw" });
-    pad.send("turn", { id: C_OFF_PAD, dir: "cw" });
-    pad.send("turn", { id: D_DOWN, dir: "cw" });
+  it("패드 밖(빼낸 큐브 포함) · 끊긴 큐브와 모르는 큐브의 다이얼은 무시한다", () => {
+    dial("ZZ:99", 1);
+    dial(C_OFF_PAD, 1);
+    dial(D_DOWN, 1);
     pad.send("cube", { id: B, xy: null });
-    pad.send("turn", { id: B, dir: "cw" });
+    dial(B, 1);
     expect(store.get().picker).toBeNull();
+    // 끊긴 큐브의 0은 열린 목록을 확정하지도 닫지도 않는다
+    dial(A, 1);
+    dial(D_DOWN, 0);
+    expect(store.get().picker?.slot).toBe(cube(A).slot);
   });
 
-  it("다른 큐브를 돌리면 앞 목록은 닫고 새로 연다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: B, dir: "cw" });
+  it("다른 큐브를 돌리면 앞 목록은 닫고 새로 연다. 앞 큐브의 0은 새 목록을 건드리지 않는다", () => {
+    dial(A, 1);
+    dial(B, 1);
     expect(store.get().picker!.slot).toBe(cube(B).slot);
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
+    expect(store.get().picker!.slot).toBe(cube(B).slot);
     expect(cube(A).window).toBe("w1");
   });
 
   it("패드가 끊기면 목록을 닫는다", () => {
-    pad.send("turn", { id: A, dir: "cw" });
+    dial(A, 1);
     pad.close();
     expect(store.get().picker).toBeNull();
   });
 });
 
 describe("AI 모드 큐브는 세팅을 고른다", () => {
-  it("AI 모드 큐브는 담아 둔 세팅을 고른다. 1.5초 뒤 current가 바뀐다", () => {
+  it("AI 모드 큐브는 담아 둔 세팅을 고른다. 0이 되면 current가 바뀐다", () => {
     aiCube(THREE);
-    pad.send("turn", { id: A, dir: "cw" });
+    dial(A, 1);
     expect(store.get().picker!.kind).toBe("usage");
     expect(store.get().picker!.items.map((i) => `${i.title} · ${i.sub}`)).toEqual([
       "웹 앱 개발 · 전체 과정",
       "웹 앱 개발 · 기획만",
       "강의 슬라이드 · 전체 과정",
     ]);
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" });
-    vi.advanceTimersByTime(1500);
+    vi.advanceTimersByTime(2000);
+    dial(A, 0);
     expect(cube(A).current).toBe(2);
     expect(cube(A).window).toBe("w1"); // 창은 그대로
   });
 
   it("AI 모드에서 세팅이 하나 이하면 목록을 열지 않는다", () => {
     aiCube([{ usage: "u1", stage: "all" }]);
-    pad.send("turn", { id: A, dir: "cw" });
+    dial(A, 1);
     expect(store.get().picker).toBeNull();
   });
 
-  it("고르는 중에 지금 줄과 그 앞 줄이 같이 빠져도 강조는 새 지금 줄과 같고 1.5초 뒤 바뀌지 않는다", async () => {
+  it("고르는 중에 지금 줄과 그 앞 줄이 같이 빠져도 강조는 새 지금 줄과 같고 확정해도 바뀌지 않는다", async () => {
     aiCube([
       { usage: "u1", stage: "all" },
       { usage: "u2", stage: "all" },
@@ -262,21 +291,20 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
       { usage: "u4", stage: "all" },
     ]);
     store.change((s) => void (s.cubes.find((x) => x.mac4 === A)!.current = 2)); // u1/plan
-    pad.send("turn", { id: A, dir: "cw" }); // 열기만, 강조는 지금 줄
+    dial(A, 1); // 열기만, 강조는 지금 줄
     expect(store.get().picker!.items[store.get().picker!.index]!.id).toBe("u1|plan");
     await api.removeCubeSetting(cube(A).slot, "u1");
     const row = cube(A).settings[cube(A).current]!;
     const p = store.get().picker!;
     expect(p.items[p.index]!.id).toBe(`${row.usage}|${row.stage}`);
-    vi.advanceTimersByTime(1500);
+    dial(A, 0);
     expect(cube(A).settings[cube(A).current]).toEqual(row);
   });
 
   it("세팅을 고르는 중에 용도를 지워 줄이 하나만 남으면 목록을 닫고 current가 범위 안에 남는다", async () => {
     aiCube(THREE);
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" });
-    pad.send("turn", { id: A, dir: "cw" }); // u2
+    dial(A, 1);
+    vi.advanceTimersByTime(2000); // u2
     await api.deleteUsage("u1");
     expect(store.get().picker).toBeNull(); // 줄이 1개 남아 닫힌다
     expect(cube(A).settings).toEqual([{ usage: "u2", stage: "all" }]);

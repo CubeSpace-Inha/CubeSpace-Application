@@ -1,4 +1,4 @@
-import { PAD_H, PAD_W, type PadCube, type Xy } from "@cubespace/protocol";
+import { PAD_H, PAD_W, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
 import type { SimApi, SimState } from "../preload";
 import { MOVE_MS, throttle, toMm } from "./geom";
 
@@ -18,6 +18,8 @@ const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const COLORS = ["#7c5cff", "#12b5d6", "#f0457a", "#ff8a1f", "#22c55e", "#eab308"]; // 앱의 큐브 A~F 색
 const NAMES = "ABCDEF";
+// 큐브 다이얼 단계 버튼(실물은 놓은 방향에서 돌려 둔 정도). 0이 확정
+const DIAL: DialLevel[] = [-2, -1, 0, 1, 2];
 const S = 48;
 // 창 더하기에서 고르는 실행 파일(core apps.ts 표에 있는 이름)
 const EXES = [
@@ -86,7 +88,7 @@ function makeCubes(list: PadCube[]) {
       <button type="button" class="tg" role="switch" data-a="link" aria-label="큐브 ${n} 켜기"></button>
       <input class="tx num" type="number" min="0" max="100" aria-label="큐브 ${n} 배터리(%)" />
       <small>도크</small><button type="button" class="tg" role="switch" data-a="dock" aria-label="큐브 ${n} 도크"></button>
-      <div class="turn"><button type="button" class="mbtn" data-a="lift">살짝 들기</button><button type="button" class="mbtn" data-a="ccw">↺ 왼쪽으로 돌리기</button><button type="button" class="mbtn" data-a="cw">↻ 오른쪽으로 돌리기</button></div>`;
+      <div class="turn"><button type="button" class="mbtn" data-a="lift">살짝 들기</button>${DIAL.map((l) => `<button type="button" class="mbtn num" data-a="dial" data-l="${l}" aria-label="큐브 ${n} 다이얼 ${l}">${l > 0 ? "+" : l < 0 ? "−" : ""}${Math.abs(l)}</button>`).join("")}</div>`;
     $("#cubeRows").append(row);
     const c: Cube = {
       id: p.id,
@@ -113,7 +115,11 @@ function makeCubes(list: PadCube[]) {
         if (!p?.xy) return;
         void (p.lifted ? sim.cube(c.id, p.xy) : sim.lift(c.id));
       }
-      if (a === "cw" || a === "ccw") void sim.turn(c.id, a);
+      if (a === "dial")
+        void sim.dial(
+          c.id,
+          Number((e.target as HTMLElement).closest<HTMLElement>("[data-l]")!.dataset["l"]) as DialLevel,
+        );
     });
     row.querySelector("input")!.addEventListener("change", (e) => {
       const input = e.target as HTMLInputElement;
