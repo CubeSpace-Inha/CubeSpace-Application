@@ -116,6 +116,43 @@ it("시간 안에 다시 놓으면 사라짐을 보내지 않는다", async () =
   expect(of("cube").some((p) => (p as { xy: unknown }).xy === null)).toBe(false);
 });
 
+it("살짝 든 큐브는 다른 큐브 때문에 보내는 sync에도 lifted로 실리고 상태에도 남는다", async () => {
+  const { sim, got, wait } = await rig({ holdMs: 500 });
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.lift("A2:F0");
+  sim.ops.link("A2:F1", "down");
+  await wait();
+  const cubes = (got.filter((e) => e.type === "sync").at(-1)!.payload as { cubes: PadCube[] }).cubes;
+  expect(cubes[0]).toMatchObject({ id: "A2:F0", xy: [50, 60], lifted: true });
+  expect(cubes[1]).toMatchObject({ id: "A2:F1", lifted: false });
+  expect(sim.ops.state()[0]!.lifted).toBe(true);
+  sim.ops.cube("A2:F0", [50, 60]); // 다시 놓아 타이머를 지운다
+});
+
+it("살짝 든 상태는 다시 놓기 · 도크 · 끊김 · 시간 · 패드 끄기에서 풀린다", async () => {
+  const { sim, wait } = await rig({ holdMs: 40 });
+  const lifted = () => sim.ops.state()[0]!.lifted;
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.lift("A2:F0");
+  sim.ops.cube("A2:F0", [52, 60]);
+  expect(lifted()).toBe(false);
+  sim.ops.lift("A2:F0");
+  sim.ops.dock("A2:F0", true);
+  expect(lifted()).toBe(false);
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.lift("A2:F0");
+  sim.ops.link("A2:F0", "down");
+  expect(lifted()).toBe(false);
+  sim.ops.link("A2:F0", "up");
+  sim.ops.lift("A2:F0");
+  await wait(100);
+  expect(sim.ops.state()[0]).toMatchObject({ xy: null, lifted: false });
+  sim.ops.cube("A2:F0", [50, 60]);
+  sim.ops.lift("A2:F0");
+  sim.ops.padOff();
+  expect(lifted()).toBe(false);
+});
+
 it("패드 밖 큐브는 살짝 들 수 없다", async () => {
   const { sim } = await rig();
   expect(() => sim.ops.lift("A2:F1")).toThrow();

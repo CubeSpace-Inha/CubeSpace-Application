@@ -57,13 +57,15 @@ export async function startSim(
   opts: { onFind?: (id: string) => void; holdMs?: number } = {},
 ) {
   const holdMs = opts.holdMs ?? LIFT_HOLD_SEC * 1000;
-  // docked · charging은 처음부터 값을 둬서 sync · diag에 늘 실린다
-  const cubes = new Map(SIM_CUBES.map((c) => [c.id, { ...c, docked: false, charging: false }]));
+  // docked · charging · lifted는 처음부터 값을 둬서 sync · diag에 늘 실린다(살짝 든 큐브가 sync에서 내려앉지 않게)
+  const cubes = new Map(SIM_CUBES.map((c) => [c.id, { ...c, docked: false, charging: false, lifted: false }]));
   let dockPowerOn = true;
   const liftTimers = new Map<string, NodeJS.Timeout>();
+  // 살짝 든 상태를 푼다(타이머도 지운다)
   const clearLift = (id: string) => {
     clearTimeout(liftTimers.get(id));
     liftTimers.delete(id);
+    get(id).lifted = false;
   };
   const pad = pipeServer(padPath, (c) => {
     // LED 등 core의 요청은 받았다고만 답한다
@@ -111,12 +113,14 @@ export async function startSim(
       const c = get(id);
       if (!c.xy) throw new Error(`패드 위에 없는 큐브: ${id}`);
       clearLift(id);
+      c.lifted = true;
       toCore("cube", { id, xy: c.xy, lifted: true });
       liftTimers.set(
         id,
         setTimeout(() => {
           liftTimers.delete(id);
           c.xy = null;
+          c.lifted = false;
           toCore("cube", { id, xy: null });
         }, holdMs),
       );
@@ -126,7 +130,9 @@ export async function startSim(
       clearLift(id);
       if (on) {
         c.xy = null;
-        toCore("cube", { id, xy: null });
+        // core는 cube를 받으면 연결됨으로 본다. 끊긴 큐브는 sync로 끊긴 채 알린다
+        if (c.link === "up") toCore("cube", { id, xy: null });
+        else sync();
       }
       c.docked = on;
       c.charging = on && dockPowerOn;

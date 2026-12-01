@@ -42,7 +42,6 @@ type Cube = {
   row: HTMLElement;
   up: boolean;
   placed: boolean;
-  lifted: boolean; // 살짝 든 채(다시 놓기를 누르거나 사라질 때까지)
   nx: number;
   ny: number;
   x: number;
@@ -97,7 +96,6 @@ function makeCubes(list: PadCube[]) {
       row,
       up: true,
       placed: false,
-      lifted: false,
       nx: 0.5,
       ny: 0.5,
       x: 0,
@@ -110,17 +108,10 @@ function makeCubes(list: PadCube[]) {
       if (a === "link") void sim.link(c.id, c.up ? "down" : "up");
       if (a === "dock") void sim.dock(c.id, !st?.cubes[c.i]?.docked);
       if (a === "lift") {
-        // 다시 놓기는 같은 자리에 cube를 다시 보내 3초 타이머를 지운다
-        const xy = st?.cubes[c.i]?.xy;
-        if (!xy) return;
-        if (c.lifted) {
-          c.lifted = false;
-          void sim.cube(c.id, xy);
-        } else {
-          c.lifted = true;
-          void sim.lift(c.id);
-        }
-        if (st) renderCubes(st);
+        // 다시 놓기는 같은 자리에 cube를 다시 보내 3초 타이머를 지운다. 살짝 들었는지는 가상 패드의 상태를 따른다
+        const p = st?.cubes[c.i];
+        if (!p?.xy) return;
+        void (p.lifted ? sim.cube(c.id, p.xy) : sim.lift(c.id));
       }
       if (a === "cw" || a === "ccw") void sim.turn(c.id, a);
     });
@@ -323,14 +314,13 @@ function renderCubes(s: SimState) {
     const dk = c.row.querySelector('[data-a="dock"]')!;
     dk.classList.toggle("on", !!p.docked);
     dk.setAttribute("aria-checked", String(!!p.docked));
-    if (!p.xy) c.lifted = false; // 사라졌거나 도크로 갔다
     const lb = c.row.querySelector<HTMLButtonElement>('[data-a="lift"]')!;
-    lb.textContent = c.lifted ? "다시 놓기" : "살짝 들기";
+    lb.textContent = p.lifted ? "다시 놓기" : "살짝 들기";
     lb.disabled = !p.xy || !c.up;
     const finding = s.finding === c.id;
     c.el.classList.toggle("find", finding);
     c.row.classList.toggle("find", finding);
-    c.el.classList.toggle("lifted", c.lifted);
+    c.el.classList.toggle("lifted", !!p.lifted);
     const input = c.row.querySelector("input")!;
     if (document.activeElement !== input) input.value = p.battPct === null ? "" : String(p.battPct);
     if (drag?.c === c) return;

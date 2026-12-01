@@ -79,3 +79,29 @@ it("도크에 둔 채 배터리만 바꿔도 core 스냅샷의 docked가 남는�
   await until(() => store.get().cubes[0]!.battPct === 40);
   expect(store.get().cubes[0]).toMatchObject({ docked: true, charging: true });
 });
+
+it("살짝 든 동안 다른 큐브의 무선을 끄고 켜도 core는 살짝 뜸으로 둔다", async () => {
+  sim.ops.cube("A2:F1", [150, 60]);
+  await until(() => store.get().cubes[1]!.xy?.[0] === 150);
+  sim.ops.lift("A2:F1");
+  await until(() => store.get().cubes[1]!.state === "lifted");
+  sim.ops.link("A2:F2", "down");
+  await until(() => store.get().cubes[2]!.link === "down");
+  expect(store.get().cubes[1]).toMatchObject({ state: "lifted", xy: [150, 60] });
+  sim.ops.link("A2:F2", "up");
+  await until(() => store.get().cubes[2]!.link === "up");
+  expect(store.get().cubes[1]!.state).toBe("lifted");
+  sim.ops.cube("A2:F1", [150, 60]); // 다시 놓아 3초 타이머를 지운다
+  await until(() => store.get().cubes[1]!.state !== "lifted");
+});
+
+it("무선이 끊긴 큐브를 도크에 두어도 core에는 끊긴 채로 남는다", async () => {
+  sim.ops.cube("A2:F4", [100, 60]);
+  await until(() => store.get().cubes[4]!.xy?.[0] === 100);
+  sim.ops.link("A2:F4", "down");
+  await until(() => store.get().cubes[4]!.link === "down");
+  sim.ops.dock("A2:F4", true);
+  await until(() => store.get().cubes[4]!.docked === true);
+  expect(store.get().cubes[4]!.link).toBe("down");
+  expect(sim.ops.state()[4]!.link).toBe("down");
+});
