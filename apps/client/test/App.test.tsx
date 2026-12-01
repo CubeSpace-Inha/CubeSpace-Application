@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it } from "vitest";
+import type { ShellApi } from "../src/shell";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 
@@ -42,4 +43,22 @@ it("테마 단추가 밝게와 어둡게를 오간다", async () => {
   renderAt("/home");
   fireEvent.click(await screen.findByRole("button", { name: /어둡게 보기|밝게 보기/ }));
   expect(document.documentElement.dataset.theme).toMatch(/dark|light/);
+});
+
+it("shell.onGo로 설정의 AI 묶음 경로가 오면 그 묶음이 열린다", async () => {
+  let go: (path: string) => void = () => {};
+  const shell: ShellApi = {
+    pickFolder: () => Promise.resolve(null),
+    openMain: () => Promise.resolve(),
+    onGo: (l) => ((go = l), () => {}),
+  };
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi().api} shell={shell} />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("heading", { level: 1, name: "지금" });
+  act(() => go("/settings?group=ai"));
+  expect(await screen.findByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "AI" }).getAttribute("aria-current")).toBe("true");
 });

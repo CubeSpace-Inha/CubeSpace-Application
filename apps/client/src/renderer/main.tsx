@@ -7,11 +7,14 @@ import "./styles/base.css";
 import "./styles/parts.css";
 import { App } from "./App";
 import { PickerScreen } from "./screens/PickerScreen";
-import type { CubeSpaceApi } from "@cubespace/protocol";
+import type { CubeSpaceApi, Slot } from "@cubespace/protocol";
+import type { ShellApi } from "../shell";
+import { AiScreen } from "./screens/AiScreen";
 
 declare global {
   interface Window {
     cubeSpace?: CubeSpaceApi; // preload/index.ts
+    cubeShell?: ShellApi; // preload/index.ts
   }
 }
 
@@ -29,17 +32,31 @@ async function connect(): Promise<CubeSpaceApi> {
 }
 const bridge = await connect();
 
+// 앱 main이 맡는 일의 다리. 미리보기(브라우저)에서만 가짜를 쓴다
+async function connectShell(): Promise<ShellApi> {
+  if (window.cubeShell) return window.cubeShell;
+  if (import.meta.env.DEV) return (await import("./dev/fakeShell")).fakeShell;
+  throw new Error("Electron에서만 실행돼요(window.cubeShell 없음)");
+}
+const shell = await connectShell();
+
+// AI 창은 ?ai=<슬롯>으로 열려 그 슬롯 큐브의 화면을 그린다
+const ai = params.get("ai");
+if (ai !== null) document.documentElement.classList.add("aihost");
+
 // 고르기 목록 창은 ?picker=1로 열려 목록만 그린다
 const picker = params.has("picker");
 if (picker) document.documentElement.classList.add("pickhost");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {picker ? (
+    {ai !== null ? (
+      <AiScreen api={bridge} shell={shell} slot={Number(ai) as Slot} />
+    ) : picker ? (
       <PickerScreen api={bridge} />
     ) : (
       <BrowserRouter>
-        <App api={bridge} />
+        <App api={bridge} shell={shell} />
       </BrowserRouter>
     )}
   </StrictMode>,

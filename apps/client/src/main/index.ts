@@ -6,7 +6,9 @@ import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · �
 import { closeAction } from "./closeAction";
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
+import { createAiWindows } from "./aiWindows";
 import { createPickerWindow } from "./pickerWindow";
+import { registerShell } from "./shell";
 import { createTray } from "./tray";
 
 let win: BrowserWindow | null = null;
@@ -74,12 +76,20 @@ else
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: "picker=1" });
     });
     core.onSnapshot(picker.update);
+    // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
+    const aiWindows = createAiWindows((w, slot) => {
+      if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
+      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
+    });
+    core.onSnapshot(aiWindows.update);
+    registerShell(() => win ?? createWindow());
     core.onSnapshot((s) => {
       prefs = s.settings.prefs;
     });
     quit = () => {
       quitting = true;
       picker.destroy();
+      aiWindows.destroy();
       core.shutdown();
       app.quit();
     };

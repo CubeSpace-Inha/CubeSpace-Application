@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { ApiMethod, CubeSpaceApi, Snapshot } from "@cubespace/protocol";
+import type { ShellApi } from "../shell";
 import { remoteMessage } from "./remoteMessage";
 
 // renderer에 window.cubeSpace(화면 API)를 연다. 호출은 main을 거쳐 core로 간다.
@@ -46,3 +47,14 @@ contextBridge.exposeInMainWorld("cubeSpace", {
     return () => void ipcRenderer.off("core:snapshot", fn);
   },
 } satisfies CubeSpaceApi);
+
+// 앱 main이 맡는 일(폴더 고르기 · 본 창 열기)
+contextBridge.exposeInMainWorld("cubeShell", {
+  pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
+  openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
+  onGo(listener) {
+    const fn = (_: unknown, path: string) => listener(path);
+    ipcRenderer.on("shell:go", fn);
+    return () => void ipcRenderer.off("shell:go", fn);
+  },
+} satisfies ShellApi);
