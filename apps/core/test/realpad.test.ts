@@ -66,6 +66,7 @@ describe("놓아 묶기", () => {
     expect(r.cube(C_OFF_PAD)).toMatchObject({ window: "w3", state: "run" });
     expect(win("w3")).toMatchObject({ owner: "C", status: "linked" });
     expect(placed()).toEqual([["w3", [0, 0, 1, 1]]]);
+    await vi.advanceTimersByTimeAsync(0); // 배치 요청은 한 번에 하나라 마지막 배치는 앞 답 뒤에 나간다
     expect(layouts().at(-1)!.items).toEqual([{ hwnd: "w3", rect: [0, 0, 1, 1] }]);
   });
 

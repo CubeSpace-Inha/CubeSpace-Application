@@ -123,6 +123,7 @@ describe("core", () => {
     );
     // 두 큐브(x 40 · 150) → 왼쪽 · 오른쪽
     expect(store.get().layout.map((p) => p.window)).toEqual(["11", "22"]);
+    await flush(); // 배치 요청은 한 번에 하나라 둘째 배치는 첫 답 뒤에 나간다
     const last = w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { items: { hwnd: string }[] };
     expect(last.items.map((i) => i.hwnd)).toEqual(["11", "22"]);
 

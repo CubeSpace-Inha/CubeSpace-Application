@@ -76,16 +76,32 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
     });
   }
 
+  // 배치 요청은 한 번에 하나만 보낸다. 창 프로그램은 요청을 차례로 처리해, 끄는 동안 쌓이면 ping이 밀려 연결이 끊긴다.
+  // 답을 기다리는 동안 바뀐 배치는 마지막 것만 두었다가 답(성공 · 실패)이 오면 보낸다
+  let busy: Conn | null = null; // 답을 기다리는 요청을 보낸 연결
+  let queued: Snapshot | null = null;
   function applyLayout(s: Snapshot) {
     if (!conn || !s.monitor.count) return;
+    if (busy === conn) {
+      queued = s;
+      return;
+    }
+    const c = conn;
+    busy = c;
     // AI 칸은 앱이 AI 창을 띄우는 자리라 창 어댑터로 보내지 않는다
     const items: LayoutItem[] = s.layout
       .filter((p) => !isAiCell(p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
-    conn
-      .request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items })
-      .then((results) => applyResults(results))
-      .catch((e: Error) => log(`배치 실패: ${e.message}`));
+    const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
+    req.then((results) => applyResults(results)).catch((e: Error) => log(`배치 실패: ${e.message}`));
+    const done = () => {
+      if (busy !== c) return; // 그새 새로 붙었으면 옛 대기는 버렸다
+      busy = null;
+      const next = queued;
+      queued = null;
+      if (next) applyLayout(next);
+    };
+    req.then(done, done); // 결과를 옮긴 바로 뒤(같은 차례)에 다음 것을 보낸다
   }
 
   // 배치나 모니터가 바뀌면 다시 옮긴다. 모니터가 바뀌면 창 자리도 그 모니터 기준으로 곧바로 다시 읽는다
@@ -125,6 +141,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
     clearTimeout(timer);
     gen++;
     conn = c;
+    busy = null; // 옛 연결의 답을 기다리던 배치는 버리고 새 연결 기준으로 보낸다
+    queued = null;
     c.onClose(() => {
       if (conn === c) {
         conn = null;
