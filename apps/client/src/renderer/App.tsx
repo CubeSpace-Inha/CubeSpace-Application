@@ -18,7 +18,7 @@ export function App({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi }) {
   useEffect(() => shell?.onGo((path) => void go.current(path)), [shell]); // 듣기는 화면이 사는 동안 한 번
   return (
     <Routes>
-      <Route element={<AppLayout api={api} />}>
+      <Route element={<AppLayout api={api} shell={shell} />}>
         <Route path="/home" element={<NowScreen />} />
         <Route path="/presets" element={<PresetsScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />

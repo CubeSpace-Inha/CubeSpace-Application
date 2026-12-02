@@ -92,3 +92,28 @@ it("창은 처음에 모니터 1에 있고, 배치를 받으면 그 모니터로
   expect(await rect(2, "1001")).toEqual([0, 0, 1, 1]);
   expect(await rect(1, "1001")).toEqual([1, 0, 2, 1]);
 });
+
+// 소켓 자리에 이미 누가 듣고 있으면(진짜 창 프로그램) 켜지 않고 알린다
+it("이미 누가 듣고 있으면 켜지 않고 알림을 남긴다", async () => {
+  const notes: string[] = [];
+  const fw = await startFakeWin(pipePath("win", `fw4${process.pid}`), () => {}, {
+    listening: () => Promise.resolve(true),
+    note: (m) => notes.push(m),
+  });
+  await fw.enable(true);
+  expect(fw.enabled()).toBe(false);
+  expect(notes).toEqual(["진짜 창 프로그램이 돌고 있어 가짜 창을 켜지 않았어요"]);
+});
+
+// 이 갈래는 소켓을 연다(샌드박스에서는 EPERM)
+it("아무도 없으면 지금처럼 켜진다", async () => {
+  const notes: string[] = [];
+  const fw = await startFakeWin(pipePath("win", `fw5${process.pid}`), () => {}, {
+    listening: () => Promise.resolve(false),
+    note: (m) => notes.push(m),
+  });
+  open.push({ close: fw.stop });
+  await fw.enable(true);
+  expect(fw.enabled()).toBe(true);
+  expect(notes).toEqual([]);
+});

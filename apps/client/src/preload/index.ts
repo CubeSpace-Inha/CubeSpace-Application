@@ -53,6 +53,7 @@ let listeners = 0;
 contextBridge.exposeInMainWorld("cubeShell", {
   pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
   openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
+  openAccess: () => ipcRenderer.invoke("shell:openAccess"),
   onGo(listener) {
     const fn = (_: unknown, path: string) => listener(path);
     ipcRenderer.on("shell:go", fn);

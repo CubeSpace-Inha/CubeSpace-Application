@@ -1,4 +1,5 @@
 import type { CoreToWin, ItemResult, LayoutItem, MonitorInfo, WinInfo } from "@cubespace/protocol";
+import { connect } from "@cubespace/protocol/pipe";
 import { pipeServer } from "./sim";
 
 // 가짜 창(Mac 개발용). win pipe에서 win-driver 노릇을 한다: 견본 창 목록을 주고, 받은 배치를 남긴다.
@@ -39,8 +40,21 @@ const MONITORS: MonitorInfo[] = [
   { no: 2, primary: false, work: [1920, 0, 1920, 1080] },
 ];
 
-// 꺼진 채로 만든다. 켜기는 enable(true)(main은 Windows가 아닐 때만 켠다)
-export async function startFakeWin(winPath: string, onChange: () => void) {
+// 그 자리에 붙어 본다. 붙으면 바로 끊고 true
+const probe = (path: string) =>
+  connect(path).then(
+    (c) => (c.close(), true),
+    () => false,
+  );
+
+// 꺼진 채로 만든다. 켜기는 enable(true)(main이 정한 때만 켠다).
+// listening: 그 자리에 이미 누가 듣고 있는지(시험에서 바꾼다), note: 시뮬레이터 알림 줄
+export async function startFakeWin(
+  winPath: string,
+  onChange: () => void,
+  opts: { listening?: (path: string) => Promise<boolean>; note?: (m: string) => void } = {},
+) {
+  const listening = opts.listening ?? probe;
   const wins = FAKE_WINDOWS.map((w) => ({ ...w }));
   let last: LayoutItem[] = [];
   let next = Math.max(...wins.map((w) => Number(w.hwnd))) + 1;
@@ -103,6 +117,11 @@ export async function startFakeWin(winPath: string, onChange: () => void) {
   const api = {
     // 끄면 win 서버를 닫는다(Windows에서는 끈다)
     async enable(on: boolean) {
+      // listen은 있는 소켓 파일을 지우고 열어, 진짜 창 프로그램의 자리를 빼앗는다
+      if (on && !server.isOn() && (await listening(winPath))) {
+        opts.note?.("진짜 창 프로그램이 돌고 있어 가짜 창을 켜지 않았어요");
+        return onChange();
+      }
       if (on) await server.on();
       else server.off();
       onChange();

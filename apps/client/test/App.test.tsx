@@ -50,6 +50,7 @@ it("shell.onGo로 설정의 AI 묶음 경로가 오면 그 묶음이 열린다",
   const shell: ShellApi = {
     pickFolder: () => Promise.resolve(null),
     openMain: () => Promise.resolve(),
+    openAccess: () => Promise.resolve(),
     onGo: (l) => ((go = l), () => {}),
   };
   render(
@@ -68,6 +69,7 @@ it("onGo가 듣기 시작한 뒤 그때그때 오는 경로와 시작할 때 전
   const shell: ShellApi = {
     pickFolder: () => Promise.resolve(null),
     openMain: () => Promise.resolve(),
+    openAccess: () => Promise.resolve(),
     onGo: (l) => {
       go = l;
       l("/presets"); // preload가 ready 답으로 받은 밀린 경로

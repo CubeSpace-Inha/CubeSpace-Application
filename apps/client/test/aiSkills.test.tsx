@@ -17,6 +17,7 @@ afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
   openMain: () => Promise.resolve(),
+  openAccess: () => Promise.resolve(),
   onGo: () => () => {},
 };
 const FD = "anthropics-skills-frontend-design";

@@ -11,12 +11,21 @@ import { callTimeout } from "./callTimeout";
 export type CoreOpts = { dataDir: string; devSeed: boolean };
 
 // 개발 중 위치(저장소 안). 설치본 경로는 패키징 때 정한다
-export function coreArgs(appPath: string, opts: CoreOpts) {
+export function coreArgs(
+  appPath: string,
+  opts: CoreOpts,
+  env: { platform: NodeJS.Platform; exists(p: string): boolean } = { platform: process.platform, exists: existsSync },
+) {
   const repo = join(appPath, "../..");
   const core = join(repo, "apps/core/dist/core.cjs");
-  const win = ["Release", "Debug"]
-    .map((c) => join(repo, `drivers/win-driver/bin/${c}/net8.0-windows/WinDriver.exe`))
-    .find(existsSync);
+  // 창 프로그램은 OS마다 따로다: Windows는 WinDriver.exe, Mac은 빌드한 MacDriver
+  const candidates =
+    env.platform === "win32"
+      ? ["Release", "Debug"].map((c) => join(repo, `drivers/win-driver/bin/${c}/net8.0-windows/WinDriver.exe`))
+      : env.platform === "darwin"
+        ? [join(repo, "drivers/mac-driver/bin/MacDriver")]
+        : [];
+  const win = candidates.find((p) => env.exists(p));
   return [core, "--data", opts.dataDir, ...(opts.devSeed ? ["--dev-seed"] : []), ...(win ? ["--win", win] : [])];
 }
 

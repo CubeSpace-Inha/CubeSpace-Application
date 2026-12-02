@@ -308,4 +308,6 @@ export const FIXTURES: Record<string, Snapshot> = {
   noAccount: scene((s) => (s.account = { state: "off", plan: null })),
   noCodex: scene((s) => (s.account = { state: "none", plan: null })),
   waitAccount: scene((s) => (s.account = { state: "wait", plan: null })),
+  // Mac: 창 프로그램에 손쉬운 사용 권한이 없다
+  perm: scene((s) => (s.winIssue = "access")),
 };

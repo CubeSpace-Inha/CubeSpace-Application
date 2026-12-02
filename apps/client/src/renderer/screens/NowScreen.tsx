@@ -35,7 +35,7 @@ const focusVisible = (el: Element) => {
 // 지금(시안 home()): 판정 문장 · 연결 줄 · 책상 한 판, 오른쪽 프리셋 바. 장치를 누르면 그 아래에 작은 창이 뜬다.
 // 처음 열릴 때만 한 장면이 재생된다(.play): 글자가 서고, 선이 그어지고, 장치가 튀어 오르고, 큐브가 내려앉는다. 1.8초 뒤 뗀다.
 export function NowScreen() {
-  const { snapshot: s, api, toast } = useOutletContext<LayoutContext>();
+  const { snapshot: s, api, toast, shell } = useOutletContext<LayoutContext>();
   const navigate = useNavigate();
   const drag = usePresetDrag(s, api, toast);
   const [play, setPlay] = useState(true);
@@ -171,7 +171,11 @@ export function NowScreen() {
         onClick={click}
       >
         <div className={play ? "home play" : "home"}>
-          <Verdict v={verdict(s)} onRegister={() => navigate({ pathname: "/settings", search: "?group=device" })} />
+          <Verdict
+            v={verdict(s)}
+            onRegister={() => navigate({ pathname: "/settings", search: "?group=device" })}
+            onAccess={() => void shell?.openAccess().catch((e: unknown) => toast(errText(e)))}
+          />
           <Rail s={s} views={views} zs={zs} />
           <Desk s={s} views={views} zs={zs} />
         </div>

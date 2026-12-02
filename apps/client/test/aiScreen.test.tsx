@@ -12,6 +12,7 @@ function shellMock(pick: string | null = "/Users/me/other-proj"): ShellApi & { o
   return {
     pickFolder: vi.fn(() => Promise.resolve(pick)),
     openMain: vi.fn(() => Promise.resolve()),
+    openAccess: () => Promise.resolve(),
     onGo: () => () => {},
   };
 }

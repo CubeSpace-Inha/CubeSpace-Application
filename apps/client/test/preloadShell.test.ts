@@ -53,3 +53,9 @@ test("듣는 쪽이 모두 빠졌을 때만 shell:unready를 알린다", () => {
   b();
   expect(log).toEqual(["off shell:go", "off shell:go", "invoke shell:unready"]);
 });
+
+test("cubeShell에 openAccess가 있고 shell:openAccess를 부른다", async () => {
+  log.length = 0;
+  await (exposed["cubeShell"] as unknown as { openAccess(): Promise<void> }).openAccess();
+  expect(log).toEqual(["invoke shell:openAccess"]);
+});

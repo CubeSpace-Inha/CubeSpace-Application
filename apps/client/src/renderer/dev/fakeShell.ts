@@ -7,5 +7,6 @@ export const fakeShell: ShellApi = {
     location.href = path;
     return Promise.resolve();
   },
+  openAccess: () => Promise.resolve(),
   onGo: () => () => {},
 };

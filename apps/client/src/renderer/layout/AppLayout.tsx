@@ -1,5 +1,6 @@
 import { Outlet } from "react-router";
 import type { CubeSpaceApi, Snapshot } from "@cubespace/protocol";
+import type { ShellApi } from "../../shell";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { useToast } from "../hooks/useToast";
 import { HwDefs } from "../parts/HwDefs";
@@ -12,10 +13,11 @@ export type LayoutContext = {
   snapshot: Snapshot;
   api: CubeSpaceApi;
   toast: (text: string) => void;
+  shell?: ShellApi; // 앱 main이 맡는 일. 없으면 쓰지 못한다
 };
 
 // 앱 틀(시안 .app): 위에 탭 줄, 아래에 고른 화면. 알림 글은 창 아래 가운데에 2.6초 뜬다.
-export function AppLayout({ api }: { api: CubeSpaceApi }) {
+export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi }) {
   const { snapshot, error } = useSnapshot(api);
   const toast = useToast();
   return (
@@ -25,7 +27,7 @@ export function AppLayout({ api }: { api: CubeSpaceApi }) {
         <TopBar snapshot={snapshot} />
         <main className="view">
           {snapshot ? (
-            <Outlet context={{ snapshot, api, toast: toast.show } satisfies LayoutContext} />
+            <Outlet context={{ snapshot, api, toast: toast.show, shell } satisfies LayoutContext} />
           ) : error ? (
             <p className="fail" role="alert">
               상태를 받지 못했습니다: {error}

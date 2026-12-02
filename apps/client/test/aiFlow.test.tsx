@@ -12,6 +12,7 @@ afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
   openMain: () => Promise.resolve(),
+  openAccess: () => Promise.resolve(),
   onGo: () => () => {},
 };
 function mount(s: Snapshot) {

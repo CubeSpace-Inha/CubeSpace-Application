@@ -39,7 +39,7 @@ export type Verdict = {
   title: string;
   body: string;
   tip?: string;
-  action?: "register";
+  action?: "register" | "access";
 };
 
 const names = (cs: Cube[]) => cs.map((c) => c.name);
@@ -54,6 +54,17 @@ export function verdict(s: Snapshot): Verdict {
       title: "패드가 PC와 연결돼 있지 않아요",
       body: "USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요.",
     };
+  }
+  if (s.winIssue === "access") {
+    return {
+      level: "bad",
+      title: "창을 옮기려면 손쉬운 사용 권한이 필요해요",
+      body: "시스템 설정의 손쉬운 사용에서 이 앱을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.",
+      action: "access",
+    };
+  }
+  if (s.winIssue === "unsupported") {
+    return { level: "bad", title: "이 macOS에서는 창을 옮길 수 없어요", body: "창 번호를 얻는 기능을 찾지 못했어요." };
   }
   // 도크에서 잠듦 · 쉬다 잠듦은 문제가 아니다. 이유를 모르는 끊김은 무선 끊김으로 본다
   const down = s.cubes.filter((c) => c.link === "down");

@@ -47,6 +47,11 @@ export function registerShell(getMain: () => BrowserWindow) {
   ipcMain.handle("shell:unready", (e) => {
     stateOf(e.sender).ready = false;
   });
+  // 창 이동에 필요한 손쉬운 사용 권한 화면. Mac에만 있는 화면이다
+  ipcMain.handle("shell:openAccess", async () => {
+    if (process.platform !== "darwin") return;
+    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility");
+  });
   ipcMain.handle("shell:openMain", (_, path: unknown) => {
     if (typeof path !== "string" || !MAIN_PATHS.includes(path)) throw new Error("열 수 없는 화면이에요");
     const w = getMain();

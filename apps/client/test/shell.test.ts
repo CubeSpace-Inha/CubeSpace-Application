@@ -194,3 +194,20 @@ test("shell:openMain은 표 밖의 경로를 거절하고 창을 건드리지 �
     expect(() => invoke("shell:openMain", p)).toThrow();
   expect(m.calls).toEqual([]);
 });
+
+const setPlatform = (v: string) => Object.defineProperty(process, "platform", { value: v });
+
+test("shell:openAccess는 darwin에서만 손쉬운 사용 화면 주소를 한 번 연다", async () => {
+  registerShell(() => fakeMain().w as never);
+  const real = process.platform;
+  try {
+    setPlatform("win32");
+    await invoke("shell:openAccess");
+    expect(opened).toEqual([]);
+    setPlatform("darwin");
+    await invoke("shell:openAccess");
+    expect(opened).toEqual(["x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]);
+  } finally {
+    setPlatform(real);
+  }
+});

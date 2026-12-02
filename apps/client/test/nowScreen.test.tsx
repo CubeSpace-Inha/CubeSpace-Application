@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
+import type { ShellApi } from "../src/shell";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -205,4 +206,34 @@ it("작은 연결 표시는 지금 화면에서는 없고 다른 화면에서 �
   renderSnapshot(FIXTURES.lost!, "/presets");
   const lost = await screen.findByRole("button", { name: "연결 상태 보기" });
   expect([...lost.querySelectorAll("i")].at(-1)!.className).toBe("lost");
+});
+
+const withShell = (s: Snapshot) => {
+  const shell: ShellApi = {
+    pickFolder: () => Promise.resolve(null),
+    openMain: () => Promise.resolve(),
+    onGo: () => () => {},
+    openAccess: vi.fn(() => Promise.resolve()),
+  };
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi(s).api} shell={shell} />
+    </MemoryRouter>,
+  );
+  return shell;
+};
+
+it("창 권한이 없으면 설정 열기 단추가 있고 누르면 시스템 설정을 연다", async () => {
+  const shell = withShell(FIXTURES.perm!);
+  expect(
+    await screen.findByRole("heading", { level: 2, name: "창을 옮기려면 손쉬운 사용 권한이 필요해요" }),
+  ).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "설정 열기" }));
+  expect(shell.openAccess).toHaveBeenCalledTimes(1);
+});
+
+it("창 번호를 얻지 못하는 macOS에는 단추가 없다", async () => {
+  withShell({ ...FIXTURES.good!, winIssue: "unsupported" });
+  expect(await screen.findByRole("heading", { level: 2, name: "이 macOS에서는 창을 옮길 수 없어요" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "설정 열기" })).toBeNull();
 });

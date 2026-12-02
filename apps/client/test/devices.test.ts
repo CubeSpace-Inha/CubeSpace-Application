@@ -199,3 +199,30 @@ it("우선순위: 배터리 다 됨이 묻기보다, 묻기가 실패보다, 둘
   Object.assign(at(s, "F"), { link: "down", downReason: "lowVolt" });
   expect(verdict(s).title).toBe("큐브 F의 배터리가 다 됐어요");
 });
+
+it("창 권한이 없으면 설정을 열라고 알린다", () => {
+  const s = scene((x) => void (x.winIssue = "access"));
+  expect(verdict(s)).toEqual({
+    level: "bad",
+    title: "창을 옮기려면 손쉬운 사용 권한이 필요해요",
+    body: "시스템 설정의 손쉬운 사용에서 이 앱을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.",
+    action: "access",
+  });
+});
+
+it("창 번호를 얻지 못하는 macOS면 알리기만 한다", () => {
+  const s = scene((x) => void (x.winIssue = "unsupported"));
+  expect(verdict(s)).toEqual({
+    level: "bad",
+    title: "이 macOS에서는 창을 옮길 수 없어요",
+    body: "창 번호를 얻는 기능을 찾지 못했어요.",
+  });
+});
+
+it("창 권한보다 큐브 등록 없음 · 패드 끊김이 먼저고, 문제가 없으면 지금 판정 그대로다", () => {
+  expect(verdict(scene((x) => ((x.cubes = []), (x.winIssue = "access")))).title).toBe("등록한 큐브가 없어요");
+  expect(verdict(scene((x) => ((x.pad.session = "lost"), (x.winIssue = "access")))).title).toBe(
+    "패드가 PC와 연결돼 있지 않아요",
+  );
+  expect(verdict(scene((x) => void (x.winIssue = null)))).toEqual(verdict(FIXTURES.good!));
+});

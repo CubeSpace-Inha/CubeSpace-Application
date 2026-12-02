@@ -1,4 +1,5 @@
 import { app, BrowserWindow, ipcMain } from "electron";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pipePath } from "@cubespace/protocol/pipe";
 import type { DialLevel, Xy } from "@cubespace/protocol";
@@ -8,6 +9,10 @@ import { startSim } from "./sim";
 
 // 시뮬레이터 main. 가상 패드(pad pipe)와 가짜 창(win pipe)을 열고 화면과 IPC로 잇는다.
 // 앱(pnpm dev)과 순서 없이 pnpm sim으로 켠다. core가 따로 붙으러 온다.
+
+// 가짜 창을 처음부터 켤지: Windows와, Mac 창 프로그램이 빌드돼 있는 Mac은 진짜가 있으니 끈다
+export const fakeWinDefault = (platform: NodeJS.Platform, macDriverBuilt: boolean): boolean =>
+  platform === "win32" ? false : platform === "darwin" ? !macDriverBuilt : true;
 
 const lines: string[] = [];
 let push = () => {};
@@ -33,9 +38,10 @@ void app.whenReady().then(async () => {
       push();
     },
   });
-  const fake = await startFakeWin(pipePath("win"), () => push());
-  // Windows에는 진짜 win-driver가 있으니 가짜 창은 꺼 둔다
-  if (process.platform !== "win32") await fake.enable(true);
+  const fake = await startFakeWin(pipePath("win"), () => push(), { note });
+  // 저장소는 dist/main.cjs 기준 apps/pad-sim/dist의 세 단계 위
+  const macDriver = join(__dirname, "../../../drivers/mac-driver/bin/MacDriver");
+  if (fakeWinDefault(process.platform, existsSync(macDriver))) await fake.enable(true);
 
   const state = (): SimState => ({
     cubes: sim.ops.state(),
@@ -101,7 +107,7 @@ void app.whenReady().then(async () => {
   });
   on("winEnable", async (v: boolean) => {
     await fake.enable(v);
-    note(v ? "가짜 창 켜기" : "가짜 창 끄기");
+    if (fake.enabled() === v) note(v ? "가짜 창 켜기" : "가짜 창 끄기"); // 진짜가 돌고 있어 못 켠 때는 fakeWin이 알렸다
   });
   on("winAdd", (exe: string) => {
     fake.add(exe);
