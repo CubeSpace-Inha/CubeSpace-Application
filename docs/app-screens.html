@@ -455,6 +455,10 @@ button.mrow:not(.now):hover { background: var(--sunk); } button.mrow:not(.now):h
 .row .val { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--sunk); font-size: 12.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row .ctl { display: flex; align-items: center; gap: 10px; flex: none; }
 .row input[type="range"] { width: 150px; accent-color: var(--accent); }
+.row .keyin { width: 190px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sunk); font-size: 12.5px; }
+.row .keyin::placeholder { color: var(--faint); }
+.verdict .btn { margin-top: 14px; }
+.a .why { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tpl { display: flex; gap: 8px; }
 .tpl button { display: grid; justify-items: center; gap: 5px; padding: 7px 8px 5px; border-radius: 10px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--muted); }
 .tpl button[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--accent-ink); }
@@ -699,6 +703,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     <button type="button" class="btn sm" data-scn="lost" aria-pressed="false">큐브 F 끊김</button>
     <button type="button" class="btn sm" data-scn="usb" aria-pressed="false">패드 USB 빠짐</button>
     <button type="button" class="btn sm" data-scn="pwr" aria-pressed="false">도크 충전 멈춤</button>
+    <button type="button" class="btn sm" data-scn="perm" aria-pressed="false">창 권한 없음</button>
     <span>프리셋 자리</span>
     <button type="button" class="btn sm" data-pside="right" aria-pressed="true">오른쪽 바</button>
     <button type="button" class="btn sm" data-pside="bottom" aria-pressed="false">아래 목록</button>
@@ -706,6 +711,9 @@ button.skr:disabled { cursor: default; opacity: .55; }
     <button type="button" class="btn sm" data-acc="on" aria-pressed="true">연결됨</button>
     <button type="button" class="btn sm" data-acc="off" aria-pressed="false">연결 안 됨</button>
     <button type="button" class="btn sm" data-acc="none" aria-pressed="false">Codex 없음</button>
+    <span>API 키</span>
+    <button type="button" class="btn sm" data-key="on" aria-pressed="true">있음</button>
+    <button type="button" class="btn sm" data-key="off" aria-pressed="false">없음</button>
     <span>AI 창</span>
     <button type="button" class="btn sm" data-aiw="off" aria-pressed="true">닫힘</button>
     <button type="button" class="btn sm" data-aiw="ready" aria-pressed="false">막 켜짐</button>
@@ -872,7 +880,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     { n: 'E', slot: 4, batt: 100, at: 'dock', mode: 'win', win: null, cur: 'p5' },
     { n: 'F', slot: 5, batt: 12, at: 'desk', mode: 'ai', win: null, cur: 'p1' },
   ];
-  const S = { view: 'home', scn: 'good', pop: null, play: true, sg: 0, toast: '', finding: null, pside: 'right', acc: 'on' };
+  const S = { view: 'home', scn: 'good', pop: null, play: true, sg: 0, toast: '', finding: null, pside: 'right', acc: 'on', key: 'on' };
   const sw = { drop: true, top: true, ask: true, web: false, boot: true, tray: true, log: false };
   const tpl = { 2: 0, 3: 0, 4: 0 }, seg = { lift: 0, theme: 0 };
   let toastT, timer, findT, hovT, accT, hovEl = null;
@@ -909,6 +917,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
   function verdict() {
     const on = CUBES.filter(c => c.at === 'pad').length, dk = CUBES.filter(c => c.at === 'dock').length, dsk = CUBES.length - on - dk, low = CUBES.filter(c => c.batt <= 20 && c.at !== 'dock');
     return S.scn === 'usb' ? { k: 'bad', h: '패드가 PC와 연결돼 있지 않아요', p: 'USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요.' }
+      : S.scn === 'perm' ? { k: 'bad', h: '창을 옮기려면 손쉬운 사용 권한이 필요해요', p: '시스템 설정의 손쉬운 사용에서 이 앱을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.', act: '설정 열기' }
       : S.scn === 'lost' ? { k: 'bad', h: '큐브 F와 연결이 끊겼어요', p: '마지막 배터리가 12%였어요. 도크에 올리면 충전되면서 다시 연결돼요.' }
       : S.scn === 'pwr' ? { k: 'warn', h: '도크가 충전을 멈췄어요', p: '큐브 D와 E가 도크에 있는데 충전되지 않아요. 도크 어댑터를 확인해 주세요.' }
       : S.scn === 'lift' ? { k: 'warn', h: '큐브 C가 살짝 떴어요', p: '3초 안에 다시 닿으면 카카오톡 창이 그대로 있어요.' }
@@ -988,7 +997,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     const v = verdict(), usb = padOn(), pads = CUBES.filter(c => c.at === 'pad'), docked = CUBES.filter(c => c.at === 'dock'), free = CUBES.filter(c => c.at === 'desk');
     const bar = S.pside === 'right';
     return `<div class="homew ${bar ? 'pr' : 'pb'}"><div class="home${S.play ? ' play' : ''}" id="home">
-      <div class="verdict ${v.k}"><h1 aria-label="${v.h}"><i class="lamp"></i>${split(v.h)}</h1><p>${v.p}</p>${v.tip ? `<p class="tip">${v.tip}</p>` : ''}</div>
+      <div class="verdict ${v.k}"><h1 aria-label="${v.h}"><i class="lamp"></i>${split(v.h)}</h1><p>${v.p}</p>${v.tip ? `<p class="tip">${v.tip}</p>` : ''}${v.act ? `<button type="button" class="btn pri" data-vact>${v.act}</button>` : ''}</div>
       <div class="rail" id="rail" role="group" aria-label="연결"><svg class="wire" id="wire" aria-hidden="true"></svg>${nodes()}</div>
       <section class="deskp" id="deskp" aria-label="책상">
         <div class="fig"><div class="hw pad">${padSvg()}${pads.map(c => cubeBtn(c, `left:calc(${f2(11.5 + c.x)} * var(--mm));top:calc(${f2(3.335 + c.y)} * var(--mm))`)).join('')}</div><div class="figc">패드${usb ? '' : '<span class="bad">USB 빠짐</span>'}</div></div>
@@ -1056,7 +1065,8 @@ button.skr:disabled { cursor: default; opacity: .55; }
     return `<div class="a"><p>‘${esc(d.purpose)}’에 맞는 프리셋을 ${busy ? '만들고 있어요.' : '만들었어요.'}</p><ol class="steps" aria-label="만든 과정">${names.map((n, i) => { const st = i < ai.prog ? 'done' : i === ai.prog ? 'run' : 'wait';
       const body = `<b>${esc(n)}</b>${st === 'done' ? `<small>${sub(i)}</small>` : st === 'run' ? '<small>만드는 중<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></small>' : ''}`;
       return `<li class="${st}"><span class="mk">${st === 'done' ? I.check : ''}</span>${st === 'done' && i > 0 ? `<button type="button" data-stage="${i - 1}">${body}</button>` : `<span>${body}</span>`}</li>`; }).join('')}</ol>
-      ${busy ? '' : sm ? '<p>오른쪽에서 키워드와 스킬을 넣거나 빼세요. 더할 키워드를 아래에 적어도 돼요.</p>' : '<p>오른쪽에서 할 일을 고치고 스킬을 넣거나 빼세요. 바꿀 것을 아래에 말로 적어도 돼요.</p>'}</div>`; }
+      ${busy ? '' : sm ? '<p>오른쪽에서 키워드와 스킬을 넣거나 빼세요. 더할 키워드를 아래에 적어도 돼요.</p>' : '<p>오른쪽에서 할 일을 고치고 스킬을 넣거나 빼세요. 바꿀 것을 아래에 말로 적어도 돼요.</p>'}
+      ${busy || S.key === 'on' ? '' : '<p class="why">Anthropic API 키가 없어서 가장 가까운 견본으로 채웠어요.<button type="button" class="btn sm" data-keygo>설정에서 키 넣기</button></p>'}</div>`; }
   function talk() { const p = obj(), saved = ai.sel !== 'draft', sm = p ? isSmall(p) : ai.size === 'small';
     const msgs = saved ? `<div class="a"><p>‘${esc(p.name)}’ ${p.ver}판을 열었어요. 스킬은 오른쪽에서 바로 넣고 뺄 수 있어요. 할 일을 고치려면 아래에 말로 적어 주세요.</p></div>`
       : ai.msgs.map(m => m.kind === 'draft' ? liveMsg() : `<div class="${m.who}">${m.who === 'a' ? `<p>${esc(m.t)}</p>` : esc(m.t)}</div>`).join('') + (ai.msgs.length === 1 ? `<div class="exs">${SAMPLES.map((s, i) => isSmall(s) === sm ? `<button type="button" class="btn sm" data-ex="${i}">${esc(s.purpose)}</button>` : '').join('')}</div>` : '');
@@ -1104,6 +1114,9 @@ button.skr:disabled { cursor: default; opacity: .55; }
     on: ['Plus 요금제로 연결됐어요', 'off', '연결 끊기', ' ghost'],
     none: ['이 PC에 Codex가 없어서 연결할 수 없어요. Codex를 깐 뒤 앱을 다시 열어 주세요.'] };
   const accRow = () => { const [t, to, label, cls] = ACC[S.acc]; return row('ChatGPT 계정', t, to ? `<button type="button" class="btn sm${cls}" id="acc" data-acc="${to}">${label}</button>` : ''); };
+  // Anthropic API 키: 프리셋 초안을 만들 때만 쓴다. 저장한 키는 다시 보여 주지 않는다
+  const keyRow = () => S.key === 'on' ? row('Anthropic API 키', '저장돼 있어요.', '<button type="button" class="btn sm ghost" id="gk" data-key="off">지우기</button>')
+    : row('Anthropic API 키', '프리셋 초안을 만들 때 써요. 키는 이 PC의 보관함에만 둬요.', '<input type="password" class="keyin" id="gkin" placeholder="sk-ant-…" aria-label="Anthropic API 키" autocomplete="off"><button type="button" class="btn sm pri" id="gk" data-key="on">저장</button>');
   const GROUPS = [
     ['큐브 동작',() => '<h3>돌려서 고르기</h3>' + row('넘기는 간격', '조금 돌리면 · 많이 돌리면 · 세운 뒤 확정', val('1초 · 0.5초 · 1초')) + row('묶지 않을 앱', '고르기 바에 나오지 않아요', val('2개')) + row('항상 위 창은 건너뛰기', '', swi('top', '항상 위 창은 건너뛰기'))
       + '<h3>놓고 들기</h3>' + row('놓아서 묶기', '화면에 보이는 창 자리에 놓으면 바로 묶어요', swi('drop', '놓아서 묶기')) + row('살짝 떴을 때 기다리기', '이 시간 안에 다시 닿으면 그대로 있어요', val('3초')) + row('큐브를 내렸을 때', '패드 밖으로 빼면 그 창을', sgm('lift', ['최소화', '닫기']))
@@ -1111,7 +1124,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     ['장치', () => '<h3>패드</h3>' + row('패드 LED 밝기', '100%보다 높일 수는 없어요', '<input type="range" id="r-pad" min="5" max="100" value="60" aria-label="패드 LED 밝기">') + row('큐브 윗면 밝기', '', '<input type="range" id="r-cube" min="5" max="100" value="80" aria-label="큐브 윗면 밝기">') + row('배터리 경고 기준', '이보다 낮으면 충전하라고 알려요', val('30%'))
       + '<h3>등록한 큐브</h3>' + CUBES.map(c => row(`큐브 ${c.n}`, `등록 번호 ${c.slot}, ${stateOf(c).t}`, '<button type="button" class="btn sm ghost">등록 해제</button>')).join('')
       + `<h3>장치 추가</h3><p class="note">큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 새 큐브를 더할 수 있어요.</p><ol class="steps3"><li><b>패드 연결</b>USB로 PC에 꽂아요</li><li><b>큐브 등록</b>등록할 큐브 하나만 켜요</li><li><b>자리 확인</b>패드에 올려 자리를 봐요</li></ol>`],
-    ['AI', () => '<h3>일을 맡는 AI</h3>' + row('과정을 맡는 AI', '모든 과정', val('GPT')) + accRow()
+    ['AI', () => '<h3>일을 맡는 AI</h3>' + row('과정을 맡는 AI', '모든 과정', val('GPT')) + accRow() + keyRow()
       + '<h3>스킬</h3>' + row('스킬을 깔기 전에 묻기', '목록에 없는 스킬은 깔지 않아요', swi('ask', '스킬을 깔기 전에 묻기')) + row('웹에 나가는 도구 쓰기', '문서 읽기 같은 읽기 전용만', swi('web', '웹에 나가는 도구 쓰기')) + row('스킬 목록', '11월 24일에 받았어요', '<button type="button" class="btn sm">지금 받기</button>')],
     ['앱', () => '<h3>화면</h3>' + row('화면 테마', '', sgm('theme', ['시스템', '밝게', '어둡게'])) + row('언어', '', val('한국어'))
       + '<h3>시작과 종료</h3>' + row('PC를 켤 때 함께 시작', '', swi('boot', 'PC를 켤 때 함께 시작')) + row('창을 닫아도 트레이에 남기', '고르기 바와 알림은 계속 떠요', swi('tray', '창을 닫아도 트레이에 남기'))
@@ -1226,6 +1239,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     ai.draft = null; ai.msgs = [{ who: 'a', t: GREET }]; ai.sel = p.id; ai.pick = false; ai.size = 'big';
     say(cs.length ? `‘${name}’ 프리셋을 저장하고 큐브 ${cs.join(', ')}에 담았어요` : `‘${name}’ 프리셋을 저장했어요`); show(); }
   // 계정 상태를 바꾸고 시안 밖 단추의 눌림을 맞춘다. 연결을 누르면 브라우저 로그인을 기다리다가 잠시 뒤 연결된다(견본)
+  function setKey(k) { S.key = k; S.toast = ''; document.querySelectorAll('#scn [data-key]').forEach(x => x.setAttribute('aria-pressed', x.dataset.key === k)); }
   function setAcc(k) { clearTimeout(accT); S.acc = k; S.toast = ''; document.querySelectorAll('#scn [data-acc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.acc === (k === 'wait' ? 'off' : k)));
     if (k === 'wait') accT = setTimeout(() => { const f = document.activeElement?.id === 'acc'; setAcc('on'); if (S.view === 'set') { say('ChatGPT 계정을 연결했어요'); show(f ? { focus: 'acc' } : {}); } }, 2400);
     drawAll(); }
@@ -1245,7 +1259,8 @@ button.skr:disabled { cursor: default; opacity: .55; }
       if (k === 'lost' || k === 'unk') say(`큐브 ${c.n}와 연결이 끊겨 있어 찾을 수 없어요`); else { S.finding = c.n; say(`큐브 ${c.n}의 윗면이 깜빡여요`); clearTimeout(findT); findT = setTimeout(() => { S.finding = null; if (S.view === 'home') show(); }, 2300); }
       return show(); }
     if ((el = q('[data-preset]'))) { const at = el.querySelector('.face').getBoundingClientRect(); S.view = 'ai'; S.pop = null; ai.sel = el.dataset.preset; ai.pick = false; ai.arm = null; ai.stage = 0; show(); return fly(at); }
-    if (S.view === 'home') { if ((el = q('[data-dev]'))) { S.pop = S.pop === el.dataset.dev && !q('.cube:not(.node)') ? null : el.dataset.dev; return show(); }
+    if (S.view === 'home') { if (q('[data-vact]')) { say('시스템 설정의 손쉬운 사용 화면이 열려요'); return show(); }
+      if ((el = q('[data-dev]'))) { S.pop = S.pop === el.dataset.dev && !q('.cube:not(.node)') ? null : el.dataset.dev; return show(); }
       if (S.pop && !q('.pop')) { S.pop = null; return show(); } return; }
     if (S.view === 'set') { if ((el = q('[data-sg]'))) S.sg = +el.dataset.sg;
       // 스위치는 다시 그리지 않고 그 자리에서 바꾼다. 손잡이가 미끄러지는 것이 보인다
@@ -1254,7 +1269,10 @@ button.skr:disabled { cursor: default; opacity: .55; }
       else if ((el = q('[data-seg]'))) { const { seg: k, i } = el.dataset; if (k !== 'theme') seg[k] = +i;
         else return fade(() => { seg.theme = +i; const v = ['', 'light', 'dark'][+i]; if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; show(); }); }
       else if ((el = q('[data-acc]'))) { setAcc(el.dataset.acc); return show({ focus: 'acc' }); }
+      else if ((el = q('[data-key]'))) { if (el.dataset.key === 'on' && !document.getElementById('gkin')?.value.trim()) { say('키를 넣어 주세요'); return show({ focus: 'gkin' }); }
+        setKey(el.dataset.key); say(el.dataset.key === 'on' ? '키를 저장했어요' : '키를 지웠어요'); return show({ focus: 'gk' }); }
       else return; return show(); }
+    if (q('[data-keygo]')) { S.view = 'set'; S.sg = 2; return show(); }
     const p = obj(), st = p?.stages[Math.min(ai.stage, p.stages.length - 1)];
     if (q('#send')) return send(document.getElementById('msg').value);
     if ((el = q('[data-ex]'))) return send(SAMPLES[+el.dataset.ex].purpose);
@@ -1500,6 +1518,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     // 큐브 조작 단추: 켜진 AI 창(첫 큐브)에 그 조작을 넣는다. 켜진 창이 없으면 물음이 뜬 창부터 연다
     const ci = e.target.closest('[data-cin]'); if (ci) return Object.keys(AIW).length ? cubeIn(ci.dataset.cin) : void document.querySelector('#scn [data-aiw="ask"]').click();
     const ac = e.target.closest('[data-acc]'); if (ac) { setAcc(ac.dataset.acc); S.view = 'set'; S.sg = 2; S.pop = null; return show(); }
+    const ky = e.target.closest('[data-key]'); if (ky) { setKey(ky.dataset.key); S.view = 'set'; S.sg = 2; S.pop = null; return show(); }
     const b = e.target.closest('[data-scn]'); if (!b) return;
     S.scn = b.dataset.scn; for (const x of b.parentNode.querySelectorAll('[data-scn]')) x.setAttribute('aria-pressed', x === b); S.view = 'home'; S.pop = null; S.play = true; show(); });
   show();
