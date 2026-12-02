@@ -1,0 +1,121 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { WIN_ERR_ACCESS, WIN_ERR_NOID, type WinInfo } from "@cubespace/protocol";
+import { appOf } from "../src/apps";
+import { seedDev } from "../src/seed";
+import { createStore } from "../src/store";
+import { createWinLink } from "../src/winLink";
+import { fakeConn } from "./fakeConn";
+import { setup } from "./rig";
+
+const info = (hwnd: string, more: Partial<WinInfo> = {}): WinInfo => ({
+  hwnd,
+  exe: "com.apple.textedit",
+  app: "텍스트 편집기",
+  title: hwnd,
+  minimized: false,
+  elevated: false,
+  top: false,
+  rect: [0, 0, 1, 1],
+  z: 0,
+  ...more,
+});
+const MON = [{ no: 1, primary: true, work: [0, 0, 1440, 900] }];
+const driver = (list: () => WinInfo[]) =>
+  fakeConn((type) => (type === "listMonitors" ? MON : type === "listWindows" ? list() : null));
+const failing = (msg: string) =>
+  fakeConn((type) => {
+    if (type === "listMonitors") return MON;
+    throw new Error(msg);
+  });
+
+describe("appOf", () => {
+  it("번들 id 이름표 → app → .exe 뗀 이름 순이다", () => {
+    expect(appOf("com.tinyspeck.slackmacgap")).toBe("Slack");
+    expect(appOf("com.apple.textedit", "텍스트 편집기")).toBe("텍스트 편집기");
+    expect(appOf("notepad.exe")).toBe("메모장");
+    expect(appOf("foo.exe")).toBe("foo");
+  });
+});
+
+describe("winIssue", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("권한 없음 오류면 access, 다음 연결이 성공하면 null이고 창 목록이 찬다", async () => {
+    const { store, win } = setup();
+    await win.attach(failing(WIN_ERR_ACCESS).conn);
+    expect(store.get().winIssue).toBe("access");
+    await win.attach(driver(() => [info("42")]).conn);
+    expect(store.get().winIssue).toBeNull();
+    expect(store.get().windows.map((w) => w.id)).toEqual(["42"]);
+  });
+
+  it("창 번호 오류면 unsupported", async () => {
+    const { store, win } = setup();
+    await win.attach(failing(WIN_ERR_NOID).conn);
+    expect(store.get().winIssue).toBe("unsupported");
+  });
+
+  it("다른 오류 글은 표지를 건드리지 않는다", async () => {
+    const { store, win } = setup();
+    await win.attach(failing(WIN_ERR_ACCESS).conn);
+    await win.attach(failing("엉뚱한 오류").conn);
+    expect(store.get().winIssue).toBe("access");
+  });
+
+  it("도는 중 주기 읽기가 권한 오류로 실패하기 시작하면 access가 된다", async () => {
+    const { store, win } = setup();
+    let fail = false;
+    const w = fakeConn((type) => {
+      if (type === "listMonitors") return MON;
+      if (fail) throw new Error(WIN_ERR_ACCESS);
+      return [info("42")];
+    });
+    await win.attach(w.conn);
+    expect(store.get().winIssue).toBeNull();
+    fail = true;
+    await vi.advanceTimersByTimeAsync(250);
+    expect(store.get().winIssue).toBe("access");
+  });
+});
+
+describe("읽기 주기 문턱", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const polls = (w: ReturnType<typeof fakeConn>) => w.sent.filter((x) => x.type === "listWindows").length;
+  const run = async (slowMs: number, took: number) => {
+    const win = createWinLink(createStore(), undefined, { slowMs });
+    const w = fakeConn((type) => {
+      if (type === "listWindows") vi.advanceTimersByTime(took);
+      return type === "listWindows" ? [info("w1")] : type === "listMonitors" ? MON : [];
+    });
+    await win.attach(w.conn);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(polls(w)).toBe(2);
+    await vi.advanceTimersByTimeAsync(250);
+    return polls(w);
+  };
+
+  it("slowMs 2에서 5 ms 읽기는 주기를 늘린다", async () => expect(await run(2, 5)).toBe(2));
+  it("slowMs 20에서 5 ms 읽기는 늘리지 않는다", async () => expect(await run(20, 5)).toBe(3));
+  it("slowMs 20에서 25 ms 읽기는 늘린다", async () => expect(await run(20, 25)).toBe(2));
+});
+
+describe("다시 붙기와 자기 창", () => {
+  it("같은 번호가 같은 앱으로 오면 맡은 창이 남고, 다른 앱이면 풀린다", async () => {
+    const { store, win } = setup();
+    seedDev(store);
+    await win.attach(driver(() => [info("42")]).conn);
+    store.change((s) => void (s.cubes[0]!.window = "42"));
+    await win.attach(driver(() => [info("42")]).conn);
+    expect(store.get().cubes[0]!.window).toBe("42");
+    await win.attach(driver(() => [info("42", { exe: "com.apple.finder", app: "Finder" })]).conn);
+    expect(store.get().cubes[0]!.window).toBeNull();
+  });
+
+  it("exe가 com.github.Electron인 창은 목록에 안 들어간다", async () => {
+    const { store, win } = setup();
+    await win.attach(driver(() => [info("1", { exe: "com.github.Electron" }), info("2")]).conn);
+    expect(store.get().windows.map((w) => w.id)).toEqual(["2"]);
+  });
+});

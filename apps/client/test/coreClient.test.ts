@@ -7,6 +7,7 @@ import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 const old = (): Partial<Snapshot> => {
   const s: Partial<Snapshot> = structuredClone(OK);
   delete s.account;
+  delete (s as Partial<Snapshot>).winIssue;
   delete (s.monitor as Partial<Snapshot["monitor"]>).work;
   delete (s.settings!.prefs as Partial<Snapshot["settings"]["prefs"]>).workDir;
   return s;
@@ -46,6 +47,8 @@ test("옛 core의 스냅샷에 계정이 없으면 연결 안 됨을, 모니터 
   expect(got2.account).toEqual({ state: "off", plan: null });
   expect(got2.monitor.work).toBeNull();
   expect(got2.settings.prefs.workDir).toBe("");
+  expect(got.map((s) => s.winIssue)).toEqual([null, null]);
+  expect(got2.winIssue).toBeNull();
 });
 
 test("작업 폴더가 없으면 빈 글을 채우고, 이 화면이 읽는 칸(과정 · 흐름 · 작업 폴더)이 빠진 AI 작업은 버린다", async () => {

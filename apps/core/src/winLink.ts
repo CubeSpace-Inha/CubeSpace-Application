@@ -7,9 +7,12 @@ import {
   type MonitorInfo,
   type Snapshot,
   type WinInfo,
+  type WinIssue,
   type WindowId,
   type WindowCommand,
   type WinToCore,
+  WIN_ERR_ACCESS,
+  WIN_ERR_NOID,
 } from "@cubespace/protocol";
 import { SELF_EXES, appOf } from "./apps";
 import { notify } from "./notice";
@@ -20,7 +23,8 @@ const POLL_MS = 250;
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
-export function createWinLink(store: Store, log: (m: string) => void = () => {}) {
+export function createWinLink(store: Store, log: (m: string) => void = () => {}, opts: { slowMs?: number } = {}) {
+  const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
   let latest: WinInfo[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -33,12 +37,21 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
-    app: appOf(w.exe),
+    app: appOf(w.exe, w.app),
     title: w.title,
     owner: s.cubes.find((c) => c.window === w.hwnd)?.name ?? null,
     status: w.elevated ? "excluded" : w.minimized ? "minimized" : "linked",
     top: w.top,
   });
+
+  // 창 프로그램의 오류 글을 스냅샷 winIssue로 옮긴다. 모르는 오류 글은 표지를 그대로 둔다
+  const setIssue = (issue: WinIssue | null) => {
+    if (store.get().winIssue !== issue) store.change((s) => void (s.winIssue = issue));
+  };
+  const noteIssue = (e: Error) => {
+    if (e.message === WIN_ERR_ACCESS) setIssue("access");
+    else if (e.message === WIN_ERR_NOID) setIssue("unsupported");
+  };
 
   const isSelf = (w: WinInfo) => SELF_EXES.includes(w.exe.toLowerCase());
 
@@ -88,7 +101,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       store.change((d) => void (d.monitor.work = work));
   });
 
-  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다(고른 모니터 작업 영역 기준). 한 번이 2 ms를 넘으면 주기를 늘려 부담을 줄인다
+  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다(고른 모니터 작업 영역 기준). 한 번이 slowMs를 넘으면 주기를 늘려 부담을 줄인다
   function poll(c: Conn, wait = POLL_MS, g = gen) {
     timer = setTimeout(() => {
       const t0 = performance.now();
@@ -97,10 +110,11 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
           if (conn !== c || g !== gen) return;
           latest = list.filter((w) => !isSelf(w));
           geoChanged();
-          poll(c, performance.now() - t0 > 2 ? Math.min(wait * 2, 1000) : POLL_MS, g);
+          poll(c, performance.now() - t0 > slowMs ? Math.min(wait * 2, 1000) : POLL_MS, g);
         })
         .catch((e: Error) => {
           log(`창 자리 읽기 실패: ${e.message}`);
+          noteIssue(e);
           if (conn === c && g === gen) poll(c, wait, g);
         });
     }, wait);
@@ -149,6 +163,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       chosen = true;
       const list = (await c.request<WinInfo[]>("listWindows", { monitor: no })).filter((w) => !isSelf(w));
       latest = list;
+      setIssue(null);
       store.change((s) => {
         s.monitor = { no, count: monitors.length, work: workOf(no) };
         // 사라진 창을 맡던 큐브는 빈다. 같은 번호를 다른 앱 창이 쓰면(다시 켠 PC) 다른 창이라 역시 푼다
@@ -157,7 +172,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
           if (!cube.window) continue;
           const w = list.find((x) => x.hwnd === cube.window);
           const was = before.get(cube.window);
-          if (w && (was === undefined || was === appOf(w.exe))) continue;
+          if (w && (was === undefined || was === appOf(w.exe, w.app))) continue;
           cube.window = null;
           if (cube.state === "run") cube.state = "idle";
         }
@@ -169,6 +184,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {})
       applyLayout(store.get());
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);
+      noteIssue(e as Error);
     }
     // 붙는 동안 모니터가 바뀌며 걸린 읽기가 있으면 거두고 하나만 돈다
     if (conn === c) {

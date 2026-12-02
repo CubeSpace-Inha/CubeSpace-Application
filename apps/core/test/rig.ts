@@ -17,7 +17,7 @@ export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 
 
 // store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다.
 // exec를 주면 같은 store로 만든 AI 실행기를 붙이고, 없으면 견본 걸음이다
-export function setup(o: { isDir?: Side["isDir"]; exec?: (store: Store) => AiExec } = {}) {
+export function setup(o: { isDir?: Side["isDir"]; exec?: (store: Store) => AiExec; slowMs?: number } = {}) {
   const store = createStore();
   const exec = o.exec?.(store);
   const calls: string[] = [];
@@ -32,7 +32,7 @@ export function setup(o: { isDir?: Side["isDir"]; exec?: (store: Store) => AiExe
     isDir: o.isDir ?? anyDir,
   });
   const pad = createPadLink(store, { command, geometry: () => win.geometry() });
-  const win = createWinLink(store);
+  const win = createWinLink(store, undefined, { slowMs: o.slowMs });
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => command(h, "minOnly"));
   attachNotices(store);

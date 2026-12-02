@@ -55,7 +55,7 @@ describe("winLink 창 자리", () => {
   });
 
   it("한 번이 2 ms를 넘으면 주기를 늘린다", async () => {
-    const { win } = setup();
+    const { win } = setup({ slowMs: 2 });
     const w = fakeConn((type) => {
       if (type === "listWindows") vi.advanceTimersByTime(5);
       return type === "listWindows" ? [info("w1")] : [];

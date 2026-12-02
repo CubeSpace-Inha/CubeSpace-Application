@@ -223,6 +223,9 @@ export type Picker = {
 
 // ---- 계정
 
+// 창 프로그램이 창을 못 읽는 까닭: 손쉬운 사용 권한 없음 · 이 macOS에서는 창 번호를 못 얻음
+export type WinIssue = "access" | "unsupported";
+
 // ChatGPT 계정 연결(로그인은 PC의 Codex가 맡는다). 이메일 · 토큰은 싣지 않고, 저장하지 않는다
 export type Account = {
   state: "none" | "off" | "wait" | "on"; // Codex 없음 · 연결 안 됨 · 로그인 기다림 · 연결됨
@@ -249,4 +252,5 @@ export type Snapshot = {
   notice: ReasonNotice | null; // 안 될 때 이유. 2.5초 뒤 core가 지운다
   picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
   account: Account; // ChatGPT 계정. core가 Codex에 물어 채운다
+  winIssue: WinIssue | null; // 창 프로그램이 창을 못 읽는 까닭. 문제가 없으면 null
 };

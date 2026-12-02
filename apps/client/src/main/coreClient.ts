@@ -29,11 +29,12 @@ const dropAi = (c: Cube): Cube => {
 };
 
 // 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에 없는 칸을 채운다: 계정은 연결 안 됨, 모니터 작업 영역은 null,
-// 작업 폴더는 빈 글. 칸이 빠진 AI 작업은 AI 창이 그리다 멈추지 않게 버린다
+// 창 문제 표지는 null, 작업 폴더는 빈 글. 칸이 빠진 AI 작업은 AI 창이 그리다 멈추지 않게 버린다
 const fromOldCore = (s: Snapshot): Snapshot => ({
   ...s,
   account: s.account ?? { state: "off", plan: null },
   monitor: { ...s.monitor, work: s.monitor.work ?? null },
+  winIssue: s.winIssue ?? null,
   settings: { ...s.settings, prefs: { ...s.settings.prefs, workDir: s.settings.prefs.workDir ?? "" } },
   cubes: s.cubes.map((c) => (c.ai && !fullAi(c.ai) ? dropAi(c) : c)),
 });

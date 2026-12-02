@@ -34,6 +34,13 @@ describe("fixtures", () => {
       });
 });
 
+describe("Mac 견본", () => {
+  it("windowOpened.mac.json은 번들 id와 앱 이름을 싣는다", () => {
+    const e = parseEnvelope(readFileSync(join(dir, "win/windowOpened.mac.json"), "utf8"));
+    expect(e.payload).toMatchObject({ hwnd: "8013", exe: "com.apple.finder", app: "Finder" });
+  });
+});
+
 describe("parseEnvelope", () => {
   it("모양이 틀리면 던진다", () => {
     expect(() => parseEnvelope("[]")).toThrow();

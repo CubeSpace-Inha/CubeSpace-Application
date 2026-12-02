@@ -11,7 +11,11 @@ export function fakeConn(answer: (type: string, payload: unknown) => unknown = (
     reply: () => {},
     request: <T>(type: string, payload: unknown) => {
       sent.push({ type, payload });
-      return Promise.resolve(answer(type, payload) as T);
+      try {
+        return Promise.resolve(answer(type, payload) as T);
+      } catch (e) {
+        return Promise.reject(e); // 답 함수가 던지면 실제 연결처럼 거절된 약속으로 돌려준다
+      }
     },
     onMessage: (fn) => void handlers.push(fn),
     onClose: (fn) => void closers.push(fn),

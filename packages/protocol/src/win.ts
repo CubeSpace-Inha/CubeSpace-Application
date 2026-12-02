@@ -8,7 +8,8 @@ export type WindowCommand = "left" | "right" | "min" | "minOnly" | "top" | "clos
 
 export type WinInfo = {
   hwnd: string; // 창 핸들(10진수 문자열)
-  exe: string; // 실행 파일 이름(소문자, 예: notepad.exe)
+  exe: string; // 실행 파일 이름(소문자, 예: notepad.exe). Mac은 번들 id
+  app?: string; // 창 프로그램이 주는 앱 이름(Mac). C#은 보내지 않는다
   title: string;
   minimized: boolean;
   elevated: boolean; // 그 창의 프로세스를 열지 못함(관리자 권한 창으로 본다)
@@ -16,6 +17,10 @@ export type WinInfo = {
   rect: [number, number, number, number]; // listWindows가 받은 모니터의 작업 영역 정규화 [x0, y0, x1, y1]. 그 모니터 밖이면 0~1을 넘는다(windowOpened는 주 모니터 기준)
   z: number; // 앞뒤 순서. 0 = 맨 앞
 };
+
+// listWindows가 실패할 때 창 프로그램(Mac)이 보내는 오류 글. core가 스냅샷 winIssue로 옮긴다
+export const WIN_ERR_ACCESS = "손쉬운 사용 권한 없음";
+export const WIN_ERR_NOID = "창 번호를 얻지 못함";
 
 export type MonitorInfo = {
   no: number; // 1부터

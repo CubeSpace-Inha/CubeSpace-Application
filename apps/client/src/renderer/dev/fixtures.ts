@@ -165,6 +165,7 @@ export const OK: Snapshot = {
     favs: [],
   },
   monitor: { no: 1, count: 2, work: [0, 0, 1920, 1040] },
+  winIssue: null,
   pairing: null,
   picker: null,
   notice: null,
