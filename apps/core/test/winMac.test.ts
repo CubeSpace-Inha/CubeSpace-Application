@@ -35,6 +35,10 @@ describe("appOf", () => {
     expect(appOf("notepad.exe")).toBe("메모장");
     expect(appOf("foo.exe")).toBe("foo");
   });
+
+  it("app이 빈 글이면 다음 값으로 넘어간다", () => {
+    expect(appOf("com.example.x", "")).toBe("com.example.x");
+  });
 });
 
 describe("winIssue", () => {
