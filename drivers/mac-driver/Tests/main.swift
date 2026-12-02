@@ -321,6 +321,14 @@ var named = wi
 named.app = "App"
 check(AXProbe.named(named).app == "App", "앱 이름은 그대로")
 
+// 성공한 일을 남기는 로그 글(창 번호 · 개수 · ms만)
+let applied = [ItemResult(hwnd: "167", ok: true, error: nil), ItemResult(hwnd: "5", ok: false, error: "창 없음"), ItemResult(hwnd: "9429", ok: true, error: nil)]
+check(Layout.applyLine(applied, ms: 12, monitor: 1) == "배치 3개: 성공 2 실패 1, 12 ms, 모니터 1 [167, 9429]", "배치 줄")
+check(Layout.applyLine([ItemResult(hwnd: "1", ok: false, error: "창 없음"), ItemResult(hwnd: "2", ok: false, error: "창 없음")], ms: 0, monitor: 0) == "배치 2개: 성공 0 실패 2, 0 ms, 모니터 0", "성공이 없으면 번호 목록 없음")
+check(Layout.commandLine("minOnly", "7", error: nil) == "명령 minOnly 7: 성공", "명령 성공 줄")
+check(Layout.commandLine("minOnly", "7", error: "창 없음") == "명령 minOnly 7: 실패 창 없음", "명령 실패 줄")
+check(Layout.countLine("창 열림", ["3", "8"]) == "창 열림 3, 8", "열림 줄")
+
 // 로그: 이미 떠 있는 것의 로그는 비우지 않고 끝에 덧붙인다. 평소 시작은 비운다
 let logFile = tmp + "-log.txt"
 try? "앞 줄\n".write(toFile: logFile, atomically: false, encoding: .utf8)

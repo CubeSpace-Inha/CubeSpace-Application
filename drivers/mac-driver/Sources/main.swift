@@ -81,8 +81,9 @@ Log.write("시작: 손쉬운 사용 권한 \(startTrusted ? "있음" : "없음")
 var listLogs = 0  // 처음 20번 listWindows만 걸린 시간을 남긴다
 var fails = FailMemo()
 
+// command의 실패는 "명령 …: 실패" 줄이 따로 남아 여기서는 겹쳐 쓰지 않는다
 func noteFail(_ type: String, _ text: String) {
-    if fails.failed(type, text) { Log.write("요청 실패 \(type): \(text)") }
+    if fails.failed(type, text), type != "command" { Log.write("요청 실패 \(type): \(text)") }
 }
 
 func listWindows(_ r: Request, _ send: (String) -> Void, ts: Int64) throws -> String {
@@ -104,6 +105,8 @@ func listWindows(_ r: Request, _ send: (String) -> Void, ts: Int64) throws -> St
         listLogs += 1
         Log.write("listWindows \(ms(since: t0)) ms, 창 \(list.count)개")
     }
+    if !got.closed.isEmpty { Log.write(Layout.countLine("창 닫힘", got.closed)) }
+    if got.opened.contains(where: finite) { Log.write(Layout.countLine("창 열림", got.opened.filter(finite).map { $0.hwnd })) }
     for h in got.closed { send(Wire.line(type: "windowClosed", payload: ["hwnd": h], id: nil, ts: ts)) }
     for w in got.opened where finite(w) { send(Wire.line(type: "windowOpened", payload: AXProbe.named(w), id: nil, ts: ts)) }
     return Wire.ok(list, id: r.id, ts: ts)
@@ -121,14 +124,22 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
         case "listWindows": out = try listWindows(r, send, ts: ts)
         case "applyLayout":
             guard let items = Wire.items(r.payload) else { throw LayoutError("items가 없거나 틀림") }
+            let t0 = Date()
             let results = Layout.apply(items, work: work(), ax: ax)
             for x in results where !x.ok { Log.write("배치 안 됨 \(x.hwnd): \(x.error ?? "")") }
+            Log.write(Layout.applyLine(results, ms: ms(since: t0), monitor: r.payload["monitor"] as? Int ?? 0))
             out = Wire.ok(results, id: r.id, ts: ts)
         case "command":
             guard let hwnd = r.payload["hwnd"] as? String, let cmd = r.payload["cmd"] as? String else {
                 throw LayoutError("hwnd · cmd가 없음")
             }
-            try Layout.command(hwnd: hwnd, cmd: cmd, work: work(), ax: ax)
+            do {
+                try Layout.command(hwnd: hwnd, cmd: cmd, work: work(), ax: ax)
+            } catch {
+                Log.write(Layout.commandLine(cmd, hwnd, error: "\(error)"))
+                throw error
+            }
+            Log.write(Layout.commandLine(cmd, hwnd, error: nil))
             out = Wire.ok(Optional<Int>.none, id: r.id, ts: ts)
         case "launch": throw LayoutError("Mac에서는 하지 않음")
         default: throw LayoutError("모르는 요청: \(r.type)")

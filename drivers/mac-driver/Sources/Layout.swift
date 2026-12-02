@@ -40,12 +40,26 @@ enum Layout {
                               let p = AXProbe.point(el), let s = AXProbe.size(el), drifted(p, s, from: r)
                         else { return }
                         _ = place(el, r)
+                        Log.write("다시 맞춤 \(id)")
                     }
                 }
             }
             return ItemResult(hwnd: item.hwnd, ok: true, error: nil)
         }
     }
+
+    // 로그 글: 창 제목 · 앱 이름 없이 번호 · 개수 · ms만 담는다
+    static func applyLine(_ results: [ItemResult], ms: Int, monitor: Int) -> String {
+        let oks = results.filter { $0.ok }.map { $0.hwnd }
+        let head = "배치 \(results.count)개: 성공 \(oks.count) 실패 \(results.count - oks.count), \(ms) ms, 모니터 \(monitor)"
+        return oks.isEmpty ? head : head + " [" + oks.joined(separator: ", ") + "]"
+    }
+
+    static func commandLine(_ cmd: String, _ hwnd: String, error: String?) -> String {
+        "명령 \(cmd) \(hwnd): " + (error.map { "실패 \($0)" } ?? "성공")
+    }
+
+    static func countLine(_ label: String, _ hwnds: [String]) -> String { label + " " + hwnds.joined(separator: ", ") }
 
     // 자리나 크기가 바란 값과 2 px 넘게 다른가
     static func drifted(_ p: CGPoint, _ s: CGSize, from r: CGRect) -> Bool {
