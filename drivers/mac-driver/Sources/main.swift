@@ -131,6 +131,8 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
             out = Wire.ok(results, id: r.id, ts: ts)
         case "command":
             guard let hwnd = r.payload["hwnd"] as? String, let cmd = r.payload["cmd"] as? String else {
+                // noteFail은 command를 건너뛰므로 형식이 틀린 요청도 여기서 한 줄 남긴다
+                Log.write(Layout.commandLine(r.payload["cmd"] as? String ?? "?", r.payload["hwnd"] as? String ?? "?", error: "hwnd · cmd가 없음"))
                 throw LayoutError("hwnd · cmd가 없음")
             }
             do {
