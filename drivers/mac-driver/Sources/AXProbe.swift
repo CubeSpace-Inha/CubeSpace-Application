@@ -66,6 +66,13 @@ final class AXProbe: Probe {
 
     private func forget(_ id: UInt32) { elements[id] = nil; pids[id] = nil; standard.remove(id) }
 
+    // 앱 이름을 못 얻은 창(localizedName이 없거나 빈 글)은 app 칸을 보내지 않는다. core가 번들 id로 이름을 정한다
+    static func named(_ w: WinInfo) -> WinInfo {
+        var w = w
+        if w.app?.isEmpty == true { w.app = nil }
+        return w
+    }
+
     // CG 화면 목록(앞 → 뒤)에서 보통 창 층(0)만
     static func seen() -> [Seen] {
         let raw = (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]) ?? []

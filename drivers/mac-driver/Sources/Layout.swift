@@ -31,7 +31,7 @@ enum Layout {
             }
             let r = Geometry.pixels(item.rect, in: work)
             let e = place(el, r)
-            if e != .success { return fail("AX 오류 \(e.rawValue)") }
+            if e == .cannotComplete { Log.write("느림 \(id)") } else if e != .success { return fail("AX 오류 \(e.rawValue)") }
             // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤 자리가 바뀔 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
             if restored {
                 for delay in [0.3, 0.7] {
@@ -80,7 +80,16 @@ enum Layout {
     private static func place(_ el: AXUIElement, _ r: CGRect) -> AXError {
         var p = r.origin, s = r.size
         guard let pv = AXValueCreate(.cgPoint, &p), let sv = AXValueCreate(.cgSize, &s) else { return .failure }
-        let e = AXUIElementSetAttributeValue(el, kAXPositionAttribute as CFString, pv)
-        return e == .success ? AXUIElementSetAttributeValue(el, kAXSizeAttribute as CFString, sv) : e
+        return joined(AXUIElementSetAttributeValue(el, kAXPositionAttribute as CFString, pv)) {
+            AXUIElementSetAttributeValue(el, kAXSizeAttribute as CFString, sv)
+        }
+    }
+
+    // 자리 setter 결과와 크기 setter를 하나로. 응답 한도를 넘긴 setter(.cannotComplete)는 반영됐을 수 있어(AXUIElement.h)
+    // 멈추지 않고 크기도 맞추며, 다른 오류가 없으면 .cannotComplete(느림)로 돌려준다
+    static func joined(_ pos: AXError, _ size: () -> AXError) -> AXError {
+        guard pos == .success || pos == .cannotComplete else { return pos }
+        let e = size()
+        return e == .success ? pos : e
     }
 }

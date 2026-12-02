@@ -59,12 +59,14 @@ if args.count == 2 && args[1] == "--probe" {
 }
 
 let path = Server.socketPath(env: ProcessInfo.processInfo.environment)
-// 둘째로 뜬 것은 떠 있는 것의 로그를 비우거나 권한 창 · seed를 하기 전에 끝낸다(Log.open 전이라 stderr에만 쓴다)
+let logPath = (path as NSString).deletingLastPathComponent + "/cubespace-win.log"
+// 둘째로 뜬 것은 권한 창 · seed를 하기 전에 끝낸다. core는 출력을 버리므로 떠 있는 것의 로그를 비우지 않고 끝에 한 줄만 남긴다
 if Server.isRunning(path: path) {
-    Log.write("이미 실행 중: \(path)")
+    Log.open(logPath, keep: true)
+    Log.write("이미 실행 중: \(path) — 다른 창 프로그램이나 시뮬레이터의 가짜 창이 이 자리를 쥐고 있음")
     exit(0)
 }
-Log.open((path as NSString).deletingLastPathComponent + "/cubespace-win.log")
+Log.open(logPath)
 // 맨 위의 guard는 뒤의 함수를 지역 함수로 만들어(스레드 경고) if로 쓴다
 if !Server.fits(path) {
     Log.write("소켓 경로가 너무 김(\(path.utf8.count)바이트): \(path)")
@@ -97,13 +99,13 @@ func listWindows(_ r: Request, _ send: (String) -> Void, ts: Int64) throws -> St
     let t0 = Date()
     let got = tracker.read(AXProbe.seen(), work: Geometry.work(monitors, r.payload["monitor"] as? Int ?? 0),
                            primaryWork: Geometry.work(monitors, primaryNo(monitors)))
-    let list = got.list.filter(finite)
+    let list = got.list.filter(finite).map(AXProbe.named)
     if listLogs < 20 {
         listLogs += 1
         Log.write("listWindows \(ms(since: t0)) ms, 창 \(list.count)개")
     }
     for h in got.closed { send(Wire.line(type: "windowClosed", payload: ["hwnd": h], id: nil, ts: ts)) }
-    for w in got.opened where finite(w) { send(Wire.line(type: "windowOpened", payload: w, id: nil, ts: ts)) }
+    for w in got.opened where finite(w) { send(Wire.line(type: "windowOpened", payload: AXProbe.named(w), id: nil, ts: ts)) }
     return Wire.ok(list, id: r.id, ts: ts)
 }
 

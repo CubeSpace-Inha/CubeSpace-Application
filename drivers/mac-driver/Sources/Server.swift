@@ -4,8 +4,9 @@ import Foundation
 enum Log {
     private static var fd: Int32 = -1
 
-    static func open(_ path: String) {
-        fd = Darwin.open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
+    // keep이면 비우지 않고 끝에 덧붙인다(이미 떠 있는 창 프로그램의 로그에 한 줄 남길 때)
+    static func open(_ path: String, keep: Bool = false) {
+        fd = Darwin.open(path, O_WRONLY | O_CREAT | O_APPEND | (keep ? 0 : O_TRUNC), 0o644)
     }
 
     // open 전에 부르면 stderr에만 쓴다

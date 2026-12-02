@@ -305,6 +305,33 @@ check(Layout.drifted(CGPoint(x: 103, y: 50), want.size, from: want), "x 3 px은 
 check(Layout.drifted(CGPoint(x: 100, y: 47.5), want.size, from: want), "y 2.5 px은 어긋남")
 check(Layout.drifted(want.origin, CGSize(width: 800, height: 597), from: want), "크기 3 px도 어긋남")
 
+// 자리 → 크기 setter 결과 합치기: 응답 한도 넘김(.cannotComplete)은 실패가 아니라 느림
+check(Layout.joined(.success) { .success } == .success, "둘 다 성공")
+check(Layout.joined(.cannotComplete) { .success } == .cannotComplete, "자리가 느려도 크기를 맞추고 느림")
+check(Layout.joined(.success) { .cannotComplete } == .cannotComplete, "크기가 느리면 느림")
+var sized = false
+check(Layout.joined(.failure) { sized = true; return .success } == .failure && !sized, "자리의 다른 오류는 실패, 크기는 안 부름")
+check(Layout.joined(.cannotComplete) { .invalidUIElement } == .invalidUIElement, "크기의 다른 오류는 실패")
+
+// 앱 이름을 모르면(빈 글) app 칸을 보내지 않는다
+var unnamed = wi
+unnamed.app = ""
+check(AXProbe.named(unnamed).app == nil, "빈 앱 이름은 nil")
+var named = wi
+named.app = "App"
+check(AXProbe.named(named).app == "App", "앱 이름은 그대로")
+
+// 로그: 이미 떠 있는 것의 로그는 비우지 않고 끝에 덧붙인다. 평소 시작은 비운다
+let logFile = tmp + "-log.txt"
+try? "앞 줄\n".write(toFile: logFile, atomically: false, encoding: .utf8)
+Log.open(logFile, keep: true)
+Log.write("덧붙임")
+let kept = (try? String(contentsOfFile: logFile, encoding: .utf8)) ?? ""
+check(kept.hasPrefix("앞 줄\n[mac ") && kept.hasSuffix("] 덧붙임\n"), "keep이면 앞 내용 뒤에 덧붙임")
+Log.open(logFile)
+check(((try? String(contentsOfFile: logFile, encoding: .utf8)) ?? "x").isEmpty, "평소 시작은 비움")
+try? FileManager.default.removeItem(atPath: logFile)
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }
