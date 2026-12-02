@@ -917,7 +917,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
   function verdict() {
     const on = CUBES.filter(c => c.at === 'pad').length, dk = CUBES.filter(c => c.at === 'dock').length, dsk = CUBES.length - on - dk, low = CUBES.filter(c => c.batt <= 20 && c.at !== 'dock');
     return S.scn === 'usb' ? { k: 'bad', h: '패드가 PC와 연결돼 있지 않아요', p: 'USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요.' }
-      : S.scn === 'perm' ? { k: 'bad', h: '창을 옮기려면 손쉬운 사용 권한이 필요해요', p: '시스템 설정의 손쉬운 사용에서 이 앱을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.', act: '설정 열기' }
+      : S.scn === 'perm' ? { k: 'bad', h: '창을 옮기려면 손쉬운 사용 권한이 필요해요', p: '시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 요청 창에 나온 항목(앱을 띄운 터미널이나 Electron일 수 있어요)을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.', act: '설정 열기' }
       : S.scn === 'lost' ? { k: 'bad', h: '큐브 F와 연결이 끊겼어요', p: '마지막 배터리가 12%였어요. 도크에 올리면 충전되면서 다시 연결돼요.' }
       : S.scn === 'pwr' ? { k: 'warn', h: '도크가 충전을 멈췄어요', p: '큐브 D와 E가 도크에 있는데 충전되지 않아요. 도크 어댑터를 확인해 주세요.' }
       : S.scn === 'lift' ? { k: 'warn', h: '큐브 C가 살짝 떴어요', p: '3초 안에 다시 닿으면 카카오톡 창이 그대로 있어요.' }

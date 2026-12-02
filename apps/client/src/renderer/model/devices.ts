@@ -59,7 +59,7 @@ export function verdict(s: Snapshot): Verdict {
     return {
       level: "bad",
       title: "창을 옮기려면 손쉬운 사용 권한이 필요해요",
-      body: "시스템 설정의 손쉬운 사용에서 이 앱을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.",
+      body: "시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 요청 창에 나온 항목(앱을 띄운 터미널이나 Electron일 수 있어요)을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.",
       action: "access",
     };
   }
