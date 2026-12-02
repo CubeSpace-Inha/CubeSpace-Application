@@ -247,6 +247,40 @@ do {  // nil 답은 놓친 것으로 세지 않는다
     check(hw(t.read([seenWin(99)], work: tw, primaryWork: tw).list) == ["99"], "nil 답은 놓친 횟수에 안 든다")
 }
 
+// 소켓 경로(Node os.tmpdir() + pipePath와 같은 규칙)
+check(Server.socketPath(env: ["TMPDIR": "/var/folders/x/T/"]) == "/var/folders/x/T/cubespace-win.sock", "TMPDIR 끝의 / 하나를 뗌")
+check(Server.socketPath(env: ["TMP": "/t"]) == "/t/cubespace-win.sock", "TMPDIR 없으면 TMP")
+check(Server.socketPath(env: ["TMPDIR": "", "TMP": "", "TEMP": "/e/"]) == "/e/cubespace-win.sock", "빈 값은 건너뛰고 TEMP")
+check(Server.socketPath(env: [:]) == "/tmp/cubespace-win.sock", "셋 다 없으면 /tmp")
+check(Server.socketPath(env: ["TMPDIR": "/x", "CUBESPACE_PIPE_TAG": "a1"]) == "/x/cubespace-win-a1.sock", "태그")
+check(Server.socketPath(env: ["TMPDIR": "/x", "CUBESPACE_PIPE_TAG": ""]) == "/x/cubespace-win.sock", "빈 태그는 안 붙임")
+check(Server.socketPath(env: ["TMPDIR": "/"]) == "/cubespace-win.sock", "루트 폴더")
+
+// 답 한 줄
+let pingLine = Wire.line(type: "ping", payload: [String: String](), id: "r7", ts: 1)
+func payloadOf(_ s: String?) -> NSDictionary? { json(s ?? "")["payload"] as? NSDictionary }
+var calls = 0
+let pong = Server.reply(to: pingLine, ts: 9) { r in calls += 1; return r.type == "ping" ? Wire.ok(Optional<Int>.none, id: r.id, ts: 9) : "" }
+check(payloadOf(pong) == ["ok": true, "value": NSNull()] as NSDictionary && json(pong ?? "")["id"] as? String == "r7"
+      && json(pong ?? "")["type"] as? String == "result" && calls == 1, "ping 답은 ok null, 같은 id")
+let thrown = Server.reply(to: pingLine, ts: 9) { _ in throw LayoutError("창 없음") }
+check(payloadOf(thrown) == ["ok": false, "error": "창 없음"] as NSDictionary && json(thrown ?? "")["id"] as? String == "r7", "던지면 ok false와 글")
+let listLine = Wire.line(type: "listWindows", payload: ["monitor": 1], id: "r8", ts: 1)
+let access = Server.reply(to: listLine, ts: 9) { _ in throw LayoutError(WIN_ERR_ACCESS) }
+check(payloadOf(access)?["error"] as? String == "손쉬운 사용 권한 없음", "권한 오류 글이 글자 하나까지 같음")
+let blank = Server.reply(to: pingLine, ts: 9) { _ in "" }
+check(payloadOf(blank) == ["ok": false, "error": "답을 만들지 못함"] as NSDictionary && json(blank ?? "")["id"] as? String == "r7", "빈 답 대신 fail")
+calls = 0
+check(Server.reply(to: "", ts: 9) { _ in calls += 1; return "x" } == nil, "빈 줄은 nil")
+check(Server.reply(to: "쓰레기", ts: 9) { _ in calls += 1; return "x" } == nil, "JSON 아닌 줄은 nil")
+check(Server.reply(to: #"{"v":2,"type":"ping","id":"r1","ts":1,"payload":{}}"#, ts: 9) { _ in calls += 1; return "x" } == "!close", "v 2는 !close")
+check(calls == 0, "버리거나 끊는 줄은 handle을 안 부름")
+
+// 소켓 경로 길이(sun_path 104바이트, 끝의 0 하나)
+check(Server.fits("/" + String(repeating: "a", count: 102)), "103바이트는 통과")
+check(!Server.fits("/" + String(repeating: "a", count: 103)), "104바이트는 거절")
+check(!Server.fits(String(repeating: "가", count: 35)), "글자 수가 아니라 바이트로 잰다")
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }
