@@ -8,12 +8,27 @@ enum Log {
         fd = Darwin.open(path, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0o644)
     }
 
+    // open 전에 부르면 stderr에만 쓴다
     static func write(_ s: String) {
         let stamp = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withInternetDateTime])
         let bytes = Array("[mac \(stamp)] \(s)\n".utf8)
         _ = Darwin.write(2, bytes, bytes.count)
         if fd >= 0 { _ = Darwin.write(fd, bytes, bytes.count) }
     }
+}
+
+// 같은 type의 같은 실패는 한 번만 남긴다(권한이 없으면 250 ms마다 되풀이된다). 그 type이 성공하면 잊는다
+struct FailMemo {
+    private var last: [String: String] = [:]
+
+    // 남길 실패면 true
+    mutating func failed(_ type: String, _ text: String) -> Bool {
+        if last[type] == text { return false }
+        last[type] = text
+        return true
+    }
+
+    mutating func succeeded(_ type: String) { last[type] = nil }
 }
 
 // core와 잇는 유닉스 소켓. 규약은 packages/protocol/src/pipe.ts(JSON 한 줄씩, ping은 1초마다)
@@ -43,17 +58,23 @@ enum Server {
         }
     }
 
+    // 그 경로에 붙어 본다. 붙으면 다른 창 프로그램이 이미 떠 있다
+    static func isRunning(path: String) -> Bool {
+        guard fits(path) else { return false }
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { return false }
+        defer { close(fd) }
+        var a = address(path)
+        return withUnsafePointer(to: &a) {
+            connect(fd, UnsafeRawPointer($0).assumingMemoryBound(to: sockaddr.self), socklen_t(MemoryLayout<sockaddr_un>.size))
+        } == 0
+    }
+
     static func serve(path: String, hello: String, handle: @escaping (Request, (String) -> Void) throws -> String) -> Never {
-        // 붙으면 다른 창 프로그램이 이미 떠 있다. 안 붙으면 죽은 프로세스가 남긴 파일이라 지운다
-        let probe = socket(AF_UNIX, SOCK_STREAM, 0)
-        if probe >= 0 {
-            var a = address(path)
-            let r = withUnsafePointer(to: &a) { connect(probe, UnsafeRawPointer($0).assumingMemoryBound(to: sockaddr.self), socklen_t(MemoryLayout<sockaddr_un>.size)) }
-            close(probe)
-            if r == 0 {
-                Log.write("이미 실행 중: \(path)")
-                exit(0)
-            }
+        // main이 시작할 때 이미 보지만, 거의 같이 뜬 둘을 여기서 한 번 더 가른다. 안 붙으면 죽은 프로세스가 남긴 파일이라 지운다
+        if isRunning(path: path) {
+            Log.write("이미 실행 중: \(path)")
+            exit(0)
         }
         unlink(path)
 

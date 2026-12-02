@@ -9,26 +9,47 @@ struct LayoutError: Error, CustomStringConvertible {
 
 // 창 옮기기 · 창 명령(C#의 Layout.cs와 같은 일)
 enum Layout {
+    private static var gen: [UInt32: Int] = [:]  // 창마다 배치 요청 차례. 더 새 요청이 온 창의 뒤따라 넣기는 아무것도 안 한다
+
     static func apply(_ items: [LayoutItem], work: CGRect, ax: AXProbe) -> [ItemResult] {
         items.map { item in
             func fail(_ e: String) -> ItemResult { ItemResult(hwnd: item.hwnd, ok: false, error: e) }
-            guard let id = UInt32(item.hwnd), let el = ax.element(id) else { return fail("창 없음") }
+            guard let id = UInt32(item.hwnd) else { return fail("창 없음") }
+            gen[id, default: 0] += 1
+            let mine = gen[id]
+            guard let el = ax.element(id) else { return fail("창 없음") }
             if AXProbe.copy(el, "AXFullScreen") as? Bool == true { return fail("전체 화면 창") }
-            if let pid = ax.pid(of: id), let app = NSRunningApplication(processIdentifier: pid), app.isHidden { app.unhide() }
-            let wasMin = AXProbe.copy(el, kAXMinimizedAttribute) as? Bool == true
-            if wasMin {
+            var restored = false
+            if let pid = ax.pid(of: id), let app = NSRunningApplication(processIdentifier: pid), app.isHidden {
+                app.unhide()
+                restored = true
+            }
+            if AXProbe.copy(el, kAXMinimizedAttribute) as? Bool == true {
                 let e = AXUIElementSetAttributeValue(el, kAXMinimizedAttribute as CFString, kCFBooleanFalse)
                 if e != .success { return fail("AX 오류 \(e.rawValue)") }
+                restored = true
             }
             let r = Geometry.pixels(item.rect, in: work)
-            var e = place(el, r)
-            // 되살리는 움직임 중에는 자리 넣기가 먹지 않을 수 있어 한 번 더 넣는다
-            if e == .success, wasMin, let p = AXProbe.point(el), abs(p.x - r.minX) > 2 || abs(p.y - r.minY) > 2 {
-                Thread.sleep(forTimeInterval: 0.1)
-                e = place(el, r)
+            let e = place(el, r)
+            if e != .success { return fail("AX 오류 \(e.rawValue)") }
+            // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤 자리가 바뀔 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
+            if restored {
+                for delay in [0.3, 0.7] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        guard gen[id] == mine, AXProbe.copy(el, kAXMinimizedAttribute) as? Bool != true,
+                              let p = AXProbe.point(el), let s = AXProbe.size(el), drifted(p, s, from: r)
+                        else { return }
+                        _ = place(el, r)
+                    }
+                }
             }
-            return e == .success ? ItemResult(hwnd: item.hwnd, ok: true, error: nil) : fail("AX 오류 \(e.rawValue)")
+            return ItemResult(hwnd: item.hwnd, ok: true, error: nil)
         }
+    }
+
+    // 자리나 크기가 바란 값과 2 px 넘게 다른가
+    static func drifted(_ p: CGPoint, _ s: CGSize, from r: CGRect) -> Bool {
+        [p.x - r.minX, p.y - r.minY, s.width - r.width, s.height - r.height].contains { abs($0) > 2 }
     }
 
     static func command(hwnd: String, cmd: String, work: CGRect, ax: AXProbe) throws {

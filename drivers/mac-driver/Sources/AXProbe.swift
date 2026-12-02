@@ -15,8 +15,10 @@ final class AXProbe: Probe {
     var budget: TimeInterval = 0.3  // 앱 하나를 읽는 전체 한도(창이 많은 느린 앱이 한도의 몇 배를 쓰지 않게)
     private var elements: [UInt32: AXUIElement] = [:]
     private var pids: [UInt32: Int32] = [:]
+    private var standard: Set<UInt32> = []
 
-    var count: Int { elements.count }
+    var count: Int { elements.count }  // 기억한 창(표준이 아닌 창도 든다)
+    var standardCount: Int { standard.count }
     func element(_ id: UInt32) -> AXUIElement? { elements[id] }
     func pid(of id: UInt32) -> Int32? { pids[id] }
 
@@ -47,6 +49,7 @@ final class AXProbe: Probe {
         }
         // 한도를 넘겨 nil로 돌려준 앱은 앞에 기억한 요소를 그대로 둔다(fate가 닫힘으로 잘못 보지 않게)
         for (id, w) in seenEls { elements[id] = w; pids[id] = pid }
+        for f in out { if f.standard { standard.insert(f.id) } else { standard.remove(f.id) } }
         return out
     }
 
@@ -61,7 +64,7 @@ final class AXProbe: Probe {
         }
     }
 
-    private func forget(_ id: UInt32) { elements[id] = nil; pids[id] = nil }
+    private func forget(_ id: UInt32) { elements[id] = nil; pids[id] = nil; standard.remove(id) }
 
     // CG 화면 목록(앞 → 뒤)에서 보통 창 층(0)만
     static func seen() -> [Seen] {

@@ -281,6 +281,30 @@ check(Server.fits("/" + String(repeating: "a", count: 102)), "103바이트는 �
 check(!Server.fits("/" + String(repeating: "a", count: 103)), "104바이트는 거절")
 check(!Server.fits(String(repeating: "가", count: 35)), "글자 수가 아니라 바이트로 잰다")
 
+// 이미 실행 중인지(진짜 소켓이 필요한 쪽은 손으로 확인한다)
+check(!Server.isRunning(path: "/cubespace-none-\(getpid())/cubespace-win.sock"), "아무도 없는 경로는 실행 중 아님")
+check(!Server.isRunning(path: "/" + String(repeating: "a", count: 200)), "sun_path에 안 들어가는 경로는 실행 중 아님")
+
+// 같은 실패는 한 번만 남기고, 같은 type이 성공하면 잊는다
+var memo = FailMemo()
+check(memo.failed("listWindows", WIN_ERR_ACCESS), "처음 실패는 남김")
+check(!memo.failed("listWindows", WIN_ERR_ACCESS), "같은 실패는 다시 안 남김")
+memo.succeeded("ping")
+check(!memo.failed("listWindows", WIN_ERR_ACCESS), "다른 type이 성공해도 안 잊음")
+check(memo.failed("command", "창 없음"), "type마다 따로 기억")
+check(memo.failed("listWindows", WIN_ERR_NOID), "같은 type의 다른 글은 남김")
+memo.succeeded("listWindows")
+check(memo.failed("listWindows", WIN_ERR_NOID), "같은 type이 성공한 뒤의 실패는 다시 남김")
+check(!memo.failed("command", "창 없음"), "다른 type의 기억은 그대로")
+
+// 되살린 창을 다시 넣을지(2 px 넘게 어긋났는가)
+let want = CGRect(x: 100, y: 50, width: 800, height: 600)
+check(!Layout.drifted(want.origin, want.size, from: want), "같으면 안 어긋남")
+check(!Layout.drifted(CGPoint(x: 102, y: 48), CGSize(width: 802, height: 598), from: want), "2 px까지는 안 어긋남")
+check(Layout.drifted(CGPoint(x: 103, y: 50), want.size, from: want), "x 3 px은 어긋남")
+check(Layout.drifted(CGPoint(x: 100, y: 47.5), want.size, from: want), "y 2.5 px은 어긋남")
+check(Layout.drifted(want.origin, CGSize(width: 800, height: 597), from: want), "크기 3 px도 어긋남")
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }

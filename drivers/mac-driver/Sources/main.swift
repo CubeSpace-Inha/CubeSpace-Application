@@ -59,6 +59,11 @@ if args.count == 2 && args[1] == "--probe" {
 }
 
 let path = Server.socketPath(env: ProcessInfo.processInfo.environment)
+// 둘째로 뜬 것은 떠 있는 것의 로그를 비우거나 권한 창 · seed를 하기 전에 끝낸다(Log.open 전이라 stderr에만 쓴다)
+if Server.isRunning(path: path) {
+    Log.write("이미 실행 중: \(path)")
+    exit(0)
+}
 Log.open((path as NSString).deletingLastPathComponent + "/cubespace-win.log")
 // 맨 위의 guard는 뒤의 함수를 지역 함수로 만들어(스레드 경고) if로 쓴다
 if !Server.fits(path) {
@@ -72,12 +77,10 @@ if !startTrusted { askAccess() }
 Log.write("시작: 손쉬운 사용 권한 \(startTrusted ? "있음" : "없음"), 창 번호 함수 \(AXProbe.hasWindowNumber ? "있음" : "없음"), 소켓 \(path)")
 
 var listLogs = 0  // 처음 20번 listWindows만 걸린 시간을 남긴다
-var lastFail = ""  // 권한이 없으면 250 ms마다 같은 실패가 되풀이되므로 바뀔 때만 남긴다
+var fails = FailMemo()
 
 func noteFail(_ type: String, _ text: String) {
-    let s = "요청 실패 \(type): \(text)"
-    if s != lastFail { Log.write(s) }
-    lastFail = s
+    if fails.failed(type, text) { Log.write("요청 실패 \(type): \(text)") }
 }
 
 func listWindows(_ r: Request, _ send: (String) -> Void, ts: Int64) throws -> String {
@@ -116,7 +119,9 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
         case "listWindows": out = try listWindows(r, send, ts: ts)
         case "applyLayout":
             guard let items = Wire.items(r.payload) else { throw LayoutError("items가 없거나 틀림") }
-            out = Wire.ok(Layout.apply(items, work: work(), ax: ax), id: r.id, ts: ts)
+            let results = Layout.apply(items, work: work(), ax: ax)
+            for x in results where !x.ok { Log.write("배치 안 됨 \(x.hwnd): \(x.error ?? "")") }
+            out = Wire.ok(results, id: r.id, ts: ts)
         case "command":
             guard let hwnd = r.payload["hwnd"] as? String, let cmd = r.payload["cmd"] as? String else {
                 throw LayoutError("hwnd · cmd가 없음")
@@ -126,7 +131,7 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
         case "launch": throw LayoutError("Mac에서는 하지 않음")
         default: throw LayoutError("모르는 요청: \(r.type)")
         }
-        if out.isEmpty { noteFail(r.type, "답을 만들지 못함") }
+        if out.isEmpty { noteFail(r.type, "답을 만들지 못함") } else { fails.succeeded(r.type) }
         return out
     } catch {
         noteFail(r.type, "\(error)")
@@ -139,7 +144,7 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
 DispatchQueue.main.async {
     if startTrusted {
         let took = seed()
-        Log.write("seed: 창 \(ax.count)개 기억, \(took) ms")
+        Log.write("seed: 표준 창 \(ax.standardCount)개 기억(AX 창 모두 \(ax.count)개), \(took) ms")
     }
     let hello = Wire.line(type: "hello", payload: ["role": "win"], id: nil, ts: now())
     Thread {
