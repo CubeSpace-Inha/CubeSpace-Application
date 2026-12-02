@@ -32,8 +32,9 @@ enum Layout {
             let r = Geometry.pixels(item.rect, in: work)
             let e = place(el, r)
             if e == .cannotComplete { Log.write("느림 \(id)") } else if e != .success { return fail("AX 오류 \(e.rawValue)") }
-            // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤 자리가 바뀔 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
-            if restored {
+            // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤나 setter가 느렸던(.cannotComplete) 창은
+            // 자리가 안 맞을 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
+            if needsFollowUp(restored: restored, setterResult: e) {
                 for delay in [0.3, 0.7] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                         guard gen[id] == mine, AXProbe.copy(el, kAXMinimizedAttribute) as? Bool != true,
@@ -60,6 +61,11 @@ enum Layout {
     }
 
     static func countLine(_ label: String, _ hwnds: [String]) -> String { label + " " + hwnds.joined(separator: ", ") }
+
+    // 뒤따라 다시 볼 창인가: 되살렸거나 setter가 응답 한도를 넘긴 창
+    static func needsFollowUp(restored: Bool, setterResult: AXError) -> Bool {
+        restored || setterResult == .cannotComplete
+    }
 
     // 자리나 크기가 바란 값과 2 px 넘게 다른가
     static func drifted(_ p: CGPoint, _ s: CGSize, from r: CGRect) -> Bool {

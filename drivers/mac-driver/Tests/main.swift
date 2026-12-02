@@ -312,6 +312,10 @@ check(Layout.joined(.success) { .cannotComplete } == .cannotComplete, "크기가
 var sized = false
 check(Layout.joined(.failure) { sized = true; return .success } == .failure && !sized, "자리의 다른 오류는 실패, 크기는 안 부름")
 check(Layout.joined(.cannotComplete) { .invalidUIElement } == .invalidUIElement, "크기의 다른 오류는 실패")
+check(Layout.needsFollowUp(restored: true, setterResult: .success), "되살림 + 성공은 다시 봄")
+check(Layout.needsFollowUp(restored: false, setterResult: .cannotComplete), "느렸던 창은 다시 봄")
+check(!Layout.needsFollowUp(restored: false, setterResult: .success), "안 되살림 + 성공은 안 봄")
+check(!Layout.needsFollowUp(restored: false, setterResult: .invalidUIElement), "다른 AX 오류는 안 봄")
 
 // 앱 이름을 모르면(빈 글) app 칸을 보내지 않는다
 var unnamed = wi
