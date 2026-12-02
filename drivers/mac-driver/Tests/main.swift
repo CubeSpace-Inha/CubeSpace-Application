@@ -58,6 +58,151 @@ check(Geometry.norm(r, in: w1) == [0.5, 0, 1, 0.5], "norm")
 check(Geometry.pixels([0.5, 0, 1, 0.5], in: w1) == r, "pixels")
 check(Geometry.norm(r, in: .zero) == [0, 0, 1, 1], "norm zero")
 
+// 창 기억과 목록 견주기(가짜 Probe)
+final class FakeProbe: Probe {
+    var pids: Set<Int32> = []
+    var wins: [Int32: [Found]?] = [:]       // 값이 nil이면 응답 한도 초과
+    var fates: [UInt32: Fate?] = [:]        // 없거나 nil이면 물어보지 못함
+    var winCalls: [Int32: Int] = [:]
+    var fateCalls: [UInt32: Int] = [:]
+    func regularPids() -> Set<Int32> { pids }
+    func windows(of pid: Int32) -> [Found]? { winCalls[pid, default: 0] += 1; return wins[pid] ?? nil }
+    func fate(of id: UInt32, pid: Int32) -> Fate? { fateCalls[id, default: 0] += 1; return fates[id] ?? nil }
+}
+func found(_ id: UInt32, standard: Bool = true, x: Double = 0) -> Found {
+    Found(id: id, bundle: "com.x.app", app: "App", title: "t\(id)", standard: standard, bounds: CGRect(x: x, y: 0, width: 100, height: 100))
+}
+func seenWin(_ id: UInt32, _ pid: Int32 = 7, x: Double = 0) -> Seen { Seen(id: id, pid: pid, bounds: CGRect(x: x, y: 0, width: 100, height: 100)) }
+let tw = CGRect(x: 0, y: 0, width: 1000, height: 500)
+func hw(_ l: [WinInfo]) -> [String] { l.map { $0.hwnd } }
+
+do {  // 처음 보는 창, 다시 읽어도 안 부름
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42"] && hw(a.opened) == ["42"] && a.opened[0].z == 0 && a.closed.isEmpty, "처음 보는 창")
+    check(a.list[0].exe == "com.x.app" && a.list[0].app == "App" && !a.list[0].elevated && !a.list[0].top && !a.list[0].minimized, "WinInfo 칸")
+    let b = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(b.opened.isEmpty && hw(b.list) == ["42"] && p.winCalls[7] == 1, "다시 읽어도 안 부름")
+}
+do {  // 표준이 아닌 창
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42), found(43, standard: false)]
+    let t = Tracker(probe: p)
+    let a = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    _ = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42"] && p.winCalls[7] == 1, "표준 아닌 창은 목록에 없고 다시 안 부름")
+    p.wins[7] = [found(42), found(43)]  // 번호 43이 사라졌다가 다시 쓰이면 새로 물어야 한다
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    let c = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    check(hw(c.list) == ["42", "43"] && p.winCalls[7] == 2, "사라진 표준 아닌 번호는 잊는다")
+}
+do {  // 한 앱에 처음 보는 창 둘
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42), found(43)]
+    let t = Tracker(probe: p)
+    let a = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    check(p.winCalls[7] == 1 && hw(a.opened) == ["42", "43"], "한 앱 창 둘은 한 번만 묻고 opened 둘")
+    check(t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw).opened.isEmpty, "다음 opened는 빔")
+}
+do {  // 다시 읽기
+    let p = FakeProbe(); p.pids = [7, 9]; p.wins[7] = [found(42)]; p.wins[9] = .some(nil)
+    let t = Tracker(probe: p)
+    t.seed()
+    check(p.winCalls[9] == 1, "seed가 pid 9를 물음")
+    p.wins[9] = [found(50)]; p.fates[50] = .hidden
+    let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(p.winCalls[9] == 2 && hw(a.list) == ["42", "50"] && a.list[1].minimized && hw(a.opened) == ["42", "50"], "다시 읽기로 최소화 창 50")
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(p.winCalls[9] == 2, "받은 뒤엔 다시 안 부름")
+    // 또 nil이면 계속 다시 읽는다
+    let q = FakeProbe(); q.pids = [9]; q.wins[9] = .some(nil)
+    let u = Tracker(probe: q); u.seed(); _ = u.read([], work: tw, primaryWork: tw); _ = u.read([], work: tw, primaryWork: tw)
+    check(q.winCalls[9] == 3, "nil이면 read마다 다시")
+}
+do {  // 1번에서 읽은 앱은 같은 read에서 다시 안 읽음
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = .some(nil)
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    check(p.winCalls[7] == 1, "같은 read에서 같은 앱 한 번(nil이어도)")
+    p.wins[7] = [found(42)]
+    let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(hw(a.opened) == ["42"] && p.winCalls[7] == 2, "응답 없다가 답하면 그때 opened")
+}
+do {  // 모니터
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    let w = CGRect(x: 100, y: 0, width: 200, height: 100)
+    let a = t.read([Seen(id: 42, pid: 7, bounds: CGRect(x: 100, y: 0, width: 100, height: 50))], work: w, primaryWork: tw)
+    check(a.list[0].rect == [0, 0, 0.5, 0.5] && a.opened[0].rect == [0.1, 0, 0.2, 0.1], "list는 work, opened는 primaryWork 기준")
+}
+do {  // 최소화
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    p.fates[42] = .hidden
+    let a = t.read([], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42"] && a.list[0].minimized && a.closed.isEmpty && a.opened.isEmpty, "숨은 창은 최소화로 남는다")
+    let b = t.read([seenWin(42, x: 300)], work: tw, primaryWork: tw)
+    check(!b.list[0].minimized && b.opened.isEmpty && b.list[0].rect[0] == 0.3, "다시 보이면 minimized false, opened 없음")
+}
+do {  // 최소화 창은 마지막 자리 그대로
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]; p.fates[42] = .hidden
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42, x: 200)], work: tw, primaryWork: tw)
+    check(t.read([], work: tw, primaryWork: tw).list[0].rect[0] == 0.2, "최소화 창은 마지막 자리")
+}
+do {  // 닫힘
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    p.fates[42] = .closed
+    let a = t.read([], work: tw, primaryWork: tw)
+    check(a.list.isEmpty && a.closed == ["42"], "닫힘")
+    let b = t.read([], work: tw, primaryWork: tw)
+    check(b.closed.isEmpty && p.fateCalls[42] == 1, "닫힘은 한 번만")
+}
+do {  // 응답 없음: fate nil
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    let a = t.read([], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42"] && !a.list[0].minimized && a.closed.isEmpty, "fate nil이면 앞의 상태로 남는다")
+    p.fates[42] = .hidden
+    _ = t.read([], work: tw, primaryWork: tw)
+    p.fates[42] = .some(nil)
+    let b = t.read([], work: tw, primaryWork: tw)
+    check(hw(b.list) == ["42"] && b.list[0].minimized && b.closed.isEmpty, "fate nil이면 최소화 상태도 유지")
+}
+do {  // 꺼진 앱
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let t = Tracker(probe: p)
+    _ = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    p.pids = []; p.fates[42] = .closed
+    let a = t.read([], work: tw, primaryWork: tw)
+    check(a.list.isEmpty && a.closed == ["42"], "꺼진 앱의 창도 fate로 닫힘")
+}
+do {  // 차례
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42), found(43), found(44)]; p.fates[44] = .hidden
+    let t = Tracker(probe: p)
+    t.seed()
+    let a = t.read([seenWin(42), seenWin(43)], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42", "43", "44"] && a.list.map { $0.z } == [0, 1, 2], "z 차례")
+}
+do {  // seed
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42), found(44)]; p.fates[44] = .hidden
+    let t = Tracker(probe: p)
+    t.seed()
+    let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(hw(a.list) == ["42", "44"] && !a.list[0].minimized && a.list[1].minimized && p.winCalls[7] == 1, "seed 뒤 첫 read")
+    check(hw(a.opened) == ["42", "44"], "첫 read는 둘 다 opened")
+    check(t.read([seenWin(42)], work: tw, primaryWork: tw).opened.isEmpty, "둘째 read opened 빔")
+}
+do {  // 보통 앱이 아닌 pid
+    let p = FakeProbe(); p.pids = [7]; p.wins[8] = [found(60)]
+    let t = Tracker(probe: p)
+    let a = t.read([seenWin(60, 8)], work: tw, primaryWork: tw)
+    check(a.list.isEmpty && p.winCalls[8] == nil, "보통 앱이 아니면 건너뜀")
+}
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }
