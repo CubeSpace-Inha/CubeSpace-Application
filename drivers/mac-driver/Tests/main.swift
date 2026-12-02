@@ -203,6 +203,50 @@ do {  // 보통 앱이 아닌 pid
     check(a.list.isEmpty && p.winCalls[8] == nil, "보통 앱이 아니면 건너뜀")
 }
 
+do {  // 다시 읽기 차례 돌리기
+    let p = FakeProbe(); p.pids = [9, 11]; p.wins[9] = .some(nil); p.wins[11] = .some(nil)
+    let t = Tracker(probe: p)
+    t.seed()
+    _ = t.read([], work: tw, primaryWork: tw)
+    check(p.winCalls[9] == 2 && p.winCalls[11] == 1, "첫 다시 읽기는 pid 9")
+    _ = t.read([], work: tw, primaryWork: tw)
+    check(p.winCalls[9] == 2 && p.winCalls[11] == 2, "또 nil이면 뒤로 돌려 pid 11을 읽는다")
+}
+do {  // 놓친 창 세기
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = []
+    let t = Tracker(probe: p)
+    for _ in 0..<3 { _ = t.read([seenWin(99)], work: tw, primaryWork: tw) }
+    check(p.winCalls[7] == 3, "안 내놓는 번호는 1~3번째 read에서 묻는다")
+    _ = t.read([seenWin(99)], work: tw, primaryWork: tw)
+    check(p.winCalls[7] == 3, "세 번 놓치면 4번째 read는 안 묻는다")
+}
+do {  // 둘째 답에서 나온 창
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = []
+    let t = Tracker(probe: p)
+    let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(a.list.isEmpty && a.opened.isEmpty, "첫 답엔 없음")
+    p.wins[7] = [found(42)]
+    let b = t.read([seenWin(42)], work: tw, primaryWork: tw)
+    check(hw(b.list) == ["42"] && hw(b.opened) == ["42"], "둘째 답에 나오면 목록과 opened에")
+}
+do {  // 화면에서 나가면 센 횟수를 버린다
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = []
+    let t = Tracker(probe: p)
+    for _ in 0..<2 { _ = t.read([seenWin(99)], work: tw, primaryWork: tw) }
+    _ = t.read([], work: tw, primaryWork: tw)
+    for _ in 0..<3 { _ = t.read([seenWin(99)], work: tw, primaryWork: tw) }
+    check(p.winCalls[7] == 5, "다시 나타나면 처음부터 세 번 묻는다")
+    _ = t.read([seenWin(99)], work: tw, primaryWork: tw)
+    check(p.winCalls[7] == 5, "그 뒤엔 안 묻는다")
+}
+do {  // nil 답은 놓친 것으로 세지 않는다
+    let p = FakeProbe(); p.pids = [7]; p.wins[7] = .some(nil)
+    let t = Tracker(probe: p)
+    for _ in 0..<4 { _ = t.read([seenWin(99)], work: tw, primaryWork: tw) }
+    p.wins[7] = [found(99)]
+    check(hw(t.read([seenWin(99)], work: tw, primaryWork: tw).list) == ["99"], "nil 답은 놓친 횟수에 안 든다")
+}
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }

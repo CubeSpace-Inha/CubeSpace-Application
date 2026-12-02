@@ -21,6 +21,8 @@ final class Tracker {
     private var nonStd: Set<UInt32> = []
     private var retry: [Int32] = []  // 답이 없던 앱. 앞에서부터 하나씩 다시 읽는다
     private var prev: [String] = []  // 앞 read의 목록 번호
+    private var misses: [UInt32: Int] = [:]  // 화면에 있는데 앱이 답에 넣지 않은 read 횟수
+    private static let missLimit = 3
 
     init(probe: Probe) { self.probe = probe }
 
@@ -30,14 +32,20 @@ final class Tracker {
 
     func read(_ seen: [Seen], work: CGRect, primaryWork: CGRect) -> (list: [WinInfo], opened: [WinInfo], closed: [String]) {
         let regular = probe.regularPids()
-        var asked: Set<Int32> = []
+        var asked: [Int32: Bool] = [:]  // 이번 read에서 물은 앱 → 답을 받았는지
         var shown: [UInt32] = []
         for s in seen where regular.contains(s.pid) {
             if std[s.id] == nil {
-                if nonStd.contains(s.id) || asked.contains(s.pid) { continue }
-                asked.insert(s.pid)
-                load(s.pid)
-                if std[s.id] == nil { continue }
+                if nonStd.contains(s.id) { continue }
+                if asked[s.pid] == nil { asked[s.pid] = load(s.pid) }
+                if std[s.id] == nil {
+                    // 답을 받고도 이 번호가 없으면 한 번 놓친 것. 세 번이면 표준 아님으로 둔다
+                    if asked[s.pid] == true {
+                        misses[s.id, default: 0] += 1
+                        if misses[s.id] == Tracker.missLimit { nonStd.insert(s.id); misses[s.id] = nil }
+                    }
+                    continue
+                }
             }
             std[s.id]?.bounds = s.bounds
             std[s.id]?.minimized = false
@@ -45,7 +53,7 @@ final class Tracker {
         }
         // 답이 없던 앱 하나를 다시 읽는다(받으면 화면에 없는 창은 아래 fate가 가른다)
         retry.removeAll { !regular.contains($0) }
-        if let pid = retry.first(where: { !asked.contains($0) }) { load(pid) }
+        if let pid = retry.first(where: { asked[$0] == nil }) { load(pid) }
 
         let onScreen = Set(shown)
         var hidden: [UInt32] = []
@@ -59,6 +67,7 @@ final class Tracker {
         }
         let allSeen = Set(seen.map { $0.id })
         nonStd = nonStd.filter { allSeen.contains($0) }  // 번호가 다시 쓰일 수 있다
+        misses = misses.filter { allSeen.contains($0.key) }
 
         let list = (shown + hidden).enumerated().compactMap { z, id in std[id].map { info(id, $0, work, z) } }
         let now = Set(list.map { $0.hwnd }), before = Set(prev)
@@ -68,11 +77,13 @@ final class Tracker {
         return (list, opened, closed)
     }
 
-    // 그 앱의 창을 모두 읽어 기억한다. nil이면 다시 읽을 것으로 적어 둔다
-    private func load(_ pid: Int32) {
+    // 그 앱의 창을 모두 읽어 기억한다. nil이면 다시 읽을 것으로 뒤에 적어 두고(앞의 앱이 차례를 막지 않게) false
+    @discardableResult
+    private func load(_ pid: Int32) -> Bool {
         guard let all = probe.windows(of: pid) else {
-            if !retry.contains(pid) { retry.append(pid) }
-            return
+            retry.removeAll { $0 == pid }
+            retry.append(pid)
+            return false
         }
         retry.removeAll { $0 == pid }
         for f in all {
@@ -84,6 +95,7 @@ final class Tracker {
                 std[f.id] = nil
             }
         }
+        return true
     }
 
     private func info(_ id: UInt32, _ m: Mem, _ work: CGRect, _ z: Int) -> WinInfo {
