@@ -40,6 +40,7 @@ flowchart LR
   client -- "pipe: core" --> core
   core -- "pipe: win" --> win-driver
   core -- "pipe: pad" --> pad-sim
+  core -- "pipe: pad(실물 패드)" --> pad-usb
   core -- "pipe: win" --> mac-driver
   core -- "pipe: win(가짜 창, mac-driver가 없을 때)" --> pad-sim
 ```
@@ -56,6 +57,7 @@ pnpm build:mac         # mac-driver 빌드(한 번, macOS만. Xcode 필요)
 drivers/mac-driver/bin/MacDriver --probe   # 앱 없이 창 인식 확인(macOS)
 pnpm dev               # 앱(client · core)
 pnpm sim               # 시뮬레이터(다른 터미널, 켜는 순서는 상관없다)
+pnpm pad               # 실물 패드(USB 시리얼). 시뮬레이터 대신 켠다
 pnpm --filter @cubespace/client preview:web   # 화면만 브라우저에서(가짜 API, http://127.0.0.1:5199/)
 pnpm check             # 포맷 · lint · 타입 · 테스트
 ```
@@ -63,8 +65,8 @@ pnpm check             # 포맷 · lint · 타입 · 테스트
 ## ⚠️ 알아 둘 것
 
 - 화면은 셋이다: 지금(`/home`) · 프리셋(`/presets`) · 설정(`/settings`). 앱에는 큐브가 맡은 창을 바꾸는 단추가 없다(큐브를 돌려 고른다).
-- 창을 닫아도 core는 계속 돈다. 완전히 끄려면 트레이 "종료".
-- 패드가 없으면 시뮬레이터(`pnpm sim`)를 따로 켜서 가상 패드로 쓴다. 시뮬레이터에서 큐브마다 돌리기 · 살짝 들기 · 도크, 도크 전원을 조작한다. 앱은 상대가 실물인지 모르고, 하드웨어가 오면 시뮬레이터만 켜지 않는다. 시뮬레이터의 가짜 창은 macOS에서 `bin/MacDriver`가 빌드돼 있으면 꺼진 채 시작하고, 진짜 창 프로그램이 돌고 있으면 스위치로도 켜지지 않는다.
+- 창을 닫아도 core는 계속 돈다(설정의 "창을 닫아도 트레이에 남기"를 끄면 닫을 때 함께 꺼진다). 완전히 끄려면 트레이 "종료".
+- 실물 패드는 USB로 꽂고 `pnpm pad`를 따로 켠다(Espressif USB 장치를 찾아 붙고, 없으면 1초마다 다시 찾는다. 설정 파일 `~/.cubespace/pad-usb.json`은 없어도 된다). 패드가 없으면 시뮬레이터(`pnpm sim`)를 따로 켜서 가상 패드로 쓴다. 둘은 같은 자리에 붙으니 하나만 켠다. 시뮬레이터에서 큐브마다 돌리기 · 살짝 들기 · 도크, 도크 전원을 조작한다. 앱은 상대가 실물인지 모르고, 하드웨어가 오면 시뮬레이터만 켜지 않는다. 시뮬레이터의 가짜 창은 macOS에서 `bin/MacDriver`가 빌드돼 있으면 꺼진 채 시작하고, 진짜 창 프로그램이 돌고 있으면 스위치로도 켜지지 않는다.
 - `pnpm dev`는 처음 켤 때만 개발 견본(큐브 A–F 6개 등록, 프리셋 5개)으로 시작한다. 그 뒤로는 `.dev-data/cubespace.json`을 그대로 되살리고(예전 형식의 파일은 `.bad`로 옮기고 견본으로 시작한다), 견본으로 돌아가려면 이 파일을 지운다.
 - AI 작업은 설치된 Codex(PATH에서 찾은 `codex`)로 돌린다. `--codex <경로>`는 core 프로그램 자체의 인자라 core를 손으로 띄울 때만 쓰고(시험의 가짜 서버도 이렇게 준다), 앱은 이 인자를 넘기지 않는다. 로그인은 Codex가 시스템 브라우저에서 하고 앱은 토큰을 보지 않는다. 시험은 진짜 Codex를 부르지 않고 가짜 서버(`apps/core/test/fakeCodex.mjs`)만 쓴다.
 - AI 창: AI 모드인 큐브가 패드 위에 있으면 그 큐브 칸에 창이 하나 뜬다. 닫기 단추는 없고, 큐브가 AI 모드나 패드를 떠나면 사라진다. 한 큐브에 작업 하나, 큐브끼리는 동시에 돈다.
@@ -76,7 +78,7 @@ pnpm check             # 포맷 · lint · 타입 · 테스트
 
 ## 📚 문서
 
-화면 시안은 `docs/`에 있다. [app-screens.html](docs/app-screens.html)이 지금 · 프리셋 · 설정 화면, [pad-home.html](docs/pad-home.html)이 고르기 목록 창의 기준이다. 큐브 · 패드 펌웨어와 BLE · USB 줄 규격(`libraries/CubeSpaceProto/`)은 [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware)에 있다.
+화면 시안은 `docs/`에 있다. [app-screens.html](docs/app-screens.html)이 지금 · 프리셋 · 설정 화면, [pad-home.html](docs/pad-home.html)이 고르기 바(큐브를 돌릴 때 뜨는 목록 창)의 기준이다. 큐브 · 패드 펌웨어와 BLE · USB 줄 규격(`libraries/CubeSpaceProto/`)은 [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware)에 있다.
 
 ## 🤝 함께 작업하기
 
