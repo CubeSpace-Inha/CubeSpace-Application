@@ -19,18 +19,20 @@
 
 ## 📦 구조
 
-```
-apps/
-  client/      # Electron + React 화면 · 트레이
-  core/        # 상태를 쥐는 상주 프로그램
-  pad-sim/     # 따로 켜는 시뮬레이터(가상 패드 · 가짜 창, 개발용)
-packages/
-  protocol/    # 프로그램끼리 주고받는 메시지 형식
-drivers/
-  win-driver/  # C# Win32 창 제어
-  mac-driver/  # Swift macOS 창 제어(손쉬운 사용)
-docs/          # 문서(공통 · 소프트웨어 · PC 내부, 목차 docs/README.md)와 화면 시안
-scripts/       # 팀 공통 git 설정(setup-git · verify-git)
+```text
+CubeSpace-MVP/
+├── packages/
+│   └── protocol/       프로그램끼리 주고받는 메시지 형식과 공용 규칙
+├── apps/
+│   ├── client/         화면(Electron · React). 지금 · 프리셋 · 설정, 고르기 바, AI 창, 트레이
+│   ├── core/           상태 · 판단 · 배치 · 저장, Codex 실행. 상태를 쓰는 유일한 곳
+│   ├── pad-usb/        실물 패드 연결(USB 시리얼)과 큐브 빛 추적
+│   └── pad-sim/        시뮬레이터(가상 패드 · 큐브, 따로 켜는 프로그램)
+├── drivers/
+│   ├── win-driver/     Windows 창 프로그램(C#, Win32)
+│   └── mac-driver/     macOS 창 프로그램(Swift, 손쉬운 사용)
+├── docs/               화면 시안
+└── scripts/            팀 공통 git 설정
 ```
 
 ```mermaid
@@ -74,7 +76,7 @@ pnpm check             # 포맷 · lint · 타입 · 테스트
 
 ## 📚 문서
 
-설계 문서는 [docs/README.md](docs/README.md)에서 시작한다(공통 · 소프트웨어 · PC 내부 규격, 화면 시안). 하드웨어 · 펌웨어 · BLE · USB 규격은 [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware)에 있다. 문서는 주인 저장소 한 곳에만 두고 다른 저장소는 링크로 가리킨다. 일부 문서는 구현 전 설계 판이라 코드와 다른 곳이 있고, 다르면 코드가 기준이다.
+화면 시안은 `docs/`에 있다. [app-screens.html](docs/app-screens.html)이 지금 · 프리셋 · 설정 화면, [pad-home.html](docs/pad-home.html)이 고르기 목록 창의 기준이다. 큐브 · 패드 펌웨어와 BLE · USB 줄 규격(`libraries/CubeSpaceProto/`)은 [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware)에 있다.
 
 ## 🤝 함께 작업하기
 
