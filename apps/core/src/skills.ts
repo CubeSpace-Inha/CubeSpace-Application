@@ -5,7 +5,7 @@ import type { Skill } from "@cubespace/protocol";
 import list from "./skills/list.json";
 import type { Store } from "./store";
 
-// 스킬: 앱에 든 검증 목록(list.json, scripts/build-skill-list.mjs가 만든다) · 받기 · 내 PC에서 불러오기.
+// 스킬: 앱에 든 검증 목록(list.json) · 받기 · 내 PC에서 불러오기.
 // 받은 글은 읽고 해시를 셈해 디스크에 쓸 뿐, 실행하거나 해석하지 않는다.
 
 export type ListItem = {
