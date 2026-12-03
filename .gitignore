@@ -14,9 +14,10 @@ obj/
 *.log
 .DS_Store
 
-# 개인 도구 설정(팀 설정은 .claude/settings.json)
+# AI 도구 설정(각자 PC에만 둔다)
 .superpowers/
-.claude/settings.local.json
+.claude/
+CLAUDE.md
 CLAUDE.local.md
 
 # 키 · 인증서
