@@ -9,7 +9,7 @@ import { seedDev } from "../src/seed";
 import { createStore } from "../src/store";
 import { A, B, rig } from "./rig";
 
-// 큐브의 AI 작업(견본 흐름)과 윗면 두드림 · 다이얼 · 생각 세기(스펙 Task 21)
+// 큐브의 AI 작업(견본 흐름)과 윗면 두드림 · 다이얼 · 생각 세기
 
 let r: Awaited<ReturnType<typeof rig>>;
 

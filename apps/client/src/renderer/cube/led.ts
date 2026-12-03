@@ -1,4 +1,4 @@
-// LED 도안과 계산. 시안 pad-home.html의 ICON_PALETTE · ICON_ROWS(정본 work/build_pad_ui_images.py)와 패드 LED 테두리(ledFrame).
+// LED 도안과 계산. 시안 pad-home.html의 ICON_PALETTE · ICON_ROWS와 패드 LED 테두리(ledFrame).
 
 import { ICON_ROWS, REG_ICONS } from "@cubespace/protocol";
 
