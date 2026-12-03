@@ -55,7 +55,7 @@ export function splitRects(list: { xy: [number, number] }[], rules: Rules): [num
 
 export const CUBE_HALF = 17.5; // 큐브 한 변(35 mm)의 절반
 const PUSH_RANGE: [number, number] = [0.3, 0.7];
-const MIN_MM = 45; // 창 한 칸의 최소 폭 · 높이(큐브 한 변 + 여유, 배치 엔진 8절)
+const MIN_MM = 45; // 창 한 칸의 최소 폭 · 높이(큐브 한 변 + 여유)
 const LIMIT_MM = 2; // 앞면이 선을 이만큼 넘게 지나 있으면 한계 표시
 const EPS = 1e-9;
 

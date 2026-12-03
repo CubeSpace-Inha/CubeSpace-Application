@@ -6,7 +6,7 @@ import { CodexMissing, type Codex } from "./codex";
 import { safeId } from "./skills";
 import type { Store } from "./store";
 
-// 큐브의 AI 작업을 Codex 서버 프로세스로 돌린다(스펙 13.24 정한 것 5 · 6 · 8 · 9 · 10 · 15 · 16).
+// 큐브의 AI 작업을 Codex 서버 프로세스로 돌린다.
 // 작업 하나에 프로세스 하나, 과정마다 새 대화. 끝내는 길은 finish 하나이고, 끝난 작업이 뒤늦게 받은 알림 · 열림은 버린다.
 // 언제 시작 · 잇기 · 멈추기를 부를지는 aiRun.ts가 스냅샷의 작업 상태를 보고 정한다.
 

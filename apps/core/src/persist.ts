@@ -21,8 +21,8 @@ import { battLevel } from "./api";
 import { emptySnapshot, type Store } from "./store";
 
 // 프리셋 · 큐브 등록과 전환 목록 · 맡은 창 · 아이콘 · rules · prefs · 내 PC 스킬을 --data 폴더의 JSON 파일에 저장한다.
-// 창 목록 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(REQ-018, 패드 · 창 프로그램이 다시 알려 준다).
-// 맡은 창은 창 번호와 앱 이름으로 남기고, 창 프로그램이 붙었을 때 같은 번호의 같은 앱 창이 있어야 묶임이 남는다(winLink, 스펙 6.7).
+// 창 목록 · 창 제목과 큐브의 연결 · 자리 · 배터리는 넣지 않는다(패드 · 창 프로그램이 다시 알려 준다).
+// 맡은 창은 창 번호와 앱 이름으로 남기고, 창 프로그램이 붙었을 때 같은 번호의 같은 앱 창이 있어야 묶임이 남는다(winLink).
 
 export type PersistedCube = {
   slot: Slot;

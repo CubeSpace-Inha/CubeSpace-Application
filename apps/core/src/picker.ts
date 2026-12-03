@@ -10,7 +10,7 @@ import { bindWindow, unbind } from "./bind";
 import { notify } from "./notice";
 import type { Store } from "./store";
 
-// 큐브를 돌려 고르기(셔틀 다이얼, 스펙 6.5). 창 모드 큐브는 묶을 창을, AI 모드 큐브는 전환 목록의 프리셋을 고른다.
+// 큐브를 돌려 고르기(셔틀 다이얼). 창 모드 큐브는 묶을 창을, AI 모드 큐브는 전환 목록의 프리셋을 고른다.
 // 돌려 둔 동안 core가 칸을 넘기고, 0으로 세우면 1 s 뒤 확정한다(그 안에 다시 돌리면 0을 지나 방향을 바꾼 것, 12/01).
 // 스냅샷 초안을 고치는 함수와 넘기기 · 확정 타이머(attachPicker)로 나뉜다.
 

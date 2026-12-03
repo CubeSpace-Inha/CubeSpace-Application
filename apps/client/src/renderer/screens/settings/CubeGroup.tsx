@@ -68,7 +68,7 @@ const SPLIT4 = [
   ],
 ] as const;
 
-// 큐브 동작(시안 GROUPS[0]): 줄마다 동작 · 값만 저장 · 보임은 명세 13.10절의 표를 따른다
+// 큐브 동작(시안 GROUPS[0]): 줄마다 동작 · 값만 저장
 export function CubeGroup({ s, api, fail }: GroupProps) {
   const r = s.settings.rules;
   const rule = (patch: Partial<Rules>) => void api.setRules(patch).catch(fail);

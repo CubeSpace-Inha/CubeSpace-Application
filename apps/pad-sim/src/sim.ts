@@ -51,7 +51,7 @@ export function pipeServer(path: string, onConn: (c: Conn) => void) {
 }
 
 // holdMs: 살짝 든 큐브가 사라진 것으로 치는 시간, repeatMs: 0이 아닌 다이얼 단계를 다시 보내는 간격,
-// zeroAgainMs: 0으로 세운 뒤 0을 한 번 더 보내기까지(실물 큐브, 스펙 6.5. 시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때
+// zeroAgainMs: 0으로 세운 뒤 0을 한 번 더 보내기까지(실물 큐브. 시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때
 export async function startSim(
   padPath: string,
   log: (m: string) => void = () => {},

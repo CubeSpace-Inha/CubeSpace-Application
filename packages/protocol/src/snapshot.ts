@@ -134,7 +134,7 @@ export type AppWindow = {
 };
 
 // 창 배치: rect = 조작 영역 정규화 [x0, y0, x1, y1]
-// 분할 트리 대신 사각형 목록으로 정했다. 큐브를 뺐을 때 남은 창이 채우는 계산은 core 배치 엔진이 한다.
+// 분할 트리 대신 사각형 목록으로 정했다. 큐브를 뺐을 때 남은 창이 채우는 계산은 core가 한다.
 export type Placement = {
   window: WindowId; // 칸 열쇠: 창 id 또는 AI 모드 큐브의 ai:<mac4>(cell.ts)
   rect: [number, number, number, number];

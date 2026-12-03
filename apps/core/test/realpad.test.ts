@@ -9,7 +9,7 @@ import { seedDev } from "../src/seed";
 import { fakeConn } from "./fakeConn";
 import { A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
 
-// 실물 패드(pad-usb)가 보내는 두드림 · 놓기 · 배터리 · 시작 때 sync를 core가 어떻게 받는지(스펙 6.2 · 6.5 · 6.7절)
+// 실물 패드(pad-usb)가 보내는 두드림 · 놓기 · 배터리 · 시작 때 sync를 core가 어떻게 받는지
 
 type R = Awaited<ReturnType<typeof rig>>;
 let r: R;
@@ -124,7 +124,7 @@ describe("놓아 묶기", () => {
   });
 });
 
-describe("배터리 · 무선 · 잠듦 (스펙 6.7)", () => {
+describe("배터리 · 무선 · 잠듦", () => {
   beforeEach(async () => (r = await rig()));
 
   it("저전압이면 묶임만 풀고 창은 그대로, 다음 배치 계기까지 배치도 그대로", async () => {
@@ -453,7 +453,7 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
   });
 });
 
-describe("앱을 다시 켜기(스펙 6.7, C1): 묶임 · 아이콘은 디스크에서 살아난다", () => {
+describe("앱을 다시 켜기: 묶임 · 아이콘은 디스크에서 살아난다", () => {
   const W = (hwnd: string, exe: string, rect: WinInfo["rect"] = [0, 0, 1, 1]): WinInfo => ({
     hwnd,
     exe,

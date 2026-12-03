@@ -1,4 +1,4 @@
-// 패드 줄 → core 메시지. 포트·pipe를 모르는 순수 부분이라 기록 파일로 시험한다(명세 7.5).
+// 패드 줄 → core 메시지. 포트·pipe를 모르는 순수 부분이라 기록 파일로 시험한다.
 // 시계: identity·tracker·heading은 모두 패드 millis()(F·A 줄의 ms)로 돈다. 줄에 ms가 없는 C·E·D·B는
 // 받은 시각(recvMs)에 마지막 F의 (패드 ms − recvMs) 차를 더해 패드 시계로 옮긴다.
 import type { LedCommand } from "../../../packages/protocol/src/pad";

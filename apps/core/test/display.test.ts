@@ -5,7 +5,7 @@ import { NONE } from "../src/picker";
 import { A, rig } from "./rig";
 import { fakeConn } from "./fakeConn";
 
-// 큐브 윗면 도안과 패드 창 그림(스펙 6.9 · 7.3 · 7.6)
+// 큐브 윗면 도안과 패드 창 그림
 
 type R = Awaited<ReturnType<typeof rig>>;
 let r: R;

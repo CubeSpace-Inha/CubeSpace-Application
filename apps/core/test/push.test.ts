@@ -3,7 +3,7 @@ import { bindWindow } from "../src/bind";
 import { relayout } from "../src/store";
 import { A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
 
-// 놓인 큐브를 움직이면 선만 옮기고, 놓기 · 빼기 때만 나누기를 새로 정한다(스펙 6.4, 배치 엔진 6절)
+// 놓인 큐브를 움직이면 선만 옮기고, 놓기 · 빼기 때만 나누기를 새로 정한다
 
 type R = Awaited<ReturnType<typeof rig>>;
 let r: R;

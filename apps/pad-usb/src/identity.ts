@@ -1,4 +1,4 @@
-// 빛점과 큐브 BLE 사건을 짝지어 "이 빛이 어느 큐브인가"를 정한다(명세 6.2·6.3·6.6·6.7). 순수 함수만 둔다.
+// 빛점과 큐브 BLE 사건을 짝지어 "이 빛이 어느 큐브인가"를 정한다. 순수 함수만 둔다.
 // 시간은 전부 인자로 받고, 프레임 ms와 nowMs는 같은 시계여야 한다(tracker.hold도 같은 가정).
 import type { PadCube } from "../../../packages/protocol/src/pad";
 import { cubeId, out, type BattState, type DialLevel } from "./lines";

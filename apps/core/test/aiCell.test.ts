@@ -3,7 +3,7 @@ import { bindWindow } from "../src/bind";
 import { fakeConn } from "./fakeConn";
 import { A, B, C_OFF_PAD, rig, setup } from "./rig";
 
-// 패드 위 AI 모드 큐브도 화면 칸 하나를 차지한다. 열쇠는 ai:<mac4>이고 창 어댑터로는 가지 않는다(스펙 13.24 정한 것 11)
+// 패드 위 AI 모드 큐브도 화면 칸 하나를 차지한다. 열쇠는 ai:<mac4>이고 창 어댑터로는 가지 않는다
 
 type R = Awaited<ReturnType<typeof rig>>;
 let r: R;

@@ -1,7 +1,7 @@
 import type { AiFlow } from "@cubespace/protocol";
 
 // Codex 대화 항목(ThreadItem, codex-cli 0.172.0) 하나를 AI 창 흐름 한 줄로 옮긴다. 화면에 실을 것이 없는 항목은 null.
-// 스킬을 쓴 전용 사건은 없고, 임시 폴더에 둔 그 스킬의 SKILL.md를 읽는 명령으로 온다(스펙 13.23 실증).
+// 스킬을 쓴 전용 사건은 없고, 임시 폴더에 둔 그 스킬의 SKILL.md를 읽는 명령으로 온다.
 
 export const TEXT_MAX = 4_000; // 화면에 싣는 글 하나
 const COMMAND_MAX = 120; // 실행 줄의 명령 글

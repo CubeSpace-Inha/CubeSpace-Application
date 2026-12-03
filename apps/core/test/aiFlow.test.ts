@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { flowOf, TEXT_MAX } from "../src/aiFlow";
 
-// Codex 항목(ThreadItem) → 흐름 한 줄(스펙 13.23 흐름)
+// Codex 항목(ThreadItem) → 흐름 한 줄
 
 const SKILL = "/data/ai/run-1/k1/SKILL.md";
 const ctx = { skillFiles: new Map([[SKILL, "k1"]]), called: new Set<string>() };

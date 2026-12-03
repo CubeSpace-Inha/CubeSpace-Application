@@ -1,7 +1,7 @@
 import { LIFT_HOLD_SEC, type Cube, type Snapshot } from "@cubespace/protocol";
 import { winOf } from "./cubeColor";
 
-// 스냅샷 → 지금 화면의 큐브 자리 · 상태 · 판정 문장. 조건과 순서는 명세 13.7절의 두 표.
+// 스냅샷 → 지금 화면의 큐브 자리 · 상태 · 판정 문장.
 
 export const BATT_WARN = 30; // 배터리 경고 기준(%)
 

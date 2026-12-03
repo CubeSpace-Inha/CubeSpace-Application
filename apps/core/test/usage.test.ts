@@ -332,7 +332,7 @@ describe("저장 파일", () => {
     const file = readFile();
     expect(file.v).toBe(2);
     expect(file.cubes[0]).toMatchObject({ slot: 0, name: "A", mac4: "A2:F0", mode: "window" });
-    // 연결 · 자리 · 배터리는 패드가 다시 알려 주므로 싣지 않는다. 맡은 창은 번호와 앱 이름만(스펙 6.7)
+    // 연결 · 자리 · 배터리는 패드가 다시 알려 주므로 싣지 않는다. 맡은 창은 번호와 앱 이름만
     expect(Object.keys(file.cubes[0]!).sort()).toEqual([
       "app",
       "current",

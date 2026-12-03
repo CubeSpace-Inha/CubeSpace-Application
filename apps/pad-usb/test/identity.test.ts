@@ -698,7 +698,7 @@ describe("검토 1차 수정", () => {
       expect(s.id.seated(2)).toBe(idOf(2));
     });
 
-  // 큐브 펌웨어 흉내: S1이 눌리고 5 s 안에 ack가 없으면 적외선을 끄고, ack가 와야 다시 켠다(명세 6.1)
+  // 큐브 펌웨어 흉내: S1이 눌리고 5 s 안에 ack가 없으면 적외선을 끄고, ack가 와야 다시 켠다
   function firmware(linkAt: number, bleMs: number) {
     const id = createIdentity(createTracker());
     const offs: [number, number][] = [];

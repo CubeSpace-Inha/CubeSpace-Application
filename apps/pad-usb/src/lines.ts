@@ -1,4 +1,4 @@
-// 실물 패드와 주고받는 USB 시리얼 줄(명세 7.4). 순수 함수만 둔다.
+// 실물 패드와 주고받는 USB 시리얼 줄. 순수 함수만 둔다.
 export type PadEvent = "placed" | "removed" | "tap1" | "tap2" | "tap3" | "dock" | "lowbatt" | "sleep";
 export type DialLevel = -2 | -1 | 0 | 1 | 2;
 export type BattState = 0 | 1 | 2; // 배터리 · 도크 · USB
@@ -68,7 +68,7 @@ export function parseLine(raw: string): PadLine | null {
         : null;
     }
     case "B": {
-      // 순번은 E·D와 같은 큐브 카운터라 빠진 사건을 셀 때 B도 포함한다(명세 7.4)
+      // 순번은 E·D와 같은 큐브 카운터라 빠진 사건을 셀 때 B도 포함한다
       const slot = slotOf(p[1]);
       const n = ints([p[2] ?? "", p[3] ?? "", p[4] ?? "", p[5] ?? ""]);
       return p.length === 6 &&

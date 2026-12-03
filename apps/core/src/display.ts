@@ -10,7 +10,7 @@ import {
 } from "@cubespace/protocol";
 import { NONE, pickable } from "./picker";
 
-// 큐브 윗면 도안과 패드 LED 그림을 상태에서 계산한다(보내기는 padLink). W 줄 글자는 스펙 7.3절.
+// 큐브 윗면 도안과 패드 LED 그림을 상태에서 계산한다(보내기는 padLink).
 
 const COLS = 24;
 const ROWS = 16;

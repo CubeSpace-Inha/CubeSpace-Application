@@ -21,7 +21,7 @@ import { createStore, type Store } from "../src/store";
 import { codexDouble } from "./codexDouble";
 import { A, B, rig } from "./rig";
 
-// AI 작업을 Codex로 돌리는 실행기(스펙 13.24)와 그 앞의 startAi API 검사
+// AI 작업을 Codex로 돌리는 실행기와 그 앞의 startAi API 검사
 
 const dirs: string[] = [];
 const freshDir = (name: string) => {

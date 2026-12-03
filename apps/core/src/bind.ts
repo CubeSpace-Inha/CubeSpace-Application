@@ -28,7 +28,7 @@ export function unbind(s: Snapshot, c: Cube): WindowId | null {
   return w?.id ?? null;
 }
 
-// 배터리가 다 된 큐브의 묶임만 푼다. 창은 상태 · 자리 그대로, 배치는 다음 계기에 다시 한다(스펙 6.7)
+// 배터리가 다 된 큐브의 묶임만 푼다. 창은 상태 · 자리 그대로, 배치는 다음 계기에 다시 한다
 export function release(s: Snapshot, c: Cube): void {
   const w = s.windows.find((x) => x.id === c.window);
   if (w) w.owner = null;

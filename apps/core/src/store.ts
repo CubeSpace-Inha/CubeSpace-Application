@@ -49,7 +49,7 @@ export function emptySnapshot(): Snapshot {
 }
 
 // 배치에 들 자격이 있는 큐브: 패드가 자리를 보냄 · 창 모드면 켜져 있는 창을 맡음, AI 모드면 그것만으로(칸에 AI 창이 뜬다).
-// 빛이 보이는 동안은 무선이 끊겨도 남는다(스펙 6.7). 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로.
+// 빛이 보이는 동안은 무선이 끊겨도 남는다. 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로.
 // 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   const held = new Set(Object.values(s.split?.owner ?? {}));
@@ -61,7 +61,7 @@ export function placeable(s: Snapshot): Snapshot["cubes"] {
 }
 
 // 배치 계기(놓기 · 옮기기 · 빼기 · 모드 전환 · 묶기 · 풀기)로 표시한 변경만 끝날 때 배치를 다시 계산한다.
-// 배터리 · 목록 갱신 같은 다른 변경으로는 창이 움직이지 않는다(스펙 6.7)
+// 배터리 · 목록 갱신 같은 다른 변경으로는 창이 움직이지 않는다
 const dirty = new WeakSet<Snapshot>();
 export function relayout(s: Snapshot): void {
   dirty.add(s);
@@ -111,7 +111,7 @@ export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
     const dir = l.before.includes(key) ? 1 : l.after.includes(key) ? -1 : 0;
     if (!dir) return;
     mine.push(i);
-    // 시작 조건(6절): 중심이 자기 쪽에 있고 선 쪽으로 움직일 때만 민다. 아니면 선도 한계 표시도 그대로
+    // 중심이 자기 쪽에 있고 선 쪽으로 움직일 때만 민다. 아니면 선도 한계 표시도 그대로
     const [a, S] = l.axis === "x" ? [0, PAD_W] : [1, PAD_H];
     if ((c.xy![a]! / S - l.pos) * dir > 0 || (xy[a]! - c.xy![a]!) * dir <= 0) {
       // 옆으로만 움직여도 앞면이 아직 한계 밖이면 표시를 둔다(안 그러면 빨강 점멸이 깜빡인다)

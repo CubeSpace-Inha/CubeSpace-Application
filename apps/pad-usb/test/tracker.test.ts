@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createTracker, DEFAULTS, sensorXy } from "../src/tracker";
 
-// 센서마다 peak / (1 + (d/18)^2)^2 (명세 7.5의 빛 떨어지는 꼴)
+// 센서마다 peak / (1 + (d/18)^2)^2 (빛이 떨어지는 꼴)
 function synth(xys: [number, number][], peak = 500): number[] {
   const mv: number[] = [];
   for (let r = 0; r < 7; r++)

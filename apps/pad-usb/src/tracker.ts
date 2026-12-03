@@ -1,4 +1,4 @@
-// 패드 센서 값(77칸, mV)에서 큐브 빛점을 찾아 프레임 사이로 따라간다(명세 7.5). 순수 함수만 둔다.
+// 패드 센서 값(77칸, mV)에서 큐브 빛점을 찾아 프레임 사이로 따라간다. 순수 함수만 둔다.
 export type Spot = { key: number; xy: [number, number]; peak: number; bornMs: number };
 export type TrackerOpts = { onMv: number; offMv: number; joinMm: number; lostFrames: number; minGapCells: number };
 export const DEFAULTS: TrackerOpts = { onMv: 100, offMv: 60, joinMm: 40, lostFrames: 3, minGapCells: 2 };
