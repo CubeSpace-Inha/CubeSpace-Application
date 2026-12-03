@@ -73,7 +73,7 @@ describe("led·find·재연결", () => {
   });
 });
 
-it("I10 안 묶인 큐브(빈 도안)를 찾아도 깜빡임이 보인다", () => {
+it("안 묶인 큐브(빈 도안)를 찾아도 깜빡임이 보인다", () => {
   const outs: Out[] = [];
   const r = createRunner((o) => outs.push(o));
   r.line(0, "H,1.0,aa:bb:cc:dd:e1:f1,0,0,0,0,0,0,0");
@@ -134,7 +134,7 @@ describe("방향·재시작", () => {
     expect(outs.flatMap((x) => (x.to === "pad" ? [x.line] : []))).toEqual(["error,1,1\n", "error,1,0\n"]);
   });
 
-  it("X3 큐브는 오류 표시를 쥐고 있으므로 다시 붙을 때(C,up)와 H 뒤에 그 큐브의 오류 상태를 다시 보낸다", () => {
+  it("큐브는 오류 표시를 쥐고 있으므로 다시 붙을 때(C,up)와 H 뒤에 그 큐브의 오류 상태를 다시 보낸다", () => {
     const { outs, r } = setup();
     const errs = () => outs.flatMap((x) => (x.to === "pad" && x.line.startsWith("error,") ? [x.line] : []));
     r.error("E1:F1", true);
@@ -234,7 +234,7 @@ describe("패드 시계(millis) 넘어감", () => {
   };
   const dark = (ms: number) => `F,${ms},${Array(77).fill(0).join(",")}`;
 
-  it("I8 49.7일에 F의 ms가 0으로 돌아도 재시작이 아니다: 큐브 · 두드림이 그대로 간다", () => {
+  it("49.7일에 F의 ms가 0으로 돌아도 재시작이 아니다: 큐브 · 두드림이 그대로 간다", () => {
     const outs: Out[] = [];
     let restarts = 0;
     const r = createRunner(
@@ -255,7 +255,7 @@ describe("패드 시계(millis) 넘어감", () => {
     expect(outs.filter((o) => o.to === "pad" && o.line === "hello\n")).toHaveLength(0);
   });
 
-  it("I8 진짜 재시작(F의 ms가 뒤로 가고 받은 시각 간격과 안 맞음)이면 시계 상태를 새로 만들고 hello를 다시 보낸다", () => {
+  it("진짜 재시작(F의 ms가 뒤로 가고 받은 시각 간격과 안 맞음)이면 시계 상태를 새로 만들고 hello를 다시 보낸다", () => {
     const outs: Out[] = [];
     let restarts = 0;
     const r = createRunner(

@@ -108,7 +108,7 @@ it("무선이 끊긴 큐브를 도크에 두어도 core에는 끊긴 채로 남�
   expect(sim.ops.state()[4]!.link).toBe("down");
 });
 
-it("N5 잠듦 · 저전압을 켜면 core에서 끊기고, 끄면 다시 연결로 돌아온다", async () => {
+it("잠듦 · 저전압을 켜면 core에서 끊기고, 끄면 다시 연결로 돌아온다", async () => {
   for (const flag of ["asleep", "lowVolt"] as const) {
     sim.ops[flag]("A2:F3", true);
     await until(() => store.get().cubes[3]!.link === "down");

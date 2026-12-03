@@ -491,10 +491,10 @@ describe("사건과 전지", () => {
   });
 });
 
-describe("검토 1차 수정", () => {
+describe("책상 큐브 식별 · 합쳐짐 · 늦은 연결", () => {
   const first = (s: Sim, slot: number) => s.cubes().find((c) => c.payload.id === idOf(slot) && c.payload.xy !== null);
 
-  it("C1 책상 큐브가 식별하는 사이 다른 큐브를 놓아도 그 빛을 가져가지 않는다", () => {
+  it("책상 큐브가 식별하는 사이 다른 큐브를 놓아도 그 빛을 가져가지 않는다", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -506,7 +506,7 @@ describe("검토 1차 수정", () => {
     expect(first(s, 1)).toBeUndefined();
   });
 
-  it("C1 책상 큐브가 있어도 둘을 0.5 s 간격으로 놓으면 각자 맞는 자리", () => {
+  it("책상 큐브가 있어도 둘을 0.5 s 간격으로 놓으면 각자 맞는 자리", () => {
     const s = new Sim();
     s.link(1);
     s.link(3);
@@ -525,7 +525,7 @@ describe("검토 1차 수정", () => {
     expect(near(last.get(idOf(4)) ?? null, P2)).toBe(true);
   });
 
-  it("I3 이웃 곁에서 빛이 사라져도 합쳐진 게 아니면 이웃은 자리를 지키고 3 s 뒤 null", () => {
+  it("이웃 곁에서 빛이 사라져도 합쳐진 게 아니면 이웃은 자리를 지키고 3 s 뒤 null", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -543,7 +543,7 @@ describe("검토 1차 수정", () => {
     expect(s.id.seated(2)).toBe(idOf(2));
   });
 
-  it("I1 합쳐진 둘 중 하나를 살짝 들어도(빛 그대로) xy: null을 보내지 않는다", () => {
+  it("합쳐진 둘 중 하나를 살짝 들어도(빛 그대로) xy: null을 보내지 않는다", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -565,7 +565,7 @@ describe("검토 1차 수정", () => {
     expect(s.pad()).not.toContain("unlink,2\n");
   });
 
-  it("I2 다시 붙은 큐브를 식별 전에 살짝 들어도 null 뒤 xy가 되풀이되지 않는다", () => {
+  it("다시 붙은 큐브를 식별 전에 살짝 들어도 null 뒤 xy가 되풀이되지 않는다", () => {
     const s = new Sim();
     s.link(1);
     s.ev(1, "placed");
@@ -581,7 +581,7 @@ describe("검토 1차 수정", () => {
     expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
   });
 
-  it("I4 ident 줄이 650 ms 늦게 먹어도 다시 시도해 결국 자리를 잡는다", () => {
+  it("ident 줄이 650 ms 늦게 먹어도 다시 시도해 결국 자리를 잡는다", () => {
     const s = new Sim(650);
     s.link(1);
     s.run(100);
@@ -593,7 +593,7 @@ describe("검토 1차 수정", () => {
     expect(s.cubes().some((c) => c.payload.xy === null)).toBe(false);
   });
 
-  it("R1 늦게 연결되는 큐브의 빛이 책상 큐브 식별 창에 나타나도 가져가지 않는다", () => {
+  it("늦게 연결되는 큐브의 빛이 책상 큐브 식별 창에 나타나도 가져가지 않는다", () => {
     const s = new Sim();
     s.link(1);
     s.link(3);
@@ -613,7 +613,7 @@ describe("검토 1차 수정", () => {
 
   for (const lag of [100, 200, 300])
     for (const at of [1500, 1700, 1900, 2000])
-      it(`R2 placed가 빛보다 ${lag} ms 늦고 빛이 +${at} ms에 나타나도 책상 큐브가 가져가지 않는다`, () => {
+      it(`placed가 빛보다 ${lag} ms 늦고 빛이 +${at} ms에 나타나도 책상 큐브가 가져가지 않는다`, () => {
         const s = new Sim();
         s.link(1);
         s.link(3);
@@ -632,7 +632,7 @@ describe("검토 1차 수정", () => {
       });
 
   for (const lag of [100, 300])
-    it(`R3 책상 큐브의 첫 식별 중 B의 빛이 +1.9 s, placed가 ${lag} ms 늦어도 가져가지 않는다`, () => {
+    it(`책상 큐브의 첫 식별 중 B의 빛이 +1.9 s, placed가 ${lag} ms 늦어도 가져가지 않는다`, () => {
       const s = new Sim();
       s.link(1);
       s.link(2);
@@ -647,7 +647,7 @@ describe("검토 1차 수정", () => {
     });
 
   for (const liftAt of [2300, 2400, 2500, 2600, 2700])
-    it(`B1 아직 연결 안 된 B를 A의 확인 식별 중 +${liftAt} ms에 들어내도 A가 가져가지 않는다`, () => {
+    it(`아직 연결 안 된 B를 A의 확인 식별 중 +${liftAt} ms에 들어내도 A가 가져가지 않는다`, () => {
       const s = new Sim();
       s.link(1);
       s.ev(1, "placed");
@@ -659,7 +659,7 @@ describe("검토 1차 수정", () => {
       expect(first(s, 1)).toBeUndefined();
     });
 
-  it("B1b 연결된 B의 placed가 늦고 확인 식별 중 removed + 들어냄 → A가 가져가지 않는다", () => {
+  it("연결된 B의 placed가 늦고 확인 식별 중 removed + 들어냄 → A가 가져가지 않는다", () => {
     const s = new Sim();
     s.link(1);
     s.link(2);
@@ -676,7 +676,7 @@ describe("검토 1차 수정", () => {
   });
 
   for (const delay of [0, 300, 500, 550, 600, 650, 700, 800, 1000])
-    it(`I-A 둘을 같이 놓고 ident가 ${delay} ms 늦게 먹어도 바뀌지 않는다`, () => {
+    it(`둘을 같이 놓고 ident가 ${delay} ms 늦게 먹어도 바뀌지 않는다`, () => {
       const s = new Sim(delay);
       s.link(1);
       s.link(2);
@@ -726,7 +726,7 @@ describe("검토 1차 수정", () => {
   }
   for (const bleMs of [30, 150])
     for (const linkAt of [1500, 2000, 2300, 2500, 2800, 3000])
-      it(`I-B 놓고 ${linkAt} ms 뒤 연결(BLE ${bleMs} ms)돼도 5 s 안에 ack를 받아 자리를 잡는다`, () => {
+      it(`놓고 ${linkAt} ms 뒤 연결(BLE ${bleMs} ms)돼도 5 s 안에 ack를 받아 자리를 잡는다`, () => {
         expect(firmware(linkAt, bleMs)).toBe(idOf(1));
       });
 
@@ -765,12 +765,12 @@ describe("검토 1차 수정", () => {
   }
   for (const bleMs of [30, 150])
     for (const linkAt of [1500, 2000, 2500, 3000])
-      it(`X2 낮은 슬롯 책상 큐브가 있어도 ${linkAt} ms 늦게 연결된 B(BLE ${bleMs} ms)가 자리를 잡는다`, () => {
+      it(`낮은 슬롯 책상 큐브가 있어도 ${linkAt} ms 늦게 연결된 B(BLE ${bleMs} ms)가 자리를 잡는다`, () => {
         expect(deskThenLate(linkAt, bleMs)).toEqual({ a: false, b: idOf(2) });
       });
 
   for (const dAt of [12400, 12600, 12800, 13000, 13200, 13500])
-    it(`X1 오래전 배경이 된 자리에 연결 안 된 D를 ${dAt} ms에 놓아도 책상 큐브가 가져가지 않는다`, () => {
+    it(`오래전 배경이 된 자리에 연결 안 된 D를 ${dAt} ms에 놓아도 책상 큐브가 가져가지 않는다`, () => {
       const s = new Sim();
       s.run(50);
       s.light(9, P2); // 연결되지 않는 X: 배경이 되었다가 3 s에 치움
@@ -794,7 +794,7 @@ describe("검토 1차 수정", () => {
     });
 
   for (const liftAt of [400, 700, 1000, 1500, 2000])
-    it(`B2 연결 끊긴 D를 C가 놓인 ${liftAt} ms 뒤 들어내도 책상 큐브가 가져가지 않는다`, () => {
+    it(`연결 끊긴 D를 C가 놓인 ${liftAt} ms 뒤 들어내도 책상 큐브가 가져가지 않는다`, () => {
       const s = new Sim();
       s.link(1);
       s.link(3);
@@ -814,11 +814,11 @@ describe("검토 1차 수정", () => {
     });
 });
 
-describe("검토 2차(앱 감사)", () => {
+describe("연결 전 빛 · 가장자리 밖 · 다시 붙기", () => {
   const first = (s: Sim, slot: number) => s.cubes().find((c) => c.payload.id === idOf(slot) && c.payload.xy !== null);
 
   for (const at of [300, 600, 1000, 1400])
-    it(`I2 책상 큐브 A가 놓인 ${at} ms 뒤 연결 전 B의 빛이 나타나도 A가 가져가지 않는다`, () => {
+    it(`책상 큐브 A가 놓인 ${at} ms 뒤 연결 전 B의 빛이 나타나도 A가 가져가지 않는다`, () => {
       const s = new Sim();
       s.link(1);
       s.ev(1, "placed"); // A: 책상
@@ -835,7 +835,7 @@ describe("검토 2차(앱 감사)", () => {
       expect(near(first(s, 2)!.payload.xy, P2)).toBe(true);
     });
 
-  it("I3 빛을 잃은 순간(S1 눌림)의 다이얼 0도 core에 간다. 0이 아닌 단계는 자리 잡은 큐브만", () => {
+  it("빛을 잃은 순간(S1 눌림)의 다이얼 0도 core에 간다. 0이 아닌 단계는 자리 잡은 큐브만", () => {
     const s = new Sim();
     s.link(1);
     s.ev(1, "placed");
@@ -863,7 +863,7 @@ describe("검토 2차(앱 감사)", () => {
     ["placed 뒤 200 ms", false, 200],
     ["빛 뒤 100 ms에 placed", true, 100],
   ] as const)
-    it(`I2 ${label}의 빛은 식별 없이 바로 짝짓는다`, () => {
+    it(`${label}의 빛은 식별 없이 바로 짝짓는다`, () => {
       const s = new Sim();
       s.link(1);
       if (lightFirst) s.light(1, P1);
@@ -890,7 +890,7 @@ describe("검토 2차(앱 감사)", () => {
   }
   const nulls = (o: Out[]) => o.filter((x) => x.to === "core" && x.type === "cube" && x.payload.xy === null);
 
-  it("I5 가장자리 밖으로 밀린 큐브(무선 그대로)는 3 s 뒤 unlink 줄과 xy: null", () => {
+  it("가장자리 밖으로 밀린 큐브(무선 그대로)는 3 s 뒤 unlink 줄과 xy: null", () => {
     const { s, after } = vanished();
     s.run(2500);
     expect(nulls(after())).toHaveLength(0);
@@ -929,7 +929,7 @@ describe("검토 2차(앱 감사)", () => {
   const idents = (s: Sim) => s.pad().filter((l) => l.startsWith("ident")).length;
 
   for (const n of [1, 3, 6])
-    it(`I6 첫 프레임에 빛이 있던 큐브 ${n}개가 1 s 간격으로 다시 붙으면 하나에 식별 한 번`, () => {
+    it(`첫 프레임에 빛이 있던 큐브 ${n}개가 1 s 간격으로 다시 붙으면 하나에 식별 한 번`, () => {
       const init = PS.slice(0, n).map((xy, i) => [i + 1, xy] as [number, Xy]);
       const s = new Sim(60, init);
       for (let i = 1; i <= n; i++) {
@@ -944,7 +944,7 @@ describe("검토 2차(앱 감사)", () => {
     });
 
   for (const n of [3, 6])
-    it(`I6 첫 프레임에 빛이 있던 큐브 ${n}개가 한꺼번에 placed여도 하나에 식별 한 번, ${n}개 × 1.2 s 안`, () => {
+    it(`첫 프레임에 빛이 있던 큐브 ${n}개가 한꺼번에 placed여도 하나에 식별 한 번, ${n}개 × 1.2 s 안`, () => {
       const init = PS.slice(0, n).map((xy, i) => [i + 1, xy] as [number, Xy]);
       const s = new Sim(60, init);
       s.run(300);
@@ -956,7 +956,7 @@ describe("검토 2차(앱 감사)", () => {
     });
 });
 
-describe("검토 3차(웨이브 재검토)", () => {
+describe("주변광 · 합쳐져 밀림 · 식별 실패", () => {
   // 큐브가 아닌 밝은 자리(주변광, 넓게 퍼짐)를 더한 F 값
   const withAmbient = (xys: Xy[], amb: { xy: Xy; peak: number }) =>
     synth(xys).map((v, i) => {
@@ -965,7 +965,7 @@ describe("검토 3차(웨이브 재검토)", () => {
     });
 
   for (const cAt of [300, 600, 900, 1200])
-    it(`N1 시작 때 주변광 자리 곁(25 mm)에 연결 안 된 C를 책상 큐브 D placed ${cAt} ms 뒤 놓아도 D가 가져가지 않는다`, () => {
+    it(`시작 때 주변광 자리 곁(25 mm)에 연결 안 된 C를 책상 큐브 D placed ${cAt} ms 뒤 놓아도 D가 가져가지 않는다`, () => {
       const id = createIdentity(createTracker());
       const amb = { xy: sensorXy(1, 9), peak: 300 };
       const C: Xy = [amb.xy[0] - 25, amb.xy[1]];
@@ -982,7 +982,7 @@ describe("검토 3차(웨이브 재검토)", () => {
       expect(outs.some((o) => o.to === "pad" && o.line === "ack,1\n")).toBe(false);
     });
 
-  it("N1 주변광 자리가 있어도 시작 때 켜져 있던 큐브는 식별 한 번에 자기 자리를 잡는다", () => {
+  it("주변광 자리가 있어도 시작 때 켜져 있던 큐브는 식별 한 번에 자기 자리를 잡는다", () => {
     const id = createIdentity(createTracker());
     const amb = { xy: sensorXy(1, 9), peak: 300 };
     let dark = { from: 0, to: 0 };
@@ -1031,7 +1031,7 @@ describe("검토 3차(웨이브 재검토)", () => {
     unlink: s.outs.slice(n).some((x) => x.to === "pad" && x.line === `unlink,${slot}\n`),
   });
 
-  it("N6 합쳐진 두 큐브가 같이 밀려 나가면(S1 눌린 채 빛 없음) 3 s 뒤 둘 다 unlink · xy: null", () => {
+  it("합쳐진 두 큐브가 같이 밀려 나가면(S1 눌린 채 빛 없음) 3 s 뒤 둘 다 unlink · xy: null", () => {
     const s = mergedPair();
     const n = s.outs.length;
     s.light(1, null);
@@ -1044,7 +1044,7 @@ describe("검토 3차(웨이브 재검토)", () => {
     expect(vacated(s, n, 2)).toEqual({ nulls: 1, unlink: true });
   });
 
-  it("N6 합쳐진 큐브는 마지막 자리 곁에 빛이 남아 있는 동안(아직 섞여 있을 수 있음) 자리를 비우지 않는다", () => {
+  it("합쳐진 큐브는 마지막 자리 곁에 빛이 남아 있는 동안(아직 섞여 있을 수 있음) 자리를 비우지 않는다", () => {
     const s = mergedPair();
     const n = s.outs.length;
     s.run(10_000);
@@ -1053,7 +1053,7 @@ describe("검토 3차(웨이브 재검토)", () => {
   });
 
   for (const dx of [40, 80])
-    it(`X2 합쳐진 두 큐브를 붙인 채 ${dx} mm 밀고 두어도(S1 눌림, 빛 있음) 자리를 비우지 않는다`, () => {
+    it(`합쳐진 두 큐브를 붙인 채 ${dx} mm 밀고 두어도(S1 눌림, 빛 있음) 자리를 비우지 않는다`, () => {
       const s = mergedPair();
       const n = s.outs.length;
       for (let k = 1; k <= 10; k++) {
@@ -1066,7 +1066,7 @@ describe("검토 3차(웨이브 재검토)", () => {
       expect(vacated(s, n, 2)).toEqual({ nulls: 0, unlink: false });
     });
 
-  it("X1 책상 큐브의 식별이 끝내 실패하면(쉼) unlink 줄로 인식을 풀어 적외선을 끄고 잠들 수 있게 한다", () => {
+  it("책상 큐브의 식별이 끝내 실패하면(쉼) unlink 줄로 인식을 풀어 적외선을 끄고 잠들 수 있게 한다", () => {
     const s = new Sim();
     s.link(1);
     s.ev(1, "placed"); // 책상: 빛 없음
@@ -1082,7 +1082,7 @@ describe("검토 3차(웨이브 재검토)", () => {
     expect(s.id.seated(1)).toBe(idOf(1));
   });
 
-  it("X1 합쳐져 자리를 지키는 큐브는 식별이 쉬어도 unlink하지 않는다(적외선이 꺼지면 붙은 큐브가 사라진다)", () => {
+  it("합쳐져 자리를 지키는 큐브는 식별이 쉬어도 unlink하지 않는다(적외선이 꺼지면 붙은 큐브가 사라진다)", () => {
     const s = mergedPair();
     s.run(15_000);
     expect(s.pad().filter((l) => l.startsWith("unlink"))).toEqual([]);

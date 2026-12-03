@@ -179,7 +179,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(cube(A).window).toBe("w1");
   });
 
-  it("I4 고르는 중에 들면(removed 뒤 다이얼 0) 강조된 창으로 확정하지 않고 바로 취소한다", () => {
+  it("고르는 중에 들면(removed 뒤 다이얼 0) 강조된 창으로 확정하지 않고 바로 취소한다", () => {
     dial(A, 1);
     vi.advanceTimersByTime(1000); // w3
     pad.send("cube", { id: A, xy: [42, 61], lifted: true });
@@ -192,7 +192,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(store.get().picker).toBeNull();
   });
 
-  it("I4 0으로 세워 확정을 기다리는 동안 들어도 취소한다", () => {
+  it("0으로 세워 확정을 기다리는 동안 들어도 취소한다", () => {
     dial(A, 1);
     vi.advanceTimersByTime(1000); // w3
     dial(A, 0);
@@ -204,7 +204,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(win.sent("command")).toEqual([]);
   });
 
-  it("I4 빼기 규칙이 닫기여도 고르던 창이 아니라 원래 맡은 창에 빼기 규칙을 적용한다", async () => {
+  it("빼기 규칙이 닫기여도 고르던 창이 아니라 원래 맡은 창에 빼기 규칙을 적용한다", async () => {
     await api.setRules({ lift: "close" });
     dial(A, 1);
     vi.advanceTimersByTime(1000); // w3
@@ -215,7 +215,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(win.sent("command").map((c) => `${c.cmd} ${c.hwnd}`)).toEqual(["close w1"]);
   });
 
-  it("I3 넘기는 중 그 큐브의 다이얼 소식이 2.5 s 없으면(0이 빠짐) 확정하지 않고 취소한다", () => {
+  it("넘기는 중 그 큐브의 다이얼 소식이 2.5 s 없으면(0이 빠짐) 확정하지 않고 취소한다", () => {
     dial(A, 1);
     vi.advanceTimersByTime(2000);
     dial(B, 0); // 다른 큐브의 소식은 감시를 늦추지 않는다
@@ -228,7 +228,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("I3 취소되거나 다른 큐브에 넘어간 뒤 같은 단계가 다시 와도(1 s 되풀이) 목록을 다시 열지 않는다", () => {
+  it("취소되거나 다른 큐브에 넘어간 뒤 같은 단계가 다시 와도(1 s 되풀이) 목록을 다시 열지 않는다", () => {
     dial(A, 1);
     vi.advanceTimersByTime(2500); // 소식이 끊겨 취소
     expect(store.get().picker).toBeNull();
@@ -326,7 +326,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(cube(A).window).toBe("w1");
   });
 
-  it("N4 무선이 끊겼다 붙으면 그 큐브의 단계 기억을 지워 다시 붙은 뒤 첫 +1로 목록을 연다", () => {
+  it("무선이 끊겼다 붙으면 그 큐브의 단계 기억을 지워 다시 붙은 뒤 첫 +1로 목록을 연다", () => {
     dial(A, 1);
     const cubes = (link: "up" | "down") => [
       { id: A, xy: [40, 60], link, battPct: 80 },
@@ -339,7 +339,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(store.get().picker?.slot).toBe(cube(A).slot);
   });
 
-  it("N4 돌려 둔 채 들어 0을 잃었어도 다시 놓으면(놓은 방향이 0) 첫 +1로 목록을 연다", () => {
+  it("돌려 둔 채 들어 0을 잃었어도 다시 놓으면(놓은 방향이 0) 첫 +1로 목록을 연다", () => {
     dial(A, 1);
     pad.send("cube", { id: A, xy: [42, 61], lifted: true }); // removed 뒤 오는 0이 빠짐
     pad.send("cube", { id: A, xy: [40, 60] });

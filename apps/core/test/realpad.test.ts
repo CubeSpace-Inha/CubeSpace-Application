@@ -379,7 +379,7 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
   });
 
-  it("N2 15 s가 지나도 무선이 붙어 있는 큐브(아직 식별 전)는 자리 · 배치를 지키며 기다린다. 끊기면 그때 패드 밖으로", async () => {
+  it("15 s가 지나도 무선이 붙어 있는 큐브(아직 식별 전)는 자리 · 배치를 지키며 기다린다. 끊기면 그때 패드 밖으로", async () => {
     const { p2, layout } = await replug();
     p2.emit("sync", {
       cubes: [
@@ -395,7 +395,7 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(cmds()).toEqual([]);
   });
 
-  it("X1 끊긴 동안 치워 무선만 다시 붙은 큐브는 60 s 뒤 자리를 비우고 남은 창을 다시 나눈다. 늦게 돌아와도 묶지 않는다", async () => {
+  it("끊긴 동안 치워 무선만 다시 붙은 큐브는 60 s 뒤 자리를 비우고 남은 창을 다시 나눈다. 늦게 돌아와도 묶지 않는다", async () => {
     const over: Record<string, Partial<WinInfo>> = { w3: { rect: [0.9, 0.9, 1, 1] } };
     r = await rig(over);
     r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] }); // 안 묶인 채 패드 위
@@ -431,7 +431,7 @@ describe("패드가 다시 붙음(USB 다시 꽂음 · 패드 재시작 · pad-u
     expect(r.store.get().layout.map((l) => l.window)).toEqual(["w1", "w2"]);
   });
 
-  it("N3 끊긴 동안 30 mm 넘게 옮겨진 채 돌아오면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다)", async () => {
+  it("끊긴 동안 30 mm 넘게 옮겨진 채 돌아오면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다)", async () => {
     const { p2, layout } = await replug();
     p2.emit("cube", { id: A, xy: [60, 60] }); // 20 mm: 끊기기 전 자리
     expect(r.store.get().layout).toEqual(layout);
@@ -524,7 +524,7 @@ describe("앱을 다시 켜기: 묶임 · 아이콘은 디스크에서 살아난
     expect(lastLayout(r2.w) ?? []).toEqual([]);
   });
 
-  it("I6 끌 때 패드 위였던 안 묶인 큐브는 다시 켠 뒤 식별돼도 밑의 창에 묶지 않는다. 그 뒤 놓으면 묶는다", async () => {
+  it("끌 때 패드 위였던 안 묶인 큐브는 다시 켠 뒤 식별돼도 밑의 창에 묶지 않는다. 그 뒤 놓으면 묶는다", async () => {
     const dir = mkdtempSync(join(tmpdir(), "cs-restart-"));
     await firstRun(dir);
     // C(안 묶임)도 패드 위 빈 곳에 있었다
