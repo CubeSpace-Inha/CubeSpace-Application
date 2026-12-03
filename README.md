@@ -29,7 +29,7 @@ packages/
 drivers/
   win-driver/  # C# Win32 창 제어
   mac-driver/  # Swift macOS 창 제어(손쉬운 사용)
-docs/          # 화면 시안(app-screens.html, pad-home.html)
+docs/          # 문서(공통 · 소프트웨어 · PC 내부, 목차 docs/README.md)와 화면 시안
 scripts/       # 팀 공통 git 설정(setup-git · verify-git)
 ```
 
@@ -71,6 +71,10 @@ pnpm check             # 포맷 · lint · 타입 · 테스트
 - macOS 창 프로그램의 로그는 `$TMPDIR/cubespace-win.log`(창 제목 · 앱 이름은 남기지 않는다)다. 창 프로그램을 손으로 따로 띄우지 않는다(앱이 띄운 것과 자리를 다퉈 붙었다 끊겼다 한다).
 - macOS에서는 항상 위(`top`)와 프로그램 실행(`launch`)을 하지 않고, 전체 화면 창은 옮기지 않는다. 다른 Space에 있는 창은 최소화된 것으로 보인다.
 - `pnpm build:win`(macOS는 `pnpm build:mac`)을 안 하면 창 목록이 비고 창이 안 움직인다.
+
+## 📚 문서
+
+설계 문서는 [docs/README.md](docs/README.md)에서 시작한다(공통 · 소프트웨어 · PC 내부 규격, 화면 시안). 하드웨어 · 펌웨어 · BLE · USB 규격은 [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware)에 있다. 문서는 주인 저장소 한 곳에만 두고 다른 저장소는 링크로 가리킨다. 일부 문서는 구현 전 설계 판이라 코드와 다른 곳이 있고, 다르면 코드가 기준이다.
 
 ## 🤝 함께 작업하기
 
