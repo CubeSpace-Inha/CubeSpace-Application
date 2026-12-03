@@ -1,7 +1,7 @@
 import type { UsageDraft, WorkSize } from "./api";
 import type { CubeSetting, FrameId, Prefs, Usage, UsageStage } from "./snapshot";
 
-// 용도(Usage)의 틀 · 견본 · 단계 파일 본문. 값은 시안 pad-home.html의 SETB_SAMPLES · sbFinish를 옮겼다.
+// 용도(Usage)의 틀 · 견본 · 단계 파일 본문.
 
 export const NAME_MAX = 20; // 프리셋 이름 글자 수 한도(화면 · core 같이)
 
