@@ -46,7 +46,6 @@ VS Code를 열면 추천 확장(Prettier · ESLint · EditorConfig · C#)을 설
 | `.prettierignore`   | 포맷에서 뺄 파일(포맷 규칙은 Prettier 기본값) |
 | `.editorconfig`     | UTF-8 · LF · 공백 2칸(C#은 4칸) · 줄 길이 120 |
 | `.vscode/`          | 저장 시 포맷 · lint 수정, 추천 확장           |
-| `CLAUDE.md`         | Claude Code가 따르는 프로젝트 규칙            |
 
 ## 커밋
 
