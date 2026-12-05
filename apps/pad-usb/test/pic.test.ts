@@ -184,6 +184,26 @@ describe("pad-usb 그림", () => {
     expect(core).toEqual([]);
   });
 
+  it("그림 미지원 패드에서도 picClear(0)은 led 줄을 보내고 code 0", () => {
+    const { q, pad, core } = setup();
+    q.tick(0);
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.clear({ cubeId: A, scene: 0 }); // 줄에 선 채로 미지원이 된다
+    q.tick(30_000);
+    pad.length = 0;
+    q.tick(60_000);
+    expect(core).toEqual([
+      { cubeId: A, scene: 6, code: 101 },
+      { cubeId: A, scene: 0, code: 0 },
+    ]);
+    expect(pad).toEqual([ledOf(A)]);
+    core.length = 0;
+    pad.length = 0;
+    q.clear({ cubeId: A, scene: 0 });
+    expect(pad).toEqual([ledOf(A)]);
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+  });
+
   it("장면 0은 heading만큼 rotatePic해서 보낸다(캐릭터 장면은 돌리지 않는다)", () => {
     const { q, pad, turn } = setup();
     expect(upload(2, 0, rotatePic(SAMPLE, 90))).not.toEqual(upload(2, 0, SAMPLE));
@@ -301,12 +321,14 @@ describe("runner와 장면 0", () => {
     expect(padLines(outs)).toEqual([]);
   });
 
+  // 방향 바뀜은 위 rotatePic 시험의 turn(180) 뒤 reshow에서 본다
   it("G 0 뒤 찾기가 끝나거나 C up · 패드 재시작 · 방향 바뀜으로 led를 다시 낼 때는 장면 0을 다시 올린다", () => {
     const { r, outs } = live();
     const reup = upload(1, 0, SAMPLE);
 
+    // 찾기 깜빡임도 led 명령이라 큐브가 장면 0을 지운다(cube_fw.ino CMD_LED): 같은 방향이어도 다시 올린다
     r.find(A);
-    expect(leds(outs)).toEqual(["led,1,FFFFFF,1,3C4299A5A599423C\n"]); // 찾기 깜빡임은 그대로
+    expect(leds(outs)).toEqual(["led,1,FFFFFF,1,3C4299A5A599423C\n"]);
     outs.length = 0;
     r.line(2200, frame(2300));
     expect(padLines(outs)).toEqual(reup);
@@ -316,19 +338,43 @@ describe("runner와 장면 0", () => {
     r.line(2300, C);
     expect(leds(outs)).toEqual([]);
     expect(heads(padLines(outs))).toEqual([reup[0]]);
-    r.line(2310, "G,1,0,0");
     outs.length = 0;
 
-    r.line(2400, "B,1,5,4100,88,1"); // 도크: 방향이 0으로
-    expect(padLines(outs)).toEqual(reup);
-    outs.length = 0;
-
-    // 올리는 중에 패드가 다시 켜져 G가 오지 않는다: 기다림을 버리고 바로 다시 올린다
+    // 올리는 중에 패드가 다시 켜져 G가 오지 않는다: 기다림을 버리고 한 번만 다시 올린다
     r.line(3000, H);
     r.line(3000, C);
     r.line(3010, frame(50)); // millis()가 뒤로 감 = 재시작
+    r.line(3020, "G,1,0,0");
     expect(leds(outs)).toEqual([]);
-    expect(heads(padLines(outs))[0]).toBe(reup[0]);
+    expect(heads(padLines(outs))).toEqual([reup[0]]);
+  });
+
+  it("같은 방향이면 reshow는 다시 올리지 않는다(배터리 B 줄 · H)", () => {
+    const { r, outs } = live();
+    r.line(20, "B,1,5,4100,88,1"); // 도크 위 배터리 줄은 올 때마다 방향을 0으로 다시 맞춘다
+    r.line(30, "B,1,6,4100,88,1");
+    r.line(40, H);
+    expect(heads(padLines(outs))).toEqual([]);
+    expect(leds(outs)).toEqual([]);
+  });
+
+  it("C up 뒤에는 같은 방향이어도 다시 올린다", () => {
+    const { r, outs } = live();
+    r.line(20, C);
+    expect(heads(padLines(outs))).toEqual([upload(1, 0, SAMPLE)[0]]);
+    r.line(30, "G,1,0,0");
+    outs.length = 0;
+    r.line(40, "B,1,5,4100,88,1");
+    expect(heads(padLines(outs))).toEqual([]);
+    // padRestarted는 올린 방향만 잊고 그림은 남긴다
+    const { q, pad } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.result(2, 0, 0);
+    pad.length = 0;
+    q.padRestarted();
+    expect(q.hasLive(A)).toBe(true);
+    q.reshow(A);
+    expect(pad).toEqual(upload(2, 0, SAMPLE));
   });
 
   it("포트를 새로 열면(reset) 그림 기다림을 버리고 다시 붙을 때 장면 0을 올린다", () => {

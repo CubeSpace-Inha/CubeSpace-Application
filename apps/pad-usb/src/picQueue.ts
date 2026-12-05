@@ -14,6 +14,7 @@ type Job = { scene: number; pic?: LedPic }; // pic이 없으면 지우기
 type Wait = { job: Job; slot: number; tries: number; at?: number };
 type Cube = { queue: Job[]; wait: Wait | null };
 
+const liveClear = (j: Job) => j.scene === LIVE_SCENE && !j.pic;
 // 같은 큐브의 줄에서 앞에 설 차례: 모두 지우기 → 장면 0 → 캐릭터 장면(모두 지우기는 장면 0도 지운다)
 const rank = (scene: number) => (scene === ALL_SCENES ? 0 : scene === LIVE_SCENE ? 1 : 2);
 
@@ -28,6 +29,8 @@ export function createPicQueue(o: {
   const timeoutMs = o.timeoutMs ?? TIMEOUT_MS;
   const cubes = new Map<string, Cube>();
   const live = new Map<string, LedPic>(); // 큐브에 떠 있어야 할 장면 0(돌리기 전)
+  // 마지막으로 올린 장면 0의 방향. 장면 0은 led · picx · 전원이 꺼질 때만 지워지므로 방향이 같으면 다시 올리지 않는다
+  const sentDeg = new Map<string, Deg>();
   let now: number | undefined;
   let gotG = false; // 이 패드에서 G를 한 번이라도 받았나
   let unsupported = false; // 그림을 받지 못하는 펌웨어
@@ -37,6 +40,11 @@ export function createPicQueue(o: {
     live.delete(id);
     const l = o.ledLine(id);
     if (l !== undefined) o.toPad(l);
+  }
+  // 장면 0은 led 줄로 지운다. G가 오지 않으니 바로 성공으로 알린다
+  function clearLive(id: string) {
+    showLed(id);
+    o.toCore({ cubeId: id, scene: LIVE_SCENE, code: PIC_CODE.ok });
   }
 
   function finish(id: string, scene: number, code: number) {
@@ -49,8 +57,14 @@ export function createPicQueue(o: {
   function upload(id: string, w: Wait) {
     const { job, slot } = w;
     if (!job.pic) return o.toPad(out.picClear(slot, job.scene));
+    let pic = job.pic;
     // 장면 0만 큐브 방향만큼 돌린다. 캐릭터 장면은 놓인 방향과 상관없이 쓰인다
-    const b = encodePic(job.scene === LIVE_SCENE ? rotatePic(job.pic, o.heading(id)) : job.pic);
+    if (job.scene === LIVE_SCENE) {
+      const d = o.heading(id);
+      sentDeg.set(id, d);
+      pic = rotatePic(pic, d);
+    }
+    const b = encodePic(pic);
     o.toPad(out.picBegin(slot, job.scene, b.length, crc16(b)));
     for (let off = 0; off < b.length; off += CHUNK) o.toPad(out.picData(slot, off, b.subarray(off, off + CHUNK)));
     o.toPad(out.picEnd(slot, job.scene));
@@ -60,10 +74,8 @@ export function createPicQueue(o: {
     const c = cubes.get(id);
     while (c && !c.wait && c.queue.length > 0) {
       const job = c.queue.shift()!;
-      if (job.scene === LIVE_SCENE && !job.pic) {
-        // 장면 0은 led 줄로 지운다. G가 오지 않으니 바로 성공으로 알린다
-        showLed(id);
-        o.toCore({ cubeId: id, scene: job.scene, code: PIC_CODE.ok });
+      if (liveClear(job)) {
+        clearLive(id);
         continue;
       }
       const slot = o.slotFor(id);
@@ -78,7 +90,8 @@ export function createPicQueue(o: {
 
   function add(id: string, job: Job) {
     if (job.scene === LIVE_SCENE && job.pic) live.set(id, job.pic);
-    if (unsupported) return finish(id, job.scene, PIC_CODE.unsupported);
+    // 장면 0 지우기는 led 줄만 보내므로 그림을 못 받는 패드에서도 된다
+    if (unsupported && !liveClear(job)) return finish(id, job.scene, PIC_CODE.unsupported);
     const c = cubes.get(id) ?? { queue: [], wait: null };
     cubes.set(id, c);
     // 줄에 선 같은 장면은 새 것으로 바꾼다(앞 것은 어차피 덮인다)
@@ -110,12 +123,14 @@ export function createPicQueue(o: {
     const all = [...cubes];
     cubes.clear();
     for (const [id, c] of all)
-      for (const j of [...(c.wait ? [c.wait.job] : []), ...c.queue]) finish(id, j.scene, PIC_CODE.unsupported);
+      for (const j of [...(c.wait ? [c.wait.job] : []), ...c.queue])
+        if (liveClear(j)) clearLive(id);
+        else finish(id, j.scene, PIC_CODE.unsupported);
   }
 
   function reshow(id: string) {
     const pic = live.get(id);
-    if (pic && o.slotFor(id) !== undefined) add(id, { scene: LIVE_SCENE, pic });
+    if (pic && o.slotFor(id) !== undefined && sentDeg.get(id) !== o.heading(id)) add(id, { scene: LIVE_SCENE, pic });
   }
 
   return {
@@ -123,10 +138,16 @@ export function createPicQueue(o: {
     clear(cmd: { cubeId: string; scene: number }) {
       add(cmd.cubeId, { scene: cmd.scene });
       // 모두 지우기는 장면 0도 지우므로 기억한 장면 0을 그 뒤에 다시 올린다
-      if (cmd.scene === ALL_SCENES) reshow(cmd.cubeId);
+      if (cmd.scene !== ALL_SCENES) return;
+      sentDeg.delete(cmd.cubeId);
+      reshow(cmd.cubeId);
     },
     hasLive: (id: string) => live.has(id),
     reshow,
+    // 장면 0이 지워졌거나 다른(다시 켜진) 큐브일 수 있다: 다음 reshow는 같은 방향이어도 올린다
+    forget(id: string) {
+      sentDeg.delete(id);
+    },
     result(slot: number, scene: number, code: number) {
       gotG = true;
       for (const [id, c] of cubes) if (c.wait?.slot === slot && c.wait.job.scene === scene) return settle(id, c, code);
@@ -146,10 +167,12 @@ export function createPicQueue(o: {
     cubeDown(id: string) {
       cubes.delete(id);
       live.delete(id);
+      sentDeg.delete(id);
     },
     // 장면 0 기억은 남긴다: 큐브는 그대로라 다시 붙을 때 올린다
     padRestarted() {
       cubes.clear();
+      sentDeg.clear();
       now = undefined;
       gotG = false;
       unsupported = false;

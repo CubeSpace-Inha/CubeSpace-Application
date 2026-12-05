@@ -156,6 +156,7 @@ export function createRunner(
         const id = cubeId(l.mac);
         slotOf.set(l.slot, id);
         emit(identity.link(l.slot, l.mac, now), false);
+        queue.forget(id);
         sendLastLed(id);
         sendError(id);
         break;
@@ -272,6 +273,7 @@ export function createRunner(
     find(id: string) {
       finds.set(id, padMs + FIND_MS);
       sendLed(id, { cubeId: id, glyph: "on", color: "#FFFFFF", blink: true });
+      queue.forget(id); // 깜빡임도 led 명령이라 큐브가 장면 0을 지운다: 끝나면 다시 올린다
     },
     resendAll,
     // 포트가 끊겼다: 다시 붙어 H가 올 때까지 패드를 모르는 상태로(led·padFrame·장면 0 기억은 남김).
