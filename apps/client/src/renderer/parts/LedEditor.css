@@ -1,16 +1,4 @@
-/* LED 편집기와 8 × 8 그림 보기: 꺼진 칸은 어두운 회색 */
-.picView {
-  display: grid;
-  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
-  gap: 1px;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--hw);
-}
-.picView > i {
-  border-radius: 1px;
-  background: #2a2b2f;
-}
+/* LED 편집기 */
 .ledEd {
   display: flex;
   gap: 18px;

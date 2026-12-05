@@ -1,0 +1,22 @@
+/* LED 화면: 설정 화면의 두 칸 틀(.set · .sg)을 빌려 쓴다 */
+.led .ledMain {
+  padding: 18px 24px;
+  overflow-y: auto;
+}
+.ledList h3 {
+  margin: 10px 12px 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ledList button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ledTop {
+  margin-bottom: 12px;
+}
+.ledSync {
+  margin: 0 0 12px;
+  font-size: 13px;
+}

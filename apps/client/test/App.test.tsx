@@ -23,7 +23,7 @@ it("탭 셋이 있고 누르면 화면이 바뀐다", async () => {
     within(nav)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["지금", "프리셋", "설정"]);
+  ).toEqual(["지금", "프리셋", "LED", "설정"]);
   fireEvent.click(within(nav).getByRole("button", { name: "프리셋" }));
   expect(screen.getByRole("heading", { level: 1, name: "프리셋" })).toBeTruthy();
 });
