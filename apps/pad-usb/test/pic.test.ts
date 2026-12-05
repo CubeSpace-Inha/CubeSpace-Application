@@ -1,0 +1,352 @@
+import { describe, expect, it } from "vitest";
+import { crc16, encodePic, rotatePic, type LedPic } from "../../../packages/protocol/src/pic";
+import { ledLine, rotateRows } from "../src/glyph";
+import type { Deg } from "../src/heading";
+import type { Out } from "../src/identity";
+import { out, parseLine } from "../src/lines";
+import { createPicQueue } from "../src/picQueue";
+import { createRunner } from "../src/runner";
+
+// 펌웨어 host_test/test_pic.cpp의 make_pic과 같은 그림(protocol pic.test.ts의 SAMPLE)
+const SAMPLE: LedPic = {
+  loop: false,
+  palette: ["#FF0000", "#102030"],
+  frames: [
+    { ms: 100, px: [1, ...Array<number>(63).fill(0)] },
+    { ms: 300, px: [...Array<number>(63).fill(0), 2] },
+  ],
+};
+
+const A = "E1:F1";
+const B = "E2:F2";
+const SLOTS: Record<string, number> = { [A]: 2, [B]: 3 };
+const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).toUpperCase().padStart(2, "0")).join("");
+const begin = (slot: number, scene: number, p: LedPic) => {
+  const b = encodePic(p);
+  return `pic,${slot},${scene},${b.length},${crc16(b).toString(16).toUpperCase().padStart(4, "0")}\n`;
+};
+// 그림 하나를 올리는 줄 전부(Y는 64바이트씩)
+const upload = (slot: number, scene: number, p: LedPic) => {
+  const b = encodePic(p);
+  const ys: string[] = [];
+  for (let off = 0; off < b.length; off += 64)
+    ys.push(`Y${slot}${off.toString(16).toUpperCase().padStart(4, "0")}${hex(b.subarray(off, off + 64))}\n`);
+  return [begin(slot, scene, p), ...ys, `pice,${slot},${scene}\n`];
+};
+const ledOf = (id: string) => `led,${SLOTS[id]},FFFFFF,0,0000000000000000\n`;
+
+function setup() {
+  const pad: string[] = [];
+  const core: { cubeId: string; scene: number; code: number }[] = [];
+  let heading: Deg = 0;
+  const q = createPicQueue({
+    toPad: (l) => pad.push(l),
+    toCore: (r) => core.push(r),
+    slotFor: (id) => SLOTS[id],
+    heading: () => heading,
+    ledLine: (id) => (SLOTS[id] === undefined ? undefined : ledOf(id)),
+  });
+  return { q, pad, core, turn: (d: Deg) => (heading = d) };
+}
+const heads = (pad: string[]) => pad.filter((l) => /^(pic|picx),/.test(l));
+
+describe("pad-usb 그림", () => {
+  it("parseLine('G,3,6,0') → { k: 'G', slot: 3, scene: 6, code: 0 }", () => {
+    expect(parseLine("G,3,6,0")).toEqual({ k: "G", slot: 3, scene: 6, code: 0 });
+    expect(parseLine("G,1,255,9\r")).toEqual({ k: "G", slot: 1, scene: 255, code: 9 });
+    for (const bad of ["G,7,6,0", "G,3,6", "G,3,x,0", "G,3,256,0", "G,3,6,-1"]) expect(parseLine(bad)).toBeNull();
+    expect(out.picData(2, 0x40, new Uint8Array([0xab, 0x01]))).toBe("Y20040AB01\n");
+    expect(out.picBegin(1, 0, 41, 0x2b)).toBe("pic,1,0,41,002B\n");
+    expect(out.picEnd(1, 6)).toBe("pice,1,6\n");
+    expect(out.picClear(1, 255)).toBe("picx,1,255\n");
+  });
+
+  it("그림 하나를 pic · Y(64바이트씩) · pice 줄로 보낸다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    const bytes = encodePic(SAMPLE);
+    expect(pad[0]).toBe(`pic,2,6,78,${crc16(bytes).toString(16).toUpperCase().padStart(4, "0")}\n`);
+    const ys = pad.slice(1, -1);
+    expect(ys.map((l) => l.slice(0, 6))).toEqual(["Y20000", "Y20040"]);
+    expect(ys.map((l) => l.slice(6, -1).length)).toEqual([128, 28]);
+    expect(ys.map((l) => l.slice(6, -1)).join("")).toBe(hex(bytes));
+    expect(pad.at(-1)).toBe("pice,2,6\n");
+    expect(core).toEqual([]);
+  });
+
+  it("큐브마다 한 번에 하나: G 0을 받으면 다음 그림을 보내고 core에 code 0", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    q.pic({ cubeId: B, scene: 6, pic: SAMPLE }); // 다른 큐브는 기다리지 않는다
+    expect(heads(pad)).toEqual([begin(2, 6, SAMPLE), begin(3, 6, SAMPLE)]);
+    pad.length = 0;
+    q.result(2, 6, 0);
+    expect(core).toEqual([{ cubeId: A, scene: 6, code: 0 }]);
+    expect(pad).toEqual(upload(2, 9, SAMPLE));
+  });
+
+  it("캐릭터 장면 지우기는 picx 줄을 보내고 G를 기다린다", () => {
+    const { q, pad, core } = setup();
+    q.clear({ cubeId: A, scene: 6 });
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    expect(pad).toEqual(["picx,2,6\n"]);
+    expect(core).toEqual([]);
+    pad.length = 0;
+    q.result(2, 6, 0);
+    expect(core).toEqual([{ cubeId: A, scene: 6, code: 0 }]);
+    expect(pad).toEqual(upload(2, 9, SAMPLE));
+  });
+
+  it("G가 0이 아니면 한 번 다시 보내고, 또 실패하면 그 code로 알린다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    const first = [...pad];
+    pad.length = 0;
+    q.result(2, 6, 1);
+    expect(pad).toEqual(first);
+    expect(core).toEqual([]);
+    pad.length = 0;
+    q.result(2, 6, 3);
+    expect(core).toEqual([{ cubeId: A, scene: 6, code: 3 }]);
+    expect(pad).toEqual(upload(2, 9, SAMPLE));
+  });
+
+  it("장면 0을 끝내 못 올리면 장면 0 기억을 지우고 마지막 led 줄로 돌아간다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    expect(q.hasLive(A)).toBe(true);
+    q.result(2, 0, 2);
+    pad.length = 0;
+    q.result(2, 0, 2);
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 2 }]);
+    expect(pad).toEqual([ledOf(A)]);
+    expect(q.hasLive(A)).toBe(false);
+  });
+
+  it("30초 안에 G가 없으면 timeout(100)으로 한 번 다시, 또 넘으면 100으로 알린다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    q.result(2, 9, 0); // 이 패드는 G를 준다
+    core.length = 0;
+    pad.length = 0;
+    q.tick(1000);
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 30, pic: SAMPLE });
+    const first = [...pad];
+    pad.length = 0;
+    q.tick(30_999);
+    expect(pad).toEqual([]);
+    q.tick(31_000);
+    expect(pad).toEqual(first);
+    expect(core).toEqual([]);
+    pad.length = 0;
+    q.tick(60_999);
+    expect(pad).toEqual([]);
+    q.tick(61_000);
+    expect(core).toEqual([{ cubeId: A, scene: 6, code: 100 }]);
+    expect(pad).toEqual(upload(2, 30, SAMPLE));
+  });
+
+  it("G를 한 번도 못 받은 패드에서 첫 그림이 두 번 시간 초과면 기다리던 것을 모두 unsupported(101)로 알리고 더 보내지 않는다, padRestarted 뒤에는 다시 보낸다", () => {
+    const { q, pad, core } = setup();
+    q.tick(0);
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    q.pic({ cubeId: B, scene: 0, pic: SAMPLE });
+    q.tick(30_000);
+    expect(core).toEqual([]);
+    pad.length = 0;
+    q.tick(60_000);
+    expect(core).toEqual([
+      { cubeId: A, scene: 6, code: 101 },
+      { cubeId: A, scene: 9, code: 101 },
+      { cubeId: B, scene: 0, code: 101 },
+    ]);
+    // 장면 0을 못 올린 큐브는 led로 돌아가 LED가 계속 돈다
+    expect(pad).toEqual([ledOf(B)]);
+    expect(q.hasLive(B)).toBe(false);
+    core.length = 0;
+    pad.length = 0;
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    q.clear({ cubeId: A, scene: 255 });
+    q.tick(200_000);
+    expect(core).toEqual([
+      { cubeId: A, scene: 6, code: 101 },
+      { cubeId: A, scene: 255, code: 101 },
+    ]);
+    expect(pad).toEqual([]);
+    core.length = 0;
+    q.padRestarted();
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    expect(pad).toEqual(upload(2, 6, SAMPLE));
+    expect(core).toEqual([]);
+  });
+
+  it("장면 0은 heading만큼 rotatePic해서 보낸다(캐릭터 장면은 돌리지 않는다)", () => {
+    const { q, pad, turn } = setup();
+    expect(upload(2, 0, rotatePic(SAMPLE, 90))).not.toEqual(upload(2, 0, SAMPLE));
+    turn(90);
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    expect(pad).toEqual(upload(2, 0, rotatePic(SAMPLE, 90)));
+    q.result(2, 0, 0);
+    pad.length = 0;
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    expect(pad).toEqual(upload(2, 6, SAMPLE));
+    q.result(2, 6, 0);
+    pad.length = 0;
+    // 방향이 바뀌어 다시 올릴 때는 지금 방향으로
+    turn(180);
+    q.reshow(A);
+    expect(pad).toEqual(upload(2, 0, rotatePic(SAMPLE, 180)));
+  });
+
+  it("순서: 장면 255 지우기 → 장면 0 → 캐릭터 장면, 줄 선 장면 0은 새 것으로 바꾼다", () => {
+    const { q, pad, core } = setup();
+    const newer: LedPic = { ...SAMPLE, loop: true };
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE }); // 바로 나간다
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.clear({ cubeId: A, scene: 255 });
+    q.pic({ cubeId: A, scene: 0, pic: newer });
+    for (const scene of [6, 255, 0, 9]) q.result(2, scene, 0);
+    expect(heads(pad)).toEqual([begin(2, 6, SAMPLE), "picx,2,255\n", begin(2, 0, newer), begin(2, 9, SAMPLE)]);
+    expect(core.map((r) => r.scene)).toEqual([6, 255, 0, 9]);
+  });
+
+  it("장면 255 지우기는 장면 0도 지우므로 기억한 장면 0을 그 뒤에 다시 올린다", () => {
+    const { q, pad } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.result(2, 0, 0);
+    pad.length = 0;
+    q.clear({ cubeId: A, scene: 255 });
+    expect(pad).toEqual(["picx,2,255\n"]);
+    pad.length = 0;
+    q.result(2, 255, 0);
+    expect(pad).toEqual(upload(2, 0, SAMPLE));
+  });
+
+  it("슬롯을 모르는(끊긴) 큐브의 요청은 보내지 않고 gone(9)으로 알린다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: "ZZ:99", scene: 6, pic: SAMPLE });
+    q.reshow("ZZ:99");
+    expect(pad).toEqual([]);
+    expect(core).toEqual([{ cubeId: "ZZ:99", scene: 6, code: 9 }]);
+  });
+
+  it("cubeDown이면 그 큐브의 줄 · 기다림 · 장면 0 기억을 결과 없이 버린다", () => {
+    const { q, pad, core } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    pad.length = 0;
+    q.cubeDown(A);
+    expect(q.hasLive(A)).toBe(false);
+    q.result(2, 0, 0);
+    q.tick(0);
+    q.tick(100_000);
+    expect(core).toEqual([]);
+    expect(pad).toEqual([]);
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE }); // 남은 기다림이 없어 바로 나간다
+    expect(pad).toEqual(upload(2, 9, SAMPLE));
+  });
+
+  it("한 색 그림의 rotatePic은 rotateRows와 같다(0 · 90 · 180 · 270)", () => {
+    const rows = [0x18, 0x3c, 0x7e, 0xff, 0x18, 0x18, 0x18, 0x1f]; // 위아래 · 좌우가 다른 도안
+    const cells = (rs: number[]) => rs.flatMap((r) => Array.from({ length: 8 }, (_, x) => (r >> (7 - x)) & 1));
+    const pic: LedPic = { loop: false, palette: ["#FFFFFF"], frames: [{ ms: 100, px: cells(rows) }] };
+    for (const d of [0, 90, 180, 270] as Deg[])
+      expect(rotatePic(pic, d).frames[0]!.px).toEqual(cells(rotateRows(rows, d)));
+  });
+});
+
+describe("runner와 장면 0", () => {
+  const H = "H,1.0,AABBCCDDE1F1,0,0,0,0,0,0,0";
+  const C = "C,1,up,aa:bb:cc:dd:e1:f1";
+  const frame = (ms: number) => `F,${ms},${Array<number>(77).fill(0).join(",")}`;
+  const cmd = { cubeId: A, glyph: "1", color: "#00FF00", blink: false };
+  const padLines = (o: Out[]) => o.flatMap((x) => (x.to === "pad" ? [x.line] : []));
+  const leds = (o: Out[]) => padLines(o).filter((l) => l.startsWith("led,"));
+  const results = (o: Out[]) => o.flatMap((x) => (x.to === "core" && x.type === "picResult" ? [x.payload] : []));
+  // 큐브 하나(슬롯 1)에 장면 0 그림이 올라간 상태
+  const live = () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    r.led(cmd);
+    r.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    expect(padLines(outs).at(-1)).toBe("pice,1,0\n");
+    r.line(10, "G,1,0,0");
+    expect(results(outs)).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+    outs.length = 0;
+    return { r, outs };
+  };
+
+  it("장면 0 지우기는 picx 대신 마지막 led 줄을 보내고 바로 code 0, 그 뒤 led 줄은 다시 나간다", () => {
+    const { r, outs } = live();
+    r.picClear({ cubeId: A, scene: 0 });
+    expect(padLines(outs)).toEqual([ledLine(1, cmd, 0)]);
+    expect(results(outs)).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+    outs.length = 0;
+    const next = { ...cmd, glyph: "2" };
+    r.led(next);
+    expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);
+  });
+
+  it("장면 0 그림이 있는 동안 runner.led는 led 줄을 내지 않는다", () => {
+    const { r, outs } = live();
+    r.led({ ...cmd, glyph: "2" });
+    expect(padLines(outs)).toEqual([]);
+  });
+
+  it("G 0 뒤 찾기가 끝나거나 C up · 패드 재시작 · 방향 바뀜으로 led를 다시 낼 때는 장면 0을 다시 올린다", () => {
+    const { r, outs } = live();
+    const reup = upload(1, 0, SAMPLE);
+
+    r.find(A);
+    expect(leds(outs)).toEqual(["led,1,FFFFFF,1,3C4299A5A599423C\n"]); // 찾기 깜빡임은 그대로
+    outs.length = 0;
+    r.line(2200, frame(2300));
+    expect(padLines(outs)).toEqual(reup);
+    r.line(2210, "G,1,0,0");
+    outs.length = 0;
+
+    r.line(2300, C);
+    expect(leds(outs)).toEqual([]);
+    expect(heads(padLines(outs))).toEqual([reup[0]]);
+    r.line(2310, "G,1,0,0");
+    outs.length = 0;
+
+    r.line(2400, "B,1,5,4100,88,1"); // 도크: 방향이 0으로
+    expect(padLines(outs)).toEqual(reup);
+    outs.length = 0;
+
+    // 올리는 중에 패드가 다시 켜져 G가 오지 않는다: 기다림을 버리고 바로 다시 올린다
+    r.line(3000, H);
+    r.line(3000, C);
+    r.line(3010, frame(50)); // millis()가 뒤로 감 = 재시작
+    expect(leds(outs)).toEqual([]);
+    expect(heads(padLines(outs))[0]).toBe(reup[0]);
+  });
+
+  it("포트를 새로 열면(reset) 그림 기다림을 버리고 다시 붙을 때 장면 0을 올린다", () => {
+    const { r, outs } = live();
+    r.line(20, C); // 다시 올리는 중에 포트가 끊긴다
+    r.reset();
+    outs.length = 0;
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    expect(leds(outs)).toEqual([]);
+    expect(heads(padLines(outs))).toEqual([upload(1, 0, SAMPLE)[0]]);
+  });
+
+  it("C down이면 장면 0 기억을 버려 다시 붙을 때 led 줄을 보낸다", () => {
+    const { r, outs } = live();
+    r.line(20, "C,1,down");
+    r.line(30, C);
+    expect(padLines(outs).filter((l) => !l.startsWith("error,"))).toEqual([ledLine(1, cmd, 0)]);
+  });
+});

@@ -6,6 +6,7 @@ import { createHeadings, estimateHeading } from "./heading";
 import { createIdentity, type Out } from "./identity";
 import { ledLine } from "./glyph";
 import { cubeId, out, parseLine, type PadLine } from "./lines";
+import { createPicQueue } from "./picQueue";
 import { createTracker, type TrackerOpts } from "./tracker";
 
 const FIND_MS = 2000;
@@ -52,13 +53,27 @@ export function createRunner(
 
   const slotFor = (id: string) => [...slotOf].find(([, v]) => v === id)?.[0];
   const toPad = (line: string) => send({ to: "pad", line });
+  const queue = createPicQueue({
+    toPad,
+    toCore: (payload) => send({ to: "core", type: "picResult", payload }),
+    slotFor,
+    heading: (id) => headings.get(id),
+    // 찾기 깜빡임 중이면 끝날 때 보낸다
+    ledLine: (id) => {
+      const cmd = leds.get(id);
+      const slot = slotFor(id);
+      return cmd && slot !== undefined && !finds.has(id) ? ledLine(slot, cmd, headings.get(id)) : undefined;
+    },
+  });
 
   function sendLed(id: string, cmd: LedCommand) {
     const slot = slotFor(id);
     if (slot !== undefined) toPad(ledLine(slot, cmd, headings.get(id)));
   }
-  const sendLastLed = (id: string) => {
-    const cmd = leds.get(id);
+  // 장면 0이 떠 있으면 led가 그것을 지우므로 대신 장면 0을 다시 올린다
+  const sendLastLed = (id: string, fallback?: LedCommand) => {
+    if (queue.hasLive(id)) return queue.reshow(id);
+    const cmd = leds.get(id) ?? fallback;
     if (cmd) sendLed(id, cmd);
   };
   // 말한 적 없는 큐브는 끔으로 맞춘다(앞 연결에서 켠 표시가 남아 있을 수 있다)
@@ -119,8 +134,7 @@ export function createRunner(
     for (const [id, until] of [...finds])
       if (padMs >= until) {
         finds.delete(id);
-        const cmd = leds.get(id);
-        sendLed(id, cmd ?? { cubeId: id, glyph: "off", color: "#000000", blink: false });
+        sendLastLed(id, { cubeId: id, glyph: "off", color: "#000000", blink: false });
       }
   }
 
@@ -133,7 +147,9 @@ export function createRunner(
         break;
       case "C": {
         if (!l.up) {
+          const gone = slotOf.get(l.slot);
           slotOf.delete(l.slot);
+          if (gone) queue.cubeDown(gone);
           emit(identity.link(l.slot, null, now), false);
           break;
         }
@@ -155,6 +171,9 @@ export function createRunner(
         break;
       case "K":
         send({ to: "core", type: "padButton", payload: {} });
+        break;
+      case "G":
+        queue.result(l.slot, l.scene, l.code);
         break;
       case "A": {
         identity.accel(l.slot, l.seq);
@@ -213,6 +232,7 @@ export function createRunner(
         const restarted = ms < padMs;
         if (restarted) {
           clearClockState();
+          queue.padRestarted();
           ms = l.ms;
         }
         pending = [];
@@ -233,8 +253,11 @@ export function createRunner(
     },
     led(cmd: LedCommand) {
       leds.set(cmd.cubeId, cmd);
-      if (!finds.has(cmd.cubeId)) sendLed(cmd.cubeId, cmd);
+      if (!finds.has(cmd.cubeId) && !queue.hasLive(cmd.cubeId)) sendLed(cmd.cubeId, cmd);
     },
+    pic: queue.pic,
+    picClear: queue.clear,
+    tick: queue.tick,
     // 큰 에러 표시: 기억해 두고 연결된 큐브에만 보낸다(모르는 큐브는 다시 붙을 때 보낸다)
     error(id: string, on: boolean) {
       errors.set(id, on);
@@ -251,9 +274,11 @@ export function createRunner(
       sendLed(id, { cubeId: id, glyph: "on", color: "#FFFFFF", blink: true });
     },
     resendAll,
-    // 포트가 끊겼다: 다시 붙어 H가 올 때까지 패드를 모르는 상태로(led·padFrame 기억은 남김)
+    // 포트가 끊겼다: 다시 붙어 H가 올 때까지 패드를 모르는 상태로(led·padFrame·장면 0 기억은 남김).
+    // 다음 포트는 다른 패드일 수 있어 그림 기다림도 새로
     reset() {
       clearClockState();
+      queue.padRestarted();
       info = null;
     },
     info: () => info,

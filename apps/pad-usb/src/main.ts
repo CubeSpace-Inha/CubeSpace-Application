@@ -55,6 +55,8 @@ function onCore(c: Conn) {
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
     else if (m.type === "find") runner.find(m.payload.cubeId);
     else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);
+    else if (m.type === "pic") runner.pic(m.payload);
+    else if (m.type === "picClear") runner.picClear(m.payload);
     if (e.id) c.reply(e.id, { ok: true, value: null });
   });
   const info = runner.info();
@@ -115,6 +117,7 @@ async function session(path: string): Promise<SessionEnd> {
       console.log(`포트 열림: ${path}`);
       timer = setInterval(() => {
         if (pingDue(Date.now(), conns.size > 0)) write(out.ping());
+        runner.tick(Date.now()); // 그림 G 기다림 시간
         const v = watch.check(Date.now());
         if (v === "hello") write(out.hello());
         if (v !== "notPad" && v !== "stale") return;

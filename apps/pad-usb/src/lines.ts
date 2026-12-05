@@ -13,6 +13,7 @@ export type PadLine =
   | { k: "B"; slot: number; seq: number; mv: number; pct: number; state: BattState }
   | { k: "A"; ms: number; slot: number; seq: number; ax: number; ay: number }
   | { k: "K"; n: number } // 옆 버튼 짧게 누름. n = 누른 횟수(uint8, 넘으면 0부터)
+  | { k: "G"; slot: number; scene: number; code: number } // 그림 올리기 · 지우기 결과(0 성공)
   | { k: "#"; text: string };
 
 const EVENTS: readonly string[] = ["placed", "removed", "tap1", "tap2", "tap3", "dock", "lowbatt", "sleep"];
@@ -94,10 +95,19 @@ export function parseLine(raw: string): PadLine | null {
       const n = int(p[1]);
       return p.length === 2 && n !== null && n >= 0 && n <= 255 ? { k: "K", n } : null;
     }
+    case "G": {
+      const slot = slotOf(p[1]);
+      const n = ints([p[2] ?? "", p[3] ?? ""]);
+      return p.length === 4 && slot !== null && n && n[0]! >= 0 && n[0]! <= 255 && n[1]! >= 0
+        ? { k: "G", slot, scene: n[0]!, code: n[1]! }
+        : null;
+    }
     default:
       return null;
   }
 }
+
+const hex = (n: number, width: number) => n.toString(16).toUpperCase().padStart(width, "0");
 
 export const out = {
   hello: () => "hello\n",
@@ -109,6 +119,11 @@ export const out = {
     `led,${slot},${rgb},${blink ? 1 : 0},${rows.map((r) => r.toString(16).toUpperCase().padStart(2, "0")).join("")}\n`,
   error: (slot: number, on: boolean) => `error,${slot},${on ? 1 : 0}\n`,
   frame: (cells: string) => `W${cells}\n`,
+  picBegin: (slot: number, scene: number, len: number, crc: number) => `pic,${slot},${scene},${len},${hex(crc, 4)}\n`,
+  picData: (slot: number, off: number, bytes: Uint8Array) =>
+    `Y${slot}${hex(off, 4)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,
+  picEnd: (slot: number, scene: number) => `pice,${slot},${scene}\n`,
+  picClear: (slot: number, scene: number) => `picx,${slot},${scene}\n`, // scene 255 = 모두
 };
 
 // 앱의 Cube.mac4 꼴: MAC 끝 두 바이트를 "E5:F6"으로. 펌웨어는 "aa:bb:…" 꼴로 보내므로 16진 글자만 남긴다
