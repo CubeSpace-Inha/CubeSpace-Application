@@ -67,3 +67,12 @@ it("17장이면 앞 16장, 장 시간 0은 100 ms", () => {
 it("모두 투명해도 결과는 checkPic을 지난다", () => {
   expect(checkPic(imageToPic([img(8, 8, () => [0, 0, 0, 0])], true))).toBe(true);
 });
+
+it("아주 어두운 칸은 불투명해도 꺼짐", () => {
+  const p = imageToPic([img(8, 8, () => [1, 1, 1, 255])], true);
+  expect(p.frames[0].px.every((v) => v === 0)).toBe(true);
+  expect(checkPic(p)).toBe(true);
+  // 어둡지만 보이는 색은 켠다
+  const q = imageToPic([img(8, 8, (x) => (x < 4 ? [16, 16, 16, 255] : [0, 0, 40, 255]))], true);
+  expect(q.frames[0].px.slice(0, 8)).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
+});

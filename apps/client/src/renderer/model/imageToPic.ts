@@ -6,8 +6,10 @@ export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: numbe
 type Rgb = [number, number, number];
 const MAX_FRAMES = 16;
 const MAX_COLORS = 15;
+// 평균색의 가장 밝은 채널이 이 값(0~255) 이하면 아주 어두운 칸으로 보고 끈다. 큐브는 화면보다 어둡게 내 거의 보이지 않는다
+const DARK = 16;
 
-// 칸 영역의 알파 가중 평균. 평균 알파가 0.5 미만이면 꺼짐(null)
+// 칸 영역의 알파 가중 평균. 평균 알파가 0.5 미만이거나 아주 어두우면 꺼짐(null)
 function cellColors(f: ImageFrame): (Rgb | null)[] {
   const out: (Rgb | null)[] = [];
   for (let cy = 0; cy < 8; cy++) {
@@ -31,7 +33,8 @@ function cellColors(f: ImageFrame): (Rgb | null)[] {
           a += al;
           n++;
         }
-      out.push(n === 0 || a / n < 127.5 ? null : [Math.round(r / a), Math.round(g / a), Math.round(b / a)]);
+      const c: Rgb | null = n === 0 || a / n < 127.5 ? null : [Math.round(r / a), Math.round(g / a), Math.round(b / a)];
+      out.push(c && Math.max(...c) > DARK ? c : null);
     }
   }
   return out;
