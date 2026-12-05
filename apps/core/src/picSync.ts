@@ -4,8 +4,10 @@ import {
   PIC_CODE,
   SCENES,
   envelope,
+  isStoredScene,
   picKey,
   type CoreToPad,
+  type Cube,
   type LedSync,
   type Snapshot,
 } from "@cubespace/protocol";
@@ -29,6 +31,30 @@ export function createPicSync(store: Store) {
     if (i >= 0) s.ledSync[i] = e;
     else s.ledSync.push(e);
   };
+
+  const want = (s: Snapshot, c: Cube, scene: number): Target => {
+    if (scene === ALL_SCENES) return "clear";
+    const pic = scene === LIVE_SCENE ? scene0For(s, c) : s.led.scenes[scene];
+    return pic ? picKey(pic) : "clear";
+  };
+
+  // plan 전에 부른다. 실패 보류는 대상이 바뀌면 푼다: plan이 보낼 것 없이 넘기는 대상(기본 · 이미 올린 그림)으로 바뀌어도.
+  // 그렇게 이미 맞는 캐릭터 장면의 실패 표시도 지운다(store는 지울 것이 있을 때만 바꾼다)
+  function reconcile() {
+    const s = store.get();
+    for (const [k, t] of failed) {
+      const [cubeId, scene] = k.split("|");
+      const c = s.cubes.find((x) => x.mac4 === cubeId);
+      if (!c || want(s, c, Number(scene)) !== t) failed.delete(k);
+    }
+    const settled = (e: LedSync) => {
+      const c = s.cubes.find((x) => x.mac4 === e.cubeId);
+      if (e.state !== "failed" || !c?.sentScenes || !isStoredScene(e.scene)) return false;
+      const t = want(s, c, e.scene);
+      return t === "clear" ? c.sentScenes[e.scene] === undefined : c.sentScenes[e.scene] === t;
+    };
+    if (s.ledSync.some(settled)) store.change((x) => (x.ledSync = x.ledSync.filter((e) => !settled(e))));
+  }
 
   // 보낼 목록만 만든다. sent · result가 store를 바꿔 다시 불려도 같은 것을 내지 않게 기다림 · 실패 보류를 먼저 본다
   function plan(s: Snapshot): CoreToPad[] {
@@ -146,5 +172,5 @@ export function createPicSync(store: Store) {
       store.change((s) => (s.ledSync = s.ledSync.filter((e) => e.state !== "sending")));
   }
 
-  return { plan, sent, result, cubeDown, reset };
+  return { reconcile, plan, sent, result, cubeDown, reset };
 }

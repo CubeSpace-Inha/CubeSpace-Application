@@ -336,6 +336,33 @@ describe("padLink", () => {
     expect(r.cube(A).sentScenes).toEqual({ 9: picKey(P) });
   });
 
+  it("실패한 장면을 기본으로 되돌렸다가 같은 그림을 다시 저장하면 다시 보낸다", async () => {
+    await r.api.setScenePic(9, P);
+    expect(news()).toEqual([`pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
+    ack(PIC_CODE.storeFail);
+    await r.api.setScenePic(9, null); // 큐브에 올린 것이 없어 보낼 것도 없다
+    expect(news()).toEqual([]);
+    await r.api.setScenePic(9, P);
+    expect(news()).toEqual([`pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
+  });
+
+  it("실패한 장면의 대상이 이미 올린 그림이나 기본으로 바뀌어 보낼 것이 없으면 실패 표시를 지운다", async () => {
+    await r.api.setScenePic(9, Q);
+    ack();
+    await r.api.setScenePic(9, P);
+    await r.api.setScenePic(10, P);
+    ack(PIC_CODE.storeFail);
+    fresh();
+    const failed = () => r.store.get().ledSync.filter((e) => e.cubeId === A && e.state === "failed");
+    expect(failed().map((e) => e.scene)).toEqual([9, 10]);
+    await r.api.setScenePic(9, Q); // 이미 올린 그림
+    await r.api.setScenePic(10, null); // 기본
+    expect(news()).toEqual([]);
+    expect(failed()).toEqual([]);
+    await r.api.setScenePic(9, P);
+    expect(news()).toEqual([`pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
+  });
+
   it("기다리지 않던 장면 0 실패가 오면(pad-usb가 스스로 다시 올린 것) 바로 한 번 다시 보낸다", async () => {
     await r.api.setAppPic("VS Code", P); // A ↔ w1
     expect(news()).toEqual([`pic ${A} 0`]);

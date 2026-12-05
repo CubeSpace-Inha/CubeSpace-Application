@@ -98,6 +98,7 @@ export function createPadLink(
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
     if (!padConn) return;
+    pics.reconcile(); // 실패 표시를 지우면 store가 바뀌어 redraw가 한 번 더 돈다(같은 것은 다시 보내지 않는다)
     const s = store.get();
     for (const c of s.cubes) {
       const on = c.ai?.phase === "fail";
