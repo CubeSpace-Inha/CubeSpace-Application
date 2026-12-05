@@ -1,0 +1,58 @@
+/* LED 편집기와 8 × 8 그림 보기: 꺼진 칸은 어두운 회색 */
+.picView {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 1px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--hw);
+}
+.picView > i {
+  border-radius: 1px;
+  background: #2a2b2f;
+}
+.ledEd {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+.ledGrid {
+  display: grid;
+  grid-template: repeat(8, 28px) / repeat(8, 28px);
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--hw);
+  user-select: none;
+}
+.ledCell {
+  border-radius: 3px;
+  background: #2a2b2f;
+}
+.ledSide {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.ledRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ledSwatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--line);
+  font-size: 11px;
+  color: var(--muted);
+}
+.ledSwatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.ledNote {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}

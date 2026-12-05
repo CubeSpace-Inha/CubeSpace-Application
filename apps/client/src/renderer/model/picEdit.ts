@@ -1,0 +1,66 @@
+import type { LedPic } from "@cubespace/protocol";
+
+const MAX_FRAMES = 16;
+const MAX_COLORS = 15;
+const blankPx = () => new Array<number>(64).fill(0);
+
+export const blankPic = (): LedPic => ({
+  loop: true,
+  palette: ["#FFFFFF"],
+  frames: [{ ms: 100, px: blankPx() }],
+});
+
+const upper = (hex: string) => hex.toUpperCase();
+
+export function paint(p: LedPic, frame: number, cell: number, color: number): LedPic {
+  if (!p.frames[frame] || p.frames[frame].px[cell] === color) return p;
+  return {
+    ...p,
+    frames: p.frames.map((f, i) => (i === frame ? { ...f, px: f.px.map((v, c) => (c === cell ? color : v)) } : f)),
+  };
+}
+
+export function addFrame(p: LedPic): LedPic {
+  if (p.frames.length >= MAX_FRAMES) return p;
+  return { ...p, frames: [...p.frames, { ms: 100, px: blankPx() }] };
+}
+
+export function dupFrame(p: LedPic, frame: number): LedPic {
+  const src = p.frames[frame];
+  if (!src || p.frames.length >= MAX_FRAMES) return p;
+  const frames = [...p.frames];
+  frames.splice(frame + 1, 0, { ms: src.ms, px: [...src.px] });
+  return { ...p, frames };
+}
+
+export function removeFrame(p: LedPic, frame: number): LedPic {
+  if (p.frames.length <= 1 || !p.frames[frame]) return p;
+  return { ...p, frames: p.frames.filter((_, i) => i !== frame) };
+}
+
+export function setFrameMs(p: LedPic, frame: number, ms: number): LedPic {
+  if (!p.frames[frame]) return p;
+  const v = Math.min(65535, Math.max(1, Math.round(Number.isFinite(ms) ? ms : 1)));
+  return { ...p, frames: p.frames.map((f, i) => (i === frame ? { ...f, ms: v } : f)) };
+}
+
+export function addColor(p: LedPic, hex: string): LedPic {
+  if (p.palette.length >= MAX_COLORS) return p;
+  return { ...p, palette: [...p.palette, upper(hex)] };
+}
+
+export function setColor(p: LedPic, index: number, hex: string): LedPic {
+  if (index < 0 || index >= p.palette.length) return p;
+  return { ...p, palette: p.palette.map((c, i) => (i === index ? upper(hex) : c)) };
+}
+
+// 칸 번호는 1부터라, 지운 색 뒤의 번호를 하나씩 당긴다
+export function removeColor(p: LedPic, index: number): LedPic {
+  if (p.palette.length <= 1 || index < 0 || index >= p.palette.length) return p;
+  const gone = index + 1;
+  return {
+    ...p,
+    palette: p.palette.filter((_, i) => i !== index),
+    frames: p.frames.map((f) => ({ ...f, px: f.px.map((v) => (v === gone ? 0 : v > gone ? v - 1 : v)) })),
+  };
+}
