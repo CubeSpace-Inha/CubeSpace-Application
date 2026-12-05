@@ -7,6 +7,7 @@
   "scripts": {
     "build": "esbuild src/main.ts --bundle --platform=node --format=cjs --external:serialport --outfile=dist/main.cjs",
     "dev": "pnpm build && node dist/main.cjs",
+    "probe": "esbuild src/probe.ts --bundle --platform=node --format=cjs --external:serialport --outfile=dist/probe.cjs && node dist/probe.cjs",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
