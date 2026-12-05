@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LedPic } from "@cubespace/protocol";
 import { afterEach, expect, it, vi } from "vitest";
 import { LedEditor } from "../src/renderer/parts/LedEditor";
-import { addColor, addFrame, blankPic } from "../src/renderer/model/picEdit";
+import { addColor, addFrame, blankPic, paint } from "../src/renderer/model/picEdit";
 
 afterEach(cleanup);
 
@@ -38,6 +38,40 @@ it("'기본으로 되돌리기'는 onReset을 부른다", () => {
   render(<LedEditor initial={null} onSave={() => {}} onReset={onReset} />);
   fireEvent.click(screen.getByRole("button", { name: "기본으로 되돌리기" }));
   expect(onReset).toHaveBeenCalledTimes(1);
+});
+
+it("initial이 바뀌면 편집기도 새 그림으로 바뀐다", () => {
+  const onSave = vi.fn();
+  const a = paint(blankPic(), 0, 0, 1);
+  const b = paint(blankPic(), 0, 5, 1);
+  const { rerender } = render(<LedEditor initial={a} onSave={onSave} />);
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames[0].px[0]).toBe(1);
+  rerender(<LedEditor initial={b} onSave={onSave} />);
+  fireEvent.click(btn("저장"));
+  const px = (onSave.mock.calls[1][0] as LedPic).frames[0].px;
+  expect(px[5]).toBe(1);
+  expect(px[0]).toBe(0);
+});
+
+it("렌더 사이에 이어진 두 번 칠하기가 둘 다 남는다", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} />);
+  act(() => {
+    btn("1행 1열").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+    btn("1행 2열").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  });
+  fireEvent.click(btn("저장"));
+  const px = (onSave.mock.calls[0][0] as LedPic).frames[0].px;
+  expect(px[0]).toBe(1);
+  expect(px[1]).toBe(1);
+});
+
+it("'이미지 넣기'는 키보드로 닿는 단추다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  const b = btn("이미지 넣기");
+  b.focus();
+  expect(document.activeElement).toBe(b);
 });
 
 it("'큐브에서는 더 어둡게 보여요' 안내가 보인다", () => {

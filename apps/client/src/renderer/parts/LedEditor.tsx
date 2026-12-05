@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LedPic } from "@cubespace/protocol";
 import {
   addColor,
@@ -18,6 +18,9 @@ import "./LedEditor.css";
 
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
+type State = { pic: LedPic; frame: number; color: number }; // color 0 = 지우개
+const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), frame: 0, color: 1 });
+
 export function LedEditor({
   initial,
   note = DARK_NOTE,
@@ -29,26 +32,44 @@ export function LedEditor({
   onSave: (p: LedPic) => void;
   onReset?: () => void;
 }) {
-  const [pic, setPic] = useState<LedPic>(initial ?? blankPic());
-  const [frame, setFrame] = useState(0);
-  const [color, setPicked] = useState(1); // 0 = 지우개
+  const [st, setSt] = useState(() => fresh(initial));
+  const [seen, setSeen] = useState(initial);
   const [err, setErr] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // 다른 장면 · 큐브로 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다)
+  if (initial !== seen) {
+    setSeen(initial);
+    setSt(fresh(initial));
+  }
+
+  const { pic, frame, color } = st;
   const f = pic.frames[frame];
 
-  // 장 · 색이 줄어도 고른 번호가 범위를 벗어나지 않게 맞춘다
-  const edit = (next: LedPic) => {
-    setPic(next);
-    setFrame((i) => Math.min(i, next.frames.length - 1));
-    setPicked((c) => Math.min(c, next.palette.length));
-  };
+  // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
+  const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) =>
+    setSt((s) => {
+      const next = fn(s.pic);
+      const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
+      return {
+        pic: next,
+        frame: Math.min(sel.frame, next.frames.length - 1),
+        color: Math.min(sel.color, next.palette.length),
+      };
+    });
+  const setFrame = (i: number) => setSt((s) => ({ ...s, frame: i }));
+  const setPicked = (c: number) => setSt((s) => ({ ...s, color: c }));
+  const paintCell = (i: number) => update((p) => paint(p, frame, i, color));
 
   const importImage = (file: File) => {
     setErr("");
     readImageFrames(file)
-      .then((frames) => {
-        edit(imageToPic(frames, pic.loop));
-        setFrame(0);
-      })
+      .then((frames) =>
+        update(
+          (p) => imageToPic(frames, p.loop),
+          () => ({ frame: 0 }),
+        ),
+      )
       .catch(() => setErr("이미지를 읽지 못했어요"));
   };
 
@@ -62,9 +83,9 @@ export function LedEditor({
             className="ledCell"
             aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
             style={{ background: v === 0 ? undefined : pic.palette[v - 1] }}
-            onMouseDown={() => edit(paint(pic, frame, i, color))}
-            onMouseEnter={(e) => e.buttons === 1 && edit(paint(pic, frame, i, color))}
-            onClick={() => edit(paint(pic, frame, i, color))}
+            onMouseDown={() => paintCell(i)}
+            onMouseEnter={(e) => e.buttons === 1 && paintCell(i)}
+            onClick={() => paintCell(i)}
           />
         ))}
       </div>
@@ -98,17 +119,19 @@ export function LedEditor({
               type="color"
               aria-label="고른 색 바꾸기"
               value={pic.palette[color - 1].toLowerCase()}
-              onChange={(e) => edit(setColor(pic, color - 1, e.target.value))}
+              onChange={(e) => update((p) => setColor(p, color - 1, e.target.value))}
             />
           )}
           <button
             type="button"
             className="btn sm"
             disabled={pic.palette.length >= 15}
-            onClick={() => {
-              edit(addColor(pic, "#FF3B30"));
-              setPicked(pic.palette.length + 1);
-            }}
+            onClick={() =>
+              update(
+                (p) => addColor(p, "#FF3B30"),
+                (n) => ({ color: n.palette.length }),
+              )
+            }
           >
             색 추가
           </button>
@@ -116,7 +139,7 @@ export function LedEditor({
             type="button"
             className="btn sm"
             disabled={color === 0 || pic.palette.length <= 1}
-            onClick={() => edit(removeColor(pic, color - 1))}
+            onClick={() => update((p) => removeColor(p, color - 1))}
           >
             색 빼기
           </button>
@@ -141,10 +164,7 @@ export function LedEditor({
             type="button"
             className="btn sm"
             disabled={pic.frames.length >= 16}
-            onClick={() => {
-              edit(addFrame(pic));
-              setFrame(pic.frames.length);
-            }}
+            onClick={() => update(addFrame, (n) => ({ frame: n.frames.length - 1 }))}
           >
             장 추가
           </button>
@@ -152,10 +172,12 @@ export function LedEditor({
             type="button"
             className="btn sm"
             disabled={pic.frames.length >= 16}
-            onClick={() => {
-              edit(dupFrame(pic, frame));
-              setFrame(frame + 1);
-            }}
+            onClick={() =>
+              update(
+                (p) => dupFrame(p, frame),
+                () => ({ frame: frame + 1 }),
+              )
+            }
           >
             장 복제
           </button>
@@ -163,7 +185,7 @@ export function LedEditor({
             type="button"
             className="btn sm"
             disabled={pic.frames.length <= 1}
-            onClick={() => edit(removeFrame(pic, frame))}
+            onClick={() => update((p) => removeFrame(p, frame))}
           >
             장 빼기
           </button>
@@ -176,27 +198,34 @@ export function LedEditor({
               min={1}
               max={65535}
               value={f.ms}
-              onChange={(e) => edit(setFrameMs(pic, frame, Number(e.target.value)))}
+              onChange={(e) => update((p) => setFrameMs(p, frame, Number(e.target.value)))}
             />
           </label>
           <label>
-            <input type="checkbox" checked={pic.loop} onChange={(e) => edit({ ...pic, loop: e.target.checked })} /> 반복
+            <input
+              type="checkbox"
+              checked={pic.loop}
+              onChange={(e) => update((p) => ({ ...p, loop: e.target.checked }))}
+            />{" "}
+            반복
           </label>
         </div>
         <div className="ledRow">
-          <label className="btn sm">
+          <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>
             이미지 넣기
-            <input
-              type="file"
-              accept="image/*"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = "";
-                if (file) importImage(file);
-              }}
-            />
-          </label>
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            hidden
+            data-testid="led-file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) importImage(file);
+            }}
+          />
           <PicView pic={pic} size={40} label="미리보기" />
         </div>
         {err && <p role="alert">{err}</p>}
