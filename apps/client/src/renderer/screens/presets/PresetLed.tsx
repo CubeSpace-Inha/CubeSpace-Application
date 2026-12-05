@@ -1,0 +1,38 @@
+import { useState } from "react";
+import type { FrameId, LedPic } from "@cubespace/protocol";
+import { frameIcon } from "../../model/held";
+import { Face } from "../../parts/Face";
+import { LedEditor } from "../../parts/LedEditor";
+import { PicView } from "../../parts/PicView";
+
+// 프리셋 머리의 아이콘 자리. 그림이 있으면 그 그림을, 없으면 틀 아이콘을 보이고, 누르면 머리 아래에 편집기가 펼쳐진다.
+// 편집기는 pic를 그대로(같은 객체로) 받아야 프리셋이 바뀔 때만 새로 시작한다.
+export function PresetLed({
+  pic,
+  frame,
+  onSave,
+}: {
+  pic?: LedPic;
+  frame: FrameId;
+  onSave: (p: LedPic | null) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="ledBtn"
+        aria-label="프리셋 LED 고치기"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {pic ? <PicView pic={pic} size={40} label="프리셋 LED" /> : <Face icon={frameIcon(frame)} />}
+      </button>
+      {open && (
+        <div className="ledOpen">
+          <LedEditor initial={pic ?? null} onSave={onSave} onReset={() => onSave(null)} />
+        </div>
+      )}
+    </>
+  );
+}

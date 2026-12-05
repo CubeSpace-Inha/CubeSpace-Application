@@ -4,6 +4,7 @@ import {
   settingLabel,
   type Cube,
   type CubeSpaceApi,
+  type LedPic,
   type Skill,
   type Snapshot,
   type Usage,
@@ -24,12 +25,11 @@ import {
   type Draft,
 } from "../../model/draft";
 import { errText } from "../../model/errText";
-import { frameIcon } from "../../model/held";
 import { frameLabel, isUsed } from "../../model/presets";
-import { Face } from "../../parts/Face";
 import { Seg } from "../../parts/Seg";
 import { AddInput } from "./AddInput";
 import { LoadCubes } from "./LoadCubes";
+import { PresetLed } from "./PresetLed";
 import { StageDetail } from "./StageDetail";
 import { StagePipe } from "./StagePipe";
 
@@ -151,6 +151,20 @@ export function Sheet({
         );
     }
   };
+  // LED는 초안이면 초안에 담고, 저장한 프리셋이면 같은 id로 저장한다(판이 오른다). null이면 led를 뺀다
+  const setLed = (led: LedPic | null) => {
+    const put = <T extends { led?: LedPic }>(x: T): T => {
+      const next = { ...x, led: led ?? undefined };
+      if (!led) delete next.led;
+      return next;
+    };
+    if (draft) return draft.onEdit(put);
+    const u = latest.current;
+    if (!u) return;
+    void api
+      .saveUsage(toUsageDraft(put(toDraft(u))), u.id)
+      .then(() => toast(`‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`), fail);
+  };
   const del = () => {
     if (!preset) return;
     if (!armed) return setArmed(true);
@@ -219,7 +233,7 @@ export function Sheet({
   return (
     <aside ref={root} className="sheet" aria-label="프리셋">
       <div className="sh">
-        <Face icon={frameIcon(src.frame)} />
+        <PresetLed pic={src.led} frame={src.frame} onSave={setLed} />
         <div>
           {d ? (
             <input

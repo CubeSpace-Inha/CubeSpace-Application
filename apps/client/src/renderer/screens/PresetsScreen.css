@@ -823,3 +823,14 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.sh .ledBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+.sh .ledOpen {
+  order: 1;
+  grid-column: 1 / -1;
+}
