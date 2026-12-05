@@ -240,7 +240,15 @@ export function LedEditor({
             {saveLabel}
           </button>
           {onReset && (
-            <button type="button" className="btn sm" onClick={onReset}>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => {
+                // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
+                setSt(fresh(null));
+                onReset();
+              }}
+            >
               기본으로 되돌리기
             </button>
           )}

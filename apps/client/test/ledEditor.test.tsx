@@ -48,6 +48,15 @@ it("'기본으로 되돌리기'는 onReset을 부른다", () => {
   expect(onReset).toHaveBeenCalledTimes(1);
 });
 
+it("그림이 없던 항목에서 칠한 뒤 '기본으로 되돌리기'를 누르면 칠한 것을 지운다(initial은 그대로 null)", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} onReset={() => {}} />);
+  fireEvent.click(btn("1행 1열"));
+  fireEvent.click(btn("기본으로 되돌리기"));
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames[0].px.every((v) => v === 0)).toBe(true);
+});
+
 it("initial이 바뀌면 편집기도 새 그림으로 바뀐다", () => {
   const onSave = vi.fn();
   const a = paint(blankPic(), 0, 0, 1);
