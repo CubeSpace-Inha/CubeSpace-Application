@@ -64,20 +64,37 @@ it("앱 목록에 지금 창의 앱이 나오고, 앱 그림을 저장하면 led
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.apps["카카오톡"]).toBeTruthy());
 });
 
-it("올리기 실패 · 펌웨어 미지원 문구가 보인다", async () => {
+it("고른 장면 · 앱의 올리는 중 · 실패 문구가 보인다", async () => {
   const snap = structuredClone(FIXTURES.good!);
-  const [a, b] = snap.cubes;
+  const [a, b, c] = snap.cubes; // C ↔ 카카오톡(w3)
   snap.ledSync = [
     { cubeId: a.mac4, scene: 1, state: "sending" },
     { cubeId: b.mac4, scene: 6, state: "failed", code: PIC_CODE.cut },
-    { cubeId: a.mac4, scene: 8, state: "failed", code: PIC_CODE.unsupported },
+    { cubeId: c.mac4, scene: 0, state: "failed", code: PIC_CODE.storeFail },
   ];
   renderLed(snap);
   expect(await screen.findByText("큐브 1개에 올리는 중")).toBeTruthy();
   await pickItem("미지정");
   expect(screen.getByText(`큐브 ${b.name} 올리기 실패`)).toBeTruthy();
-  await pickItem("찾는 중");
-  expect(screen.getByText("패드 펌웨어가 그림을 받지 못해요")).toBeTruthy();
+  await pickItem("카카오톡");
+  expect(screen.getByText(`큐브 ${c.name} 올리기 실패`)).toBeTruthy();
+  await pickItem("VS Code");
+  expect(screen.queryByRole("status")).toBeNull();
+});
+
+it("그림을 받지 못하는 패드(전부 지우기 · 장면 0이 101)면 무엇을 골라도 패드 문구가 하나 보인다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  const [a] = snap.cubes;
+  snap.ledSync = [
+    { cubeId: a.mac4, scene: 255, state: "failed", code: PIC_CODE.unsupported },
+    { cubeId: a.mac4, scene: 0, state: "failed", code: PIC_CODE.unsupported },
+  ];
+  renderLed(snap);
+  expect(await screen.findByText("패드 펌웨어가 그림을 받지 못해요")).toBeTruthy();
+  for (const item of ["찾는 중", "VS Code", "카카오톡"]) {
+    await pickItem(item);
+    expect(screen.getAllByText("패드 펌웨어가 그림을 받지 못해요")).toHaveLength(1);
+  }
 });
 
 it("'모든 큐브에 다시 올리기'는 모든 큐브의 sentScenes와 올리기 실패 표시를 비운다", async () => {

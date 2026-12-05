@@ -1,8 +1,6 @@
 import { SCENES, type Snapshot } from "@cubespace/protocol";
-import { appKeys } from "../../model/ledList";
+import { appKeys, type LedPick } from "../../model/ledList";
 import { PicView } from "../../parts/PicView";
-
-export type LedPick = { kind: "scene"; scene: number } | { kind: "app"; app: string };
 
 const GROUPS = [...new Set(SCENES.map((x) => x.group))];
 

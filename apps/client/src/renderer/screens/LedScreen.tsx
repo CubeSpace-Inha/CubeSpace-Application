@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useOutletContext } from "react-router";
 import type { LayoutContext } from "../layout/AppLayout";
 import { LedEditor } from "../parts/LedEditor";
-import { LedList, type LedPick } from "./led/LedList";
+import type { LedPick } from "../model/ledList";
+import { LedList } from "./led/LedList";
 import { SyncState } from "./led/SyncState";
 import "./LedScreen.css";
 
@@ -24,7 +25,7 @@ export function LedScreen() {
             모든 큐브에 다시 올리기
           </button>
         </div>
-        {pick.kind === "scene" && <SyncState s={s} scene={pick.scene} />}
+        <SyncState s={s} pick={pick} />
         <LedEditor
           key={pick.kind === "scene" ? `s${pick.scene}` : `a${pick.app}`} // 그림 없는 두 항목(null)을 오가도 새로 시작하게
           initial={initial}

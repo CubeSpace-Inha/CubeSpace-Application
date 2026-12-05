@@ -1,4 +1,6 @@
-import { APP_ICON_KEY, PIC_CODE, type Snapshot } from "@cubespace/protocol";
+import { ALL_SCENES, APP_ICON_KEY, LIVE_SCENE, PIC_CODE, type LedSync, type Snapshot } from "@cubespace/protocol";
+
+export type LedPick = { kind: "scene"; scene: number } | { kind: "app"; app: string };
 
 // 앱 그림 목록: 기본 아이콘이 있는 앱 + 지금 창의 앱 + 그림을 넣어 둔 앱
 export function appKeys(s: Snapshot): string[] {
@@ -6,14 +8,31 @@ export function appKeys(s: Snapshot): string[] {
   return [...all].sort((a, b) => a.localeCompare(b, "ko"));
 }
 
-// 장면 하나를 큐브에 올리는 진행 글. 올릴 것이 없거나 모두 ok면 null
-export function syncText(s: Snapshot, scene: number): string | null {
-  const rows = s.ledSync.filter((r) => r.scene === scene);
+// 그림을 받지 못하는 펌웨어의 패드(어느 줄이든 101)는 무엇을 골랐든 이 한 줄로 알린다
+export function padText(s: Snapshot): string | null {
+  return s.ledSync.some((r) => r.state === "failed" && r.code === PIC_CODE.unsupported)
+    ? "패드 펌웨어가 그림을 받지 못해요"
+    : null;
+}
+
+// 장면: 그 장면 줄 + 전부 지우기(255)가 실패한 큐브의 줄(core가 그 뒤 장면을 올리지 않는다).
+// 앱: 지금 그 앱 창을 맡은 창 모드 큐브의 장면 0 줄. 장면 0 줄은 큐브마다 하나라 지금 앱의 것으로 본다
+function rowsFor(s: Snapshot, pick: LedPick): LedSync[] {
+  if (pick.kind === "scene")
+    return s.ledSync.filter((r) => r.scene === pick.scene || (r.scene === ALL_SCENES && r.state === "failed"));
+  const cubes = s.cubes
+    .filter((c) => c.mode === "window" && s.windows.find((w) => w.id === c.window)?.app === pick.app)
+    .map((c) => c.mac4);
+  return s.ledSync.filter((r) => r.scene === LIVE_SCENE && cubes.includes(r.cubeId));
+}
+
+// 고른 항목을 큐브에 올리는 진행 글. 101은 padText가 알린다. 올릴 것이 없거나 모두 ok면 null
+export function syncText(s: Snapshot, pick: LedPick): string | null {
+  const rows = rowsFor(s, pick).filter((r) => r.code !== PIC_CODE.unsupported);
   const failed = rows.filter((r) => r.state === "failed");
   if (failed.length) {
-    if (failed.some((r) => r.code === PIC_CODE.unsupported)) return "패드 펌웨어가 그림을 받지 못해요";
     const names = failed.map((r) => s.cubes.find((c) => c.mac4 === r.cubeId || c.name === r.cubeId)?.name ?? r.cubeId);
-    return `큐브 ${names.join(", ")} 올리기 실패`;
+    return `큐브 ${[...new Set(names)].join(", ")} 올리기 실패`;
   }
   const sending = rows.filter((r) => r.state === "sending").length;
   return sending ? `큐브 ${sending}개에 올리는 중` : null;
