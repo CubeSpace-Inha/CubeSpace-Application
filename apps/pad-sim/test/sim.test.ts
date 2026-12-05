@@ -279,7 +279,7 @@ it("저전압 · 잠듦을 켜면 diag에 모든 표시를 싣고, 끄면 sync�
 
 const PIC: LedPic = { loop: true, palette: ["#FF0000"], frames: [{ ms: 100, px: Array(64).fill(1) }] };
 
-it("pic을 받으면 picResult code 0, 장면 0이면 그 큐브의 지금 그림, picClear(0)이나 led를 받으면 지운다", async () => {
+it("pic을 받으면 picResult code 0, 장면 0이면 그 큐브의 지금 그림, picClear(0)을 받으면 지우고 led로는 지우지 않는다", async () => {
   const { sim, core, of, wait } = await rig();
   core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
   await wait();
@@ -293,7 +293,7 @@ it("pic을 받으면 picResult code 0, 장면 0이면 그 큐브의 지금 그�
   core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
   core.send("led", { cubeId: "A2:F0", glyph: "A", color: "#FF0000", blink: false });
   await wait();
-  expect(sim.ops.live("A2:F0")).toBeNull();
+  expect(sim.ops.live("A2:F0")?.pic).toEqual(PIC);
 });
 
 it("캐릭터 장면 · 255 지우기는 저장 · 지우고 code 0만 돌려준다", async () => {

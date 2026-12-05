@@ -1,7 +1,7 @@
 import type { Server } from "node:net";
 import { createPics } from "./pics";
 import { listen, type Conn } from "@cubespace/protocol/pipe";
-import { LIFT_HOLD_SEC, type LedPic, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
+import { LIFT_HOLD_SEC, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
 
 // 가상 패드. pad pipe로 core에 실물 패드와 같은 메시지를 보내고,
 // ops로 받은 조작으로 가상 큐브를 움직인다.
@@ -120,14 +120,11 @@ export async function startSim(
     c.onMessage((e) => {
       log(`core → ${e.type} ${JSON.stringify(e.payload)}`);
       if (e.type === "find") opts.onFind?.((e.payload as { cubeId: string }).cubeId);
-      // 실물은 LED 명령마다 지금 그림(장면 0)을 지운다
-      if (e.type === "led" && pics.clearLive((e.payload as { cubeId: string }).cubeId)) opts.onChange?.();
-      if (e.type === "pic" || e.type === "picClear") {
-        const p = e.payload as { cubeId: string; scene: number; pic?: LedPic };
-        const code = p.pic ? pics.put(p.cubeId, p.scene, p.pic) : pics.clear(p.cubeId, p.scene);
+      const result = pics.receive(e.type, e.payload);
+      if (result) {
         // 화면은 로그 뒤 보내기에 기대지 않고 적용 직후 바로 받는다
         opts.onChange?.();
-        c.send("picResult", { cubeId: p.cubeId, scene: p.scene, code });
+        c.send("picResult", result);
       }
       if (e.id) c.reply(e.id, { ok: true, value: null });
     });
