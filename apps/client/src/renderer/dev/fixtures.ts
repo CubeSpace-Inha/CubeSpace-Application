@@ -166,6 +166,8 @@ export const OK: Snapshot = {
   },
   monitor: { no: 1, count: 2, work: [0, 0, 1920, 1040] },
   winIssue: null,
+  led: { scenes: {}, apps: {} },
+  ledSync: [],
   pairing: null,
   picker: null,
   notice: null,

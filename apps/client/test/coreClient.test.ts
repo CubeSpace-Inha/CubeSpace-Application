@@ -8,6 +8,8 @@ const old = (): Partial<Snapshot> => {
   const s: Partial<Snapshot> = structuredClone(OK);
   delete s.account;
   delete (s as Partial<Snapshot>).winIssue;
+  delete s.led;
+  delete s.ledSync;
   delete (s.monitor as Partial<Snapshot["monitor"]>).work;
   delete (s.settings!.prefs as Partial<Snapshot["settings"]["prefs"]>).workDir;
   return s;
@@ -49,6 +51,19 @@ test("옛 core의 스냅샷에 계정이 없으면 연결 안 됨을, 모니터 
   expect(got2.settings.prefs.workDir).toBe("");
   expect(got.map((s) => s.winIssue)).toEqual([null, null]);
   expect(got2.winIssue).toBeNull();
+});
+
+test("led · ledSync가 없는 옛 core snapshot은 기본값으로 채운다", async () => {
+  const core = createCoreClient("/app", { dataDir: "/d", devSeed: false }, () => {});
+  await vi.waitFor(() => expect(receive).toBeDefined());
+  const got: Snapshot[] = [];
+  core.onSnapshot((s) => got.push(s));
+  receive!({ type: "snapshot", payload: old() });
+  expect(got[0]!.led).toEqual({ scenes: {}, apps: {} });
+  expect(got[0]!.ledSync).toEqual([]);
+  const got2 = (await core.call("getSnapshot", [])) as Snapshot;
+  expect(got2.led).toEqual({ scenes: {}, apps: {} });
+  expect(got2.ledSync).toEqual([]);
 });
 
 test("작업 폴더가 없으면 빈 글을 채우고, 이 화면이 읽는 칸(과정 · 흐름 · 작업 폴더)이 빠진 AI 작업은 버린다", async () => {

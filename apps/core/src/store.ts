@@ -45,6 +45,8 @@ export function emptySnapshot(): Snapshot {
     notice: null,
     account: { state: "off", plan: null },
     winIssue: null,
+    led: { scenes: {}, apps: {} },
+    ledSync: [],
   };
 }
 

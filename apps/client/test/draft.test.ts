@@ -9,6 +9,7 @@ import {
   removeTask,
   setTask,
   toDraft,
+  toUsageDraft,
   toggleSkill,
 } from "../src/renderer/model/draft";
 
@@ -83,4 +84,12 @@ it("스킬을 켜고 끈다", () => {
   const on = toggleSkill(d, 0, "pc-my-notes");
   expect(on.stages[0]!.skills).toContain("pc-my-notes");
   expect(toggleSkill(on, 0, "pc-my-notes").stages[0]!.skills).not.toContain("pc-my-notes");
+});
+
+it("toDraft · toUsageDraft는 led를 그대로 옮긴다", () => {
+  const led = { loop: true, palette: ["#FF0000"], frames: [{ ms: 100, px: Array<number>(64).fill(1) }] };
+  const c = toDraft({ ...u, led });
+  expect(c.led).toEqual(led);
+  expect(toUsageDraft(c).led).toEqual(led);
+  expect(toDraft(u)).not.toHaveProperty("led");
 });

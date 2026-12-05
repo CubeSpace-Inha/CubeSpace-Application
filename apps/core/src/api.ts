@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
 import {
   buildStages,
+  checkPic,
   draftFromSample,
   filterSettings,
+  isStoredScene,
   NAME_MAX,
   pruneSettings,
   answerAi,
@@ -12,6 +14,7 @@ import {
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
+  type LedPic,
   type PadCube,
   type Slot,
   type Snapshot,
@@ -21,6 +24,12 @@ import {
 import { switchMode } from "./bind";
 import { prune } from "./picker";
 import { relayout, type Store } from "./store";
+
+// null이면 지워 기본 그림으로 돌린다
+function setPic<K extends string | number>(into: Record<K, LedPic>, key: K, pic: LedPic | null) {
+  if (pic === null) delete into[key];
+  else into[key] = pic;
+}
 
 // 화면 API의 core 쪽 구현. 규칙은 client 가짜 API(renderer/dev/fakeApi.ts)와 같다.
 // 창 영역(layout)은 store가 큐브 자리로 다시 계산하므로 여기서는 고치지 않는다.
@@ -85,6 +94,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
     saveUsage(draft, id) {
+      if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
       const s0 = store.get();
       if (id !== undefined && !s0.usages.some((u) => u.id === id))
@@ -151,6 +161,23 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         }),
       ),
     setPrefs: (patch) => done(() => store.change((s) => Object.assign(s.settings.prefs, patch))),
+    setScenePic(scene, pic) {
+      if (!isStoredScene(scene)) return Promise.reject(new Error("없는 장면"));
+      if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
+      return done(() => store.change((s) => setPic(s.led.scenes, scene, pic)));
+    },
+    setAppPic(app, pic) {
+      if (!app.trim()) return Promise.reject(new Error("앱 이름이 비어 있음"));
+      if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
+      return done(() => store.change((s) => setPic(s.led.apps, app, pic)));
+    },
+    // 큐브가 뭘 갖고 있는지 모르는 상태로 돌려 core가 전부 지우고 다시 올리게 한다
+    resendScenes: () =>
+      done(() =>
+        store.change((s) => {
+          for (const c of s.cubes) delete c.sentScenes;
+        }),
+      ),
     // 장치 추가: 켜진 미등록 큐브를 빈 슬롯 수까지 센다. 0이면 시작하지 않는다.
     // 등록은 padLink가 확인점에 올린 순서대로 한다. 이미 올려 둔 큐브가 있으면 바로 등록된다
     startPairing() {

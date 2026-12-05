@@ -1,6 +1,8 @@
 // 화면이 받는 상태 한 장(스냅샷). core가 만들어 화면(client)에 보낸다.
 // "미정:" 주석은 팀이 정할 것.
 
+import type { LedPic } from "./pic";
+
 // ---- 패드
 
 export type PadSession = "up" | "lost"; // lost = PC–패드 연결 끊김: 판정을 멈추고 창 · 배정은 그대로
@@ -80,6 +82,7 @@ export type Cube = {
   ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
+  sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)
 };
 
 // ---- 용도
@@ -107,6 +110,7 @@ export type Usage = {
   version: number; // 판. 같은 이름으로 다시 저장하면 1씩 오른다
   savedAt: number; // ms
   flags: UsageFlag[];
+  led?: LedPic; // 이 프리셋이 도는 동안 큐브 윗면에 보일 그림
 };
 export type CubeSetting = { usage: string; stage: string }; // stage = UsageStage.key 또는 "all"
 
@@ -232,6 +236,11 @@ export type Account = {
 
 // ---- 한 장
 
+// 사용자가 바꾼 LED 그림. 장면 번호(저장 장면)와 앱 이름이 키
+export type LedCustom = { scenes: Record<number, LedPic>; apps: Record<string, LedPic> };
+// 큐브에 그림을 올리는 진행. 저장하지 않는다
+export type LedSync = { cubeId: string; scene: number; state: "sending" | "ok" | "failed"; code?: number };
+
 export type Snapshot = {
   pad: Pad;
   cubes: Cube[];
@@ -251,4 +260,6 @@ export type Snapshot = {
   picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
   account: Account; // ChatGPT 계정. core가 Codex에 물어 채운다
   winIssue: WinIssue | null; // 창 프로그램이 창을 못 읽는 까닭. 문제가 없으면 null
+  led: LedCustom;
+  ledSync: LedSync[];
 };

@@ -1,8 +1,10 @@
 import {
   buildStages,
+  checkPic,
   cellOf,
   draftFromSample,
   filterSettings,
+  isStoredScene,
   NAME_MAX,
   answerAi,
   pruneSettings,
@@ -10,9 +12,18 @@ import {
   stagesMatchFrame,
   stopAi,
   type CubeSpaceApi,
+  type LedPic,
 } from "@cubespace/protocol";
 import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
 import { OK } from "./fixtures";
+
+// null이면 지워 기본 그림으로 돌린다
+function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic: LedPic | null): Record<K, LedPic> {
+  const out = { ...from };
+  if (pic === null) delete out[key];
+  else out[key] = pic;
+  return out;
+}
 
 // 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
 // 조작은 시안 pad-home.html의 swapWindow · swapAI 규칙으로 견본 상태만 바꾼다.
@@ -76,6 +87,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     },
     draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
     saveUsage(draft, id) {
+      if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
       if (id !== undefined && !current.usages.some((u) => u.id === id))
         return Promise.reject(new Error("없는 프리셋이에요"));
@@ -139,6 +151,22 @@ export function createFakeApi(initial: Snapshot = OK) {
         ...current,
         settings: { ...current.settings, prefs: { ...current.settings.prefs, ...patch } },
       });
+      return Promise.resolve();
+    },
+    setScenePic(scene, pic) {
+      if (!isStoredScene(scene)) return Promise.reject(new Error("없는 장면"));
+      if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
+      push({ ...current, led: { ...current.led, scenes: withPic(current.led.scenes, scene, pic) } });
+      return Promise.resolve();
+    },
+    setAppPic(app, pic) {
+      if (!app.trim()) return Promise.reject(new Error("앱 이름이 비어 있음"));
+      if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
+      push({ ...current, led: { ...current.led, apps: withPic(current.led.apps, app, pic) } });
+      return Promise.resolve();
+    },
+    resendScenes() {
+      push({ ...current, cubes: current.cubes.map((c) => ({ ...c, sentScenes: undefined })) });
       return Promise.resolve();
     },
     // 장치 추가: 패드가 없으니 빈 슬롯 수만큼 센다. 등록(확인점에 올리기)은 테스트가 push로 흉내 낸다

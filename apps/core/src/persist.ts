@@ -1,13 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  checkPic,
   FRAMES,
+  isStoredScene,
   filterSettings,
   pruneSettings,
   stageAccess,
   stagesMatchFrame,
   type CubeMode,
   type CubeSetting,
+  type LedCustom,
+  type LedPic,
   type Prefs,
   type Rules,
   type Skill,
@@ -35,6 +39,7 @@ export type PersistedCube = {
   window?: WindowId | null; // 맡은 창 번호(없으면 null). 이 칸이 없는 옛 파일도 읽는다
   app?: string | null; // 그 창의 앱 이름: 다시 켠 PC에서 같은 번호를 다른 창이 쓰면 묶지 않으려고
   icon?: string; // 등록 아이콘(REG_ICONS 키)
+  sentScenes?: Record<number, number>; // 장면 → 올린 그림의 picKey. 이 칸이 없으면 모름
   onPad?: boolean; // 끌 때 패드 위였다: 다시 켠 뒤 식별되면 놓은 것으로 보지 않는다(I6)
 };
 
@@ -45,6 +50,7 @@ export type Persisted = {
   prefs: Prefs;
   skills: Skill[]; // 내 PC에서 불러온 것만
   cubes: PersistedCube[];
+  led?: LedCustom; // 옛 파일에는 없다
 };
 export const DATA_FILE = "cubespace.json";
 
@@ -94,6 +100,20 @@ const isSkill = (k: unknown): k is Skill =>
   (k.access === "read" || k.access === "write") &&
   (k.license === null || typeof k.license === "string");
 
+// 그림이 맞는 항목만 남긴다. 장면은 저장 장면 번호만
+function cleanPics<K extends string | number>(saved: unknown, keep: (k: string) => boolean, key: (k: string) => K) {
+  const out = {} as Record<K, LedPic>;
+  if (!isObj(saved)) return out;
+  for (const [k, v] of Object.entries(saved)) if (keep(k) && checkPic(v)) out[key(k)] = v;
+  return out;
+}
+const cleanSent = (saved: unknown): Record<number, number> | undefined => {
+  if (!isObj(saved)) return undefined;
+  const out: Record<number, number> = {};
+  for (const [k, v] of Object.entries(saved)) if (isStoredScene(Number(k)) && typeof v === "number") out[Number(k)] = v;
+  return out;
+};
+
 // 손으로 고친 파일처럼 안쪽 값이 틀려도 켤 때마다 죽지 않게, 틀린 프리셋 · 줄 · 스킬 · 겹친 큐브만 버린다
 function clean(d: Persisted): Persisted {
   const base = emptySnapshot().settings;
@@ -105,7 +125,12 @@ function clean(d: Persisted): Persisted {
         Object.hasOwn(FRAMES, u.frame) &&
         stagesMatchFrame({ frame: u.frame, stages: u.stages } as unknown as UsageDraft),
     )
-    .map((u) => ({ ...u, stages: u.stages.map((x) => ({ ...x, access: stageAccess(u.frame, x.key)! })) }));
+    .map((u) => ({ ...u, stages: u.stages.map((x) => ({ ...x, access: stageAccess(u.frame, x.key)! })) }))
+    // 틀린 그림은 버리고 프리셋은 남긴다
+    .map((u) => {
+      if (u.led === undefined || checkPic(u.led)) return u;
+      return { ...u, led: undefined };
+    });
   const cubes: Persisted["cubes"] = [];
   for (const c of d.cubes) {
     if (cubes.some((x) => x.slot === c.slot || x.mac4 === c.mac4)) continue; // 슬롯 · mac4마다 앞의 것 하나
@@ -118,6 +143,8 @@ function clean(d: Persisted): Persisted {
     x.app = x.window ? app : null;
     x.icon = typeof x.icon === "string" ? x.icon : "heart";
     x.onPad = x.onPad === true;
+    x.sentScenes = cleanSent(x.sentScenes);
+    if (x.sentScenes === undefined) delete x.sentScenes;
     cubes.push(x);
   }
   return {
@@ -127,6 +154,15 @@ function clean(d: Persisted): Persisted {
     prefs: sameKinds(d.prefs, base.prefs),
     skills: d.skills.filter(isSkill),
     cubes,
+    // 옛 파일에는 led가 없다: 없는 채로 두고 attachPersist가 기본값을 채운다
+    ...(isObj(d.led)
+      ? {
+          led: {
+            scenes: cleanPics(d.led.scenes, (k) => isStoredScene(Number(k)), Number),
+            apps: cleanPics(d.led.apps, () => true, String),
+          },
+        }
+      : {}),
   };
 }
 
@@ -154,6 +190,7 @@ export const persistOf = (s: Snapshot): Persisted => ({
   rules: s.settings.rules,
   prefs: s.settings.prefs,
   skills: s.skills.filter((k) => k.source === "pc"),
+  led: s.led,
   cubes: s.cubes.map((c) => {
     const app = s.windows.find((w) => w.id === c.window)?.app ?? null;
     return {
@@ -167,6 +204,7 @@ export const persistOf = (s: Snapshot): Persisted => ({
       window: app === null ? null : c.window,
       app,
       icon: c.icon,
+      sentScenes: c.sentScenes,
       onPad: c.xy !== null || c.state === "recog",
     };
   }),
@@ -196,11 +234,18 @@ export function attachPersist(store: Store, dir: string): boolean {
       s.settings.rules = { ...s.settings.rules, ...loaded.rules };
       s.settings.prefs = { ...s.settings.prefs, ...loaded.prefs };
       s.skills = loaded.skills;
+      s.led = loaded.led ?? { scenes: {}, apps: {} };
       for (const x of loaded.cubes) {
         // 같은 mac4의 큐브가 이미 있으면(개발 견본) 저장한 것만 얹는다
         const same = s.cubes.find((c) => c.mac4 === x.mac4);
         if (same) {
-          Object.assign(same, { mode: x.mode, settings: x.settings, current: x.current, effort: effortOf(x) });
+          Object.assign(same, {
+            mode: x.mode,
+            settings: x.settings,
+            current: x.current,
+            effort: effortOf(x),
+            sentScenes: x.sentScenes,
+          });
           restoreWindow(s, same, x);
           continue;
         }
@@ -223,6 +268,7 @@ export function attachPersist(store: Store, dir: string): boolean {
           docked: false,
           charging: false,
           effort: effortOf(x),
+          sentScenes: x.sentScenes,
         };
         s.cubes.push(c);
         restoreWindow(s, c, x);

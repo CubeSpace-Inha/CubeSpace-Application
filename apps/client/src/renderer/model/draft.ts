@@ -13,6 +13,7 @@ export function toDraft(u: Usage): Draft {
     frame: u.frame,
     priorities: [...u.priorities],
     flags: [...u.flags],
+    ...(u.led ? { led: structuredClone(u.led) } : {}),
     stages: u.stages.map(({ key, title, access, tasks, skills }) => ({
       key,
       title,
