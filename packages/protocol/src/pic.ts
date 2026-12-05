@@ -103,9 +103,11 @@ export function decodePic(b: Uint8Array): LedPic | null {
   return { loop: !!(b[1] & 1), palette, frames };
 }
 
-// 같은 그림인지 가르는 열쇠(올린 기록 비교용)
+// 같은 그림인지 가르는 열쇠(올린 기록 비교용). CRC-16은 다른 그림끼리 자주 겹쳐 FNV-1a 32비트로 센다
 export function picKey(p: LedPic): number {
-  return crc16(encodePic(p));
+  let h = 0x811c9dc5;
+  for (const x of encodePic(p)) h = Math.imul(h ^ x, 0x01000193);
+  return h >>> 0;
 }
 
 // 시계 방향 deg도. 칸 (행 y, 열 x)를 (행 x, 열 7 − y)로 옮기는 것을 (360 − d) / 90 % 4번 한다(pad-usb rotateRows와 같다)

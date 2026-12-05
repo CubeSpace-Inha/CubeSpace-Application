@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { checkPic, crc16, decodePic, encodePic, frameAt, isStoredScene, rotatePic, SCENES, type LedPic } from "../src";
+import {
+  checkPic,
+  crc16,
+  decodePic,
+  encodePic,
+  frameAt,
+  isStoredScene,
+  picKey,
+  rotatePic,
+  SCENES,
+  type LedPic,
+} from "../src";
 
 // 펌웨어 host_test/test_pic.cpp의 make_pic과 같은 그림
 const SAMPLE: LedPic = {
@@ -14,6 +25,19 @@ const SAMPLE: LedPic = {
 describe("pic", () => {
   it("crc16은 CCITT-FALSE: '123456789' → 0x29B1", () => {
     expect(crc16(new TextEncoder().encode("123456789"))).toBe(0x29b1);
+  });
+
+  it("picKey는 CRC-16이 같은 다른 그림도 가른다", () => {
+    const one = (color: string): LedPic => ({
+      loop: false,
+      palette: [color],
+      frames: [{ ms: 100, px: Array(64).fill(1) }],
+    });
+    const red = one("#FF0000");
+    const purple = one("#771080");
+    expect([crc16(encodePic(red)), crc16(encodePic(purple))]).toEqual([0x1ffd, 0x1ffd]);
+    expect(picKey(red)).not.toBe(picKey(purple));
+    expect(picKey(red)).toBe(picKey(one("#FF0000")));
   });
 
   it("펌웨어 견본과 바이트가 같다", () => {
