@@ -33,13 +33,15 @@ export function LedEditor({
   onReset?: () => void;
 }) {
   const [st, setSt] = useState(() => fresh(initial));
-  const [seen, setSeen] = useState(initial);
+  const key = JSON.stringify(initial);
+  const [seen, setSeen] = useState(key);
   const [err, setErr] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // 다른 장면 · 큐브로 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다)
-  if (initial !== seen) {
-    setSeen(initial);
+  // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
+  // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
+  if (key !== seen) {
+    setSeen(key);
     setSt(fresh(initial));
   }
 

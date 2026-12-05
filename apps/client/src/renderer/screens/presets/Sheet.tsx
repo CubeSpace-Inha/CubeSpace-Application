@@ -160,10 +160,16 @@ export function Sheet({
     };
     if (draft) return draft.onEdit(put);
     const u = latest.current;
-    if (!u) return;
-    void api
+    if (!u || saving.current) return;
+    saving.current = true;
+    setSavingSkill(true);
+    api
       .saveUsage(toUsageDraft(put(toDraft(u))), u.id)
-      .then(() => toast(`‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`), fail);
+      .then(() => toast(`‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`), fail)
+      .finally(() => {
+        saving.current = false;
+        setSavingSkill(false);
+      });
   };
   const del = () => {
     if (!preset) return;
@@ -233,7 +239,7 @@ export function Sheet({
   return (
     <aside ref={root} className="sheet" aria-label="프리셋">
       <div className="sh">
-        <PresetLed pic={src.led} frame={src.frame} onSave={setLed} />
+        <PresetLed pic={src.led} frame={src.frame} disabled={locked || savingSkill} onSave={setLed} />
         <div>
           {d ? (
             <input

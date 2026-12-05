@@ -78,3 +78,19 @@ it("'큐브에서는 더 어둡게 보여요' 안내가 보인다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
+
+it("내용이 같은 새 initial 객체로는 칠하던 것이 지워지지 않고, 내용이 다르면 새로 시작한다", () => {
+  const onSave = vi.fn();
+  const { rerender } = render(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={onSave} />);
+  fireEvent.click(btn("1행 1열"));
+  rerender(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={onSave} />);
+  fireEvent.click(btn("저장"));
+  const px = (onSave.mock.calls[0][0] as LedPic).frames[0].px;
+  expect(px[0]).toBe(1);
+  expect(px[5]).toBe(1);
+  rerender(<LedEditor initial={paint(blankPic(), 0, 7, 1)} onSave={onSave} />);
+  fireEvent.click(btn("저장"));
+  const px2 = (onSave.mock.calls[1][0] as LedPic).frames[0].px;
+  expect(px2[0]).toBe(0);
+  expect(px2[7]).toBe(1);
+});

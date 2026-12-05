@@ -10,10 +10,12 @@ import { PicView } from "../../parts/PicView";
 export function PresetLed({
   pic,
   frame,
+  disabled = false,
   onSave,
 }: {
   pic?: LedPic;
   frame: FrameId;
+  disabled?: boolean; // 저장하는 동안은 잠근다
   onSave: (p: LedPic | null) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -23,12 +25,13 @@ export function PresetLed({
         type="button"
         className="ledBtn"
         aria-label="프리셋 LED 고치기"
-        aria-expanded={open}
+        aria-expanded={open && !disabled}
+        disabled={disabled}
         onClick={() => setOpen((o) => !o)}
       >
         {pic ? <PicView pic={pic} size={40} label="프리셋 LED" /> : <Face icon={frameIcon(frame)} />}
       </button>
-      {open && (
+      {open && !disabled && (
         <div className="ledOpen">
           <LedEditor initial={pic ?? null} onSave={onSave} onReset={() => onSave(null)} />
         </div>
