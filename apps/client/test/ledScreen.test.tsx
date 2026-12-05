@@ -80,13 +80,19 @@ it("올리기 실패 · 펌웨어 미지원 문구가 보인다", async () => {
   expect(screen.getByText("패드 펌웨어가 그림을 받지 못해요")).toBeTruthy();
 });
 
-it("'모든 큐브에 다시 올리기'는 모든 큐브의 sentScenes를 비운다", async () => {
+it("'모든 큐브에 다시 올리기'는 모든 큐브의 sentScenes와 올리기 실패 표시를 비운다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   for (const c of snap.cubes) c.sentScenes = { 6: 1 };
+  const [a, b] = snap.cubes;
+  snap.ledSync = [
+    { cubeId: a.mac4, scene: 255, state: "failed", code: PIC_CODE.timeout },
+    { cubeId: b.mac4, scene: 6, state: "ok" },
+  ];
   const fake = renderLed(snap);
   fireEvent.click(await screen.findByRole("button", { name: "모든 큐브에 다시 올리기" }));
   await waitFor(async () => {
-    const cubes = (await fake.api.getSnapshot()).cubes;
-    expect(cubes.every((c) => c.sentScenes === undefined)).toBe(true);
+    const s = await fake.api.getSnapshot();
+    expect(s.cubes.every((c) => c.sentScenes === undefined)).toBe(true);
+    expect(s.ledSync).toEqual([{ cubeId: b.mac4, scene: 6, state: "ok" }]);
   });
 });

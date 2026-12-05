@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { picKey, type AiRun, type CoreToPad, type LedPic, type PadCube } from "@cubespace/protocol";
+import { PIC_CODE, picKey, type AiRun, type CoreToPad, type LedPic, type PadCube } from "@cubespace/protocol";
 import { bindWindow } from "../src/bind";
 import { createPicSync } from "../src/picSync";
 import { seedDev } from "../src/seed";
@@ -163,10 +163,10 @@ describe("padLink", () => {
     fresh()
       .map((x) => brief(x.type, x))
       .sort();
-  // 아직 답하지 않은 것에 모두 성공으로 답한다(답이 새 보내기를 부르면 그것도)
-  const ack = () => {
+  // 아직 답하지 않은 것에 모두 같은 결과로 답한다(답이 새 보내기를 부르면 그것도)
+  const ack = (code = 0) => {
     for (let m = since(acked); m.length; m = since(acked))
-      for (const x of m) r.pad.send("picResult", { cubeId: x.cubeId, scene: x.scene, code: 0 });
+      for (const x of m) r.pad.send("picResult", { cubeId: x.cubeId, scene: x.scene, code });
   };
   const pads = (a: Partial<PadCube> = {}): PadCube[] => [
     { id: A, xy: [40, 60], link: "up", battPct: 80, ...a },
@@ -245,6 +245,34 @@ describe("padLink", () => {
     ack();
     r.store.change((s) => (s.cubes[0]!.ai!.phase = "done"));
     expect(news()).toEqual([`pic ${A} 0`]);
+  });
+
+  it("전부 지우기가 실패한 뒤 resendScenes면 picClear(255)를 다시 보낸다", async () => {
+    await r.api.resendScenes();
+    expect(news()).toEqual([`picClear ${A} 255`, `picClear ${B} 255`, `picClear ${C_OFF_PAD} 255`]);
+    ack(PIC_CODE.timeout);
+    expect(r.store.get().ledSync).toContainEqual({ cubeId: A, scene: 255, state: "failed", code: PIC_CODE.timeout });
+    r.store.change((s) => (s.cubes[0]!.battPct = 50));
+    expect(news()).toEqual([]); // 실패 보류
+    await r.api.resendScenes();
+    expect(r.store.get().ledSync.filter((e) => e.state === "failed")).toEqual([]);
+    expect(news()).toEqual([`picClear ${A} 255`, `picClear ${B} 255`, `picClear ${C_OFF_PAD} 255`]);
+    ack();
+    expect(r.cube(A).sentScenes).toEqual({});
+  });
+
+  it("캐릭터 장면 · 장면 0의 실패 보류도 resendScenes면 풀려 다시 보낸다", async () => {
+    await r.api.setScenePic(9, P);
+    await r.api.setAppPic("VS Code", Q); // A ↔ w1
+    expect(news()).toEqual([`pic ${A} 0`, `pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
+    ack(PIC_CODE.storeFail);
+    r.store.change((s) => (s.cubes[0]!.battPct = 50));
+    expect(news()).toEqual([]); // 실패 보류
+    await r.api.resendScenes();
+    expect(news()).toEqual([`pic ${A} 0`, `picClear ${A} 255`, `picClear ${B} 255`, `picClear ${C_OFF_PAD} 255`]);
+    ack();
+    expect(news()).toEqual([`pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
+    expect(r.cube(A).sentScenes).toEqual({ 9: picKey(P) });
   });
 
   it("잠듦 · 저전압으로 down이 되거나 등록 해제되면 cubeDown", async () => {

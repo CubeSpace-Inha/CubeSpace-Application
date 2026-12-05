@@ -166,7 +166,11 @@ export function createFakeApi(initial: Snapshot = OK) {
       return Promise.resolve();
     },
     resendScenes() {
-      push({ ...current, cubes: current.cubes.map((c) => ({ ...c, sentScenes: undefined })) });
+      push({
+        ...current,
+        cubes: current.cubes.map((c) => ({ ...c, sentScenes: undefined })),
+        ledSync: current.ledSync.filter((e) => e.state !== "failed"),
+      });
       return Promise.resolve();
     },
     // 장치 추가: 패드가 없으니 빈 슬롯 수만큼 센다. 등록(확인점에 올리기)은 테스트가 push로 흉내 낸다

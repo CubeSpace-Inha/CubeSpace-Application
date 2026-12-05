@@ -171,11 +171,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
       return done(() => store.change((s) => setPic(s.led.apps, app, pic)));
     },
-    // 큐브가 뭘 갖고 있는지 모르는 상태로 돌려 core가 전부 지우고 다시 올리게 한다
+    // 큐브가 뭘 갖고 있는지 모르는 상태로 돌려 core가 전부 지우고 다시 올리게 한다.
+    // 실패 표시도 지운다: picSync는 표시가 남은 동안만 실패를 보류하므로 이미 모름인 큐브의 전부 지우기도 다시 간다
     resendScenes: () =>
       done(() =>
         store.change((s) => {
           for (const c of s.cubes) delete c.sentScenes;
+          s.ledSync = s.ledSync.filter((e) => e.state !== "failed");
         }),
       ),
     // 장치 추가: 켜진 미등록 큐브를 빈 슬롯 수까지 센다. 0이면 시작하지 않는다.

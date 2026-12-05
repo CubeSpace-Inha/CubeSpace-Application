@@ -28,7 +28,7 @@ export type CubeSpaceApi = {
   // LED 그림
   setScenePic(scene: number, pic: LedPic | null): Promise<void>; // null = 기본으로. 저장 장면이 아니면 거절
   setAppPic(app: string, pic: LedPic | null): Promise<void>; // null = 기본으로
-  resendScenes(): Promise<void>; // 모든 큐브의 sentScenes를 비워 그림을 처음부터 다시 올리게 한다
+  resendScenes(): Promise<void>; // 모든 큐브의 sentScenes와 올리기 실패 표시를 비워 그림을 처음부터 다시 올리게 한다
   startPairing(): Promise<number>; // 장치 추가 시작: 켜진 미등록 큐브 수(빈 슬롯 수까지)를 돌려준다. 0이면 시작하지 않는다
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다

@@ -59,13 +59,22 @@ describe("LED 그림 API", () => {
     expect(store.get().led.apps["code.exe"]).toBeUndefined();
   });
 
-  it("resendScenes는 모든 큐브의 sentScenes를 undefined로", async () => {
+  it("resendScenes는 모든 큐브의 sentScenes를 undefined로, 올리기 실패 표시도 지운다", async () => {
     store.change((s) => {
       for (const c of s.cubes) c.sentScenes = { 6: 1 };
+      s.ledSync = [
+        { cubeId: "A2:F0", scene: 255, state: "failed", code: 100 },
+        { cubeId: "A2:F1", scene: 6, state: "ok" },
+        { cubeId: "A2:F1", scene: 0, state: "sending" },
+      ];
     });
     await api.resendScenes();
     expect(store.get().cubes.length).toBeGreaterThan(0);
     expect(store.get().cubes.every((c) => c.sentScenes === undefined)).toBe(true);
+    expect(store.get().ledSync).toEqual([
+      { cubeId: "A2:F1", scene: 6, state: "ok" },
+      { cubeId: "A2:F1", scene: 0, state: "sending" },
+    ]);
   });
 
   it("saveUsage는 초안의 led를 프리셋에 옮기고, 틀린 그림이면 '그림 모양이 틀림'", async () => {

@@ -37,18 +37,26 @@ export function createPicSync(store: Store) {
       const pic = s.led.scenes[scene];
       return { scene, pic, t: pic ? picKey(pic) : ("clear" as Target) };
     });
-    const held = (k: string, t: Target) => pending.has(k) || failed.get(k) === t;
+    // 실패 보류는 그 실패 표시가 ledSync에 남은 동안만: resendScenes가 표시를 지우면 다시 보낸다
+    const blocked = (cubeId: string, scene: number, t: Target) =>
+      failed.get(at(cubeId, scene)) === t &&
+      s.ledSync.some((e) => e.cubeId === cubeId && e.scene === scene && e.state === "failed");
+    const held = (cubeId: string, scene: number, t: Target) =>
+      pending.has(at(cubeId, scene)) || blocked(cubeId, scene, t);
     for (const c of s.cubes) {
       if (c.link !== "up") continue;
       // 모르는 큐브는 전부 지우기부터: 장면 0까지 지우므로 장면 0보다도 앞에 둔다
-      if (!c.sentScenes && !held(at(c.mac4, ALL_SCENES), "clear"))
+      if (!c.sentScenes && !held(c.mac4, ALL_SCENES, "clear"))
         out.push(envelope("picClear", { cubeId: c.mac4, scene: ALL_SCENES }));
       const pic0 = scene0For(s, c);
       const t0: Target = pic0 ? picKey(pic0) : "clear";
-      const k0 = at(c.mac4, LIVE_SCENE);
-      const p0 = pending.get(k0);
+      const p0 = pending.get(at(c.mac4, LIVE_SCENE));
       // 올리는 중인 장면 0은 지우기로 앞지를 수 있다: pad-usb가 그 올리기를 버리고 결과도 내지 않는다
-      if (live.get(c.mac4) !== t0 && failed.get(k0) !== t0 && (p0 === undefined || (t0 === "clear" && p0 !== "clear")))
+      if (
+        live.get(c.mac4) !== t0 &&
+        !blocked(c.mac4, LIVE_SCENE, t0) &&
+        (p0 === undefined || (t0 === "clear" && p0 !== "clear"))
+      )
         out.push(
           pic0
             ? envelope("pic", { cubeId: c.mac4, scene: LIVE_SCENE, pic: pic0 })
@@ -57,7 +65,7 @@ export function createPicSync(store: Store) {
       const have = c.sentScenes;
       if (!have) continue;
       for (const { scene, pic, t } of scenes) {
-        if ((pic ? have[scene] === t : have[scene] === undefined) || held(at(c.mac4, scene), t)) continue;
+        if ((pic ? have[scene] === t : have[scene] === undefined) || held(c.mac4, scene, t)) continue;
         out.push(
           pic ? envelope("pic", { cubeId: c.mac4, scene, pic }) : envelope("picClear", { cubeId: c.mac4, scene }),
         );
@@ -92,7 +100,11 @@ export function createPicSync(store: Store) {
     if (t === undefined) return;
     pending.delete(k);
     const ok = code === PIC_CODE.ok;
-    if (!ok) failed.set(k, t);
+    if (!ok) {
+      failed.set(k, t);
+      // 장면 0을 끝내 못 올리면 pad-usb가 led로 돌아간다: 기억을 지워 보류가 풀릴 때 다시 보내게 한다
+      if (scene === LIVE_SCENE) live.delete(cubeId);
+    }
     // 전부 지웠으면 캐릭터 장면을 처음부터 다시 올린다: 앞의 실패 보류도 푼다
     else if (scene === ALL_SCENES) for (const x of SCENES) failed.delete(at(cubeId, x.scene));
     store.change((s) => {
