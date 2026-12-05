@@ -932,6 +932,17 @@ select.tx {
   min-height: 0;
   min-width: 0;
 }
+/* 지금 그림이 있으면 글자 대신 8 × 8 그림 */
+.top .pic {
+  position: absolute;
+  inset: 8px;
+  width: calc(100% - 16px);
+  height: calc(100% - 16px);
+  image-rendering: pixelated;
+}
+.cube.hasPic .top b {
+  display: none;
+}
 /* 큐브 윗면: LED 대신 글자 A~F */
 .top b {
   position: absolute;

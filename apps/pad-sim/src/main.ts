@@ -37,6 +37,7 @@ void app.whenReady().then(async () => {
       }, 2000);
       push();
     },
+    onChange: () => push(),
   });
   const fake = await startFakeWin(pipePath("win"), () => push(), { note });
   // 저장소는 dist/main.cjs 기준 apps/pad-sim/dist의 세 단계 위
@@ -49,6 +50,7 @@ void app.whenReady().then(async () => {
     coreConnected: sim.ops.coreConnected(),
     dockPower: sim.ops.dockPowerIsOn(),
     finding,
+    live: sim.ops.state().map((c) => sim.ops.live(c.id)),
     win: { enabled: fake.enabled(), windows: fake.windows(), layout: fake.layout() },
     log: [...lines],
   });

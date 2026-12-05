@@ -1,6 +1,7 @@
 import type { Server } from "node:net";
+import { createPics } from "./pics";
 import { listen, type Conn } from "@cubespace/protocol/pipe";
-import { LIFT_HOLD_SEC, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
+import { LIFT_HOLD_SEC, type LedPic, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
 
 // 가상 패드. pad pipe로 core에 실물 패드와 같은 메시지를 보내고,
 // ops로 받은 조작으로 가상 큐브를 움직인다.
@@ -51,11 +52,17 @@ export function pipeServer(path: string, onConn: (c: Conn) => void) {
 }
 
 // holdMs: 살짝 든 큐브가 사라진 것으로 치는 시간, repeatMs: 0이 아닌 다이얼 단계를 다시 보내는 간격,
-// zeroAgainMs: 0으로 세운 뒤 0을 한 번 더 보내기까지(실물 큐브. 시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때
+// zeroAgainMs: 0으로 세운 뒤 0을 한 번 더 보내기까지(실물 큐브. 시험에서 줄인다). onFind: core가 큐브 찾기를 보냈을 때, onChange: 그림 상태가 바뀐 바로 그때
 export async function startSim(
   padPath: string,
   log: (m: string) => void = () => {},
-  opts: { onFind?: (id: string) => void; holdMs?: number; repeatMs?: number; zeroAgainMs?: number } = {},
+  opts: {
+    onFind?: (id: string) => void;
+    onChange?: () => void;
+    holdMs?: number;
+    repeatMs?: number;
+    zeroAgainMs?: number;
+  } = {},
 ) {
   const holdMs = opts.holdMs ?? LIFT_HOLD_SEC * 1000;
   const repeatMs = opts.repeatMs ?? 1000;
@@ -107,11 +114,21 @@ export async function startSim(
     liftTimers.delete(id);
     get(id).lifted = false;
   };
+  const pics = createPics();
   const pad = pipeServer(padPath, (c) => {
-    // LED 등 core의 요청은 받았다고만 답한다
+    // 그림 · LED 등 core의 요청은 받았다고만 답한다
     c.onMessage((e) => {
       log(`core → ${e.type} ${JSON.stringify(e.payload)}`);
       if (e.type === "find") opts.onFind?.((e.payload as { cubeId: string }).cubeId);
+      // 실물은 LED 명령마다 지금 그림(장면 0)을 지운다
+      if (e.type === "led" && pics.clearLive((e.payload as { cubeId: string }).cubeId)) opts.onChange?.();
+      if (e.type === "pic" || e.type === "picClear") {
+        const p = e.payload as { cubeId: string; scene: number; pic?: LedPic };
+        const code = p.pic ? pics.put(p.cubeId, p.scene, p.pic) : pics.clear(p.cubeId, p.scene);
+        // 화면은 로그 뒤 보내기에 기대지 않고 적용 직후 바로 받는다
+        opts.onChange?.();
+        c.send("picResult", { cubeId: p.cubeId, scene: p.scene, code });
+      }
       if (e.id) c.reply(e.id, { ok: true, value: null });
     });
     c.onClose(() => log("core 끊김"));
@@ -240,6 +257,8 @@ export async function startSim(
     padIsOn: () => pad.isOn(),
     coreConnected: () => pad.conns.size > 0,
     state: () => [...cubes.values()],
+    live: pics.live,
+    scenes: pics.scenes,
   };
 
   await pad.on();

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { DialLevel, LayoutItem, PadCube, Xy } from "@cubespace/protocol";
+import type { DialLevel, LayoutItem, LedPic, PadCube, Xy } from "@cubespace/protocol";
 import type { FakeWindow } from "./fakeWin";
 
 // 화면에 window.sim을 연다. 조작은 main을 거쳐 가상 패드 · 가짜 창으로 간다(채널 이름 = "sim:" + 메서드 이름).
@@ -10,6 +10,7 @@ export type SimState = {
   coreConnected: boolean;
   dockPower: boolean;
   finding: string | null; // 찾기를 받아 깜빡이는 큐브 id
+  live: ({ pic: LedPic; at: number } | null)[]; // 큐브마다 지금 그림(at = 받은 시각 ms)
   win: { enabled: boolean; windows: FakeWindow[]; layout: LayoutItem[] };
   log: string[]; // 최근 30줄, 오래된 것부터
 };

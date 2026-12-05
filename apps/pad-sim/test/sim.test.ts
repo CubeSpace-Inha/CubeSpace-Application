@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from "vitest";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
-import type { Envelope, PadCube } from "@cubespace/protocol";
+import type { Envelope, LedPic, PadCube } from "@cubespace/protocol";
 import { startSim } from "../src/sim";
 
 const open: { close(): void }[] = [];
@@ -275,4 +275,54 @@ it("저전압 · 잠듦을 켜면 diag에 모든 표시를 싣고, 끄면 sync�
   expect(got.slice(n).map((e) => e.type)).toEqual(["sync"]);
   const cubes = (got.at(-1)!.payload as { cubes: PadCube[] }).cubes;
   expect(cubes[0]).toMatchObject({ link: "up", lowVolt: false, asleep: true });
+});
+
+const PIC: LedPic = { loop: true, palette: ["#FF0000"], frames: [{ ms: 100, px: Array(64).fill(1) }] };
+
+it("pic을 받으면 picResult code 0, 장면 0이면 그 큐브의 지금 그림, picClear(0)이나 led를 받으면 지운다", async () => {
+  const { sim, core, of, wait } = await rig();
+  core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
+  await wait();
+  expect(of("picResult")).toEqual([{ cubeId: "A2:F0", scene: 0, code: 0 }]);
+  expect(sim.ops.live("A2:F0")?.pic).toEqual(PIC);
+  expect(sim.ops.live("A2:F1")).toBeNull();
+  core.send("picClear", { cubeId: "A2:F0", scene: 0 });
+  await wait();
+  expect(sim.ops.live("A2:F0")).toBeNull();
+  expect(of("picResult").at(-1)).toEqual({ cubeId: "A2:F0", scene: 0, code: 0 });
+  core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
+  core.send("led", { cubeId: "A2:F0", glyph: "A", color: "#FF0000", blink: false });
+  await wait();
+  expect(sim.ops.live("A2:F0")).toBeNull();
+});
+
+it("캐릭터 장면 · 255 지우기는 저장 · 지우고 code 0만 돌려준다", async () => {
+  const { sim, core, of, wait } = await rig();
+  core.send("pic", { cubeId: "A2:F0", scene: 5, pic: PIC });
+  core.send("pic", { cubeId: "A2:F0", scene: 9, pic: PIC });
+  core.send("pic", { cubeId: "A2:F0", scene: 100, pic: PIC }); // 캐릭터 장면
+  core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
+  await wait();
+  expect([...sim.ops.scenes("A2:F0").keys()]).toEqual([5, 9]);
+  expect(sim.ops.live("A2:F0")).not.toBeNull();
+  core.send("picClear", { cubeId: "A2:F0", scene: 5 });
+  await wait();
+  expect([...sim.ops.scenes("A2:F0").keys()]).toEqual([9]);
+  core.send("picClear", { cubeId: "A2:F0", scene: 255 });
+  await wait();
+  expect(sim.ops.scenes("A2:F0").size).toBe(0);
+  expect(sim.ops.live("A2:F0")).toBeNull();
+  expect(of("picResult").every((p) => (p as { code: number }).code === 0)).toBe(true);
+  expect(of("picResult")).toHaveLength(6);
+});
+
+it("그림 상태가 바뀌면 바로 화면 상태를 내보낸다", async () => {
+  let n = 0;
+  const { core, wait } = await rig({ onChange: () => n++ });
+  core.send("pic", { cubeId: "A2:F0", scene: 0, pic: PIC });
+  await wait();
+  expect(n).toBe(1);
+  core.send("picClear", { cubeId: "A2:F0", scene: 0 });
+  await wait();
+  expect(n).toBe(2);
 });

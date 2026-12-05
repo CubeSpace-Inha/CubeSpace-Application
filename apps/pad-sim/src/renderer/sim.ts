@@ -1,4 +1,4 @@
-import { PAD_H, PAD_W, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
+import { frameAt, PAD_H, PAD_W, type DialLevel, type PadCube, type Xy } from "@cubespace/protocol";
 import type { SimApi, SimState } from "../preload";
 import { MOVE_MS, throttle, toMm } from "./geom";
 
@@ -42,6 +42,7 @@ type Cube = {
   i: number;
   el: HTMLElement;
   body: HTMLElement;
+  pic: HTMLCanvasElement;
   row: HTMLElement;
   up: boolean;
   placed: boolean;
@@ -81,7 +82,7 @@ function makeCubes(list: PadCube[]) {
     const el = document.createElement("div");
     el.className = "cube";
     el.style.setProperty("--c", COLORS[i]!);
-    el.innerHTML = `<div class="tilt"><i class="hit"></i><div class="gsh"></div><div class="body">${CUBE_LAYERS}<div class="top"><b>${n}</b></div></div></div>`;
+    el.innerHTML = `<div class="tilt"><i class="hit"></i><div class="gsh"></div><div class="body">${CUBE_LAYERS}<div class="top"><b>${n}</b><canvas class="pic" width="8" height="8" hidden></canvas></div></div></div>`;
     $("#cubes").append(el);
     const row = document.createElement("li");
     row.style.setProperty("--c", COLORS[i]!);
@@ -99,6 +100,7 @@ function makeCubes(list: PadCube[]) {
       i,
       el,
       body: el.querySelector<HTMLElement>(".body")!,
+      pic: el.querySelector<HTMLCanvasElement>(".pic")!,
       row,
       up: true,
       placed: false,
@@ -319,6 +321,25 @@ function box(el: HTMLElement, r: [number, number, number, number]) {
 }
 
 /* ───────── 상태 그리기 ───────── */
+// 큐브 윗면에 지금 그림을 8 × 8로 그린다. 캐릭터 장면은 눈 상태를 몰라 그리지 않는다
+function drawPics() {
+  cubes.forEach((c, i) => {
+    const live = st?.live[i] ?? null;
+    c.pic.hidden = !live;
+    c.el.classList.toggle("hasPic", !!live);
+    if (!live) return;
+    const f = live.pic.frames[frameAt(live.pic, Date.now() - live.at)]!;
+    const g = c.pic.getContext("2d")!;
+    g.clearRect(0, 0, 8, 8);
+    f.px.forEach((v, k) => {
+      if (!v) return;
+      g.fillStyle = live.pic.palette[v - 1]!;
+      g.fillRect(k % 8, Math.floor(k / 8), 1, 1);
+    });
+  });
+}
+setInterval(drawPics, 50);
+
 function renderCubes(s: SimState) {
   s.cubes.forEach((p, i) => {
     const c = cubes[i]!;
@@ -443,6 +464,7 @@ function render(s: SimState) {
   st = s;
   if (!cubes.length) makeCubes(s.cubes);
   renderCubes(s);
+  drawPics();
   pad.classList.toggle("disc", !s.padOn);
   $("#padBtn").textContent = s.padOn ? "패드 끊기" : "다시 연결";
   $("#pill").classList.toggle("off", !s.padOn);
