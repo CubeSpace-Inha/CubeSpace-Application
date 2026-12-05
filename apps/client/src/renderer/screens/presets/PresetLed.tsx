@@ -10,11 +10,13 @@ import { PicView } from "../../parts/PicView";
 export function PresetLed({
   pic,
   frame,
+  status,
   disabled = false,
   onSave,
 }: {
   pic?: LedPic;
   frame: FrameId;
+  status?: string | null; // 이 그림을 큐브에 올리는 진행 · 실패 글(syncText)
   disabled?: boolean; // 저장하는 동안은 잠근다
   onSave: (p: LedPic | null) => void;
 }) {
@@ -31,6 +33,11 @@ export function PresetLed({
       >
         {pic ? <PicView pic={pic} size={40} label="프리셋 LED" /> : <Face icon={frameIcon(frame)} />}
       </button>
+      {status && (
+        <p role="status" className="ledState">
+          {status}
+        </p>
+      )}
       {open && !disabled && (
         <div className="ledOpen">
           {/* 칸 머리의 '저장'(프리셋 저장)과 헷갈려 칠한 것을 잃지 않게 이름을 달리한다 */}

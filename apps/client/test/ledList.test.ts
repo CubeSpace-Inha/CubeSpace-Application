@@ -35,6 +35,18 @@ it("syncText: 고른 장면의 올리는 중 · 실패 · 모두 ok(101은 padTe
   expect(padText(s)).toBe("패드 펌웨어가 그림을 받지 못해요");
 });
 
+it("syncText 프리셋: 그 프리셋을 지금 세팅으로 둔 AI 모드 큐브의 장면 0 줄만 본다", () => {
+  const s = base();
+  const [a, b, , , , f] = s.cubes; // a: 창 모드(세팅 u3), b: AI 모드(지금 u1, 둘째 u3), f: AI 모드(u1)
+  s.ledSync = [
+    { cubeId: b.mac4, scene: LIVE_SCENE, state: "failed", code: PIC_CODE.storeFail },
+    { cubeId: a.mac4, scene: LIVE_SCENE, state: "failed", code: PIC_CODE.storeFail },
+    { cubeId: f.mac4, scene: 9, state: "failed", code: PIC_CODE.storeFail },
+  ];
+  expect(syncText(s, { kind: "preset", usage: "u1" })).toBe(`큐브 ${b.name} 올리기 실패`);
+  expect(syncText(s, { kind: "preset", usage: "u3" })).toBeNull();
+});
+
 it("전부 지우기(255)가 실패한 큐브는 모든 장면에서 실패로 보인다(그 뒤 장면을 올리지 않으므로)", () => {
   const s = base();
   const [a, b] = s.cubes;

@@ -834,3 +834,9 @@
   order: 1;
   grid-column: 1 / -1;
 }
+.sh .ledState {
+  order: 1;
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}

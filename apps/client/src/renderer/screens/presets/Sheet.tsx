@@ -25,6 +25,7 @@ import {
   type Draft,
 } from "../../model/draft";
 import { errText } from "../../model/errText";
+import { syncText } from "../../model/ledList";
 import { frameLabel, isUsed } from "../../model/presets";
 import { Seg } from "../../parts/Seg";
 import { AddInput } from "./AddInput";
@@ -239,7 +240,13 @@ export function Sheet({
   return (
     <aside ref={root} className="sheet" aria-label="프리셋">
       <div className="sh">
-        <PresetLed pic={src.led} frame={src.frame} disabled={locked || savingSkill} onSave={setLed} />
+        <PresetLed
+          pic={src.led}
+          frame={src.frame}
+          status={preset && syncText(s, { kind: "preset", usage: preset.id })}
+          disabled={locked || savingSkill}
+          onSave={setLed}
+        />
         <div>
           {d ? (
             <input

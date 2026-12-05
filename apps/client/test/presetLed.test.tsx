@@ -26,8 +26,8 @@ const applyLed = () => fireEvent.click(within(sheet()).getByRole("button", { nam
 const saveSheet = () => fireEvent.click(within(sheet()).getByRole("button", { name: "저장" }));
 
 // hold가 있으면 saveUsage는 release를 부를 때까지 끝나지 않는다
-async function open(path: string, hold?: { release?: () => void; calls: number }) {
-  const fake = createFakeApi(FIXTURES.good!);
+async function open(path: string, hold?: { release?: () => void; calls: number }, snap = FIXTURES.good!) {
+  const fake = createFakeApi(snap);
   const api = hold
     ? {
         ...fake.api,
@@ -129,4 +129,15 @@ it("초안을 저장하는 동안은 LED 단추가 잠긴다", async () => {
   saveSheet();
   await settle();
   expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" }).disabled).toBe(true);
+});
+
+it("이 프리셋을 지금 세팅으로 둔 AI 모드 큐브의 장면 0 올리기가 실패하면 칸 머리에 알린다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  const b = snap.cubes.find((c) => c.name === "B")!; // AI 모드, 지금 세팅 u1
+  snap.ledSync = [{ cubeId: b.mac4, scene: 0, state: "failed", code: 3 }];
+  await open("/presets?open=u1", undefined, snap);
+  expect(within(sheet()).getByRole("status").textContent).toBe("큐브 B 올리기 실패");
+  cleanup();
+  await open("/presets?open=u2", undefined, snap); // 다른 프리셋에는 없다
+  expect(within(sheet()).queryByRole("status")).toBeNull();
 });
