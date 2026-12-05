@@ -1,4 +1,5 @@
 import type { Empty, Envelope } from "./envelope";
+import type { LedPic } from "./pic";
 
 // 패드 프로그램 ↔ core. core는 실물 패드와 가상 패드를 구분하지 않는다.
 // 큐브 id는 패드가 붙인 고유 번호(지금은 MAC 뒤 4자리, 스냅샷 Cube.mac4와 같다).
@@ -45,7 +46,8 @@ export type PadToCore =
         lowVolt?: boolean;
         asleep?: boolean;
       }
-    >;
+    >
+  | Envelope<"picResult", { cubeId: string; scene: number; code: number }>; // code는 PIC_CODE
 
 // 큐브 8 × 8 LED. glyph: "1".."9" | "on" | "off" | "?" | "none" | 8줄 도안
 // "none" = 빈 도안: 큐브가 미지정 눈을 그린다
@@ -63,4 +65,7 @@ export type CoreToPad =
   | Envelope<"led", LedCommand>
   | Envelope<"find", { cubeId: string }>
   | Envelope<"padFrame", { cells: string }>
-  | Envelope<"error", { cubeId: string; on: boolean }>;
+  | Envelope<"error", { cubeId: string; on: boolean }>
+  // 그림은 바이트가 아닌 LedPic으로 보낸다: pad-usb가 방향만큼 돌린 뒤 인코딩한다
+  | Envelope<"pic", { cubeId: string; scene: number; pic: LedPic }>
+  | Envelope<"picClear", { cubeId: string; scene: number }>; // scene 255 = 모두
