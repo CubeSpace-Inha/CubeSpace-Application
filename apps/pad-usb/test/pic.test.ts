@@ -354,6 +354,37 @@ describe("pad-usb 그림", () => {
     expect(pad).toEqual(upload(2, 9, SAMPLE));
   });
 
+  it("core 연결이 끊기면(coreLost) 줄 · 기다림을 결과 없이 버리고 장면 0 기억을 잊는다: 앞 올리기의 G는 삼킨다", () => {
+    const { q, pad, core } = setup();
+    const newer: LedPic = { ...SAMPLE, loop: true };
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.result(2, 0, 0);
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE }); // 올리는 중
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE }); // 줄에 섬
+    q.pic({ cubeId: B, scene: 9, pic: SAMPLE }); // 다른 큐브도 올리는 중
+    core.length = 0;
+    pad.length = 0;
+    q.coreLost();
+    expect(q.hasLive(A)).toBe(false);
+    expect(pad).toEqual([]);
+    expect(core).toEqual([]);
+    // 새 core가 같은 장면을 보낸다: 앞 올리기의 G를 기다렸다가 보내고, 그 G는 알리지 않는다
+    q.pic({ cubeId: A, scene: 9, pic: newer });
+    expect(pad).toEqual([]);
+    q.result(2, 9, 0);
+    expect(core).toEqual([]);
+    expect(pad).toEqual(upload(2, 9, newer));
+    q.result(2, 9, 0);
+    expect(core).toEqual([{ cubeId: A, scene: 9, code: 0 }]);
+    // 버린 장면 6은 보내지 않는다. 버린 올리기는 시간이 넘어도 알리지 않는다
+    core.length = 0;
+    pad.length = 0;
+    q.tick(0);
+    q.tick(100_000);
+    expect(core).toEqual([]);
+    expect(pad).toEqual([]);
+  });
+
   it("한 색 그림의 rotatePic은 rotateRows와 같다(0 · 90 · 180 · 270)", () => {
     const rows = [0x18, 0x3c, 0x7e, 0xff, 0x18, 0x18, 0x18, 0x1f]; // 위아래 · 좌우가 다른 도안
     const cells = (rs: number[]) => rs.flatMap((r) => Array.from({ length: 8 }, (_, x) => (r >> (7 - x)) & 1));
@@ -501,6 +532,15 @@ describe("runner와 장면 0", () => {
     expect(results(outs)).toEqual([{ cubeId: A, scene: 0, code: 101 }]);
     expect(padLines(outs)).toEqual([ledLine(1, cmd, 0)]);
     outs.length = 0;
+    const next = { ...cmd, glyph: "2" };
+    r.led(next);
+    expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);
+  });
+
+  it("core 연결이 끊기면(coreLost) 장면 0 기억을 잊어 그 뒤 runner.led는 led 줄을 보낸다", () => {
+    const { r, outs } = live();
+    r.coreLost();
+    expect(padLines(outs)).toEqual([]);
     const next = { ...cmd, glyph: "2" };
     r.led(next);
     expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);

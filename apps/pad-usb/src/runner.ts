@@ -258,6 +258,7 @@ export function createRunner(
     },
     pic: queue.pic,
     picClear: queue.clear,
+    coreLost: queue.coreLost,
     tick: queue.tick,
     // 큰 에러 표시: 기억해 두고 연결된 큐브에만 보낸다(모르는 큐브는 다시 붙을 때 보낸다)
     error(id: string, on: boolean) {

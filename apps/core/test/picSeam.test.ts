@@ -30,7 +30,7 @@ function seam() {
     else if (o.type === "sync") up.push({ type: "sync", payload: { cubes: runner.cubes() } });
     else up.push({ type: o.type, payload: o.payload });
   });
-  const core = fakeConn();
+  let core = fakeConn();
   // pad-usb main.ts가 core 메시지를 runner에 건네는 것과 같다
   const toRunner = (m: CoreToPad) => {
     if (m.type === "led") runner.led(m.payload);
@@ -78,6 +78,16 @@ function seam() {
     fresh,
     answer,
     frame: (at: number) => feed(frameLine((ms = at))),
+    // core가 다시 켜진다: 앞 연결이 닫히고 새 연결에 pad-usb main.ts처럼 hello · sync를 보낸다
+    restartCore: () => {
+      core.conn.close();
+      runner.coreLost(); // pad-usb main.ts: core 연결이 모두 닫히면
+      core = fakeConn();
+      pad.attach(core.conn);
+      core.emit("hello", { role: "pad", padId: "p1", fw: "1.0" });
+      core.emit("sync", { cubes: runner.cubes() });
+      flush();
+    },
     row: (scene: number) => store.get().ledSync.find((e) => e.cubeId === A && e.scene === scene),
   };
 }
@@ -143,4 +153,22 @@ it("모든 큐브에 다시 올리기: 전부 지우기 뒤에 장면 0과 캐�
   expect(t.answer()).toEqual([255, 0, 9]);
   expect([t.row(255), t.row(0), t.row(9)].map((e) => e?.state)).toEqual(["ok", "ok", "ok"]);
   expect(t.store.get().cubes[0]!.sentScenes).toEqual({ 9: picKey(P) });
+});
+
+it("core가 다시 켜져도 앞 core가 보낸 올리기의 G가 새 그림의 성공으로 적히지 않는다", async () => {
+  const t = seam();
+  expect(t.answer()).toEqual([255]);
+  const red: LedPic = { ...P, palette: ["#FF0000"] };
+  const green: LedPic = { ...P, palette: ["#00FF00"] };
+  await t.api.setScenePic(9, red);
+  t.flush();
+  expect(heads(t.fresh())).toEqual([9]); // 빨강을 올리는 중
+  await t.api.setScenePic(9, green); // 결과를 기다리는 중이라 아직 보내지 않는다
+  t.flush();
+  t.restartCore(); // 새 core는 초록을 보낸다
+  t.feed("G,1,9,0"); // 빨강의 G
+  t.feed("G,1,9,3"); // 초록: 한 번 다시
+  t.feed("G,1,9,3"); // 또 실패
+  expect(t.row(9)).toEqual({ cubeId: A, scene: 9, state: "failed", code: 3 });
+  expect(t.store.get().cubes[0]!.sentScenes?.[9]).toBeUndefined();
 });

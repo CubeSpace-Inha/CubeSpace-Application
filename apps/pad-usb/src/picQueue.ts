@@ -11,7 +11,7 @@ const CHUNK = 64; // 펌웨어는 Y 줄 하나에 128바이트까지 받는다. 
 
 type Result = { cubeId: string; scene: number; code: number };
 type Job = { scene: number; pic?: LedPic }; // pic이 없으면 지우기(picx)
-type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true }; // dropped: 올리는 중에 지우거나 core가 새로 보낸 장면 0
+type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true }; // dropped: 올리는 중에 지우거나 core가 새로 보낸 장면 0, core가 끊긴 올리기
 type Cube = { queue: Job[]; wait: Wait | null };
 
 // 같은 큐브의 줄에서 앞에 설 차례: 모두 지우기 → 장면 0 → 캐릭터 장면(모두 지우기는 장면 0도 지운다)
@@ -109,7 +109,7 @@ export function createPicQueue(o: {
     if (w.dropped) {
       // 큐브가 받아 장면 0이 생겼을 수 있어 led로 다시 지운다(새 그림이 줄에 있으면 그것이 덮는다)
       c.wait = null;
-      if (!live.has(id)) showLed(id);
+      if (w.job.scene === LIVE_SCENE && !live.has(id)) showLed(id);
       next(id);
       return;
     }
@@ -182,6 +182,15 @@ export function createPicQueue(o: {
       cubes.delete(id);
       live.delete(id);
       sentDeg.delete(id);
+    },
+    // core가 끊겼다: 다시 붙는 core는 기다림 · 장면 0 기억을 새로 시작해 모두 다시 보낸다.
+    // 앞 core의 올리기는 알리지 않고 버린다(그 G가 새 core의 같은 장면 기다림을 끝내지 않게)
+    coreLost() {
+      for (const c of cubes.values()) {
+        c.queue = [];
+        if (c.wait) c.wait.dropped = true;
+      }
+      live.clear();
     },
     // 장면 0 기억은 남긴다: 큐브는 그대로라 다시 붙을 때 올린다
     padRestarted() {

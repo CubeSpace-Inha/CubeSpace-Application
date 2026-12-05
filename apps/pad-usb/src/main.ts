@@ -47,7 +47,11 @@ const runner = createRunner(
 function onCore(c: Conn) {
   conns.add(c);
   write(out.ping()); // 앱이 붙었다: 패드가 곧바로 명령을 받게(첫 주기까지 기다리지 않는다)
-  c.onClose(() => conns.delete(c));
+  c.onClose(() => {
+    conns.delete(c);
+    // 앞 core의 그림 요청은 버린다: 다시 붙는 core가 모두 다시 보낸다
+    if (!conns.size) runner.coreLost();
+  });
   keepAlive(c, () => c.close());
   c.onMessage((e) => {
     const m = e as CoreToPad;
