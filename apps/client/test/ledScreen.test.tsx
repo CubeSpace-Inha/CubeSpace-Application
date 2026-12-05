@@ -40,10 +40,16 @@ it("장면 '미지정'을 골라 칠하고 저장하면 snapshot led.scenes[6]�
   expect(pic.frames[0].px[0]).toBe(1);
 });
 
-it("그림 없는 장면은 '지금은 펌웨어 기본 눈' 안내", async () => {
-  renderLed();
+it("그림 없는 장면은 '지금은 펌웨어 기본 눈' 안내, 그림이 있으면 그 안내 없이 어둡게 보인다는 안내만", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[8] = paint(blankPic(), 0, 0, 1);
+  renderLed(snap);
   await pickItem("미지정");
   expect(screen.getByText("지금은 펌웨어 기본 눈")).toBeTruthy();
+  expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
+  await pickItem("찾는 중");
+  expect(screen.queryByText("지금은 펌웨어 기본 눈")).toBeNull();
+  expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
 it("'기본으로 되돌리기'면 led.scenes[6]이 사라진다", async () => {

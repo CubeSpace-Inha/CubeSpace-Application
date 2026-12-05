@@ -23,12 +23,12 @@ const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), 
 
 export function LedEditor({
   initial,
-  note = DARK_NOTE,
+  note,
   onSave,
   onReset,
 }: {
   initial: LedPic | null;
-  note?: string;
+  note?: string; // 그림이 없는(기본 그대로인) 항목에만 보이는 안내
   onSave: (p: LedPic) => void;
   onReset?: () => void;
 }) {
@@ -231,7 +231,8 @@ export function LedEditor({
           <PicView pic={pic} size={40} label="미리보기" />
         </div>
         {err && <p role="alert">{err}</p>}
-        <p className="ledNote">{note}</p>
+        {initial === null && note && <p className="ledNote">{note}</p>}
+        <p className="ledNote">{DARK_NOTE}</p>
         <div className="ledRow">
           <button type="button" className="btn sm pri" onClick={() => onSave(pic)}>
             저장

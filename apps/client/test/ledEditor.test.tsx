@@ -79,6 +79,15 @@ it("'큐브에서는 더 어둡게 보여요' 안내가 보인다", () => {
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
+it("note는 그림이 없을 때만 보이고, 어둡게 보인다는 안내는 늘 함께 보인다", () => {
+  const { rerender } = render(<LedEditor initial={null} note="지금은 기본 아이콘" onSave={() => {}} />);
+  expect(screen.getByText("지금은 기본 아이콘")).toBeTruthy();
+  expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
+  rerender(<LedEditor initial={paint(blankPic(), 0, 0, 1)} note="지금은 기본 아이콘" onSave={() => {}} />);
+  expect(screen.queryByText("지금은 기본 아이콘")).toBeNull();
+  expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
+});
+
 it("내용이 같은 새 initial 객체로는 칠하던 것이 지워지지 않고, 내용이 다르면 새로 시작한다", () => {
   const onSave = vi.fn();
   const { rerender } = render(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={onSave} />);
