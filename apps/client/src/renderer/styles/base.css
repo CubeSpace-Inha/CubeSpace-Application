@@ -1,9 +1,11 @@
-* {
+/* 바탕 규칙. 시안 app-screens.html과 같은 값 */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
-  margin: 0;
 }
-[hidden] {
-  display: none !important;
+* {
+  margin: 0;
 }
 html,
 body,
@@ -11,34 +13,42 @@ body,
   height: 100%;
 }
 body {
-  background: var(--bg);
+  background: var(--page);
   color: var(--ink);
-  font:
-    14px/1.5 Pretendard,
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    "Noto Sans KR",
-    system-ui,
-    sans-serif;
+  font: 14px/1.55 var(--font);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
-button {
+button,
+input,
+textarea {
   font: inherit;
   color: inherit;
+}
+button {
   border: 0;
   background: none;
+  padding: 0;
   cursor: pointer;
+  text-align: inherit;
+}
+ul,
+ol {
+  list-style: none;
+  padding: 0;
 }
 :focus-visible {
-  outline: 2px solid var(--c1);
-  outline-offset: 3px;
+  outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent);
+  outline-offset: 1px;
 }
-.num {
-  font-variant-numeric: tabular-nums;
+/* 장치 몸체의 검정 흐름(SVG 그라디언트 멈춤 색) */
+.s1 {
+  stop-color: var(--hw2);
 }
-.mono {
-  font-family: ui-monospace, Menlo, monospace;
+.s2 {
+  stop-color: var(--hw);
 }
 .sr-only {
   position: absolute;
@@ -49,98 +59,34 @@ button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.theming,
-.theming * {
-  transition:
-    background-color 0.35s,
-    color 0.35s,
-    box-shadow 0.35s,
-    border-color 0.35s !important;
-}
 
-/* 톤: 상태는 색과 글자를 함께 쓴다 */
-.tone-ok {
-  background: var(--t-ok-bg);
-  color: var(--t-ok);
+/* 앱 틀(시안 .app): 창을 채우고 탭 줄 아래 화면만 굴린다. 창 테두리와 그림자는 OS 창 틀이 맡는다 */
+.app {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  background: var(--bg);
+  overflow: clip;
+  container: app / inline-size;
 }
-.tone-warn {
-  background: var(--t-warn-bg);
-  color: var(--t-warn);
+.view {
+  min-width: 0;
+  overflow: auto;
 }
-.tone-warnd {
-  background: var(--t-warnd-bg);
-  color: var(--t-warnd);
+.view > .spin {
+  margin: 48px auto;
 }
-.tone-danger {
-  background: var(--t-danger-bg);
-  color: var(--t-danger);
-}
-.tone-neutral {
-  background: var(--t-neutral-bg);
-  color: var(--t-neutral);
-}
-.tone-muted {
-  background: var(--t-muted-bg);
-  color: var(--t-muted);
-}
-
-/* 떠 있는 카드. 등장할 때 아래에서 떠오른다(--n번째만큼 늦게). */
-.float {
-  background: var(--card);
-  border-radius: 22px;
-  box-shadow: var(--rc);
-  animation: rise 0.8s var(--ease-out) backwards;
-  animation-delay: calc(var(--n, 0) * 90ms);
-}
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 34px;
-    scale: 0.97;
-  }
+.view > .fail {
+  padding: 34px 40px;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.001ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-    transition-delay: 0s !important;
+    animation: none !important;
+    transition: none !important;
   }
-}
-
-/* 연결 선 규칙(색과 모양을 함께): ok 실선 · hold 주황 끊긴 선 · off 회색 점선 · err 빨강 · empty 빈 슬롯 */
-.k-ok {
-  --k: var(--ok);
-  --ks: solid;
-}
-.k-hold {
-  --k: #f59e0b;
-  --ks: dashed;
-}
-.k-off {
-  --k: #969eac;
-  --ks: dotted;
-}
-.k-err {
-  --k: var(--err);
-  --ks: solid;
-}
-.k-empty {
-  --k: var(--faint);
-  --ks: dashed;
-}
-.kicker {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.note {
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.55;
 }

@@ -1,30 +1,47 @@
-import type { CubeMode, CubeSettings, Rules, Slot, Snapshot, WindowId } from "./snapshot";
+import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
+
+export type WorkSize = "big" | "small"; // 큰 작업(여러 과정) · 작은 작업(한 과정)
 
 // 화면 ↔ core 경계. 화면은 이 인터페이스로만 상태를 받는다.
 // 앱은 preload의 window.cubeSpace(core 중계)를, 테스트는 견본으로 도는 가짜(client test/fakeApi.ts)를 쓴다.
-// 조작(배정 · 설정 바꾸기 등)은 화면을 옮기면서 필요한 것만 더한다. 결과는 onSnapshot으로 다시 온다.
+// 조작(설정 바꾸기 등)은 화면을 옮기면서 필요한 것만 더한다. 결과는 onSnapshot으로 다시 온다.
 export type CubeSpaceApi = {
   getSnapshot(): Promise<Snapshot>;
   onSnapshot(listener: (s: Snapshot) => void): () => void; // 돌려받은 함수로 구독을 끊는다
-  setMode(slot: Slot, mode: CubeMode): Promise<void>;
-  assignWindow(slot: Slot, window: WindowId): Promise<void>; // 다른 큐브의 창이면 맞바꾼다
-  assignAi(slot: Slot, profile: string | null): Promise<void>; // 다른 큐브의 구성이면 맞바꾼다. null = 배정 해제
-  setAiChoices(slot: Slot, profiles: string[]): Promise<void>; // AI 모드 전환 목록(순서대로)
-  // 창 화면
-  openApp(slot: Slot, app: string): Promise<void>; // 프로그램을 새로 열어 큐브에 묶는다
-  releaseCube(slot: Slot): Promise<void>; // 묶음 풀기: 창은 최소화, 큐브는 ?로 남는다
-  windowCommand(window: WindowId, cmd: WindowCommand): Promise<void>;
+  setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
+  findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
+  // 용도
+  draftUsage(purpose: string, size: WorkSize): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
+  saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
+  deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
+  addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 전환 목록 끝에 덧붙인다. 같은 것이 있으면 그대로
+  removeCubeSetting(slot: Slot, usage: string): Promise<void>; // 그 프리셋의 줄을 모두 전환 목록에서 뺀다(프리셋은 남는다)
+  // 스킬
+  installSkill(id: string): Promise<void>; // 목록 스킬을 받아 둔다. 받은 파일이 목록과 다르거나 받지 못하면 거절. 이미 받았거나 받는 중이면 다시 받지 않는다
+  importLocalSkills(): Promise<number>; // 내 PC(~/.claude/skills)의 스킬을 불러온다. 불러온 개수
+  // 창 화면(창은 큐브를 돌려서 고르므로 화면에서 배정 · 조작하지 않는다)
   setMonitor(no: number): Promise<void>;
-  setCubeSettings(slot: Slot, patch: Partial<Omit<CubeSettings, "slot">>): Promise<void>;
   // 설정 화면
   setRules(patch: Partial<Rules>): Promise<void>;
+  setPrefs(patch: Partial<Prefs>): Promise<void>;
   startPairing(): Promise<number>; // 장치 추가 시작: 켜진 미등록 큐브 수(빈 슬롯 수까지)를 돌려준다. 0이면 시작하지 않는다
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
+  // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
+  startAi(slot: Slot, task: string): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
+  stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
+  answerAi(slot: Slot, yes: boolean): Promise<void>; // 묻는 중일 때의 답. 아니면 거절
+  // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
+  connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
+  disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다
 };
 
-// 열린 창 버튼: 왼쪽 · 오른쪽 절반, 최소화 · 올리기, 항상 위, 닫기
-export type WindowCommand = "left" | "right" | "min" | "top" | "close";
-
-// HW 통합 후 제거: core가 붙을 패드(hw = pad-gateway, sw = 가상 패드 pad-sim)
-export type Source = "hw" | "sw";
+// 화면이 보내는 프리셋 초안. 맡는 AI(provider) · md · sha256 · 판 · 저장 시각은 core가 채운다
+export type UsageDraft = {
+  name: string;
+  purpose: string;
+  frame: FrameId;
+  priorities: string[];
+  flags: UsageFlag[];
+  stages: { key: string; title: string; access: "read" | "write"; tasks: string[]; skills: string[] }[];
+};

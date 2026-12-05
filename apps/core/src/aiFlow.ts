@@ -1,0 +1,50 @@
+import type { AiFlow } from "@cubespace/protocol";
+
+// Codex 대화 항목(ThreadItem, codex-cli 0.172.0) 하나를 AI 창 흐름 한 줄로 옮긴다. 화면에 실을 것이 없는 항목은 null.
+// 스킬을 쓴 전용 사건은 없고, 임시 폴더에 둔 그 스킬의 SKILL.md를 읽는 명령으로 온다.
+
+export const TEXT_MAX = 4_000; // 화면에 싣는 글 하나
+const COMMAND_MAX = 120; // 실행 줄의 명령 글
+
+const str = (x: unknown) => (typeof x === "string" ? x : "");
+const cut = (x: string) => x.slice(0, TEXT_MAX);
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
+
+export function flowOf(
+  item: unknown,
+  phase: "started" | "completed",
+  ctx: { skillFiles: ReadonlyMap<string, string>; called: ReadonlySet<string> }, // skillFiles = SKILL.md 경로 → 스킬 id
+): AiFlow | null {
+  if (!isObj(item) || typeof item.id !== "string") return null;
+  const { id } = item;
+  const busy = phase === "started";
+  switch (item.type) {
+    case "agentMessage": {
+      const text = str(item.text);
+      if (busy || !text.trim()) return null;
+      return { id, kind: item.phase === "final_answer" ? "end" : "say", text: cut(text) };
+    }
+    case "commandExecution": {
+      const actions = Array.isArray(item.commandActions) ? item.commandActions.filter(isObj) : [];
+      // 폴더를 본 뒤 SKILL.md를 읽는 명령처럼 스킬 읽기가 첫 행동이 아니어도 스킬 줄이다
+      for (const x of actions) {
+        const skill = x.type === "read" ? ctx.skillFiles.get(str(x.path)) : undefined;
+        if (skill !== undefined) return { id, kind: "skill", skill, by: ctx.called.has(skill) ? "user" : "self", busy };
+      }
+      const a = Array.isArray(item.commandActions) && isObj(item.commandActions[0]) ? item.commandActions[0] : {};
+      if (a.type === "read") return { id, kind: "act", verb: "read", text: cut(str(a.name)), busy };
+      if (a.type === "listFiles")
+        return { id, kind: "act", verb: "list", text: cut(typeof a.path === "string" ? a.path : "."), busy };
+      if (a.type === "search") return { id, kind: "act", verb: "search", text: cut(str(a.query)), busy };
+      return { id, kind: "act", verb: "run", text: str(item.command).slice(0, COMMAND_MAX), busy };
+    }
+    case "fileChange": {
+      const changes = Array.isArray(item.changes) ? item.changes : [];
+      const first = isObj(changes[0]) ? str(changes[0].path) : "";
+      const more = changes.length > 1 ? ` 외 ${changes.length - 1}개` : "";
+      return { id, kind: "act", verb: "edit", text: cut(first + more), busy };
+    }
+    default:
+      return null;
+  }
+}

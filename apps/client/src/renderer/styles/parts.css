@@ -1,0 +1,525 @@
+/* 공용 부품. 시안 app-screens.html의 값 그대로 */
+
+/* 알림 글 */
+.toast {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 86%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  color: var(--on-ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--pop-shadow);
+  animation: toast 0.4s var(--back);
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+}
+/* 사라질 때는 0.15초에 흐려진다(useToast가 0.15초 뒤에 떼어 낸다) */
+.toast.leaving {
+  animation: toast-out 0.15s var(--io) forwards;
+}
+@keyframes toast-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* 도는 표시: 상태를 받기 전(시안 만드는 과정의 도는 표시와 같은 모양) */
+.spin {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line2);
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* 장치 그림 공용 부품(시안 .face · .ct · .bat · .btn). 시안 app-screens.html의 값 그대로 */
+.ledoff {
+  fill: rgba(255, 255, 255, 0.075);
+}
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.face .rim {
+  fill: none;
+  stroke: var(--hw-rim);
+  stroke-width: 0.5;
+}
+.face .well {
+  fill: #040405;
+}
+.face .off {
+  fill: rgba(255, 255, 255, 0.055);
+}
+.ct {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: linear-gradient(var(--hw2), var(--hw));
+  box-shadow: inset 0 0 0 1px var(--hw-edge);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.ct[style] {
+  box-shadow:
+    inset 0 0 0 1px var(--hw-edge),
+    0 2px 0 -0.5px var(--z);
+}
+.bat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.bat svg {
+  width: 21px;
+  height: 11px;
+  flex: none;
+}
+.bat .o {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+.bat .n,
+.bat .f {
+  fill: currentColor;
+}
+.bat .n {
+  opacity: 0.55;
+}
+.bat.low {
+  color: var(--warn);
+}
+.bat.crit {
+  color: var(--bad);
+}
+.bat.chg .f {
+  fill: var(--ok-l);
+  animation: breathe 1.8s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: var(--sunk);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    transform 0.15s var(--p1o),
+    background 0.15s,
+    opacity 0.15s;
+}
+.btn:hover {
+  background: var(--sunk2);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: scale(0.96);
+}
+.btn.pri {
+  background: var(--accent);
+  color: #fff;
+}
+.btn.pri:hover {
+  opacity: 0.86;
+}
+.btn.sm {
+  height: 28px;
+  padding: 0 11px;
+  font-size: 12.5px;
+}
+.btn.ghost {
+  background: none;
+  color: var(--muted);
+}
+.btn.ghost:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 장치 정보가 뜨는 면(시안 .pop · .hov): 마우스를 올리면 뜨는 말풍선과 눌렀을 때 뜨는 창. 둘 다 테마를 따르는 재질이고(뒤가 흐리게 비친다),
+   꼬리가 가리키는 장치의 것이다. 테두리는 바깥 그림자 한 줄로 긋고 꼬리는 바깥쪽 절반만 그린다(비치는 면이 겹쳐 꼬리 자리만 진해지는 일을 막는다) */
+.pop,
+.hov {
+  position: absolute;
+  color: var(--ink);
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    var(--pop-shadow);
+}
+.pop::before,
+.hov::before {
+  content: "";
+  position: absolute;
+  left: var(--ox, 50%);
+  top: -5.5px;
+  width: 11px;
+  height: 11px;
+  translate: -50% 0;
+  rotate: 45deg;
+  background: var(--mat);
+  border: 1px solid var(--mat-line);
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 3px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.hov.up::before {
+  top: auto;
+  bottom: -5.5px;
+  rotate: 225deg;
+}
+.hov.side::before {
+  left: auto;
+  right: -5.5px;
+  top: var(--oy, 50%);
+  translate: 0 -50%;
+  rotate: 135deg;
+}
+.pop {
+  z-index: 20;
+  width: 316px;
+  padding: 14px;
+  border-radius: 16px;
+  display: grid;
+  gap: 12px;
+  animation: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  transform-origin: var(--ox, 50%) 0;
+}
+.pop.wide {
+  width: 388px;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+.pop header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding-left: 2px;
+}
+.pop header .tile {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.pop header > div {
+  flex: 1;
+  min-width: 0;
+}
+.pop header b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.pop header small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.pop .x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--sunk);
+  color: var(--muted);
+}
+.pop .x:hover {
+  background: var(--sunk2);
+  color: var(--ink);
+}
+.ic {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hov {
+  z-index: 15;
+  min-width: 224px;
+  max-width: 336px;
+  padding: 11px 5px 5px;
+  border-radius: 14px;
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+  animation: hov 0.14s ease-out;
+}
+@keyframes hov {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+/* 표지(시안 .tag) */
+.tag {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tag.warn {
+  color: var(--warn);
+}
+.tag.use {
+  background: var(--accent);
+  color: #fff;
+}
+.btn.danger {
+  color: var(--bad);
+}
+
+/* 알약 고르기(시안 .seg). 고른 조각은 ::before로 그려 옮길 때 조각만 미끄러진다 */
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--sunk);
+}
+.seg button {
+  position: relative;
+  isolation: isolate;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transition:
+    transform 0.15s var(--p1o),
+    translate 0.12s var(--p1o),
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+.seg button:active {
+  transform: scale(0.96);
+}
+.seg button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--thumb);
+  box-shadow: var(--thumb-shadow);
+}
+
+/* 스위치(시안 .sw): 누르고 있는 동안 손잡이가 늘어난다 */
+.sw {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--sunk2);
+  transition: background 0.2s;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  transition:
+    translate 0.2s var(--p2o),
+    width 0.2s var(--p2o);
+}
+.sw[aria-checked="true"] {
+  background: var(--accent);
+}
+.sw[aria-checked="true"]::after {
+  translate: 16px 0;
+}
+.sw:active::after {
+  width: 22px;
+}
+.sw[aria-checked="true"]:active::after {
+  translate: 12px 0;
+}
+
+/* 꾹 눌러 끌기(시안 .press · .dsrc · .dghost · .dzone): 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오르고, 놓을 자리가 나타난다 */
+.lib .pitem,
+.pside .prow {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.press {
+  transform: scale(0.97);
+  transition: transform 0.3s var(--p1o);
+}
+.dsrc {
+  opacity: 0.3;
+}
+.dghost {
+  position: fixed;
+  z-index: 60;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 16px 0 10px;
+  border-radius: 12px;
+  background: var(--mat);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  backdrop-filter: saturate(180%) blur(28px);
+  box-shadow:
+    0 0 0 1px var(--mat-line),
+    0 18px 40px -8px rgba(0, 0, 0, 0.36);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dghost > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  rotate: -2deg;
+  animation: dgin 0.2s var(--back) backwards;
+}
+.dghost .face {
+  width: 26px;
+  height: 26px;
+}
+@keyframes dgin {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+@keyframes dzin {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.dzone {
+  display: grid;
+  gap: 9px;
+  margin: 2px 4px 8px;
+  padding: 10px 10px 11px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--line2);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  animation: dzin 0.16s var(--p1o) backwards;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+.dzone.dover {
+  border-color: var(--accent-ink);
+  background: color-mix(in srgb, var(--accent-ink) 9%, transparent);
+  color: var(--ink);
+}
+.dcubes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 28px));
+  justify-content: space-between;
+  gap: 4px;
+}
+.dcubes .ct {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  font-size: 13px;
+  transition:
+    transform 0.2s var(--back),
+    box-shadow 0.15s,
+    opacity 0.15s;
+}
+.dcubes .ct.has {
+  opacity: 0.3;
+}
+.dcubes .ct.dover {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px var(--accent-ink);
+}

@@ -1,0 +1,157 @@
+import {
+  aiCell,
+  FRAMES,
+  isSmall,
+  settingLabel,
+  stageAccess,
+  type AiPhase,
+  type AiRun,
+  type AiStageRef,
+  type Cube,
+  type Slot,
+  type Snapshot,
+} from "@cubespace/protocol";
+
+// AI 창(?ai=<슬롯>)이 그릴 값. 스냅샷에서 셈만 하고 화면 글자는 컴포넌트가 붙인다.
+export type AiState = "noCodex" | "noAccount" | "noPreset" | "ready" | AiPhase;
+export type AiSkillRow = { id: string; name: string; ok: boolean }; // ok = 받아 둠
+export type AiView = {
+  cube: Cube | null;
+  state: AiState;
+  name: string; // 프리셋 이름. 작업이 있으면 작업에 담긴 것
+  scope: string; // 범위 글("전체 과정", "기획만")
+  pipe: { key: string; title: string; on: boolean; now: boolean; done: boolean }[];
+  stage: AiStageRef | null; // 머리 · 안내가 보이는 과정: 작업이 있으면 그 작업의 지금 과정, 없으면 지금 줄의 첫 과정
+  tasks: string[]; // 작업이 없을 때 처음 과정의 할 일
+  small: boolean; // 작은 작업 틀(quick)
+  ai: AiRun | null;
+  cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
+  // 입력칸 줄이 보이는 과정: 일하는 동안(run · ask)은 하는 중인 과정, 아니면 다음에 보내면 시킬 작업(지금 줄)의 첫 과정
+  input: AiStageRef | null;
+  skills: AiSkillRow[]; // input에 붙은 스킬(스킬 단추 · 목록 · $ 고르기)
+  noPreset: boolean; // 일하지 않는데 지금 줄이나 그 프리셋이 없다: 보낼 수 없다
+  folder: string; // 작업 폴더의 마지막 이름(일하는 동안은 그 작업의 것, 그 밖은 다음 작업이 쓸 설정의 것). 없으면 ""
+  effort: 0 | 1 | 2;
+  effortEdit: boolean;
+};
+
+// 일하는 중이고 하는 중인 줄이 없으면(말이 나오기 직전) "생각하는 중"
+export const thinking = (ai: AiRun): boolean =>
+  ai.phase === "run" && !ai.flow.some((f) => (f.kind === "act" || f.kind === "skill") && f.busy);
+
+const EPS = 1e-9;
+
+// 정규화 사각형 [x0, y0, x1, y1]을 화면 칸 이름으로
+export const cellName = ([x0, y0, x1, y1]: [number, number, number, number]): string => {
+  const h = x0 <= EPS && x1 >= 1 - EPS ? "" : x1 <= 0.5 + EPS ? "왼쪽" : x0 >= 0.5 - EPS ? "오른쪽" : "가운데";
+  const v = y0 <= EPS && y1 >= 1 - EPS ? "" : y1 <= 0.5 + EPS ? "위" : y0 >= 0.5 - EPS ? "아래" : "가운데";
+  if (!h && !v) return "화면 전체";
+  return `화면 ${[h, v].filter(Boolean).join(" ")} ${h && v ? "칸" : "절반"}`;
+};
+
+// 작업에 담긴 과정으로 만든 범위 글(settingLabel과 같은 모양)
+const runScope = (a: AiRun): string =>
+  a.stage === "all" ? (a.stages.length === 1 ? a.stages[0]!.title : "전체 과정") : `${a.stages[0]?.title ?? a.stage}만`;
+
+// keys가 all의 부분 수열(같은 차례)인가
+function inOrder(keys: string[], all: string[]): boolean {
+  let i = 0;
+  for (const k of all) if (k === keys[i]) i++;
+  return i === keys.length;
+}
+
+export function aiView(s: Snapshot, slot: Slot): AiView {
+  const cube = s.cubes.find((c) => c.slot === slot) ?? null;
+  const ai = cube?.ai ?? null;
+  const set = cube?.settings[cube.current];
+  const nu = set && s.usages.find((x) => x.id === set.usage); // 지금 줄의 프리셋: 다음에 보내면 시킬 작업
+  const u = ai ? s.usages.find((x) => x.id === ai.usage) : nu; // 작업이 있으면 그 작업의 프리셋만(지워졌으면 없음)
+  const cur = ai ? undefined : nu; // 작업이 없을 때 쓰는 지금 줄의 프리셋
+  const range = nu && set ? nu.stages.filter((x) => set.stage === "all" || x.key === set.stage) : [];
+  const first = range[0];
+  const next: AiStageRef | null =
+    nu && first
+      ? {
+          key: first.key,
+          title: first.title,
+          access: stageAccess(nu.frame, first.key) ?? first.access,
+          skills: [...first.skills],
+        }
+      : null;
+
+  let state: AiState;
+  if (ai) state = ai.phase;
+  else if (s.account.state === "none") state = "noCodex";
+  else if (s.account.state !== "on") state = "noAccount";
+  else if (!cur || !set) state = "noPreset";
+  else state = "ready";
+
+  let pipe: AiView["pipe"] = [];
+  let stage: AiStageRef | null = null;
+  let tasks: string[] = [];
+  if (ai) {
+    const keys = ai.stages.map((x) => x.key);
+    const nowKey = ai.stages[Math.min(ai.at, ai.stages.length - 1)]?.key;
+    const fin = ai.phase === "done";
+    const all =
+      u &&
+      inOrder(
+        keys,
+        u.stages.map((x) => x.key),
+      )
+        ? u.stages
+        : ai.stages;
+    pipe = all.map((x) => {
+      const k = keys.indexOf(x.key);
+      const on = k >= 0;
+      return { key: x.key, title: x.title, on, now: on && !fin && x.key === nowKey, done: on && (fin || k < ai.at) };
+    });
+    stage = ai.stages[Math.min(ai.at, ai.stages.length - 1)] ?? null;
+  } else if (cur && set) {
+    pipe = cur.stages.map((x) => ({
+      key: x.key,
+      title: x.title,
+      on: range.includes(x),
+      now: x === first,
+      done: false,
+    }));
+    if (first) {
+      stage = next;
+      tasks = [...first.tasks];
+    }
+  }
+
+  // 끝난 작업의 모습은 남아도, 입력칸 줄은 다음에 보내면 시킬 작업을 보인다(끝난 작업의 과정 · 스킬이 아니다)
+  const working = ai?.phase === "run" || ai?.phase === "ask";
+  const input = working ? stage : next;
+  const skills = (input?.skills ?? []).map((id) => {
+    const sk = s.skills.find((x) => x.id === id);
+    return { id, name: sk?.name ?? id, ok: !!sk?.installed };
+  });
+  const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
+  // 폴더 표지도 입력칸 줄이라 일하는 동안만 그 작업의 폴더다
+  const folder = (working && ai ? ai.workDir : s.settings.prefs.workDir).split(/[\\/]/).filter(Boolean).at(-1) ?? "";
+
+  return {
+    cube,
+    state,
+    name: ai?.name ?? cur?.name ?? "",
+    scope: ai ? runScope(ai) : cur && set ? settingLabel(cur, set.stage) : "",
+    pipe,
+    stage,
+    tasks,
+    small: ai
+      ? u
+        ? isSmall(u.frame)
+        : ai.stages.length === 1 && ai.stages[0]!.key === FRAMES.quick.stages[0]![0]
+      : !!cur && isSmall(cur.frame),
+    ai,
+    cell: place ? cellName(place.rect) : "",
+    input,
+    skills,
+    noPreset: !working && !nu,
+    folder,
+    effort: cube?.effort ?? 1,
+    effortEdit: !!cube?.effortEdit,
+  };
+}

@@ -16,10 +16,13 @@ export async function serveClients(path: string, api: CubeSpaceApi, onShutdown: 
       const fn = (api as Record<ApiMethod, (...a: unknown[]) => Promise<unknown>>)[method];
       if (typeof fn !== "function" || (method as string) === "onSnapshot")
         return c.reply(e.id, { ok: false, error: `없는 메서드: ${method}` });
-      fn(...args).then(
-        (value) => c.reply(e.id, { ok: true, value: value ?? null }),
-        (err: Error) => c.reply(e.id, { ok: false, error: err.message }),
-      );
+      // 메서드가 바로 던져도(디스크 가득 등) 그 호출의 실패로 답한다. 그대로 두면 core가 죽는다
+      Promise.resolve()
+        .then(() => fn(...args))
+        .then(
+          (value) => c.reply(e.id, { ok: true, value: value ?? null }),
+          (err: Error) => c.reply(e.id, { ok: false, error: err.message }),
+        );
     });
   });
 }

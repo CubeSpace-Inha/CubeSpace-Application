@@ -1,34 +1,264 @@
 import type { Conn } from "@cubespace/protocol/pipe";
-import { PAD_CHECK, type CubeSpaceApi, type PadCube, type PadToCore } from "@cubespace/protocol";
+import {
+  PAD_CHECK,
+  PAD_H,
+  PAD_W,
+  cellOf,
+  dialAi,
+  isAiCell,
+  tapAi,
+  type Cube,
+  type DialLevel,
+  type CubeRunState,
+  type PadCube,
+  type PadToCore,
+  type Snapshot,
+  type WinInfo,
+  type WindowCommand,
+  type WindowId,
+} from "@cubespace/protocol";
 import { battLevel } from "./api";
-import type { Store } from "./store";
+import { bindWindow, release, switchMode } from "./bind";
+import { leftOut } from "./notice";
+import { cubeLed, padCells } from "./display";
+import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
 
-// 패드 프로그램(pad-gateway · pad-sim) 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
-// 미정: 큐브 상태 기계(들림 대기 · 끊김 보류 …)와 LED 명령은 아직 없다. 자리 · 연결 · 배터리만 옮긴다.
-export function createPadLink(store: Store, api: CubeSpaceApi) {
+const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
+const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
+const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
+import { inLayout, pushLines, relayout, type Store } from "./store";
+
+// 그 큐브의 칸이 지금 배치에 있는가(창 모드는 맡은 창, AI 모드는 ai:<mac4>)
+const shownIn = (s: Snapshot, c: Cube) => {
+  const key = cellOf(c);
+  return s.layout.some((l) => l.window === key);
+};
+
+// 창은 그대로 두고 자리만 비우는 길(무선이 끊긴 채 빛이 사라짐 · 재인식 대기가 끝남)에서도 AI 칸은 배치에서 뺀다.
+// AI 칸에는 옮기지 않을 창이 없다. 창 명령은 보내지 않는다
+function clearXy(s: Snapshot, c: Cube) {
+  if (c.mode === "ai" && shownIn(s, c)) relayout(s);
+  c.xy = null;
+}
+
+// 패드 프로그램 연결. 패드가 알려 준 큐브를 등록된 큐브(mac4)에 반영한다.
+// 패드에서 빼면(xy: null) 기다리지 않고 묶인 창을 rules.lift대로 내린다. 살짝 뜨면(lifted) 자리와 배치는 그대로 두고 상태만 바꾼다.
+// 안 묶인 창 모드 큐브를 놓으면 밑의 보이는 안 묶인 창에 묶고, 저전압이면 창은 둔 채 묶임만 푼다.
+// 윗면 led와 패드 창 그림은 상태가 바뀔 때 바뀐 것만 보낸다(display.ts). 미정: 끊김 보류 같은 나머지 상태 기계는 아직 없다.
+export function createPadLink(
+  store: Store,
+  side: {
+    command(hwnd: string, cmd: WindowCommand): void;
+    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
+  },
+) {
   const known = new Map<string, PadCube>();
+  // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
+  const held = new Map<string, CubeRunState>();
+  let padConn: Conn | null = null;
+  // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
+  const levels = new Map<string, DialLevel>();
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  let waitBack: ReturnType<typeof setTimeout> | undefined;
+  let expired = false; // 다시 붙은 뒤 15 s가 지났다
+  let waitLate: ReturnType<typeof setTimeout> | undefined;
 
-  // 등록된 큐브에 패드 상태를 옮긴다. 패드가 모르는 큐브는 끊김
-  function reflect() {
+  // 패드가 붙은 뒤 15 s 안에 돌아오지 않고 무선도 끊긴 큐브는 패드 밖으로 친다. 사용자가 뺐는지 모르니 창은 내리지도
+  // 옮기지도 않고(배치는 다음 계기에 다시 한다, 저전압과 같음), 늦게 돌아와도 놓은 것으로 보지 않게 재인식 대기로 둔다.
+  // 무선이 붙어 있는 큐브는 아직 식별 중일 수 있어 계속 기다린다(N2)
+  function giveUp() {
+    waitBack = undefined;
+    expired = true;
     store.change((s) => {
-      for (const c of s.cubes) {
-        const p = known.get(c.mac4);
-        c.link = p?.link ?? "down";
-        if (c.link === "down") c.downReason = "link";
-        else delete c.downReason;
-        c.xy = p?.xy ?? null;
-        if (p) {
-          c.battPct = p.battPct;
-          c.battLevel = battLevel(p.battPct);
-        }
-      }
+      for (const c of s.cubes) if (c.state === "recog" && c.link === "down") clearXy(s, c);
     });
   }
 
-  function update(id: string, patch: Partial<PadCube>) {
+  // 60 s가 지나도 다시 놓이지 않은 큐브는 끊긴 동안 치운 것으로 보고 자리를 비우고 남은 창을 다시 나눈다(창은 내리지 않는다).
+  // 재인식 대기는 남겨 늦게 돌아와도 놓은 것으로 보지 않는다(X1)
+  function giveUpLate() {
+    waitLate = undefined;
+    store.change((s) => {
+      let shown = false;
+      for (const c of s.cubes)
+        if (c.state === "recog" && c.xy) {
+          shown ||= inLayout(s, c);
+          c.xy = null;
+        }
+      if (shown) relayout(s);
+    });
+  }
+  // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
+  const sentLed = new Map<string, string>();
+  let sentFrame = "";
+  const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
+
+  // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
+  function redraw() {
+    if (!padConn) return;
+    const s = store.get();
+    for (const c of s.cubes) {
+      const on = c.ai?.phase === "fail";
+      if ((sentError.get(c.mac4) ?? false) !== on) {
+        sentError.set(c.mac4, on);
+        padConn.send("error", { cubeId: c.mac4, on });
+      }
+      const led = cubeLed(s, c);
+      const key = JSON.stringify(led);
+      if (sentLed.get(c.mac4) === key) continue;
+      sentLed.set(c.mac4, key);
+      padConn.send("led", led);
+    }
+    const geo = side.geometry();
+    const cells = padCells(
+      s,
+      [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+    );
+    if (cells !== sentFrame) {
+      sentFrame = cells;
+      padConn.send("padFrame", { cells });
+    }
+  }
+
+  // 넘기는 중(0이 아님)에 그 큐브의 다이얼 소식이 2.5 s 없으면 0이 빠진 것으로 보고 확정 없이 닫는다(되풀이는 1 s마다)
+  function watchDial() {
+    clearTimeout(quiet);
+    quiet = undefined;
+    const p = store.get().picker;
+    if (!p || p.level === 0) return;
+    quiet = setTimeout(() => {
+      quiet = undefined;
+      store.change((s) => {
+        if (s.picker?.slot === p.slot && s.picker.level !== 0) s.picker = null;
+      });
+    }, DIAL_QUIET_MS);
+  }
+
+  // 살짝 뜬 동안 고르기로 창을 묶었으면 run으로(bindWindow 규칙), 풀었으면 unbind가 둔 idle을 그대로 둔다
+  function restore(c: Cube) {
+    const back = held.get(c.mac4);
+    if (back === undefined) return;
+    held.delete(c.mac4);
+    levels.delete(c.mac4); // 다시 놓은 방향이 다이얼 0이다
+    if (c.state === "lifted") c.state = back === "idle" && c.window ? "run" : back;
+  }
+
+  // 놓은 자리(배치와 같은 PAD_W · PAD_H 비율로 화면에 옮김) 밑에서 가장 앞의 보이는 안 묶인 창. 고르기 후보 규칙을 따른다
+  function windowUnder(s: Snapshot, c: Cube): WindowId | undefined {
+    const x = c.xy![0] / PAD_W;
+    const y = c.xy![1] / PAD_H;
+    const inside = ([x0, y0, x1, y1]: [number, number, number, number]) => x0 <= x && x <= x1 && y0 <= y && y <= y1;
+    // AI 칸은 패드가 맨 앞에 그린다(display.ts). 그 안에 놓으면 칸에 가려 보이지 않는 창을 묶지 않는다
+    if (s.layout.some((p) => isAiCell(p.window) && inside(p.rect))) return undefined;
+    const geo = side.geometry();
+    const ok = new Set(windowItems(s, c).map((i) => i.id));
+    let best: { id: WindowId; z: number } | undefined;
+    for (const w of s.windows) {
+      const g = geo.get(w.id);
+      // 최소화는 250 ms마다 읽은 값으로 본다(스냅샷 status는 붙을 때 값이라 사용자가 다시 띄워도 그대로다)
+      if (!g || g.minimized || !ok.has(w.id) || w.owner !== null) continue;
+      if (inside(g.rect) && (!best || g.z < best.z)) best = { id: w.id, z: g.z };
+    }
+    return best?.id;
+  }
+
+  // 등록된 큐브에 패드 상태를 옮긴다. 패드가 모르는 큐브는 끊김. gone = 이번에 자리가 값 → null로 바뀐 큐브,
+  // placed = 이번 cube 사건의 큐브(놓인 순간이면 밑의 창에 묶는다)
+  function reflect(gone: string[] = [], placed?: string) {
+    const lift = store.get().settings.rules.lift;
+    const lower: string[] = [];
+    store.change((s) => {
+      const shifted: { c: Cube; was: boolean }[] = []; // 선을 밀지 않은 채 움직인 큐브(창 상태가 정해진 뒤 배치를 건드리는지 본다)
+      for (const c of s.cubes) {
+        const p = known.get(c.mac4);
+        const linkWas = c.link;
+        // 저전압 · 잠듦은 BLE가 아직 붙어 있다고 패드가 적어도 끊김으로 본다
+        c.link = p?.lowVolt || p?.asleep ? "down" : (p?.link ?? "down");
+        // 다시 붙은 큐브의 다이얼은 새로 센다: 끊기기 전 단계를 기억하면 첫 돌리기를 되풀이로 보고 버린다(N4)
+        if (c.link !== linkWas) levels.delete(c.mac4);
+        // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
+        if (p) {
+          c.battPct = p.battPct;
+          c.battLevel = battLevel(p.battPct);
+          c.docked = p.docked ?? false;
+          c.charging = p.charging ?? false;
+        }
+        if (c.link === "down") c.downReason = p?.lowVolt ? "lowVolt" : p?.asleep ? "sleep" : c.docked ? "dock" : "link";
+        else delete c.downReason;
+        if (p?.lowVolt && c.window) release(s, c);
+        // 패드가 끊기기 전(또는 앱을 끄기 전) 패드 위였던 큐브: 다시 식별돼도 놓은 것이 아니다(I6)
+        let back = false;
+        if (c.state === "recog") {
+          if (!p?.xy) {
+            // 아직 돌아오지 않음: 끊기기 전 자리 · 배치를 그대로 둔다. 기다린 시간이 지났고 무선도 끊겼으면 자리만 비운다
+            // (창은 내리지도 옮기지도 않고, 돌아와도 놓은 것으로 보지 않게 재인식 대기는 남긴다, N2)
+            if (expired && c.link === "down") clearXy(s, c);
+            continue;
+          }
+          c.state = c.window ? "run" : "idle";
+          if (c.xy) {
+            const far = Math.hypot(p.xy[0] - c.xy[0], p.xy[1] - c.xy[1]) > RETURN_MOVE_MM;
+            // 끊기기 전 자리로 돌아옴: 옮긴 것도 놓은 것도 아니라 배치를 건드리지 않는다.
+            // 끊긴 동안 다른 곳으로 옮겨졌으면 옮긴 것으로 보고 다시 나눈다(묶지는 않는다, N3)
+            if (far && !p.lifted) shifted.push({ c, was: inLayout(s, c) });
+            if (!p.lifted) c.xy = p.xy;
+            continue;
+          }
+          back = true; // 자리를 모르는 채(앱을 다시 켬 · 기다린 시간이 지남) 처음 확정: 맡은 창은 배치에 넣되 밑의 창에 묶지 않는다
+        }
+        // 살짝 뜸: 자리는 앞 값을 지킨다(패드 밖이던 큐브는 밖에 남는다). 패드 위 큐브만 상태를 바꾼다
+        if (p?.lifted && p.xy) {
+          if (c.xy && !held.has(c.mac4)) {
+            held.set(c.mac4, c.state);
+            c.state = "lifted";
+            levels.delete(c.mac4);
+          }
+          continue;
+        }
+        const wasOff = c.xy === null;
+        const xy = p?.xy ?? null;
+        // 살아 있는 큐브나 배치에 든 큐브가 움직이면 배치 계기. 저전압으로 꺼진 큐브의 빛이 사라지는 것은 아니다.
+        // 놓인 큐브가 옮겨 가기만 하면 나누기는 두고 선만 민다. 배치에 들지 않는 큐브는 자리만 바꾼다(막기는 한다)
+        const shown = shownIn(s, c);
+        // 무선이 끊긴 채 빛이 사라지면 뺐는지 꺼졌는지(lowbatt를 못 받음) 모른다: 자리만 비우고 창은 내리지도 옮기지도 않는다
+        const lost = gone.includes(c.mac4) && c.link === "down";
+        const moved = !lost && JSON.stringify(xy) !== JSON.stringify(c.xy) && (c.link === "up" || shown);
+        const was = inLayout(s, c);
+        const pushed = moved && !!xy && pushLines(s, c, xy);
+        if (!xy !== !c.xy) levels.delete(c.mac4); // 놓거나 뺐다: 놓은 방향이 다이얼 0이다
+        if (lost) clearXy(s, c);
+        else c.xy = xy;
+        if (moved && !pushed) shifted.push({ c, was });
+        restore(c);
+        // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)
+        if (c.mac4 === placed && wasOff && !back && c.xy && c.mode === "window" && !c.window) {
+          const id = windowUnder(s, c);
+          if (id) bindWindow(s, c, id);
+        }
+        // AI 모드 큐브가 기억하는 창은 놓거나 빼도 건드리지 않는다
+        const w = c.mode === "window" ? s.windows.find((x) => x.id === c.window) : undefined;
+        if (!w) continue;
+        // 패드 밖이던 큐브를 다시 놓으면 묶인 창이 배치에 돌아온다(applyLayout이 올린다)
+        if (wasOff && c.xy && (w.status === "minimized" || w.status === "noResponse")) w.status = "linked";
+        // 패드에서 사라지면 묶인 창을 바로 내린다. 이미 최소화된 창에는 최소화를 보내지 않는다
+        if (!wasOff && gone.includes(c.mac4) && !lost && !(lift === "min" && w.status === "minimized")) {
+          if (lift === "min") w.status = "minimized";
+          lower.push(w.id);
+        }
+      }
+      if (shifted.some(({ c, was }) => was || inLayout(s, c))) relayout(s);
+      // 고르던 큐브를 들었거나(살짝 뜸 포함) 뺐거나 무선이 끊기면 아무것도 바꾸지 않고 목록을 닫는다(12/01)
+      const pc = s.picker && s.cubes.find((c) => c.slot === s.picker!.slot);
+      if (pc && (pc.link === "down" || !pc.xy || pc.state === "lifted")) s.picker = null;
+    });
+    for (const hwnd of lower) side.command(hwnd, lift === "min" ? "minOnly" : "close");
+  }
+
+  function update(id: string, patch: Partial<PadCube>, placed?: string) {
     const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null };
-    known.set(id, { ...p, ...patch });
-    reflect();
+    const next = { ...p, ...patch };
+    known.set(id, next);
+    reflect(p.xy && !next.xy ? [id] : [], placed);
   }
 
   // 장치 추가 중이면 확인점 안의 켜진 미등록 큐브 하나를 가장 앞 빈 슬롯에 등록한다. 이름은 슬롯 알파벳(0 = A … 5 = F)
@@ -59,15 +289,30 @@ export function createPadLink(store: Store, api: CubeSpaceApi) {
         xy: p.xy,
         window: null,
         icon: "heart",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
+        settings: [],
+        current: 0,
+        effort: 1,
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
       s.pairing!.done.push(slot);
     });
   }
 
+  // 큐브 찾기: 그 큐브의 윗면을 깜빡이게 한다. 패드가 붙어 있지 않으면 false
+  function find(mac4: string): boolean {
+    if (!padConn) return false;
+    padConn.send("find", { cubeId: mac4 });
+    return true;
+  }
+
   function attach(conn: Conn) {
+    padConn = conn;
+    sentLed.clear();
+    sentError.clear();
+    sentFrame = "";
+    redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     conn.onMessage((raw) => {
       const e = raw as PadToCore;
       switch (e.type) {
@@ -76,40 +321,135 @@ export function createPadLink(store: Store, api: CubeSpaceApi) {
             s.pad = { ...s.pad, session: "up", fw: e.payload.fw };
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
+          clearTimeout(waitBack);
+          clearTimeout(waitLate);
+          expired = false;
+          waitBack = waitLate = undefined;
+          if (store.get().cubes.some((c) => c.state === "recog")) {
+            waitBack = setTimeout(giveUp, RETURN_MS);
+            waitLate = setTimeout(giveUpLate, LATE_MS);
+          }
           break;
-        case "sync":
+        case "sync": {
+          const before = [...known.values()].filter((p) => p.xy).map((p) => p.id);
           known.clear();
           for (const p of e.payload.cubes) known.set(p.id, p);
-          reflect();
+          reflect(before.filter((id) => !known.get(id)?.xy));
           tryPair();
-          break;
-        case "cube":
-          update(e.payload.id, { xy: e.payload.xy, link: "up" });
-          tryPair();
-          break;
-        case "diag":
-          update(e.payload.id, { battPct: e.payload.battPct });
-          break;
-        case "button": {
-          // 짧게 = 창 켜고 끄기(큐브 설정 toggle). 고르기(pick)는 화면 쪽 동작이라 아직 없다
-          const s = store.get();
-          const c = s.cubes.find((x) => x.mac4 === e.payload.id);
-          const button = s.settings.cubes.find((x) => x.slot === c?.slot)?.button ?? "toggle";
-          if (c?.window && e.payload.press === "short" && button === "toggle")
-            void api.windowCommand(c.window, "min").catch(() => {});
           break;
         }
+        case "cube":
+          // 빛의 자리만 바꾼다. 연결 · 저전압 · 잠듦은 sync · diag만 바꾼다(끊긴 채 밀리거나 꺼지기 직전인 큐브의 빛도 온다)
+          update(e.payload.id, { xy: e.payload.xy, lifted: e.payload.lifted ?? false }, e.payload.id);
+          tryPair();
+          break;
+        case "diag": {
+          const off = e.payload.lowVolt || e.payload.asleep;
+          update(e.payload.id, {
+            battPct: e.payload.battPct,
+            docked: e.payload.docked ?? false,
+            charging: e.payload.charging ?? false,
+            lowVolt: e.payload.lowVolt ?? false,
+            asleep: e.payload.asleep ?? false,
+            ...(off && { link: "down" as const }),
+          });
+          break;
+        }
+        case "tap": {
+          // 두 번 두드림 = 창 모드 ↔ AI 모드(AI가 묻는 중이면 아니오, 일하는 중이면 무시, ai.ts). 끊김 · 패드 밖 · 고르는 중이면 무시한다
+          let hwnd = null as WindowId | null;
+          const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
+          if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
+          store.change((s) => {
+            const c = s.cubes.find((x) => x.slot === c0.slot)!;
+            if (tapAi(c, 2) === "toggle") hwnd = switchMode(s, c, c.mode === "window" ? "ai" : "window");
+          });
+          if (hwnd) side.command(hwnd, "minOnly");
+          break;
+        }
+        case "dial": {
+          const { id, level } = e.payload;
+          const prev = levels.get(id) ?? 0;
+          levels.set(id, level);
+          const slot = store.get().cubes.find((c) => c.mac4 === id)?.slot;
+          const mine = slot !== undefined && store.get().picker?.slot === slot;
+          // 일하는 중 · 생각 세기를 고치는 중인 큐브의 다이얼은 고르기를 열지 않는다
+          const c0 = store.get().cubes.find((c) => c.mac4 === id);
+          if (c0 && (c0.ai || c0.effortEdit) && !mine && c0.link === "up" && c0.xy && c0.state !== "lifted") {
+            let handled = false;
+            store.change(
+              (s) =>
+                (handled = dialAi(
+                  s.cubes.find((x) => x.slot === c0.slot)!,
+                  prev,
+                  level,
+                )),
+            );
+            if (handled) break;
+          }
+          // 같은 단계의 되풀이는 그 큐브의 목록이 열려 있을 때만 받는다(취소됐거나 다른 큐브에 넘어간 목록을 다시 열지 않는다)
+          if (level !== 0 && level === prev && !mine) break;
+          store.change((s) => dial(s, id, level, Date.now()));
+          if (slot !== undefined && store.get().picker?.slot === slot) watchDial();
+          break;
+        }
+        case "tap1":
+        case "tap3": {
+          // 한 번 = AI의 질문에 예, 세 번 = 생각 세기 고치기. 두 번 두드림과 같은 거름
+          const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
+          if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
+          store.change((s) =>
+            tapAi(
+              s.cubes.find((x) => x.slot === c0.slot)!,
+              e.type === "tap1" ? 1 : 3,
+            ),
+          );
+          break;
+        }
+        case "padButton":
+          // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
+          store.change((s) => {
+            if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
+          });
+          break;
       }
     });
     conn.onClose(() => {
+      if (padConn === conn) padConn = null;
+      sentLed.clear();
+      sentError.clear();
+      sentFrame = "";
       known.clear();
+      levels.clear();
+      clearTimeout(waitBack);
+      clearTimeout(waitLate);
+      waitBack = waitLate = undefined;
+      expired = false;
       store.change((s) => {
         s.pad.session = "lost";
         s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
+        s.picker = null; // 고르기는 아무것도 바꾸지 않고 닫는다
+        // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 두고, 다시 붙어 식별될 때까지 재인식 대기로 둔다
+        for (const c of s.cubes) {
+          restore(c);
+          if (c.xy) c.state = "recog";
+        }
         if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
       });
     });
   }
 
-  return { attach, cubes: () => [...known.values()], tryPair };
+  // 4개 안에 못 드는 큐브가 새로 생기면 그 큐브를 깜빡여 알린다(화면 알림 full4는 notice.ts)
+  store.subscribe((s, prev) => {
+    // 목록이 닫혔거나 0으로 세워졌으면(확정 대기) 다이얼 감시를 멈춘다
+    if (quiet && (!s.picker || s.picker.level === 0 || s.picker.slot !== prev.picker?.slot)) {
+      clearTimeout(quiet);
+      quiet = undefined;
+    }
+    redraw();
+    const before = leftOut(prev);
+    for (const slot of leftOut(s)) if (!before.includes(slot)) find(s.cubes.find((c) => c.slot === slot)!.mac4);
+  });
+
+  return { attach, cubes: () => [...known.values()], tryPair, find, redraw };
 }

@@ -1,78 +1,213 @@
 import type { Conn } from "@cubespace/protocol/pipe";
-import type {
-  AppWindow,
-  LayoutItem,
-  MonitorInfo,
-  Slot,
-  Snapshot,
-  WinInfo,
-  WindowCommand,
-  WinToCore,
+import {
+  isAiCell,
+  type AppWindow,
+  type ItemResult,
+  type LayoutItem,
+  type MonitorInfo,
+  type Snapshot,
+  type WinInfo,
+  type WinIssue,
+  type WindowId,
+  type WindowCommand,
+  type WinToCore,
+  WIN_ERR_ACCESS,
+  WIN_ERR_NOID,
 } from "@cubespace/protocol";
-import type { CubeSpaceApi } from "@cubespace/protocol";
-import { appOf, exeOf } from "./apps";
-import type { Store } from "./store";
+import { SELF_EXES, appOf } from "./apps";
+import { notify } from "./notice";
+import { prune } from "./picker";
+import { relayout, type Store } from "./store";
+
+const POLL_MS = 250;
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
-export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) => void = () => {}) {
+// 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
+export function createWinLink(store: Store, log: (m: string) => void = () => {}, opts: { slowMs?: number } = {}) {
+  const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
-  const launching = new Map<string, Slot>(); // 실행 파일 → 열리면 묶을 큐브
+  let latest: WinInfo[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let gen = 0; // 읽기 차례 번호: 모니터를 바꾸면 앞 모니터 기준으로 읽던 답을 버린다
+  let chosen = false; // 처음 붙을 때만 주 모니터를 고른다(그 뒤는 사용자가 고른 것을 지킨다)
+  let monitors: MonitorInfo[] = []; // 마지막으로 받은 모니터 목록(고른 모니터의 작업 영역을 스냅샷에 싣는다)
+  const workOf = (no: number) => monitors.find((m) => m.no === no)?.work ?? null;
+  const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
+  const geoChanged = () => geoListeners.forEach((f) => f());
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
-    app: appOf(w.exe),
+    app: appOf(w.exe, w.app),
     title: w.title,
     owner: s.cubes.find((c) => c.window === w.hwnd)?.name ?? null,
-    status: w.minimized ? "minimized" : "linked",
+    status: w.elevated ? "excluded" : w.minimized ? "minimized" : "linked",
+    top: w.top,
   });
 
-  function applyLayout(s: Snapshot) {
-    if (!conn || !s.monitor.count) return;
-    const items: LayoutItem[] = s.layout.map((p) => ({ hwnd: p.window, rect: p.rect }));
-    conn.request("applyLayout", { monitor: s.monitor.no, items }).catch((e: Error) => log(`배치 실패: ${e.message}`));
+  // 창 프로그램의 오류 글을 스냅샷 winIssue로 옮긴다. 모르는 오류 글은 표지를 그대로 둔다
+  const setIssue = (issue: WinIssue | null) => {
+    if (store.get().winIssue !== issue) store.change((s) => void (s.winIssue = issue));
+  };
+  const noteIssue = (e: Error) => {
+    if (e.message === WIN_ERR_ACCESS) setIssue("access");
+    else if (e.message === WIN_ERR_NOID) setIssue("unsupported");
+  };
+
+  const isSelf = (w: WinInfo) => SELF_EXES.includes(w.exe.toLowerCase());
+
+  // 배치 결과를 창 상태로 옮긴다. 관리자 권한 창은 excluded, 그 밖의 실패는 noResponse, 성공하면 noResponse를 푼다
+  function applyResults(results: ItemResult[]) {
+    store.change((s) => {
+      for (const r of results) {
+        const w = s.windows.find((x) => x.id === r.hwnd);
+        if (!w) continue;
+        if (r.ok) {
+          if (w.status === "noResponse") w.status = "linked";
+        } else {
+          const was = w.status;
+          w.status = r.error === "관리자 권한 창" ? "excluded" : "noResponse";
+          const owner = s.cubes.find((c) => c.name === w.owner);
+          if (owner && w.status !== was) notify(s, owner.slot, "cantMove", Date.now());
+          if (w.status !== was) relayout(s); // 옮기지 못한 창을 빼고 이번 배치를 마저 맞춘다
+          log(`배치 안 됨 ${r.hwnd}: ${r.error ?? ""}`);
+        }
+      }
+      prune(s);
+    });
   }
 
-  // 배치나 모니터가 바뀌면 다시 옮긴다
+  // 배치 요청은 한 번에 하나만 보낸다. 창 프로그램은 요청을 차례로 처리해, 끄는 동안 쌓이면 ping이 밀려 연결이 끊긴다.
+  // 답을 기다리는 동안 바뀐 배치는 마지막 것만 두었다가 답(성공 · 실패)이 오면 보낸다
+  let busy: Conn | null = null; // 답을 기다리는 요청을 보낸 연결
+  let queued: Snapshot | null = null;
+  function applyLayout(s: Snapshot) {
+    if (!conn || !s.monitor.count) return;
+    if (busy === conn) {
+      queued = s;
+      return;
+    }
+    const c = conn;
+    busy = c;
+    // AI 칸은 앱이 AI 창을 띄우는 자리라 창 어댑터로 보내지 않는다
+    const items: LayoutItem[] = s.layout
+      .filter((p) => !isAiCell(p.window))
+      .map((p) => ({ hwnd: p.window, rect: p.rect }));
+    const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
+    req.then((results) => applyResults(results)).catch((e: Error) => log(`배치 실패: ${e.message}`));
+    const done = () => {
+      if (busy !== c) return; // 그새 새로 붙었으면 옛 대기는 버렸다
+      busy = null;
+      const next = queued;
+      queued = null;
+      if (next) applyLayout(next);
+    };
+    req.then(done, done); // 결과를 옮긴 바로 뒤(같은 차례)에 다음 것을 보낸다
+  }
+
+  // 배치나 모니터가 바뀌면 다시 옮긴다. 모니터가 바뀌면 창 자리도 그 모니터 기준으로 곧바로 다시 읽는다
   store.subscribe((s, prev) => {
     if (JSON.stringify(s.layout) !== JSON.stringify(prev.layout) || s.monitor.no !== prev.monitor.no) applyLayout(s);
+    if (s.monitor.no !== prev.monitor.no && conn) {
+      clearTimeout(timer);
+      poll(conn, 0, ++gen);
+    }
+    // 모니터 번호는 화면 API · 패드 옆 버튼이 바꾸므로 작업 영역은 여기서 그 모니터 것으로 맞춘다
+    const work = workOf(s.monitor.no);
+    if (s.monitor.no !== prev.monitor.no && JSON.stringify(work) !== JSON.stringify(s.monitor.work))
+      store.change((d) => void (d.monitor.work = work));
   });
 
+  // 창 자리 · 앞뒤는 이벤트가 없어 주기로 읽는다(고른 모니터 작업 영역 기준). 한 번이 slowMs를 넘으면 주기를 늘려 부담을 줄인다
+  function poll(c: Conn, wait = POLL_MS, g = gen) {
+    timer = setTimeout(() => {
+      const t0 = performance.now();
+      c.request<WinInfo[]>("listWindows", { monitor: store.get().monitor.no })
+        .then((list) => {
+          if (conn !== c || g !== gen) return;
+          latest = list.filter((w) => !isSelf(w));
+          geoChanged();
+          poll(c, performance.now() - t0 > slowMs ? Math.min(wait * 2, 1000) : POLL_MS, g);
+        })
+        .catch((e: Error) => {
+          log(`창 자리 읽기 실패: ${e.message}`);
+          noteIssue(e);
+          if (conn === c && g === gen) poll(c, wait, g);
+        });
+    }, wait);
+    timer.unref?.();
+  }
+
   async function attach(c: Conn) {
+    clearTimeout(timer);
+    gen++;
     conn = c;
+    busy = null; // 옛 연결의 답을 기다리던 배치는 버리고 새 연결 기준으로 보낸다
+    queued = null;
     c.onClose(() => {
-      if (conn === c) conn = null;
+      if (conn === c) {
+        conn = null;
+        latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
+        geoChanged();
+        clearTimeout(timer);
+      }
     });
     c.onMessage((raw) => {
       const e = raw as WinToCore;
       if (e.type === "windowOpened") {
         const w = e.payload;
+        if (isSelf(w)) return;
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
         });
-        const slot = launching.get(w.exe.toLowerCase());
-        if (slot !== undefined) {
-          launching.delete(w.exe.toLowerCase());
-          void api.assignWindow(slot, w.hwnd).catch(() => {});
-        }
       }
       if (e.type === "windowClosed")
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
-          for (const cube of s.cubes) if (cube.window === e.payload.hwnd) cube.window = null;
+          for (const cube of s.cubes)
+            if (cube.window === e.payload.hwnd) {
+              cube.window = null;
+              if (cube.state === "run") cube.state = "idle";
+              relayout(s); // 맡은 창이 닫히면 묶임이 풀린다
+            }
+          prune(s);
         });
     });
     try {
-      const monitors = await c.request<MonitorInfo[]>("listMonitors", {});
-      const list = await c.request<WinInfo[]>("listWindows", {});
+      monitors = await c.request<MonitorInfo[]>("listMonitors", {});
+      // 처음엔 주 모니터, 그 뒤는 고른 모니터를 지킨다(없어졌으면 주 모니터). 창 자리 · 배치 · 패드 그림이 모두 이 모니터 기준이다
+      const primary = monitors.find((m) => m.primary)?.no ?? 1;
+      const cur = store.get().monitor.no;
+      const no = chosen && cur <= monitors.length ? cur : primary;
+      chosen = true;
+      const list = (await c.request<WinInfo[]>("listWindows", { monitor: no })).filter((w) => !isSelf(w));
+      latest = list;
+      setIssue(null);
       store.change((s) => {
-        s.monitor = { no: s.monitor.no <= monitors.length ? s.monitor.no : 1, count: monitors.length };
+        s.monitor = { no, count: monitors.length, work: workOf(no) };
+        // 사라진 창을 맡던 큐브는 빈다. 같은 번호를 다른 앱 창이 쓰면(다시 켠 PC) 다른 창이라 역시 푼다
+        const before = new Map(s.windows.map((w) => [w.id, w.app]));
+        for (const cube of s.cubes) {
+          if (!cube.window) continue;
+          const w = list.find((x) => x.hwnd === cube.window);
+          const was = before.get(cube.window);
+          if (w && (was === undefined || was === appOf(w.exe, w.app))) continue;
+          cube.window = null;
+          if (cube.state === "run") cube.state = "idle";
+        }
         s.windows = list.map((w) => toWindow(s, w));
-        // 사라진 창을 맡던 큐브는 빈다
-        for (const cube of s.cubes) if (cube.window && !list.some((w) => w.hwnd === cube.window)) cube.window = null;
+        relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
+        prune(s);
       });
+      geoChanged(); // 창 목록이 상태에 들어간 뒤에 그려야 중간 그림이 안 나간다
       applyLayout(store.get());
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);
+      noteIssue(e as Error);
+    }
+    // 붙는 동안 모니터가 바뀌며 걸린 읽기가 있으면 거두고 하나만 돈다
+    if (conn === c) {
+      clearTimeout(timer);
+      poll(c, POLL_MS, ++gen);
     }
   }
 
@@ -81,13 +216,11 @@ export function createWinLink(store: Store, api: CubeSpaceApi, log: (m: string) 
 
   return {
     attach,
+    onGeometry: (f: () => void) => void geoListeners.push(f),
+    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
+      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),
     command(hwnd: string, cmd: WindowCommand) {
       void send("command", { hwnd, cmd, monitor: store.get().monitor.no });
-    },
-    launch(app: string, slot: Slot) {
-      const exe = exeOf(app);
-      launching.set(exe, slot);
-      void send("launch", { exe, args: [] });
     },
   };
 }

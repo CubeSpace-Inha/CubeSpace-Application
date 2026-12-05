@@ -1,0 +1,377 @@
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { stopAi, type AiFlow, type AiRun, type AiStageRef, type Cube, type Slot } from "@cubespace/protocol";
+import { flowOf, TEXT_MAX } from "./aiFlow";
+import { CodexMissing, type Codex } from "./codex";
+import { safeId } from "./skills";
+import type { Store } from "./store";
+
+// 큐브의 AI 작업을 Codex 서버 프로세스로 돌린다.
+// 작업 하나에 프로세스 하나, 과정마다 새 대화. 끝내는 길은 finish 하나이고, 끝난 작업이 뒤늦게 받은 알림 · 열림은 버린다.
+// 언제 시작 · 잇기 · 멈추기를 부를지는 aiRun.ts가 스냅샷의 작업 상태를 보고 정한다.
+
+export const STAGE_LIMIT_MS = 1_200_000; // 과정 하나의 한도(물음을 기다리는 시간은 빼고)
+export const FLOW_MAX = 200; // 흐름 줄 수
+export const HANDOFF_MAX = 32_000; // 다음 과정 입력에 넘기는 앞 과정의 마지막 답
+
+const ASK = "파일을 고쳐도 될까요?";
+const UNDONE = "일을 끝내지 못했어요";
+
+export type AiExec = {
+  start(slot: Slot): void;
+  answered(slot: Slot, yes: boolean): void;
+  stop(slot: Slot): void;
+  stopAll(): void;
+};
+
+type Stage = AiStageRef & { md: string };
+type Loaded = { id: string; name: string; path: string }; // Codex가 목록에 올린 임시 폴더의 스킬
+type Job = {
+  slot: Slot;
+  mac4: string;
+  task: string;
+  workDir: string;
+  priorities: string[];
+  stages: Stage[]; // 시작할 때 복사해 쥔다: 도는 중에 프리셋 · 작업 폴더가 바뀌어도 그대로 간다
+  tmp: string | null; // 이 작업이 만든 스킬 임시 폴더(프로세스를 열기 전에 만든다)
+  at: number;
+  over: boolean;
+  codex: Codex | null;
+  off?: () => void;
+  timer?: ReturnType<typeof setTimeout>;
+  resume?: () => void; // 물음의 답을 기다리는 중
+  thread: string | null;
+  turn: string | null;
+  ctx: { skillFiles: Map<string, string>; called: Set<string> };
+  said?: string; // 이번 과정의 마지막 중간 말 · 마지막 답(화면용으로 자르지 않은 것)
+  answer?: string;
+  last: string; // 앞 과정의 마지막 답
+};
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
+const why = (e: unknown) => (e instanceof Error && e.message) || UNDONE;
+const items = (x: unknown, key: string): unknown[] => (isObj(x) && Array.isArray(x[key]) ? x[key] : []);
+
+// 폴더 안의 보통 파일과 폴더만 복사한다(링크는 따라가지 않는다)
+function copyTree(src: string, dst: string) {
+  mkdirSync(dst);
+  for (const e of readdirSync(src, { withFileTypes: true })) {
+    if (e.isDirectory()) copyTree(join(src, e.name), join(dst, e.name));
+    else if (e.isFile()) copyFileSync(join(src, e.name), join(dst, e.name));
+  }
+}
+const lstat = (p: string) => lstatSync(p, { throwIfNoEntry: false });
+
+// 기본 모델이 받는 세기 목록에서 보통(1)이면 주지 않고, 낮음 · 높음은 기본값 바로 앞 · 뒤 것. 모르면 주지 않는다
+async function effortOf(codex: Codex, level: 0 | 1 | 2): Promise<string | undefined> {
+  if (level === 1) return undefined;
+  try {
+    const m = items(await codex.call("model/list", {}), "data").find((x) => isObj(x) && x.isDefault === true);
+    if (!isObj(m)) return undefined;
+    const list = items(m, "supportedReasoningEfforts").map((x) => (isObj(x) ? x.reasoningEffort : undefined));
+    const i = list.indexOf(m.defaultReasoningEffort);
+    const e = i < 0 ? undefined : list[level === 0 ? i - 1 : i + 1];
+    return typeof e === "string" ? e : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// 같은 id의 줄은 바꾸고 없으면 덧붙인다. 넘치면 접힌 앞 과정이 아닌 가장 오래된 줄부터 버린다
+function put(flow: AiFlow[], row: AiFlow) {
+  const i = flow.findIndex((f) => f.id === row.id);
+  if (i >= 0) flow[i] = row;
+  else flow.push(row);
+  while (flow.length > FLOW_MAX) {
+    const k = flow.findIndex((f) => f.kind !== "prev");
+    if (k < 0) break;
+    flow.splice(k, 1);
+  }
+}
+
+export function createAiExec(o: { store: Store; dataDir: string; open: () => Promise<Codex> }): AiExec {
+  const jobs = new Map<Slot, Job>(); // 슬롯마다 지금 도는 작업
+  const live = new Set<Codex>(); // 아직 끝나지 않은 프로세스(닫은 뒤 끝나기를 기다리는 것 포함)
+
+  const cubeOf = (job: Job) => o.store.get().cubes.find((c) => c.slot === job.slot && c.mac4 === job.mac4);
+
+  // 그 큐브에 작업이 있을 때만 고친다(슬롯이 비었거나 다른 큐브가 들어왔으면 건드리지 않는다)
+  function write(job: Job, fn: (a: AiRun, c: Cube) => void) {
+    if (!cubeOf(job)?.ai) return;
+    o.store.change((s) => {
+      const c = s.cubes.find((x) => x.slot === job.slot)!;
+      fn(c.ai!, c);
+    });
+  }
+  const edit = (job: Job, fn: (a: AiRun, c: Cube) => void) => {
+    if (jobs.get(job.slot) === job) write(job, fn);
+  };
+
+  const interrupt = (job: Job) => {
+    if (job.codex && job.thread && job.turn)
+      void job.codex.call("turn/interrupt", { threadId: job.thread, turnId: job.turn }).catch(() => {});
+  };
+
+  function finish(job: Job, phase: "done" | "halt" | "fail", error?: string) {
+    if (job.over) return;
+    job.over = true;
+    const mine = jobs.get(job.slot) === job;
+    if (mine) jobs.delete(job.slot);
+    clearTimeout(job.timer);
+    job.off?.();
+    job.resume?.();
+    job.codex?.close();
+    try {
+      if (job.tmp) rmSync(job.tmp, { recursive: true, force: true });
+    } catch {
+      // 못 지워도 다음 작업은 새 이름의 폴더를 쓴다
+    }
+    if (!mine) return;
+    write(job, (a, c) => {
+      for (const f of a.flow) if ("busy" in f) f.busy = false;
+      if (phase === "halt") return stopAi(c); // 멈추기는 stopAi가 이미 썼다. Codex가 스스로 멈춘 것만 여기서 쓴다
+      if (a.phase !== "run" && a.phase !== "ask") return;
+      delete a.ask;
+      a.phase = phase;
+      if (error !== undefined) a.error = error.slice(0, TEXT_MAX);
+    });
+  }
+
+  // 작업마다 <데이터 폴더>/ai 안에 새 이름의 폴더를 만든다. ai가 링크(Windows 연결점 포함)면 그 너머에 쓰거나
+  // 지우지 않게 아무것도 지우지 않고 실패한다
+  function makeTmp(): string {
+    const root = resolve(o.dataDir, "ai");
+    try {
+      mkdirSync(root, { recursive: true });
+      if (!lstat(root)?.isDirectory()) throw new Error("not a directory");
+      return mkdtempSync(join(root, "run-"));
+    } catch {
+      throw new Error("작업 폴더를 준비하지 못했어요");
+    }
+  }
+
+  // 과정의 받은 스킬만 이 작업의 임시 폴더에 복사한다(앞 과정의 것은 비운다): 한 조각짜리 안전한 id · 스냅샷에 받음으로
+  // 있음 · <데이터 폴더>/skills/<id>가 링크가 아닌 폴더이고 그 안의 SKILL.md가 보통 파일인 것. 복사한 id를 돌려준다
+  function copySkills(tmp: string, st: Stage): string[] {
+    for (const name of readdirSync(tmp)) rmSync(join(tmp, name), { recursive: true, force: true });
+    const installed = new Set(
+      o.store
+        .get()
+        .skills.filter((k) => k.installed)
+        .map((k) => k.id),
+    );
+    const out: string[] = [];
+    for (const id of new Set(st.skills)) {
+      if (!safeId(id) || !installed.has(id)) continue;
+      const src = join(o.dataDir, "skills", id);
+      if (!lstat(src)?.isDirectory() || !lstat(join(src, "SKILL.md"))?.isFile()) continue;
+      copyTree(src, join(tmp, id));
+      out.push(id);
+    }
+    return out;
+  }
+
+  // skills/list에서 실제 경로가 임시 폴더의 <id>/SKILL.md와 같은 것만 추린다
+  function loaded(job: Job, tmp: string, copied: string[], list: unknown): Loaded[] {
+    const files = new Map(copied.map((id) => [realpathSync(join(tmp, id, "SKILL.md")), id]));
+    const out: Loaded[] = [];
+    for (const d of items(list, "data"))
+      for (const k of items(d, "skills")) {
+        if (!isObj(k) || typeof k.path !== "string") continue;
+        let real: string;
+        try {
+          real = realpathSync(k.path);
+        } catch {
+          continue;
+        }
+        const id = files.get(real);
+        if (id !== undefined && !out.some((x) => x.id === id))
+          out.push({ id, name: typeof k.name === "string" ? k.name : id, path: k.path });
+      }
+    for (const k of out) files.set(k.path, k.id); // Codex가 읽을 때 쓰는 경로도 같은 스킬로 본다
+    job.ctx.skillFiles = files;
+    return out;
+  }
+
+  function onNote(job: Job, method: string, params: unknown) {
+    if (job.over || job.thread === null || !isObj(params) || params.threadId !== job.thread) return;
+    if (method === "item/started" || method === "item/completed") {
+      if (job.turn !== null && params.turnId !== job.turn) return;
+      const done = method === "item/completed";
+      const it = params.item;
+      if (done && isObj(it) && it.type === "agentMessage" && typeof it.text === "string" && it.text.trim()) {
+        if (it.phase === "final_answer") job.answer = it.text;
+        else job.said = it.text;
+      }
+      const row = flowOf(it, done ? "completed" : "started", job.ctx);
+      if (row) edit(job, (a) => put(a.flow, row));
+    } else if (method === "turn/completed") {
+      const turn = isObj(params.turn) ? params.turn : {};
+      if (job.turn !== null && turn.id !== job.turn) return;
+      if (turn.status === "completed") next(job);
+      else if (turn.status === "failed") {
+        const m = isObj(turn.error) ? turn.error.message : undefined;
+        finish(job, "fail", typeof m === "string" ? m : UNDONE);
+      } else if (turn.status === "interrupted") finish(job, "halt");
+    }
+  }
+
+  // 과정 하나가 끝났다: 다음 과정이 있으면 흐름을 접고 넘어가고, 없으면 끝낸다
+  function next(job: Job) {
+    clearTimeout(job.timer);
+    const title = job.stages[job.at]!.title;
+    const answer = (job.answer ?? job.said ?? "").slice(0, HANDOFF_MAX);
+    const more = job.at + 1 < job.stages.length;
+    job.thread = job.turn = null;
+    job.answer = job.said = undefined;
+    edit(job, (a) => {
+      if (!a.flow.some((f) => f.kind === "end")) {
+        const i = a.flow.findLastIndex((f) => f.kind === "say");
+        const say = a.flow[i];
+        if (say?.kind === "say") a.flow[i] = { id: say.id, kind: "end", text: say.text };
+      }
+      if (more) {
+        a.flow = [...a.flow.filter((f) => f.kind === "prev"), { id: `prev-${job.at}`, kind: "prev", text: title }];
+        a.at = job.at + 1;
+      }
+    });
+    if (!more) return finish(job, "done");
+    job.last = answer;
+    job.at += 1;
+    void stage(job);
+  }
+
+  // 과정 하나를 연다: (쓰기면) 묻기 → (처음이면) 프로세스 열기 → 스킬 → 세기 → 대화 · 턴
+  async function stage(job: Job) {
+    const at = job.at;
+    const st = job.stages[at]!;
+    const gone = () => job.over || job.at !== at;
+    try {
+      if (st.access === "write" && !cubeOf(job)?.ai?.asked) {
+        edit(job, (a) => {
+          if (a.phase !== "run") return;
+          a.phase = "ask";
+          a.ask = { q: ASK, d: `${st.title}: ${job.task.slice(0, 80)}` };
+        });
+        await new Promise<void>((r) => (job.resume = r));
+        job.resume = undefined;
+        if (gone()) return;
+      }
+      if (!job.codex) {
+        job.tmp = makeTmp();
+        let codex: Codex;
+        try {
+          codex = await o.open();
+        } catch (e) {
+          return finish(job, "fail", e instanceof CodexMissing ? "이 PC에 Codex가 없어요" : why(e));
+        }
+        live.add(codex);
+        void codex.exited.then(() => live.delete(codex));
+        if (job.over) return codex.close();
+        job.codex = codex;
+        // 듣는 함수의 오류는 transport가 삼키므로 여기서 그 작업을 끝낸다(한도까지 매달리지 않게)
+        job.off = codex.onNote((method, params) => {
+          try {
+            onNote(job, method, params);
+          } catch (e) {
+            finish(job, "fail", why(e));
+          }
+        });
+        void codex.exited.then(() => finish(job, "fail", "Codex가 꺼졌어요"));
+      }
+      const codex = job.codex;
+      const tmp = job.tmp!;
+      const copied = copySkills(tmp, st);
+      await codex.call("skills/extraRoots/set", { extraRoots: [tmp] });
+      if (gone()) return;
+      const list = await codex.call("skills/list", { cwds: [job.workDir], forceReload: true });
+      if (gone()) return;
+      const skills = loaded(job, tmp, copied, list);
+      const asked = new Set([...job.task.matchAll(/\$([\w.-]+)/g)].map((m) => m[1]));
+      const called = skills.filter((k) => asked.has(k.name) || asked.has(k.id));
+      job.ctx.called = new Set(called.map((k) => k.id));
+      const effort = await effortOf(codex, cubeOf(job)?.effort ?? 1);
+      if (gone()) return;
+      const t = await codex.call("thread/start", {
+        cwd: job.workDir,
+        sandbox: st.access === "read" ? "read-only" : "workspace-write",
+        approvalPolicy: "never",
+        developerInstructions: (job.priorities.length ? `일하는 태도: ${job.priorities.join(", ")}\n\n` : "") + st.md,
+        ephemeral: true, // 할 일 · 답이 든 대화 기록을 codex-home에 남기지 않는다
+      });
+      if (gone()) return;
+      const threadId = isObj(t) && isObj(t.thread) ? t.thread.id : undefined;
+      if (typeof threadId !== "string") throw new Error("Codex가 대화를 열지 못했어요");
+      job.thread = threadId;
+      const text =
+        at === 0
+          ? job.task
+          : `앞 과정(${job.stages[at - 1]!.title})의 결과:\n${job.last}\n\n이번에 할 일:\n${job.task}`;
+      const input = [{ type: "text", text }, ...called.map((k) => ({ type: "skill", name: k.name, path: k.path }))];
+      const u = await codex.call("turn/start", { threadId, input, ...(effort !== undefined && { effort }) });
+      if (gone()) return;
+      const turnId = isObj(u) && isObj(u.turn) ? u.turn.id : undefined;
+      if (typeof turnId !== "string") throw new Error("Codex가 일을 시작하지 못했어요");
+      job.turn = turnId;
+      job.timer = setTimeout(() => {
+        interrupt(job);
+        finish(job, "fail", "시간이 넘어 멈췄어요");
+      }, STAGE_LIMIT_MS);
+    } catch (e) {
+      if (!gone()) finish(job, "fail", why(e));
+    }
+  }
+
+  return {
+    // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도 · 과정 본문을 복사해 쥔다
+    start(slot) {
+      const s = o.store.get();
+      const c = s.cubes.find((x) => x.slot === slot);
+      const a = c?.ai;
+      if (!c || a?.phase !== "run") return;
+      const old = jobs.get(slot);
+      if (old) {
+        jobs.delete(slot); // 옛 작업이 새 작업의 상태를 쓰지 않게 먼저 뗀다
+        finish(old, "halt");
+      }
+      const u = s.usages.find((x) => x.id === a.usage);
+      const job: Job = {
+        slot,
+        mac4: c.mac4,
+        task: a.task,
+        workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
+        priorities: [...(u?.priorities ?? [])],
+        stages: a.stages.map((x) => ({
+          ...x,
+          skills: [...x.skills],
+          md: u?.stages.find((y) => y.key === x.key)?.md ?? "",
+        })),
+        tmp: null,
+        at: 0,
+        over: false,
+        codex: null,
+        thread: null,
+        turn: null,
+        ctx: { skillFiles: new Map(), called: new Set() },
+        last: "",
+      };
+      jobs.set(slot, job);
+      void stage(job);
+    },
+    answered(slot, yes) {
+      if (yes) jobs.get(slot)?.resume?.();
+    },
+    // 도는 턴이 있으면 멈추라고만 보내고 답은 기다리지 않는다
+    stop(slot) {
+      const job = jobs.get(slot);
+      if (!job) return;
+      interrupt(job);
+      finish(job, "halt");
+    },
+    // core를 끝낼 때: 닫은 뒤 아직 끝나지 않은 것까지 모든 프로세스를 바로 죽인다
+    stopAll() {
+      for (const c of live) c.kill();
+      for (const job of [...jobs.values()]) finish(job, "halt");
+    },
+  };
+}

@@ -1,28 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
-import { createApi, type Side } from "../src/api";
-import { createPadLink } from "../src/padLink";
-import { computeLayout, createStore } from "../src/store";
-import { createWinLink } from "../src/winLink";
+import { bindWindow } from "../src/bind";
+import { seedDev } from "../src/seed";
+import { computeLayout, createStore, emptySnapshot, relayout } from "../src/store";
 import { fakeConn } from "./fakeConn";
+import { A, B, rig, setup } from "./rig";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-
-// store · api · 두 링크를 index.ts처럼 잇는다
-function setup() {
-  const store = createStore();
-  const calls: string[] = [];
-  const side: Side = {
-    padCubes: () => pad.cubes(),
-    tryPair: () => pad.tryPair(),
-    command: (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd)),
-    launch: (app, slot) => win.launch(app, slot),
-  };
-  const api = createApi(store, side);
-  const pad = createPadLink(store, api);
-  const win = createWinLink(store, api);
-  return { store, api, pad, win, calls };
-}
 
 const cubes: PadCube[] = [
   { id: "A2:F0", xy: [40, 60], link: "up", battPct: 82 },
@@ -43,11 +27,38 @@ async function register(api: Api, p: Pad, ids: string[]) {
 }
 
 describe("core", () => {
+  afterEach(() => vi.useRealTimers());
+
   it("처음에는 큐브가 없고 패드가 끊겨 있다", () => {
     const s = createStore().get();
     expect(s.cubes).toEqual([]);
     expect(s.pad.session).toBe("lost");
     expect(s.notices).toEqual([{ code: "padLost" }]);
+  });
+
+  it("빈 스냅샷에 설정 값의 처음 값이 있고 profiles는 없다", () => {
+    const s = emptySnapshot();
+    expect(s.settings.prefs).toEqual({
+      dropBind: true,
+      askInstall: true,
+      webTools: false,
+      autoStart: true,
+      tray: true,
+      usageLog: false,
+      padLed: 60,
+      cubeLed: 80,
+      workDir: "",
+    });
+    expect(s.skills).toEqual([]);
+    expect(s.account).toEqual({ state: "off", plan: null });
+    expect("profiles" in s).toBe(false);
+    expect("cubes" in s.settings).toBe(false);
+  });
+
+  it("seedDev는 큐브 6개를 mac4 A2:F0~A2:F5로 등록한다", () => {
+    const store = createStore();
+    seedDev(store);
+    expect(store.get().cubes.map((c) => c.mac4)).toEqual(["A2:F0", "A2:F1", "A2:F2", "A2:F3", "A2:F4", "A2:F5"]);
   });
 
   it("패드가 붙으면 알림이 사라지고, 확인점에 올린 순서로 등록된다", async () => {
@@ -65,9 +76,10 @@ describe("core", () => {
       ["B", "A2:F1", "low30"],
     ]);
 
-    // 큐브를 들면 패드 밖. 패드가 끊기면 lost: 판정을 멈추고 큐브는 그대로 둔다
+    // 큐브를 빼면 기다리지 않고 바로 패드 밖이고 들림 상태는 거치지 않는다.
+    // 패드가 끊기면 lost: 판정을 멈추고 큐브는 그대로 둔다
     p.emit("cube", { id: "A2:F0", xy: null });
-    expect(store.get().cubes[0]!.xy).toBeNull();
+    expect(store.get().cubes[0]).toMatchObject({ state: "idle", xy: null });
     p.conn.close();
     expect(store.get().pad.session).toBe("lost");
     expect(store.get().notices).toEqual([{ code: "padLost" }]);
@@ -86,24 +98,43 @@ describe("core", () => {
         ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
         : type === "listWindows"
           ? [
-              { hwnd: "11", exe: "code.exe", title: "a", minimized: false },
-              { hwnd: "22", exe: "notepad.exe", title: "b", minimized: false },
+              { hwnd: "11", exe: "code.exe", title: "a", minimized: false, rect: [0, 0, 1, 1], z: 0 },
+              { hwnd: "22", exe: "notepad.exe", title: "b", minimized: false, rect: [0, 0, 1, 1], z: 1 },
             ]
           : [],
     );
     await win.attach(w.conn);
     expect(store.get().windows.map((x) => x.app)).toEqual(["VS Code", "메모장"]);
-    expect(store.get().monitor).toEqual({ no: 1, count: 1 });
+    expect(store.get().monitor).toEqual({ no: 1, count: 1, work: [0, 0, 1920, 1040] });
 
-    await api.assignWindow(0, "11");
-    await api.assignWindow(1, "22");
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 0)!,
+        "11",
+      ),
+    );
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 1)!,
+        "22",
+      ),
+    );
     // 두 큐브(x 40 · 150) → 왼쪽 · 오른쪽
     expect(store.get().layout.map((p) => p.window)).toEqual(["11", "22"]);
+    await flush(); // 배치 요청은 한 번에 하나라 둘째 배치는 첫 답 뒤에 나간다
     const last = w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { items: { hwnd: string }[] };
     expect(last.items.map((i) => i.hwnd)).toEqual(["11", "22"]);
 
     // 맞바꿈
-    await api.assignWindow(0, "22");
+    store.change((s) =>
+      bindWindow(
+        s,
+        s.cubes.find((c) => c.slot === 0)!,
+        "22",
+      ),
+    );
     expect(store.get().cubes.map((c) => c.window)).toEqual(["22", "11"]);
 
     // 창이 닫히면 큐브가 빈다
@@ -112,40 +143,176 @@ describe("core", () => {
     expect(store.get().layout.map((p) => p.window)).toEqual(["22"]);
   });
 
-  it("프로그램을 열면 열린 창이 그 큐브에 묶인다", async () => {
-    const { store, api, pad, win } = setup();
-    const p = fakeConn();
-    pad.attach(p.conn);
-    p.emit("sync", { cubes });
-    await register(api, p, ["A2:F0"]);
-    const w = fakeConn((type) => (type === "listMonitors" || type === "listWindows" ? [] : null));
-    await win.attach(w.conn);
+  describe("창 상태", () => {
+    const monitors = [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }];
 
-    await api.openApp(0, "메모장");
-    expect(w.sent.at(-1)).toEqual({ type: "launch", payload: { exe: "notepad.exe", args: [] } });
-    w.emit("windowOpened", { hwnd: "33", exe: "notepad.exe", title: "", minimized: false });
-    await flush();
-    expect(store.get().cubes[0]!.window).toBe("33");
-    expect(store.get().windows[0]!.owner).toBe("A");
+    it("관리자 권한 창은 excluded로 들어온다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [
+                {
+                  hwnd: "9",
+                  exe: "taskmgr.exe",
+                  title: "작업 관리자",
+                  minimized: false,
+                  elevated: true,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
+      );
+      await win.attach(w.conn);
+      expect(store.get().windows.find((x) => x.id === "9")!.status).toBe("excluded");
+    });
+
+    it("배치 결과: 오류 5는 excluded, 그 밖의 실패는 noResponse, 둘 다 배치에서 빠진다. 모르는 창은 무시한다", async () => {
+      const { store, api, pad, win } = setup();
+      const p = fakeConn();
+      pad.attach(p.conn);
+      p.emit("sync", { cubes });
+      await register(api, p, ["A2:F0", "A2:F1"]);
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t === "listWindows"
+            ? [
+                {
+                  hwnd: "1",
+                  exe: "code.exe",
+                  title: "a",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+                {
+                  hwnd: "2",
+                  exe: "notepad.exe",
+                  title: "b",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ]
+            : [
+                { hwnd: "1", ok: false, error: "Win32 오류 1400" },
+                { hwnd: "2", ok: false, error: "관리자 권한 창" },
+                { hwnd: "없는창", ok: false },
+              ],
+      );
+      await win.attach(w.conn);
+      const before = store.get().windows.length;
+      store.change((s) =>
+        bindWindow(
+          s,
+          s.cubes.find((c) => c.slot === 0)!,
+          "1",
+        ),
+      );
+      store.change((s) =>
+        bindWindow(
+          s,
+          s.cubes.find((c) => c.slot === 1)!,
+          "2",
+        ),
+      );
+      await flush();
+      expect(store.get().windows.find((x) => x.id === "1")!.status).toBe("noResponse");
+      expect(store.get().windows.find((x) => x.id === "2")!.status).toBe("excluded");
+      expect(store.get().layout.some((q) => q.window === "1" || q.window === "2")).toBe(false);
+      expect(store.get().windows).toHaveLength(before);
+    });
+
+    it("항상 위 창은 top으로 들어온다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [
+                {
+                  hwnd: "5",
+                  exe: "notepad.exe",
+                  title: "메모",
+                  minimized: false,
+                  elevated: false,
+                  top: true,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
+      );
+      await win.attach(w.conn);
+      expect(store.get().windows.find((x) => x.id === "5")!.top).toBe(true);
+    });
+
+    it("앱 자신의 창은 목록에 들어오지 않는다", async () => {
+      const { store, win } = setup();
+      const w = fakeConn((t) =>
+        t === "listMonitors"
+          ? monitors
+          : t !== "listWindows"
+            ? []
+            : [
+                {
+                  hwnd: "7",
+                  exe: "electron.exe",
+                  title: "x",
+                  minimized: false,
+                  elevated: false,
+                  top: false,
+                  rect: [0, 0, 1, 1],
+                  z: 0,
+                },
+              ],
+      );
+      await win.attach(w.conn);
+      w.emit("windowOpened", {
+        hwnd: "8",
+        exe: "Electron.exe",
+        title: "y",
+        minimized: false,
+        elevated: false,
+        top: false,
+        rect: [0, 0, 1, 1],
+        z: 0,
+      });
+      expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
+    });
   });
 
-  it("묶음을 풀면 창을 최소화시키고, 큐브 버튼은 창을 켜고 끈다", async () => {
-    const { store, api, pad, calls } = setup();
+  it("돌리기(dial)를 받아도 던지지 않고, 고를 창이 없으면 알림만 더해진다", async () => {
+    const { store, api, pad } = setup();
     const p = fakeConn();
     pad.attach(p.conn);
     p.emit("sync", { cubes });
     await register(api, p, ["A2:F0"]);
-    store.change((s) => s.windows.push({ id: "11", app: "메모장", title: "", owner: null, status: "linked" }));
-    await api.assignWindow(0, "11");
-
-    p.emit("button", { id: "A2:F0", press: "short" });
+    const before = store.get();
+    p.emit("dial", { id: "A2:F0", level: 1 });
     await flush();
-    expect(calls).toEqual(["min 11"]);
-    expect(store.get().windows[0]!.status).toBe("minimized");
+    expect(store.get().notice).toMatchObject({ slot: 0, kind: "noWindows" });
+    expect({ ...store.get(), notice: null }).toEqual(before);
+  });
 
-    await api.releaseCube(0);
-    expect(calls).toEqual(["min 11", "min 11"]);
-    expect(store.get().cubes[0]!.window).toBeNull();
+  it("세 번 두드림(tap3)은 받기만 하고 아무것도 바꾸지 않는다", async () => {
+    const { store, api, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("sync", { cubes });
+    await register(api, p, ["A2:F0"]);
+    const before = store.get();
+    p.emit("tap3", { id: "A2:F0" });
+    await flush();
+    expect(store.get()).toEqual(before);
   });
 
   it("배치: 패드 밖 · 최소화된 창은 빠진다", () => {
@@ -163,8 +330,11 @@ describe("core", () => {
         xy: [40, 60],
         window: "a",
         icon: "",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
+        settings: [],
+        current: 0,
+        effort: 1,
       },
       {
         slot: 1,
@@ -178,8 +348,11 @@ describe("core", () => {
         xy: null,
         window: "b",
         icon: "",
-        ai: null,
-        aiChoices: [],
+        docked: false,
+        charging: false,
+        settings: [],
+        current: 0,
+        effort: 1,
       },
     ];
     s.windows = [
@@ -212,8 +385,11 @@ describe("core", () => {
           xy: null,
           window: null,
           icon: "heart",
-          ai: null,
-          aiChoices: [],
+          docked: false,
+          charging: false,
+          settings: [],
+          current: 0,
+          effort: 1,
         });
     });
     await expect(api.startPairing()).resolves.toBe(1);
@@ -233,6 +409,7 @@ describe("core", () => {
     });
     await api.startPairing();
     expect(store.get().cubes.map((c) => [c.name, c.mac4])).toEqual([["A", "A2:F0"]]);
+    expect(store.get().cubes[0]).toMatchObject({ docked: false, charging: false });
     expect(store.get().pairing).toEqual({ total: 2, done: [0] });
 
     p.emit("cube", { id: "A2:F1", xy: [cx + PAD_CHECK.r + 5, cy] }); // 확인점 밖
@@ -275,5 +452,123 @@ describe("core", () => {
     await api.startPairing();
     p.conn.close();
     expect(store.get().pairing).toBeNull();
+  });
+});
+
+// 큐브 A(슬롯 0)는 패드 위에서 창 w1을, B(슬롯 1)는 w2를 맡는다. F(슬롯 5)는 무선이 끊겨 있다(rig)
+describe("모드별 기억과 큐브 찾기", () => {
+  let r: Awaited<ReturnType<typeof rig>>;
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    r = await rig();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const win = (id: string) => r.store.get().windows.find((w) => w.id === id)!;
+  const cmds = () => r.win.sent("command").map((c) => [c.hwnd, c.cmd]);
+  const placed = (id: string) => r.store.get().layout.some((p) => p.window === id);
+
+  it("AI 모드 큐브의 창은 배치에 들지 않는다", () => {
+    expect(placed("w1")).toBe(true);
+    r.store.change((s) => {
+      s.cubes[0]!.mode = "ai";
+      relayout(s); // 모드 전환은 배치 계기
+    });
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(false);
+  });
+
+  it("창에서 AI로 바꾸면 맡은 창을 최소화하고 묶임은 남긴다", async () => {
+    await r.api.setMode(0, "ai");
+    expect(win("w1")).toMatchObject({ status: "minimized", owner: "A" });
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+    expect(r.cube(A).window).toBe("w1");
+  });
+
+  it("AI에서 창으로 바꾸면 기억한 창이 배치로 돌아온다", async () => {
+    await r.api.setMode(0, "ai");
+    await r.api.setMode(0, "window");
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(true);
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+  });
+
+  it("패드 밖 큐브는 창으로 바꿔도 창이 올라오지 않는다", async () => {
+    await r.api.setMode(0, "ai");
+    r.pad.send("cube", { id: A, xy: null });
+    await r.api.setMode(0, "window");
+    expect(win("w1").status).toBe("minimized");
+    expect(placed("w1")).toBe(false);
+  });
+
+  it("같은 모드로 다시 정하면 창과 고르기 목록을 건드리지 않는다", async () => {
+    r.pad.send("dial", { id: A, level: 1 });
+    await r.api.setMode(0, "window");
+    expect(r.store.get().picker?.slot).toBe(0);
+    expect(cmds()).toEqual([]);
+  });
+
+  it("닫기 규칙에서 창 → AI → 빼기 → 다시 놓기 → 창이어도 닫지 않고 창이 배치로 돌아온다", async () => {
+    await r.api.setRules({ lift: "close" });
+    await r.api.setMode(0, "ai");
+    r.pad.send("cube", { id: A, xy: null });
+    r.pad.send("cube", { id: A, xy: [40, 60] });
+    expect(win("w1").status).toBe("minimized"); // AI 모드 큐브는 다시 놓아도 창을 올리지 않는다
+    await r.api.setMode(0, "window");
+    expect(cmds()).toEqual([["w1", "minOnly"]]);
+    expect(win("w1").status).toBe("linked");
+    expect(placed("w1")).toBe(true);
+  });
+
+  it("고르는 중에 모드를 바꾸면 목록이 닫히고 고르던 창으로 바뀌지 않는다", async () => {
+    r.pad.send("dial", { id: A, level: 1 });
+    vi.advanceTimersByTime(1000); // w3
+    await r.api.setMode(0, "ai");
+    expect(r.store.get().picker).toBeNull();
+    r.pad.send("dial", { id: A, level: 0 });
+    expect(r.cube(A).window).toBe("w1");
+  });
+
+  it("프리셋을 고르는 중에 창 모드로 바꾸면 목록이 닫히고 current가 그대로다", async () => {
+    r.store.change((s) => {
+      Object.assign(s.cubes[0]!, {
+        mode: "ai",
+        settings: [
+          { usage: "u1", stage: "all" },
+          { usage: "u2", stage: "all" },
+        ],
+        current: 0,
+      });
+    });
+    r.pad.send("dial", { id: A, level: 1 });
+    vi.advanceTimersByTime(1000);
+    expect(r.store.get().picker).toMatchObject({ slot: 0, kind: "usage", index: 1 });
+    await r.api.setMode(0, "window");
+    expect(r.store.get().picker).toBeNull();
+    r.pad.send("dial", { id: A, level: 0 });
+    expect(r.cube(A).current).toBe(0);
+  });
+
+  it("다른 큐브가 고르는 중이면 모드를 바꿔도 그 목록은 남는다", async () => {
+    r.pad.send("dial", { id: B, level: 1 });
+    await r.api.setMode(0, "ai");
+    expect(r.store.get().picker?.slot).toBe(1);
+  });
+
+  it("큐브 찾기는 패드에 find를 보낸다", async () => {
+    await r.api.findCube(0);
+    expect(r.pad.sent("find")).toEqual([{ cubeId: A }]);
+  });
+
+  it("그 큐브의 무선이 끊겨 있으면 찾기를 거절하고 패드에 보내지 않는다", async () => {
+    await expect(r.api.findCube(5)).rejects.toThrow("연결이 끊겨 있어 찾을 수 없어요");
+    expect(r.pad.sent("find")).toEqual([]);
+  });
+
+  it("패드가 붙어 있지 않으면 찾기를 거절한다", async () => {
+    r.pad.close();
+    expect(r.cube(A).link).toBe("up"); // 큐브는 연결된 채로 보이지만 보낼 곳이 없다
+    await expect(r.api.findCube(0)).rejects.toThrow("연결이 끊겨 있어 찾을 수 없어요");
+    expect(r.pad.sent("find")).toEqual([]);
   });
 });

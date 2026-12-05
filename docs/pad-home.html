@@ -6,7 +6,7 @@
 <title>CUBE SPACE 패드 홈</title>
 <!-- 시안: 실제 앱(pc/src/renderer) 장치 상태 화면. 배치는 DeviceHub-front.html 방식(패드 = 창 전체 배경),
      겉모습은 cube-space (1).html(창 제어 & AI 시안)의 토큰·카드·탭·큐브 타일을 따른다.
-     모드(창 | AI)는 큐브마다다. 패드 LED(24 × 16)는 창 모드 큐브의 창 테두리만, 큐브 윗면(8 × 8)은 docs/spec/display.md 규칙대로 켠다.
+     모드(창 | AI)는 큐브마다다. 패드 LED(24 × 16)는 창 모드 큐브의 창 테두리만, 큐브 윗면(8 × 8)은 표시 규칙대로 켠다.
      공유용: 글꼴(Pretendard 400·600·700, OFL-1.1)은 파일 끝에 넣었고, 외부에서 불러오는 것이 없다.
      큐브 자리는 실제 치수(35 mm)이고, 보이는 것은 실제 크기의 8 × 8(24 mm)과 약식 타일(28 mm)이다.
      값은 dev/fixtures.ts 'ok' 견본을 바탕으로 보호·충전 필요·꺼짐을 섞었다. -->
@@ -145,7 +145,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* 실제 조작 영역(200 × 133.3 mm, 3:2). 큐브 좌표의 기준이다. */
 .pad { position: absolute; left: var(--pad-l); top: var(--pad-t); width: var(--pw); height: calc(var(--pw) / 1.5);
   transition: transform .6s var(--ease-out), opacity .4s, filter .4s; will-change: transform; }
-/* LED 24 × 16, 피치 8.333 mm. 칸 가운데가 LED다(docs/spec/pad.md 3절). 패드 면 안에만 깐다. */
+/* LED 24 × 16, 피치 8.333 mm. 칸 가운데가 LED다. 패드 면 안에만 깐다. */
 .pad-leds { position: absolute; inset: 0; pointer-events: none; border-radius: 14px;
   background-image: radial-gradient(circle at center, color-mix(in srgb, var(--ink) 18%, transparent) 0 1.2px, transparent 1.9px);
   background-size: calc(100% / 24) calc(100% / 16); }
@@ -220,7 +220,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .zoomed .fan { display: none; }
 
 /* 확대 = 노드 그래프: 큐브 → 패드 · 창 · AI 노드. 창·AI 노드의 +N을 누르면 이을 수 있는 후보 노드가 점선으로 펼쳐지고,
-   후보를 누르거나 끌어 지금 노드에 놓으면 바뀐다(다른 큐브의 것이면 맞바꿈). 모양은 사용자 제공 노드 그래프 이미지(머리 줄·연결점·곡선). */
+   후보를 누르거나 끌어 지금 노드에 놓으면 바뀐다(다른 큐브의 것이면 맞바꿈). 모양은 노드 그래프 이미지(머리 줄·연결점·곡선). */
 .zoom-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 /* 선 규칙은 세 갈래(.fan path)와 같다. 점선 무늬와 겹치지 않게 그리기 효과 대신 서서히 나타난다. */
 .zoom-wires path { fill: none; stroke: rgba(var(--c), .9); stroke-width: 3; filter: drop-shadow(0 0 4px rgba(var(--c), .5)); opacity: 0; animation: fade .35s .3s forwards; }
@@ -310,7 +310,7 @@ button.cdot:hover::before { scale: 1.3; }
 .icon-btn:hover { color: var(--ink); transform: translateY(-2px); }
 .icon-btn:active { box-shadow: var(--r1p); transform: translateY(2px); }
 .icon-btn b { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; background: var(--err); color: #fff; font-size: 11px; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
-/* 왼쪽 메뉴: 사용자 제공 cube-space (2).html의 .rail(아이콘만 있는 세로 막대). 고른 항목의 밑판(.rthumb)이 미끄러져 옮겨 가고,
+/* 왼쪽 메뉴: cube-space (2).html의 .rail(아이콘만 있는 세로 막대). 고른 항목의 밑판(.rthumb)이 미끄러져 옮겨 가고,
    맨 아래는 화이트·블랙 전환(라이트면 달, 다크면 해). 아이콘만이라 올리거나 초점을 두면 오른쪽에 이름이 뜬다. */
 .rail { position: absolute; left: 18px; top: calc(18px + env(safe-area-inset-top, 0px)); bottom: 18px; z-index: 6; width: 64px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 18px 9px; border-radius: 28px; --n: 2; }
 .rnav { position: relative; display: flex; flex-direction: column; gap: 12px; }
@@ -388,7 +388,7 @@ button.spare-cell:hover .cube { transform: translateY(-3px); }
 .rows li p { flex-basis: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
 .note { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.55; }
 
-/* ── 창 · AI 화면 부품: 사용자 제공 cube-space (2).html에서 옮겼다(scratchpad 변환으로 :where(.views, #dialog) 범위를 씌움) */
+/* ── 창 · AI 화면 부품(:where(.views, #dialog) 범위) */
 :where(.views, #dialog) .card{position:relative;background:var(--card);border-radius:28px;padding:20px 22px;box-shadow:var(--rc);
   display:flex;flex-direction:column;min-height:0;animation:rise .8s var(--ease-out) backwards;animation-delay:calc(var(--n,0)*90ms);
   transition:transform .4s var(--ease-out),box-shadow .4s}
@@ -619,7 +619,7 @@ button.spare-cell:hover .cube { transform: translateY(-3px); }
 :where(.views, #dialog) .mdbox{font:12px/1.65 ui-monospace,Menlo,monospace;min-height:150px}
 :where(.views, #dialog) .mdgen{display:flex;gap:8px;align-items:center;margin:2px 0 4px}
 :where(.views, #dialog) .mdgen input{margin:0;flex:1}
-/* ── AI 화면 · 장치 추가: 사용자 제공 cube-space (4).html. 첫 화면은 "AI 작업"(맡길 일 · 전환 목록(배정은 색으로) · 꼼꼼함 · 추천 · 시작)만, 나머지는 고급 설정에 접는다. */
+/* ── AI 화면 · 장치 추가: cube-space (4).html. 첫 화면은 "AI 작업"(맡길 일 · 전환 목록(배정은 색으로) · 꼼꼼함 · 추천 · 시작)만, 나머지는 고급 설정에 접는다. */
 :where(.views, #dialog) .aiv{grid-template-columns:minmax(0,760px);justify-content:center}
 :where(.views, #dialog) .aiv.adv{grid-template-columns:minmax(0,620px) minmax(0,1fr);justify-content:stretch}
 :where(.views, #dialog) .aiv .amain{overflow-y:auto;padding:6px 6px 14px;margin:-6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
@@ -826,7 +826,7 @@ body:not([data-view="0"]) .spare-panel { display: none; }
   <div class="homelogo" role="img" aria-label="CUBE SPACE"><svg viewBox="0 0 28 28" aria-hidden="true"><polygon points="14,2 25,8 14,14 3,8" fill="#a58cff"/><polygon points="3,8 14,14 14,26 3,20" fill="#6a4be0"/><polygon points="25,8 14,14 14,26 25,20" fill="#8466f5"/></svg><span>CUBE SPACE</span></div>
   <svg class="zoom-wires" id="wires" aria-hidden="true"></svg>
   <div class="detail" id="detail" role="region" hidden></div>
-  <!-- 창 · AI · 시뮬레이션 · 설정 화면. 창은 사용자 제공 cube-space (3).html(그대로 띄움), AI · 시뮬레이션 · 장치 추가는 cube-space (4).html. 홈(패드)은 이 위에 덮이지 않는다. -->
+  <!-- 창 · AI · 시뮬레이션 · 설정 화면. 창은 cube-space (3).html(그대로 띄움), AI · 시뮬레이션 · 장치 추가는 cube-space (4).html. 홈(패드)은 이 위에 덮이지 않는다. -->
   <div class="views" id="views" hidden>
     <iframe id="winFrame" class="winf" title="창 · cube-space (3).html" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;ko&quot; data-theme=&quot;light&quot;&gt;
@@ -4671,7 +4671,7 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;parkAll(true));
     const p = profOf(c);
     return p ? { text: `${KIND[p.kind]} · ${p.name}`, tone: 'neutral', p } : { text: '없음', tone: 'muted', p: null };
   };
-  // ---- 큐브 윗면 8×8: 정본 work/build_pad_ui_images.py의 ICON_PALETTE·ICON_ROWS('.' = 소등, 행 우선, 왼쪽 위 원점)
+  // ---- 큐브 윗면 8×8: ICON_PALETTE·ICON_ROWS('.' = 소등, 행 우선, 왼쪽 위 원점)
   const ICON_PALETTE = { R: [234, 67, 53], G: [52, 168, 83], Y: [251, 188, 5], B: [66, 133, 244], W: [245, 246, 248], r: [255, 24, 24], V: [0, 153, 235], K: [254, 229, 0], O: [245, 166, 35], g: [60, 230, 120], '#': [245, 246, 248] };
   const ICON_ROWS = {
     vscode: ['.....VV.', 'V...VVV.', '.V.V.VV.', '..V..VV.', '..V..VV.', '.V.V.VV.', 'V...VVV.', '.....VV.'],
@@ -4714,7 +4714,7 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;parkAll(true));
   const matrix = c => `<span class="cube-win">${pixels(iconRows(c))}</span>`;
   const picon = key => `<span class="picon" aria-hidden="true">${pixels(ICON_ROWS[key]).replaceAll('class="px', 'class="')}</span>`;
 
-  // ---- 패드 LED 프레임: docs/spec/display.md 3절, 정본 work/build_pad_ui_images.py(Frame.rect·regions)
+  // ---- 패드 LED 프레임(Frame.rect·regions)
   // 큐브 둘레 한 줄(문제 상태, 4절)은 앱 화면에 그리지 않는다. 상태는 큐브 아래 글자와 가지로 보인다.
   // 창 영역 색은 명세에 값이 없다. 참고 UI 네 색을 청록·분홍·주황·보라 순으로 쓰고, 보라(--c1)는 AI 큐브 색과 겹치지 않게 맨 뒤.
   // 모드는 큐브마다다. 패드는 창 모드 큐브가 맡은 창의 영역만 테두리를 켠다(AI 모드 큐브의 창 영역은 꺼짐).
@@ -4758,7 +4758,7 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;parkAll(true));
     cube: '<path d="M12 3L3 8v9l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v9"/>',
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   };
-  // 기획의 주 메뉴 넷(docs/spec/pc-app.md 7절: 홈 · 창 · AI 모드 · 설정)에 사용자 요청으로 시뮬레이션(cube-space (4).html)을 더했다.
+  // 주 메뉴 넷(홈 · 창 · AI 모드 · 설정)에 시뮬레이션을 더했다.
   const NAV = [['home', '홈'], ['window', '창'], ['sparkle', 'AI 모드'], ['cube', '시뮬레이션'], ['gear', '설정']];
   document.getElementById('rnav').insertAdjacentHTML('beforeend', NAV.map(([i, l], v) =>
     `<button type="button" class="rbtn" data-view="${v}" data-tip="${l}" aria-label="${l}"${v === 0 ? ' aria-current="page"' : ''}>${svg(ICONS[i], 22, 1.8)}</button>`).join(''));
@@ -5192,7 +5192,7 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;parkAll(true));
   canvas.addEventListener('focusin', e => hot(hotSlot(e)));
   canvas.addEventListener('focusout', () => hot(null));
 
-  // ════════ 창 · AI 화면: 사용자 제공 cube-space (2).html의 창·AI 보기를 옮겼다. 데이터는 홈과 같은 s를 쓴다. ════════
+  // ════════ 창 · AI 화면: cube-space (2).html의 창·AI 보기를 옮겼다. 데이터는 홈과 같은 s를 쓴다. ════════
   // 메뉴: 홈 · 창 · AI 모드 · 시뮬레이션 · 설정. AI 화면과 장치 추가는 cube-space (4).html로 바꿨다. 홈은 패드 화면 그대로다.
   const views = document.getElementById('views'), vdlg = document.getElementById('dialog');
   let view = 0;

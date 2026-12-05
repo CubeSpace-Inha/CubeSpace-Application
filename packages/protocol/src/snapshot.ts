@@ -1,7 +1,5 @@
 // 화면이 받는 상태 한 장(스냅샷). core가 만들어 화면(client)에 보낸다.
-// 초안(2026-10-09): 시안 pad-home.html의 견본 상태(model/snapshot.ts 후보 계약)를 바탕으로 했다.
-// 필드 이름은 시안의 snake_case 대신 camelCase. "미정:" 주석은 팀이 정할 것.
-// 정한 것(2026-10-09): 프리셋은 일단 뺀다 · AI 구성을 바꿔도 대화는 이어 간다 · 큐브 버튼 · 고정 프로그램은 설정에 · PC–패드는 USB · 창 배치는 사각형 목록.
+// "미정:" 주석은 팀이 정할 것.
 
 // ---- 패드
 
@@ -19,7 +17,7 @@ export type Pad = {
 export type Slot = 0 | 1 | 2 | 3 | 4 | 5; // 패드에 등록되는 큐브 자리 6칸
 
 // 패드–큐브 무선이 끊긴 이유
-export type DownReason = "link" | "dock" | "button" | "lowVolt"; // 무선 끊김 · 도크(충전 중) · 버튼으로 끔 · 저전압
+export type DownReason = "link" | "dock" | "lowVolt" | "sleep"; // 무선 끊김 · 도크(충전 중) · 저전압 · 잠듦
 
 export type BattLevel = "ok" | "low30" | "low10";
 
@@ -28,13 +26,39 @@ export type CubeRunState =
   | "idle" // 미배정
   | "run" // 가동
   | "protected" // 보호(배정 해제 막힘)
-  | "lifted" // 들림 대기: 0.5초 안에 다시 놓으면 무시
+  | "lifted" // 살짝 뜸: 자리와 배치는 그대로, 다시 닿으면 앞 상태로
   | "recog" // 재인식 대기
   | "hold" // 끊김 보류: 5초 안에 돌아오면 담당 유지
   | "protectedAway" // 보호 부재
   | "removed"; // 제거됨: 2초 안에 다시 올리면 되돌림
 
 export type CubeMode = "window" | "ai"; // 모드는 큐브마다
+
+// 큐브가 맡은 AI 작업. 실행 중에만 있고 저장하지 않는다. asked = 이번 작업에서 이미 물었다
+export type AiPhase = "run" | "ask" | "done" | "halt" | "fail"; // 실행 · 묻는 중 · 끝 · 멈춤 · 실패
+// 일하는 모습 한 줄. id는 Codex 항목의 id(접힌 앞 과정은 core가 지은 것)
+export type AiFlow =
+  | { id: string; kind: "say"; text: string } // 중간 말
+  | { id: string; kind: "act"; verb: "list" | "read" | "search" | "run" | "edit"; text: string; busy: boolean } // 한 일
+  | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
+  | { id: string; kind: "end"; text: string } // 마지막 답
+  | { id: string; kind: "prev"; text: string }; // 끝난 앞 과정의 이름
+export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[] };
+export type AiRun = {
+  phase: AiPhase;
+  task: string;
+  step: number;
+  ask?: { q: string; d: string };
+  asked?: true;
+  usage: string; // 시킬 때의 전환 목록 줄(프리셋 id와 범위)
+  stage: string;
+  name: string; // 시킬 때의 프리셋 이름
+  stages: AiStageRef[]; // 시킬 때의 범위에 든 과정(권한은 틀의 것). 도는 중에 프리셋이 바뀌어도 이것으로 간다
+  at: number; // stages에서 지금 과정의 자리
+  flow: AiFlow[];
+  error?: string; // fail의 까닭
+  workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
+};
 
 export type Cube = {
   slot: Slot;
@@ -49,11 +73,42 @@ export type Cube = {
   xy: [number, number] | null; // 패드 위 자리(mm). null = 패드 밖
   window: WindowId | null; // 창 모드에서 맡은 창
   icon: string; // 큐브 윗면 8 × 8 도안 키
-  // 미정(임시): AI 모드에서 맡은 구성(Profile id). 시안 그대로 하나만. 프리셋을 뺐으므로 팀이 정한다.
-  ai: string | null;
-  // 미정(임시, 팀 확인): AI 모드 전환 목록(Profile id). 큐브를 터치할 때마다 다음 것으로 바뀐다(시안 aiChoices).
-  aiChoices: string[];
+  docked: boolean; // 도크에 있다
+  charging: boolean; // 충전 중
+  settings: CubeSetting[]; // 전환 목록(담은 프리셋과 범위)
+  current: number; // 지금 세팅의 자리(settings가 비면 0)
+  ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
+  effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
+  effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
 };
+
+// ---- 용도
+
+export type FrameId = "dev" | "lecture" | "quick";
+// 미검증 · 웹에 나감 · 설치 필요 · 업데이트 있음 · 보안 철회
+export type UsageFlag = "unverified" | "web" | "needsInstall" | "update" | "revoked";
+export type UsageStage = {
+  key: string; // plan · design · implement · review …
+  title: string; // 기획 …
+  access: "read" | "write";
+  provider: string; // 에이전트: claude-code · codex
+  tasks: string[]; // 할 일
+  skills: string[]; // 스킬 id
+  md: string; // 단계 파일 본문
+  sha256: string; // md의 SHA-256(16진수). core가 저장할 때 채운다
+};
+export type Usage = {
+  id: string;
+  name: string; // 프리셋 이름(NAME_MAX자까지)
+  purpose: string; // 사용자가 적은 용도 글
+  frame: FrameId;
+  priorities: string[]; // 일하는 태도
+  stages: UsageStage[];
+  version: number; // 판. 같은 이름으로 다시 저장하면 1씩 오른다
+  savedAt: number; // ms
+  flags: UsageFlag[];
+};
+export type CubeSetting = { usage: string; stage: string }; // stage = UsageStage.key 또는 "all"
 
 // ---- 창
 
@@ -77,41 +132,35 @@ export type AppWindow = {
 };
 
 // 창 배치: rect = 조작 영역 정규화 [x0, y0, x1, y1]
-// 분할 트리 대신 사각형 목록으로 정했다. 큐브를 뺐을 때 남은 창이 채우는 계산은 core 배치 엔진이 한다.
+// 분할 트리 대신 사각형 목록으로 정했다. 큐브를 뺐을 때 남은 창이 채우는 계산은 core가 한다.
 export type Placement = {
-  window: WindowId;
+  window: WindowId; // 칸 열쇠: 창 id 또는 AI 모드 큐브의 ai:<mac4>(cell.ts)
   rect: [number, number, number, number];
 };
 
-// ---- AI 구성
+// ---- 스킬
 
-export type ProfileKind = "project" | "agent" | "prompt" | "skill" | "mcp";
-
-// 프로젝트 · 에이전트 · 지침 · 스킬 · MCP 하나
-export type Profile = {
+// 프리셋 과정에 붙이는 스킬. 목록 = 앱에 든 검증 목록, pc = 내 PC에서 불러온 것
+export type Skill = {
   id: string;
-  kind: ProfileKind;
   name: string;
-  detail: string; // 경로 · 설명 · 지침 본문
-  icon: string;
-  provider?: string; // agent만: Codex, Claude Code …
-  role?: "implement" | "plan"; // agent만: 구현 · 계획과 검토(추천 배정 · 충돌 확인용)
+  desc: string;
+  source: "list" | "pc";
+  url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
+  installed: boolean; // 앱 데이터 폴더에 받아 두었다
+  access: "read" | "write";
+  license: string | null;
 };
 
 // ---- 알림
 
 export type Notice = { code: "iconFailed"; slot: Slot } | { code: "padLost" };
 
+// 안 될 때 이유 한 줄. 정하는 것은 core, 글은 화면이 붙인다
+export type NoticeKind = "noWindows" | "noSettings" | "oneSetting" | "full4" | "cantMove";
+export type ReasonNotice = { slot: Slot; kind: NoticeKind; until: number }; // until = 사라질 시각(ms, Date.now 기준)
+
 // ---- 설정
-
-export type CubeButton = "toggle" | "pick"; // 큐브 버튼: 창 켜고 끄기 · 창 고르기
-
-// 큐브별 설정. 큐브 상태(Cube)와 따로 저장한다.
-export type CubeSettings = {
-  slot: Slot;
-  button: CubeButton;
-  fix: string | null; // 고정 프로그램(바로 열기). null = 없음
-};
 
 // 창 규칙(시안 설정 · 규칙). 프리셋은 뺐다.
 export type Rules = {
@@ -119,17 +168,66 @@ export type Rules = {
   split3: "big" | "col"; // 3개: 왼쪽 크게 · 세로 3칸
   split4: "grid" | "col"; // 4개: 4칸 · 세로 4칸
   lift: "min" | "close"; // 큐브를 내렸을 때 묶인 창
-  backSec: number; // 되돌리는 시간(초): 이 안에 제자리에 다시 놓으면 그대로
   stayMm: number; // 제자리로 볼 거리
   topSkip: boolean; // 항상 위 창은 묶지 않기
   skipApps: string[]; // 묶지 않을 앱
   order: "recent" | "fav"; // 고르는 창 순서
 };
 
+// 설정 화면의 값(rules 밖의 것)
+export type Prefs = {
+  dropBind: boolean; // 놓아서 묶기
+  askInstall: boolean; // 스킬을 깔기 전에 묻기
+  webTools: boolean; // 웹에 나가는 도구 쓰기
+  autoStart: boolean; // PC를 켤 때 함께 시작
+  tray: boolean; // 창을 닫아도 트레이에 남기
+  usageLog: boolean; // 사용 기록 모으기
+  padLed: number; // 패드 LED 밝기 5~100
+  cubeLed: number; // 큐브 윗면 밝기 5~100
+  workDir: string; // AI가 일할 작업 폴더. 빈 글 = 정하지 않음
+};
+
 export type Settings = {
-  cubes: CubeSettings[];
   rules: Rules;
+  prefs: Prefs;
   favs: string[]; // 즐겨찾기 프로그램
+};
+
+// ---- 선 밀기
+
+// 정해진 나누기의 경계선. 놓기 · 빼기 때 나누기가 새로 정해지고, 그 뒤 큐브 움직임은 선만 옮긴다(split.ts)
+export type SplitLine = {
+  axis: "x" | "y"; // x = 세로선(위치는 가로 비율)
+  pos: number; // 조작 영역 0~1
+  span: [number, number]; // 선이 닿은 구간(수직 축, 0~1)
+  before: WindowId[]; // 선 앞(작은 쪽) 칸 열쇠(창 id 또는 ai:<mac4>)
+  after: WindowId[]; // 선 뒤(큰 쪽) 칸 열쇠
+};
+export type SplitState = { lines: SplitLine[]; owner: Record<WindowId, string> }; // owner = 칸 열쇠 → 그 칸을 고정한 큐브 mac4
+
+// ---- 큐브로 고르기
+
+// window: id = 창 id 또는 "none"(묶지 않음), title = 창 제목(없으면 앱 이름), sub = 앱 이름, app = 앱 이름(아이콘용)
+// usage: id = `${usage}|${stage}`(전환 목록 한 줄), title = 프리셋 이름, sub = 범위 글("전체 과정" 또는 "기획만" …)
+export type PickerItem = { id: string; title: string; sub: string; app?: string };
+export type Picker = {
+  slot: Slot; // 고르는 큐브
+  kind: "window" | "usage";
+  items: PickerItem[];
+  index: number; // 강조 자리
+  level: -2 | -1 | 0 | 1 | 2; // 그 큐브의 다이얼 단계. 0 = 세워 둠: 넘기기를 멈추고 1 s 뒤 확정한다(그 안에 다시 돌리면 이어 고른다)
+  until: number; // 0이 아니면 다음 칸으로 넘어갈 시각, 0이면 확정할 시각(ms, Date.now 기준)
+};
+
+// ---- 계정
+
+// 창 프로그램이 창을 못 읽는 까닭: 손쉬운 사용 권한 없음 · 이 macOS에서는 창 번호를 못 얻음
+export type WinIssue = "access" | "unsupported";
+
+// ChatGPT 계정 연결(로그인은 PC의 Codex가 맡는다). 이메일 · 토큰은 싣지 않고, 저장하지 않는다
+export type Account = {
+  state: "none" | "off" | "wait" | "on"; // Codex 없음 · 연결 안 됨 · 로그인 기다림 · 연결됨
+  plan: string | null; // 요금제(연결됐을 때만)
 };
 
 // ---- 한 장
@@ -139,10 +237,18 @@ export type Snapshot = {
   cubes: Cube[];
   windows: AppWindow[];
   layout: Placement[];
-  profiles: Profile[];
+  split: SplitState | null; // 배치에 든 창이 있으면 선과 칸 주인(창 하나면 선 없음). 없으면 null
+  pushLimit: { line: number } | null; // 선(split.lines 번호)이 밀 수 있는 끝에 걸려 큐브가 더 밀고 있을 때
+  skills: Skill[];
+  usages: Usage[];
   settings: Settings;
   notices: Notice[];
-  monitor: { no: number; count: number }; // 창을 둘 모니터(1부터). 못 읽으면 count 0
+  // 창을 둘 모니터(1부터). 못 읽으면 count 0. work = 창 어댑터가 알려 준 그 모니터의 작업 영역(MonitorInfo.work 그대로), 못 읽으면 null
+  monitor: { no: number; count: number; work: [number, number, number, number] | null };
   // 장치 추가 중일 때만 값이 있다: 등록할 큐브 수와 이번에 등록한 슬롯(순서대로). 확인점에 올린 순서로 core가 등록한다
   pairing: { total: number; done: Slot[] } | null;
+  notice: ReasonNotice | null; // 안 될 때 이유. 2.5초 뒤 core가 지운다
+  picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
+  account: Account; // ChatGPT 계정. core가 Codex에 물어 채운다
+  winIssue: WinIssue | null; // 창 프로그램이 창을 못 읽는 까닭. 문제가 없으면 null
 };

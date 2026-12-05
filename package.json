@@ -6,8 +6,13 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --filter @cubespace/core --filter @cubespace/pad-sim build && pnpm --filter @cubespace/client dev",
+    "dev": "pnpm --filter @cubespace/core build && pnpm --filter @cubespace/client dev",
+    "sim": "pnpm --filter @cubespace/pad-sim dev",
+    "pad": "pnpm --filter @cubespace/pad-usb dev",
     "build": "pnpm -r build",
+    "build:mac": "sh drivers/mac-driver/build.sh",
+    "test:mac": "sh drivers/mac-driver/build.sh test",
+    "check:mac": "drivers/mac-driver/bin/MacDriver --check-fixtures packages/protocol/fixtures/win",
     "build:win": "dotnet build drivers/win-driver -c Release",
     "check": "prettier --check . && pnpm -r --workspace-concurrency=1 check",
     "check:win": "dotnet run --project drivers/win-driver -c Release -- --check-fixtures packages/protocol/fixtures/win",

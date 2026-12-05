@@ -1,0 +1,192 @@
+import {
+  buildStages,
+  cellOf,
+  draftFromSample,
+  filterSettings,
+  NAME_MAX,
+  answerAi,
+  pruneSettings,
+  startAi,
+  stagesMatchFrame,
+  stopAi,
+  type CubeSpaceApi,
+} from "@cubespace/protocol";
+import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
+import { OK } from "./fixtures";
+
+// 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
+// 조작은 시안 pad-home.html의 swapWindow · swapAI 규칙으로 견본 상태만 바꾼다.
+// 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
+export function createFakeApi(initial: Snapshot = OK) {
+  let current = initial;
+  const listeners = new Set<(s: Snapshot) => void>();
+
+  function push(next: Snapshot) {
+    current = next;
+    for (const l of listeners) l(next);
+  }
+
+  // core와 같이 지운 프리셋의 id를 다시 주지 않는다: 지금까지 본 가장 큰 번호에서 커지기만 한다
+  let topId = 0;
+  let login: ReturnType<typeof setTimeout> | undefined; // 계정 연결을 기다리는 타이머
+  const seeIds = (usages: Usage[]) => {
+    for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
+  };
+
+  // 복사본을 고쳐 push한다
+  function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
+    const s = structuredClone(current);
+    const c = s.cubes.find((x) => x.slot === slot);
+    if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
+    try {
+      fn(s, c);
+    } catch (e) {
+      return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
+    }
+    push(s);
+    return Promise.resolve();
+  }
+
+  const api: CubeSpaceApi = {
+    getSnapshot: () => Promise.resolve(current),
+    onSnapshot(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    // core와 같은 모드별 기억: AI로 가면 맡은 창을 내리고, 창으로 오면 패드 위일 때 올린다.
+    // 배치는 견본 그대로 두고 칸 열쇠만 바꾼다. 켜진 창이 없는 큐브가 창 모드로 오면 칸을 뺀다(다시 나누지는 않는다)
+    setMode: (slot, mode) =>
+      change(slot, (s, c) => {
+        if (c.mode === mode) return;
+        const from = cellOf(c);
+        c.mode = mode;
+        const w = s.windows.find((x) => x.id === c.window);
+        if (mode === "ai" && w?.status === "linked") w.status = "minimized";
+        else if (mode === "window" && c.xy && (w?.status === "minimized" || w?.status === "noResponse"))
+          w.status = "linked";
+        const to = mode === "ai" || w?.status === "linked" ? cellOf(c) : null;
+        s.layout = s.layout.flatMap((p) => (p.window !== from ? [p] : to ? [{ ...p, window: to }] : []));
+      }),
+    findCube(slot) {
+      const c = current.cubes.find((x) => x.slot === slot);
+      if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
+      if (c.link === "down" || current.pad.session === "lost")
+        return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
+      return Promise.resolve();
+    },
+    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
+    saveUsage(draft, id) {
+      const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
+      if (id !== undefined && !current.usages.some((u) => u.id === id))
+        return Promise.reject(new Error("없는 프리셋이에요"));
+      if (current.usages.some((u) => u.name === name && u.id !== id))
+        return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
+      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
+      const s = structuredClone(current);
+      const old = s.usages.find((u) => u.id === id);
+      seeIds(s.usages);
+      const saved = old?.id ?? `u${++topId}`;
+      const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
+      const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+      if (old) s.usages[s.usages.indexOf(old)] = next;
+      else s.usages.push(next);
+      for (const c of s.cubes) pruneSettings(s.usages, c);
+      push(s);
+      return Promise.resolve(saved);
+    },
+    deleteUsage(id) {
+      if (!current.usages.some((u) => u.id === id)) return Promise.resolve();
+      const s = structuredClone(current);
+      seeIds(s.usages);
+      s.usages = s.usages.filter((u) => u.id !== id);
+      for (const c of s.cubes) pruneSettings(s.usages, c);
+      push(s);
+      return Promise.resolve();
+    },
+    addCubeSetting(slot, setting) {
+      const u = current.usages.find((x) => x.id === setting.usage);
+      if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
+        return Promise.reject(new Error("없는 용도나 단계예요"));
+      return change(slot, (_, c) => {
+        if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
+          c.settings.push({ ...setting });
+      });
+    },
+    removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
+    installSkill(id) {
+      const k = current.skills.find((x) => x.id === id);
+      if (!k) return Promise.reject(new Error("목록에 없는 스킬이에요"));
+      push({ ...current, skills: current.skills.map((x) => (x === k ? { ...x, installed: true } : x)) });
+      return Promise.resolve();
+    },
+    importLocalSkills: () => Promise.resolve(0),
+    setMonitor(no) {
+      push({ ...current, monitor: { ...current.monitor, no } });
+      return Promise.resolve();
+    },
+    setRules(patch) {
+      push({
+        ...current,
+        settings: {
+          ...current.settings,
+          rules: { ...current.settings.rules, ...patch },
+        },
+      });
+      return Promise.resolve();
+    },
+    setPrefs(patch) {
+      push({
+        ...current,
+        settings: { ...current.settings, prefs: { ...current.settings.prefs, ...patch } },
+      });
+      return Promise.resolve();
+    },
+    // 장치 추가: 패드가 없으니 빈 슬롯 수만큼 센다. 등록(확인점에 올리기)은 테스트가 push로 흉내 낸다
+    startPairing() {
+      const total = 6 - current.cubes.length;
+      push({ ...current, pairing: total ? { total, done: [] } : null });
+      return Promise.resolve(total);
+    },
+    stopPairing() {
+      push({ ...current, pairing: null });
+      return Promise.resolve();
+    },
+    // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
+    startAi: (slot, task) =>
+      change(slot, (s, c) => {
+        if (!task.trim()) throw new Error("할 일을 적어 주세요");
+        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+        if (!s.settings.prefs.workDir) throw new Error("작업 폴더를 골라 주세요");
+        startAi(s, c, task);
+      }),
+    stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
+    answerAi: (slot, yes) =>
+      change(slot, (_, c) => {
+        if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
+        answerAi(c, yes);
+      }),
+    unregisterCube: (slot) =>
+      change(slot, (s, c) => {
+        for (const w of s.windows) if (w.owner === c.name) w.owner = null;
+        s.cubes = s.cubes.filter((x) => x !== c);
+      }),
+    // 계정: 브라우저 로그인 대신 2.4초 뒤 plus로 연결된다. 주소는 앱 main이 열므로 화면에는 ""을 준다
+    connectAccount() {
+      if (current.account.state === "none") return Promise.reject(new Error("이 PC에 Codex가 없어요"));
+      if (current.account.state !== "wait") {
+        push({ ...current, account: { state: "wait", plan: null } });
+        login = setTimeout(() => push({ ...current, account: { state: "on", plan: "plus" } }), 2_400);
+      }
+      return Promise.resolve("");
+    },
+    disconnectAccount() {
+      clearTimeout(login);
+      if (current.account.state === "wait" || current.account.state === "on")
+        push({ ...current, account: { state: "off", plan: null } });
+      return Promise.resolve();
+    },
+  };
+
+  return { api, push };
+}

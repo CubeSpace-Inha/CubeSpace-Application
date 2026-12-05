@@ -25,7 +25,24 @@ const EXE_APP: Record<string, string> = {
   "blender.exe": "Blender",
 };
 
-export const appOf = (exe: string) => EXE_APP[exe.toLowerCase()] ?? exe.replace(/\.exe$/i, "");
+// Mac 번들 id(소문자). 이 Mac의 /Applications에서 확인한 것만 둔다. 없는 앱은 창 프로그램이 주는 app으로 보인다
+const BUNDLE_APP: Record<string, string> = {
+  "com.tinyspeck.slackmacgap": "Slack",
+  "com.anthropic.claudefordesktop": "Claude",
+  "com.google.chrome": "Chrome",
+  "com.microsoft.vscode": "VS Code",
+  "notion.id": "Notion",
+  "com.microsoft.excel": "Excel",
+  "com.microsoft.word": "Word",
+  "com.microsoft.powerpoint": "PowerPoint",
+  "com.hnc.discord": "Discord",
+  "org.blenderfoundation.blender": "Blender",
+};
 
-export const exeOf = (app: string) =>
-  Object.keys(EXE_APP).find((k) => EXE_APP[k] === app) ?? (/\.exe$/i.test(app) ? app : `${app}.exe`);
+export const appOf = (exe: string, app?: string) => {
+  const key = exe.toLowerCase();
+  return EXE_APP[key] ?? BUNDLE_APP[key] ?? (app || exe.replace(/\.exe$/i, "")); // 빈 이름도 없는 것으로 본다
+};
+
+// CUBE SPACE 앱 · 시뮬레이터 · 고르기 목록 창은 창 목록에 올리지 않는다. 설치본 exe 이름은 포장할 때 더한다.
+export const SELF_EXES = ["electron.exe", "com.github.electron"];

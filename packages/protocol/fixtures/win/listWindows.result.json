@@ -1,1 +1,1 @@
-{"v":1,"type":"result","id":"r1","ts":1760400000001,"payload":{"ok":true,"value":[{"hwnd":"132456","exe":"notepad.exe","title":"제목 없음 - 메모장","minimized":false}]}}
+{"v":1,"type":"result","id":"r1","ts":1760400000001,"payload":{"ok":true,"value":[{"hwnd":"132456","exe":"notepad.exe","title":"제목 없음 - 메모장","minimized":false,"elevated":false,"top":false,"rect":[0.1,0.1,0.6,0.8],"z":0}]}}

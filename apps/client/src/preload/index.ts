@@ -1,27 +1,42 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { ApiMethod, CubeSpaceApi, Snapshot } from "@cubespace/protocol";
+import type { ShellApi } from "../shell";
+import { remoteMessage } from "./remoteMessage";
 
 // renderer에 window.cubeSpace(화면 API)를 연다. 호출은 main을 거쳐 core로 간다.
 // Record로 적어 두면 API에 메서드가 늘었을 때 여기서 타입 오류가 난다.
 const METHODS: Record<ApiMethod, true> = {
   getSnapshot: true,
   setMode: true,
-  assignWindow: true,
-  assignAi: true,
-  setAiChoices: true,
-  openApp: true,
-  releaseCube: true,
-  windowCommand: true,
+  findCube: true,
+  draftUsage: true,
+  saveUsage: true,
+  deleteUsage: true,
+  addCubeSetting: true,
+  removeCubeSetting: true,
+  installSkill: true,
+  importLocalSkills: true,
   setMonitor: true,
-  setCubeSettings: true,
   setRules: true,
+  setPrefs: true,
   startPairing: true,
   stopPairing: true,
   unregisterCube: true,
+  startAi: true,
+  stopAi: true,
+  answerAi: true,
+  connectAccount: true,
+  disconnectAccount: true,
 };
 
 const api = Object.fromEntries(
-  Object.keys(METHODS).map((m) => [m, (...args: unknown[]) => ipcRenderer.invoke("core:call", m, args)]),
+  Object.keys(METHODS).map((m) => [
+    m,
+    (...args: unknown[]) =>
+      ipcRenderer.invoke("core:call", m, args).catch((e: Error) => {
+        throw new Error(remoteMessage(e.message));
+      }),
+  ]),
 ) as Omit<CubeSpaceApi, "onSnapshot">;
 
 contextBridge.exposeInMainWorld("cubeSpace", {
@@ -32,3 +47,24 @@ contextBridge.exposeInMainWorld("cubeSpace", {
     return () => void ipcRenderer.off("core:snapshot", fn);
   },
 } satisfies CubeSpaceApi);
+
+// 앱 main이 맡는 일(폴더 고르기 · 본 창 열기)
+let listeners = 0;
+contextBridge.exposeInMainWorld("cubeShell", {
+  pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
+  openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
+  openAccess: () => ipcRenderer.invoke("shell:openAccess"),
+  onGo(listener) {
+    const fn = (_: unknown, path: string) => listener(path);
+    ipcRenderer.on("shell:go", fn);
+    listeners++;
+    // 듣기 시작한 뒤에 main에 알린다. 그 전에 온 경로는 답으로 받는다
+    void (ipcRenderer.invoke("shell:ready") as Promise<string | null>).then((path) => {
+      if (path) listener(path);
+    });
+    return () => {
+      ipcRenderer.off("shell:go", fn);
+      if (--listeners === 0) void ipcRenderer.invoke("shell:unready");
+    };
+  },
+} satisfies ShellApi);

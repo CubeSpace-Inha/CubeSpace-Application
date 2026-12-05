@@ -2,26 +2,54 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
-import type { ApiMethod, Snapshot, Source } from "@cubespace/protocol";
+import type { AiRun, ApiMethod, Cube, Snapshot } from "@cubespace/protocol";
+import { callTimeout } from "./callTimeout";
 
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
 // core는 client와 따로 산다(client가 죽어도 상태 · 창 배치는 이어진다).
 
+export type CoreOpts = { dataDir: string; devSeed: boolean };
+
 // 개발 중 위치(저장소 안). 설치본 경로는 패키징 때 정한다
-function coreArgs(appPath: string, source: Source) {
+export function coreArgs(
+  appPath: string,
+  opts: CoreOpts,
+  env: { platform: NodeJS.Platform; exists(p: string): boolean } = { platform: process.platform, exists: existsSync },
+) {
   const repo = join(appPath, "../..");
   const core = join(repo, "apps/core/dist/core.cjs");
-  const padSim = join(repo, "apps/pad-sim/dist/pad-sim.cjs");
-  const win = ["Release", "Debug"]
-    .map((c) => join(repo, `drivers/win-driver/bin/${c}/net8.0-windows/WinDriver.exe`))
-    .find(existsSync);
-  // HW 통합 후 제거(SW 분기): SW면 가상 패드 pad-sim. HW(pad-gateway)는 아직 없어 --pad 없이 띄운다(패드 끊김으로 보임)
-  const pad = source === "sw" ? ["--pad", padSim] : [];
-  return [core, ...pad, ...(win ? ["--win", win] : [])];
+  // 창 프로그램은 OS마다 따로다: Windows는 WinDriver.exe, Mac은 빌드한 MacDriver
+  const candidates =
+    env.platform === "win32"
+      ? ["Release", "Debug"].map((c) => join(repo, `drivers/win-driver/bin/${c}/net8.0-windows/WinDriver.exe`))
+      : env.platform === "darwin"
+        ? [join(repo, "drivers/mac-driver/bin/MacDriver")]
+        : [];
+  const win = candidates.find((p) => env.exists(p));
+  return [core, "--data", opts.dataDir, ...(opts.devSeed ? ["--dev-seed"] : []), ...(win ? ["--win", win] : [])];
 }
 
-function launchCore(appPath: string, source: Source) {
-  const args = coreArgs(appPath, source);
+// 이 화면이 읽는 AI 작업 칸이 다 있는가(앞선 판의 core는 과정 · 흐름 · 작업 폴더가 없는 작업을 보낸다)
+const fullAi = (a: Partial<AiRun>) => Array.isArray(a.stages) && Array.isArray(a.flow) && typeof a.workDir === "string";
+const dropAi = (c: Cube): Cube => {
+  const x = { ...c };
+  delete x.ai;
+  return x;
+};
+
+// 옛 core의 스냅샷(앱만 새로 바뀌고 core가 아직 옛것으로 돌 때)에 없는 칸을 채운다: 계정은 연결 안 됨, 모니터 작업 영역은 null,
+// 창 문제 표지는 null, 작업 폴더는 빈 글. 칸이 빠진 AI 작업은 AI 창이 그리다 멈추지 않게 버린다
+const fromOldCore = (s: Snapshot): Snapshot => ({
+  ...s,
+  account: s.account ?? { state: "off", plan: null },
+  monitor: { ...s.monitor, work: s.monitor.work ?? null },
+  winIssue: s.winIssue ?? null,
+  settings: { ...s.settings, prefs: { ...s.settings.prefs, workDir: s.settings.prefs.workDir ?? "" } },
+  cubes: s.cubes.map((c) => (c.ai && !fullAi(c.ai) ? dropAi(c) : c)),
+});
+
+function launchCore(appPath: string, opts: CoreOpts) {
+  const args = coreArgs(appPath, opts);
   if (!existsSync(args[0]!)) throw new Error(`core가 빌드되지 않음: ${args[0]} (pnpm build)`);
   // Electron 실행 파일을 Node로 돌린다
   spawn(process.execPath, args, {
@@ -32,12 +60,13 @@ function launchCore(appPath: string, source: Source) {
   }).unref();
 }
 
-export function createCoreClient(appPath: string, getSource: () => Source, log: (m: string) => void = console.log) {
+export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: string) => void = console.log) {
   let conn: Conn | null = null;
   let last: Snapshot | null = null;
   let backoff = 1000;
   let quitting = false;
   const listeners = new Set<(s: Snapshot) => void>();
+  const downs = new Set<() => void>(); // core 연결이 끊길 때
   let waiters: ((c: Conn) => void)[] = [];
 
   async function attach() {
@@ -47,7 +76,7 @@ export function createCoreClient(appPath: string, getSource: () => Source, log: 
       c = await connect(path);
     } catch {
       // 없으면 띄우고 5초 동안 붙어 본다
-      launchCore(appPath, getSource());
+      launchCore(appPath, opts);
       for (let i = 0; ; i++) {
         await new Promise((r) => setTimeout(r, 200));
         try {
@@ -64,11 +93,12 @@ export function createCoreClient(appPath: string, getSource: () => Source, log: 
     c.send("hello", { role: "client" });
     c.onMessage((e) => {
       if (e.type !== "snapshot") return;
-      last = e.payload as Snapshot;
+      last = fromOldCore(e.payload as Snapshot);
       for (const l of listeners) l(last);
     });
     c.onClose(() => {
       conn = null;
+      for (const d of downs) d();
       if (quitting) return;
       log("core 끊김");
       retry();
@@ -91,11 +121,19 @@ export function createCoreClient(appPath: string, getSource: () => Source, log: 
 
   return {
     // 붙을 때까지 기다렸다가 부른다
-    call: async (method: ApiMethod, args: unknown[]) => (await ready()).request("call", { method, args }, 10_000),
+    call: async (method: ApiMethod, args: unknown[]) => {
+      const r = await (await ready()).request("call", { method, args }, callTimeout(method));
+      return method === "getSnapshot" ? fromOldCore(r as Snapshot) : r;
+    },
     onSnapshot(fn: (s: Snapshot) => void) {
       listeners.add(fn);
       if (last) fn(last);
       return () => void listeners.delete(fn);
+    },
+    // core가 꺼지면 마지막 스냅샷이 더 오지 않으므로, 그것에 기대어 띄운 것을 거둘 때 쓴다
+    onDown(fn: () => void) {
+      downs.add(fn);
+      return () => void downs.delete(fn);
     },
     // 트레이 "종료": core가 하위 프로그램까지 끈다
     shutdown() {

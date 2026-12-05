@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envelope, parseEnvelope, PROTOCOL_VERSION, type Envelope, type Result } from "./envelope";
 
-// core: client가 붙는 곳 · win: win-driver · pad: 패드 프로그램 · sim: pad-sim 조작(개발용)
-export type PipeName = "core" | "win" | "pad" | "sim";
+// core: client가 붙는 곳 · win: win-driver · pad: 패드 프로그램
+export type PipeName = "core" | "win" | "pad";
 
 // CUBESPACE_PIPE_TAG를 이름 뒤에 붙인다(테스트끼리 겹치지 않게)
 export function pipePath(name: PipeName, tag = process.env["CUBESPACE_PIPE_TAG"] ?? ""): string {

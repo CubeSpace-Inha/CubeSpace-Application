@@ -3,7 +3,7 @@ using static WinDriver.Native;
 
 namespace WinDriver;
 
-public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized);
+public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized, bool Elevated, bool Top, double[] Rect, int Z);
 public sealed record MonitorInfo(int No, bool Primary, int[] Work);
 
 // 창 · 모니터 목록. 사용자가 옮길 만한 창만 고른다.
@@ -18,18 +18,64 @@ internal static class Windows
         return DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) != 0 || cloaked == 0;
     }
 
-    public static List<WinInfo> List()
+    // monitor = 고른 모니터 번호(Monitors()와 같은 번호). rect는 그 작업 영역 기준이라 다른 모니터의 창은 0~1을 벗어난다.
+    // 0이나 없는 번호면 주 모니터
+    public static List<WinInfo> List(int monitor = 0)
     {
         var list = new List<WinInfo>();
+        var work = WorkOf(monitor);
+        // EnumWindows는 앞에서부터 준다 → 사용자 창만 센 순번이 z
         EnumWindows((hwnd, _) =>
         {
-            if (IsUserWindow(hwnd)) list.Add(Info(hwnd));
+            if (IsUserWindow(hwnd)) list.Add(Info(hwnd, work, list.Count));
             return true;
         }, IntPtr.Zero);
         return list;
     }
 
-    public static WinInfo Info(IntPtr hwnd) => new(hwnd.ToInt64().ToString(), ExeOf(hwnd), Title(hwnd), IsIconic(hwnd));
+    // 창 하나만 볼 때(열림 알림)는 맨 앞(z 0)으로 친다. 다음 목록 읽기가 바로잡는다
+    public static WinInfo Info(IntPtr hwnd) => Info(hwnd, PrimaryWork(), 0);
+
+    public static WinInfo Info(IntPtr hwnd, RECT work, int z)
+    {
+        var exe = ExeOf(hwnd);
+        bool top = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
+        // 프로세스를 못 열면(exe가 "") 관리자 권한 창으로 본다
+        return new(hwnd.ToInt64().ToString(), exe, Title(hwnd), IsIconic(hwnd), exe == "", top, NormRect(hwnd, work), z);
+    }
+
+    // 주 모니터 작업 영역. 못 찾으면 0 크기라 NormRect가 0~1 전체로 돌려준다
+    static RECT PrimaryWork()
+    {
+        RECT work = default;
+        EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (IntPtr m, IntPtr _, ref RECT _, IntPtr _) =>
+        {
+            var info = new MONITORINFO { cbSize = System.Runtime.InteropServices.Marshal.SizeOf<MONITORINFO>() };
+            if (!GetMonitorInfo(m, ref info) || (info.dwFlags & MONITORINFOF_PRIMARY) == 0) return true;
+            work = info.rcWork;
+            return false;
+        }, IntPtr.Zero);
+        return work;
+    }
+
+    // 번호로 고른 모니터의 작업 영역(Layout.Work와 같은 고르기). 그 번호가 없으면 주 모니터
+    static RECT WorkOf(int monitor)
+    {
+        var m = Monitors().FirstOrDefault(x => x.No == monitor);
+        if (m == null) return PrimaryWork();
+        return new RECT { Left = m.Work[0], Top = m.Work[1], Right = m.Work[0] + m.Work[2], Bottom = m.Work[1] + m.Work[3] };
+    }
+
+    // 보이는 테두리(DWM 확장 테두리, 그림자 제외)를 작업 영역 기준 0~1로. 화면 밖이면 범위를 넘는다
+    static double[] NormRect(IntPtr hwnd, RECT work)
+    {
+        int w = work.Right - work.Left, h = work.Bottom - work.Top;
+        if (w <= 0 || h <= 0) return [0, 0, 1, 1];
+        if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out RECT r, System.Runtime.InteropServices.Marshal.SizeOf<RECT>()) != 0
+            && !GetWindowRect(hwnd, out r)) return [0, 0, 1, 1];
+        return [(double)(r.Left - work.Left) / w, (double)(r.Top - work.Top) / h,
+                (double)(r.Right - work.Left) / w, (double)(r.Bottom - work.Top) / h];
+    }
 
     public static string Title(IntPtr hwnd)
     {

@@ -1,0 +1,329 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { failAi, type LedCommand } from "@cubespace/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AI_STEP_MS, EFFORT_EDIT_MS } from "../src/aiRun";
+import { attachPersist, DATA_FILE, type Persisted } from "../src/persist";
+import { seedDev } from "../src/seed";
+import { createStore } from "../src/store";
+import { A, B, rig } from "./rig";
+
+// 큐브의 AI 작업(견본 흐름)과 윗면 두드림 · 다이얼 · 생각 세기
+
+let r: Awaited<ReturnType<typeof rig>>;
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  r = await rig();
+  // 큐브 A를 AI 모드로: 패드 위 · 연결됨 · 세팅 하나(u1 구현 = 쓰기)
+  r.store.change((s) => {
+    const c = s.cubes[0]!;
+    c.mode = "ai";
+    c.settings = [{ usage: "u1", stage: "implement" }];
+    c.current = 0;
+  });
+});
+afterEach(() => vi.useRealTimers());
+
+const a = () => r.cube(A);
+const tap = (n: "tap1" | "tap" | "tap3") => r.pad.send(n, { id: A });
+const dial = (level: -2 | -1 | 0 | 1 | 2) => r.pad.send("dial", { id: A, level });
+const leds = () => r.pad.sent("led") as LedCommand[];
+const ledOf = () =>
+  leds()
+    .filter((l) => l.cubeId === A)
+    .at(-1)!;
+const errors = () => r.pad.sent("error");
+// 묻는 단계까지(걸음 2번 + 묻기)
+const toAsk = async () => {
+  await r.api.startAi(0, "버그 고치기");
+  vi.advanceTimersByTime(AI_STEP_MS * 3);
+};
+
+describe("견본 흐름", () => {
+  it("700 ms마다 한 걸음, 쓰기 과정은 묻는 곳에서 멈춘다", async () => {
+    await r.api.startAi(0, "버그 고치기");
+    expect(a().ai).toEqual({
+      phase: "run",
+      task: "버그 고치기",
+      step: 0,
+      usage: "u1",
+      stage: "implement",
+      name: "웹 앱 개발",
+      stages: [{ key: "implement", title: "구현", access: "write", skills: ["anthropics-skills-frontend-design"] }],
+      at: 0,
+      flow: [],
+      workDir: "/work",
+    });
+    vi.advanceTimersByTime(AI_STEP_MS - 1);
+    expect(a().ai!.step).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(a().ai!.step).toBe(1);
+    vi.advanceTimersByTime(AI_STEP_MS * 2);
+    expect(a().ai).toMatchObject({ phase: "ask", step: 2, ask: { q: "파일을 고쳐도 될까요?", d: "버그 고치기" } });
+    vi.advanceTimersByTime(AI_STEP_MS * 10); // 묻는 동안은 멈춘다
+    expect(a().ai!.step).toBe(2);
+  });
+
+  it("한 번 두드림 = 예: 이어서 끝까지 가고 다시 묻지 않는다", async () => {
+    await toAsk();
+    tap("tap1");
+    expect(a().ai!.phase).toBe("run");
+    vi.advanceTimersByTime(AI_STEP_MS * 4);
+    expect(a().ai).toMatchObject({ phase: "done", step: 6 });
+    vi.advanceTimersByTime(AI_STEP_MS * 5);
+    expect(a().ai!.step).toBe(6);
+  });
+
+  it("묻는 중 두 번 두드림 = 아니오: 멈추고 모드는 그대로", async () => {
+    await toAsk();
+    tap("tap");
+    expect(a().ai).toMatchObject({ phase: "halt" });
+    expect(a().ai!.ask).toBeUndefined();
+    expect(a().mode).toBe("ai");
+    vi.advanceTimersByTime(AI_STEP_MS * 5);
+    expect(a().ai!.step).toBe(2);
+  });
+
+  it("도는 중 두 번 두드림은 아무 일도 없다. 작업이 없으면 모드를 바꾼다", async () => {
+    await r.api.startAi(0, "일");
+    tap("tap");
+    expect(a().mode).toBe("ai");
+    expect(a().ai!.phase).toBe("run");
+    await r.api.stopAi(0);
+    expect(a().ai!.phase).toBe("halt");
+    tap("tap"); // 멈춘 뒤는 모드 전환
+    expect(a().mode).toBe("window");
+    expect(a().ai).toBeUndefined();
+    tap("tap");
+    expect(a().mode).toBe("ai");
+  });
+
+  it("다른 큐브의 두드림은 이 큐브에 닿지 않는다. 패드 밖이면 두드림도 듣지 않는다", async () => {
+    await toAsk();
+    r.pad.send("tap1", { id: B });
+    expect(a().ai!.phase).toBe("ask");
+    r.pad.send("cube", { id: A, xy: null });
+    tap("tap3");
+    expect(a().effortEdit).toBeUndefined();
+  });
+});
+
+describe("생각 세기", () => {
+  it("세 번 두드림이 고치기를 켜고 끄며, 4000 ms 뒤 저절로 꺼진다", () => {
+    tap("tap3");
+    expect(a().effortEdit).toBe(true);
+    tap("tap3");
+    expect(a().effortEdit).toBeUndefined();
+    tap("tap3");
+    vi.advanceTimersByTime(EFFORT_EDIT_MS - 1);
+    expect(a().effortEdit).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(a().effortEdit).toBeUndefined();
+  });
+
+  it("세기를 바꿀 때마다 4000 ms를 다시 센다", () => {
+    tap("tap3");
+    vi.advanceTimersByTime(3000);
+    dial(1);
+    expect(a().effort).toBe(2);
+    vi.advanceTimersByTime(EFFORT_EDIT_MS - 1);
+    expect(a().effortEdit).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(a().effortEdit).toBeUndefined();
+  });
+
+  it("다이얼 0에서 벗어날 때 한 단계, 같은 단계 되풀이는 세지 않고 고르기는 열리지 않는다", () => {
+    tap("tap3");
+    dial(1);
+    expect(a().effort).toBe(2);
+    dial(1);
+    dial(1);
+    dial(0);
+    dial(-2);
+    expect(a().effort).toBe(1);
+    dial(-2);
+    dial(0);
+    dial(-1);
+    expect(a().effort).toBe(0);
+    dial(0);
+    dial(-1);
+    expect(a().effort).toBe(0); // 아래 끝
+    expect(r.store.get().picker).toBeNull();
+  });
+
+  it("고치지 않을 때는 다이얼이 고르기를 연다", () => {
+    dial(1);
+    expect(r.store.get().picker).toBeNull(); // 세팅이 하나라 안내만
+    expect(r.store.get().notice?.kind).toBe("oneSetting");
+    expect(a().effort).toBe(1);
+  });
+
+  it("윗면에 막대가 effort + 1개 보인다", () => {
+    tap("tap3");
+    const rows = () => ledOf().glyph as string[];
+    expect(ledOf()).toMatchObject({ color: "#FFDC00", blink: false });
+    expect(rows()).toHaveLength(8);
+    const bars = (g: string[]) => [0, 3, 6].filter((c) => g.some((row) => row[c] === "#")).length;
+    expect(bars(rows())).toBe(2);
+    dial(1);
+    expect(bars(rows())).toBe(3);
+    dial(0);
+    dial(-2);
+    dial(0);
+    dial(-2);
+    expect(bars(rows())).toBe(1);
+    tap("tap3");
+    expect(ledOf().glyph).toBe("1"); // 끄면 원래 숫자
+  });
+});
+
+describe("다이얼과 작업", () => {
+  it("일하는 중에는 다이얼을 무시한다(고르기가 열리지 않는다)", async () => {
+    r.store.change((s) => void s.cubes[0]!.settings.push({ usage: "u1", stage: "plan" }));
+    await r.api.startAi(0, "일");
+    dial(1);
+    expect(r.store.get().picker).toBeNull();
+    dial(0);
+    await r.api.stopAi(0);
+    dial(1);
+    expect(r.store.get().picker?.slot).toBe(0);
+  });
+});
+
+describe("지우기", () => {
+  beforeEach(async () => {
+    await r.api.startAi(0, "일");
+    tap("tap3");
+  });
+  const cleared = () => {
+    expect(a().ai).toBeUndefined();
+    expect(a().effortEdit).toBeUndefined();
+    vi.advanceTimersByTime(AI_STEP_MS * 10);
+    expect(a().ai).toBeUndefined();
+  };
+
+  it("패드에서 빼면", () => {
+    r.pad.send("cube", { id: A, xy: null });
+    cleared();
+  });
+
+  it("연결이 끊기면", () => {
+    r.pad.send("sync", { cubes: [{ id: A, xy: [40, 60], link: "down", battPct: 80 }] });
+    cleared();
+  });
+
+  it("창 모드로 가면", async () => {
+    await r.api.setMode(0, "window");
+    cleared();
+  });
+
+  it("등록을 풀면(남은 타이머가 없다)", async () => {
+    await r.api.unregisterCube(0);
+    vi.advanceTimersByTime(AI_STEP_MS * 10);
+    expect(r.store.get().cubes.some((c) => c.mac4 === A)).toBe(false);
+  });
+});
+
+describe("지금 줄(실행기 없이도)", () => {
+  it("끝난 작업은 지금 줄이 작업의 줄과 달라지면 지우고, 도는 작업은 그대로 간다", async () => {
+    r.store.change((s) => void s.cubes[0]!.settings.push({ usage: "u1", stage: "plan" }));
+    await r.api.startAi(0, "일");
+    r.store.change((s) => void (s.cubes[0]!.current = 1));
+    expect(a().ai!.phase).toBe("run");
+    r.store.change((s) => void (s.cubes[0]!.current = 0));
+    await r.api.stopAi(0);
+    r.store.change((s) => void (s.cubes[0]!.effort = 2));
+    expect(a().ai!.phase).toBe("halt");
+    r.store.change((s) => void (s.cubes[0]!.current = 1));
+    expect(a().ai).toBeUndefined();
+    expect(a().mode).toBe("ai");
+  });
+});
+
+describe("윗면 표시", () => {
+  it("묻는 중에는 물음표가 깜빡이고 답하면 숫자로 돌아온다", async () => {
+    await toAsk();
+    expect(ledOf()).toMatchObject({ glyph: "?", color: "#FFDC00", blink: true });
+    tap("tap1");
+    expect(ledOf()).toMatchObject({ glyph: "1", blink: false });
+  });
+
+  it("고치는 중이 묻는 중보다 앞선다", async () => {
+    await r.api.startAi(0, "일");
+    tap("tap3");
+    expect(Array.isArray(ledOf().glyph)).toBe(true);
+  });
+
+  it("실패하면 에러를 켜고 바뀔 때만 보낸다. 다시 시키면 끈다", async () => {
+    await r.api.startAi(0, "일");
+    expect(errors()).toEqual([]);
+    r.store.change((s) => failAi(s.cubes[0]!));
+    expect(errors()).toEqual([{ cubeId: A, on: true }]);
+    r.store.change((s) => void (s.cubes[0]!.ai!.step = 1)); // 다른 변경은 다시 보내지 않는다
+    expect(errors()).toHaveLength(1);
+    await r.api.startAi(0, "다시");
+    expect(errors()).toEqual([
+      { cubeId: A, on: true },
+      { cubeId: A, on: false },
+    ]);
+  });
+});
+
+describe("화면 API", () => {
+  it("규칙에 맞지 않으면 이유와 함께 거절한다", async () => {
+    await expect(r.api.startAi(1, "일")).rejects.toThrow("AI 모드"); // 창 모드
+    r.store.change((s) => void (s.cubes[0]!.settings = []));
+    await expect(r.api.startAi(0, "일")).rejects.toThrow("프리셋");
+    await expect(r.api.startAi(9 as 0, "일")).rejects.toThrow("슬롯 9에 큐브 없음");
+    await expect(r.api.answerAi(0, true)).rejects.toThrow("묻고 있지");
+  });
+
+  it("answerAi는 두드림과 같다", async () => {
+    await toAsk();
+    await r.api.answerAi(0, false);
+    expect(a().ai!.phase).toBe("halt");
+  });
+});
+
+describe("저장", () => {
+  it("생각 세기는 저장하고 AI 작업은 저장하지 않는다. 옛 파일은 보통(1)이다", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cs-ai-"));
+    const st = createStore();
+    seedDev(st);
+    attachPersist(st, dir);
+    st.change((s) => {
+      s.cubes[0]!.effort = 2;
+      s.cubes[0]!.mode = "ai";
+      s.cubes[0]!.ai = {
+        phase: "run",
+        task: "일",
+        step: 1,
+        usage: "u1",
+        stage: "all",
+        name: "웹 앱 개발",
+        stages: [],
+        at: 0,
+        flow: [],
+        workDir: "/w",
+      };
+      s.cubes[0]!.effortEdit = true;
+    });
+    const file = join(dir, DATA_FILE);
+    const saved = JSON.parse(readFileSync(file, "utf8")) as Persisted;
+    expect(saved.cubes[0]!.effort).toBe(2);
+    expect(JSON.stringify(saved)).not.toContain("effortEdit");
+    expect(JSON.stringify(saved)).not.toContain('"ai":');
+    const back = createStore();
+    attachPersist(back, dir);
+    expect(back.get().cubes[0]).toMatchObject({ effort: 2 });
+    expect(back.get().cubes[0]!.ai).toBeUndefined();
+
+    for (const x of saved.cubes) delete x.effort;
+    writeFileSync(file, JSON.stringify(saved));
+    const old = createStore();
+    attachPersist(old, dir);
+    expect(old.get().cubes.map((c) => c.effort)).toEqual(saved.cubes.map(() => 1));
+  });
+});

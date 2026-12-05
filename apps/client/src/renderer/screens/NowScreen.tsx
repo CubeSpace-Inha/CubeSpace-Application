@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useNavigate, useOutletContext } from "react-router";
+import type { Cube, CubeMode } from "@cubespace/protocol";
+import type { LayoutContext } from "../layout/AppLayout";
+import { usePresetDrag } from "../hooks/usePresetDrag";
+import { dropCalls } from "../model/dragDrop";
+import { cubeView, verdict } from "../model/devices";
+import { errText } from "../model/errText";
+import { presetGroups } from "../model/presets";
+import { zones } from "../model/zones";
+import { Hover } from "../parts/Hover";
+import { CubeHover } from "./now/CubeHover";
+import { CubePop } from "./now/CubePop";
+import { Desk } from "./now/Desk";
+import { NowUi } from "./now/NowUi";
+import { PadPop } from "./now/PadPop";
+import { PcPop } from "./now/PcPop";
+import { PresetBar } from "./now/PresetBar";
+import { PresetHover } from "./now/PresetHover";
+import { Rail } from "./now/Rail";
+import { Verdict } from "./now/Verdict";
+import "./NowScreen.css";
+
+const HOVER_MS = 130; // 올린 뒤 말풍선이 뜨기까지(시안 arm())
+const FIND_MS = 2300; // 큐브 찾기로 윗면이 깜빡이는 시간
+
+const focusVisible = (el: Element) => {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+};
+
+// 지금(시안 home()): 판정 문장 · 연결 줄 · 책상 한 판, 오른쪽 프리셋 바. 장치를 누르면 그 아래에 작은 창이 뜬다.
+// 처음 열릴 때만 한 장면이 재생된다(.play): 글자가 서고, 선이 그어지고, 장치가 튀어 오르고, 큐브가 내려앉는다. 1.8초 뒤 뗀다.
+export function NowScreen() {
+  const { snapshot: s, api, toast, shell } = useOutletContext<LayoutContext>();
+  const navigate = useNavigate();
+  const drag = usePresetDrag(s, api, toast);
+  const [play, setPlay] = useState(true);
+  const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
+  const pop = open?.key ?? null;
+  const [hov, setHov] = useState<HTMLElement | null>(null);
+  const [hot, setHot] = useState(""); // 밝힐 큐브 이름들(띄어쓰기로 잇는다)
+  const [finding, setFinding] = useState<string | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const hovEl = useRef<HTMLElement | null>(null);
+  const hovTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const findTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    const t = setTimeout(() => setPlay(false), 1800);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(hovTimer.current);
+      clearTimeout(findTimer.current);
+    };
+  }, []);
+
+  const hide = useCallback(() => {
+    clearTimeout(hovTimer.current);
+    hovEl.current = null;
+    setHov(null);
+  }, []);
+  const close = useCallback(() => {
+    setOpen(null);
+    hide();
+  }, [hide]);
+  // 창이 떠 있는 동안 Esc와 바깥 누름으로 닫는다
+  useEffect(() => {
+    if (!pop) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const press = (e: Event) => {
+      if (!(e.target as Element).closest?.(".pop, button[data-dev], button[data-cube]")) close();
+    };
+    document.addEventListener("keydown", key);
+    document.addEventListener("click", press);
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("click", press);
+    };
+  }, [pop, close]);
+
+  const views = s.cubes.map((c) => cubeView(s, c));
+  // 패드가 PC와 끊기면 창 자리 테두리는 켜지 않는다
+  const zs = s.pad.session === "up" ? zones(s) : [];
+  // 끄는 프리셋을 놓을 수 있는 큐브(이미 전체 과정으로 담긴 큐브는 아니다)
+  const dropOn =
+    drag.id && drag.over && drag.over !== "unused" && dropCalls(s, drag.id, drag.over).add ? drag.overName : null;
+  const ui = useMemo(
+    () => ({ hot: new Set(hot.split(" ").filter(Boolean)), sel: pop, finding, over: dropOn }),
+    [hot, pop, finding, dropOn],
+  );
+
+  // 끄는 동안에는 말풍선을 띄우지 않는다
+  if (drag.on && hov) setHov(null);
+
+  const arm = (el: HTMLElement, now = false) => {
+    if (drag.on) return;
+    if (hovEl.current === el && !now) return;
+    clearTimeout(hovTimer.current);
+    hovEl.current = el;
+    const show = () => hovEl.current === el && el.isConnected && setHov(el);
+    if (now) show();
+    else hovTimer.current = setTimeout(show, HOVER_MS);
+  };
+  const over = (e: MouseEvent) => {
+    const t = e.target as Element;
+    const pe = t.closest<HTMLElement>("[data-preset]");
+    if (pe) {
+      setHot(pe.dataset.cubes ?? "");
+      return arm(pe);
+    }
+    const el = t.closest<HTMLElement>("[data-cube]");
+    if (!el) return;
+    setHot(el.dataset.cube!);
+    if (el.matches("button")) arm(el);
+  };
+  const out = (e: MouseEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>("[data-preset], [data-cube]");
+    if (!el || el.contains(e.relatedTarget as Node | null)) return;
+    setHot("");
+    if (hovEl.current === el) hide();
+  };
+  const focus = (e: React.FocusEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>("[data-preset], button[data-cube]");
+    if (el && focusVisible(el)) arm(el, true);
+  };
+  const blur = (e: React.FocusEvent) => {
+    if (hovEl.current && hovEl.current.contains(e.target)) hide();
+  };
+  const click = (e: MouseEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>("button[data-dev], button[data-cube]");
+    if (!el) return;
+    const key = el.dataset.dev ?? el.dataset.cube!;
+    hide();
+    // 연결 줄의 칸을 다시 누르면 닫히고, 책상 위 큐브를 누르면 그대로 떠 있는다
+    const anchor = root.current?.querySelector<HTMLElement>(`.node[data-dev="${key}"]`);
+    setOpen((o) => (!anchor || (o?.key === key && !el.classList.contains("cube")) ? null : { key, anchor }));
+  };
+
+  const find = (c: Cube) =>
+    api.findCube(c.slot).then(
+      () => {
+        setFinding(c.name);
+        toast(`큐브 ${c.name}의 윗면이 깜빡여요`);
+        clearTimeout(findTimer.current);
+        findTimer.current = setTimeout(() => setFinding(null), FIND_MS);
+      },
+      () => toast(`큐브 ${c.name}와 연결이 끊겨 있어 찾을 수 없어요`),
+    );
+  const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
+
+  const popCube = pop && s.cubes.find((c) => c.name === pop);
+  const popAnchor = open?.anchor;
+  const hovPreset = hov?.dataset.preset;
+  const hovRow = hovPreset
+    ? [...presetGroups(s).used, ...presetGroups(s).unused].find((r) => r.u.id === hovPreset)
+    : null;
+  const hovCube = hov?.dataset.cube ? s.cubes.find((c) => c.name === hov.dataset.cube) : null;
+  return (
+    <NowUi.Provider value={ui}>
+      <h1 className="sr-only">지금</h1>
+      <div
+        ref={root}
+        className="homew"
+        onMouseOver={over}
+        onMouseOut={out}
+        onFocus={focus}
+        onBlur={blur}
+        onClick={click}
+      >
+        <div className={play ? "home play" : "home"}>
+          <Verdict
+            v={verdict(s)}
+            onRegister={() => navigate({ pathname: "/settings", search: "?group=device" })}
+            onAccess={() => void shell?.openAccess().catch((e: unknown) => toast(errText(e)))}
+          />
+          <Rail s={s} views={views} zs={zs} />
+          <Desk s={s} views={views} zs={zs} />
+        </div>
+        <PresetBar s={s} drag={drag} />
+        {popAnchor && pop === "pc" && <PcPop s={s} anchor={popAnchor} onClose={close} />}
+        {popAnchor && pop === "pad" && (
+          <PadPop
+            s={s}
+            anchor={popAnchor}
+            onClose={close}
+            onSettings={() => navigate({ pathname: "/settings", search: "?group=device" })}
+          />
+        )}
+        {popAnchor && popCube && (
+          <CubePop
+            key={popCube.name}
+            s={s}
+            c={popCube}
+            anchor={popAnchor}
+            onClose={close}
+            onMode={(m) => void setMode(popCube, m)}
+            onFind={() => void find(popCube)}
+            onPresets={() => navigate("/presets")}
+          />
+        )}
+        {hov && !pop && hovRow && (
+          <Hover anchor={hov}>
+            <PresetHover row={hovRow} />
+          </Hover>
+        )}
+        {hov && !pop && hovCube && !hovRow && (
+          <Hover anchor={hov}>
+            <CubeHover s={s} c={hovCube} />
+          </Hover>
+        )}
+      </div>
+    </NowUi.Provider>
+  );
+}

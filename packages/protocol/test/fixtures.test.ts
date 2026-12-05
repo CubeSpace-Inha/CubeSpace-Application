@@ -7,7 +7,21 @@ import { parseEnvelope, PROTOCOL_VERSION } from "../src/envelope";
 const dir = join(__dirname, "../fixtures");
 const TYPES: Record<string, string[]> = {
   win: ["listWindows", "listMonitors", "applyLayout", "command", "launch", "result", "windowOpened", "windowClosed"],
-  pad: ["hello", "sync", "cube", "button", "diag", "led"],
+  pad: [
+    "hello",
+    "sync",
+    "cube",
+    "dial",
+    "tap",
+    "tap1",
+    "tap3",
+    "padButton",
+    "diag",
+    "led",
+    "find",
+    "error",
+    "padFrame",
+  ],
 };
 
 describe("fixtures", () => {
@@ -18,6 +32,13 @@ describe("fixtures", () => {
         expect(e.v).toBe(PROTOCOL_VERSION);
         expect(TYPES[group]).toContain(e.type);
       });
+});
+
+describe("Mac 견본", () => {
+  it("windowOpened.mac.json은 번들 id와 앱 이름을 싣는다", () => {
+    const e = parseEnvelope(readFileSync(join(dir, "win/windowOpened.mac.json"), "utf8"));
+    expect(e.payload).toMatchObject({ hwnd: "8013", exe: "com.apple.finder", app: "Finder" });
+  });
 });
 
 describe("parseEnvelope", () => {

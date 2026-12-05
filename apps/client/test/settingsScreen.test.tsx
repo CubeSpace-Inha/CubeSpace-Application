@@ -1,0 +1,299 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { Snapshot } from "@cubespace/protocol";
+import { MemoryRouter } from "react-router";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/renderer/App";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
+import { FIXTURES } from "../src/renderer/dev/fixtures";
+
+afterEach(() => {
+  cleanup();
+  delete document.documentElement.dataset.theme;
+  localStorage.clear();
+});
+
+function renderSettings(scn: string | Snapshot, path = "/settings") {
+  const fake = createFakeApi(typeof scn === "string" ? FIXTURES[scn]! : scn);
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App api={fake.api} />
+    </MemoryRouter>,
+  );
+  const now = () => fake.api.getSnapshot();
+  return {
+    ...fake,
+    rules: async () => (await now()).settings.rules,
+    prefs: async () => (await now()).settings.prefs,
+    now,
+  };
+}
+// 줄 하나: 제목(b)이 같은 줄의 값 칩이나 조작
+const row = async (title: string) =>
+  (await screen.findByText(title, { selector: ".row b" })).closest(".row")! as HTMLElement;
+const rowValue = async (title: string) => (await row(title)).querySelector(".val")!.textContent;
+const group = (name: string) =>
+  fireEvent.click(within(screen.getByRole("navigation", { name: "설정 묶음" })).getByRole("button", { name }));
+
+it("묶음이 넷이고 처음에는 큐브 동작이 열려 있다", async () => {
+  renderSettings("good");
+  const nav = await screen.findByRole("navigation", { name: "설정 묶음" });
+  expect(
+    within(nav)
+      .getAllByRole("button")
+      .map((b) => b.textContent),
+  ).toEqual(["큐브 동작", "장치", "AI", "앱"]);
+  expect(within(nav).getByRole("button", { name: "큐브 동작" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("heading", { level: 2, name: "큐브 동작" })).toBeTruthy();
+  group("앱");
+  expect(screen.getByRole("heading", { level: 2, name: "앱" })).toBeTruthy();
+  expect(screen.queryByText("넘기는 간격")).toBeNull();
+});
+
+it("?group=로 그 묶음이 열려 있다", async () => {
+  renderSettings("good", "/settings?group=device");
+  expect(await screen.findByRole("heading", { level: 3, name: "등록한 큐브" })).toBeTruthy();
+  expect(screen.queryByText("넘기는 간격")).toBeNull();
+});
+
+it("동작하는 줄은 setRules를 부른다", async () => {
+  const t = renderSettings("good");
+  fireEvent.click(await screen.findByRole("switch", { name: "항상 위 창은 건너뛰기" }));
+  expect((await t.rules()).topSkip).toBe(false);
+  fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+  expect((await t.rules()).lift).toBe("close");
+  fireEvent.click(screen.getByRole("button", { name: "반반" }));
+  expect((await t.rules()).split2).toBe("half");
+  fireEvent.click(screen.getByRole("button", { name: "세로 세 칸" }));
+  fireEvent.click(screen.getByRole("button", { name: "세로 네 칸" }));
+  expect(await t.rules()).toMatchObject({ split3: "col", split4: "col" });
+  expect(screen.getByRole("button", { name: "반반" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("값만 저장하는 줄은 setPrefs를 부른다", async () => {
+  const t = renderSettings("good");
+  fireEvent.click(await screen.findByRole("switch", { name: "놓아서 묶기" }));
+  expect((await t.prefs()).dropBind).toBe(false);
+  group("장치");
+  fireEvent.change(screen.getByRole("slider", { name: "패드 LED 밝기" }), { target: { value: "40" } });
+  fireEvent.change(screen.getByRole("slider", { name: "큐브 윗면 밝기" }), { target: { value: "25" } });
+  expect(await t.prefs()).toMatchObject({ padLed: 40, cubeLed: 25 });
+  group("AI");
+  fireEvent.click(screen.getByRole("switch", { name: "스킬을 깔기 전에 묻기" }));
+  fireEvent.click(screen.getByRole("switch", { name: "웹에 나가는 도구 쓰기" }));
+  group("앱");
+  fireEvent.click(screen.getByRole("switch", { name: "PC를 켤 때 함께 시작" }));
+  fireEvent.click(screen.getByRole("switch", { name: "창을 닫아도 트레이에 남기" }));
+  fireEvent.click(screen.getByRole("switch", { name: "사용 기록 모으기" }));
+  expect(await t.prefs()).toMatchObject({
+    dropBind: false,
+    askInstall: false,
+    webTools: true,
+    autoStart: false,
+    tray: false,
+    usageLog: true,
+  });
+});
+
+it("끌고 있는 막대와 방금 누른 스위치는 늦게 온 옛 상태로 되돌아가지 않는다", async () => {
+  const t = renderSettings("good");
+  const stale = structuredClone(FIXTURES.good!);
+  fireEvent.click(await screen.findByRole("switch", { name: "놓아서 묶기" }));
+  act(() => t.push(stale)); // 옛 값(켬)을 담은 스냅샷이 뒤늦게 온다
+  expect(screen.getByRole("switch", { name: "놓아서 묶기" }).getAttribute("aria-checked")).toBe("false");
+  group("장치");
+  const pad = screen.getByRole("slider", { name: "패드 LED 밝기" }) as HTMLInputElement;
+  fireEvent.change(pad, { target: { value: "45" } });
+  const mid = structuredClone(FIXTURES.good!);
+  mid.settings.prefs.padLed = 40; // 끄는 도중의 중간 값
+  act(() => t.push(mid));
+  expect(pad.value).toBe("45");
+});
+
+it("값만 보이는 줄은 값을 적는다", async () => {
+  renderSettings("good");
+  expect(await rowValue("넘기는 간격")).toBe("1초 · 0.5초 · 1초");
+  expect((await row("넘기는 간격")).textContent).toContain("조금 돌리면 · 많이 돌리면 · 세운 뒤 확정");
+  expect(await rowValue("살짝 떴을 때 기다리기")).toBe("3초");
+  expect(await rowValue("묶지 않을 앱")).toBe("0개");
+  group("장치");
+  expect(await rowValue("배터리 경고 기준")).toBe("30%");
+  group("앱");
+  expect(await rowValue("언어")).toBe("한국어");
+});
+
+it("스냅샷의 묶지 않을 앱 수를 적는다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  s.settings.rules.skipApps = ["a.exe", "b.exe"];
+  renderSettings(s);
+  expect(await rowValue("묶지 않을 앱")).toBe("2개");
+});
+
+it("모니터가 둘 이상일 때만 모니터 줄이 있고 setMonitor를 부른다", async () => {
+  const t = renderSettings("good"); // 모니터 둘
+  const r = await row("창을 놓을 모니터");
+  fireEvent.click(within(r).getByRole("button", { name: "2번" }));
+  expect((await t.now()).monitor.no).toBe(2);
+  cleanup();
+  const one = structuredClone(FIXTURES.good!);
+  one.monitor.count = 1;
+  renderSettings(one);
+  await screen.findByText("넘기는 간격");
+  expect(screen.queryByText("창을 놓을 모니터")).toBeNull();
+});
+
+it("AI 묶음은 과정을 맡는 AI 한 줄만 보인다", async () => {
+  renderSettings("good", "/settings?group=ai");
+  expect(await rowValue("과정을 맡는 AI")).toBe("GPT");
+  expect((await row("과정을 맡는 AI")).textContent).toContain("모든 과정");
+  expect(screen.queryByText("읽기 과정을 맡는 AI")).toBeNull();
+  expect(screen.queryByText("쓰기 과정을 맡는 AI")).toBeNull();
+});
+
+it("등록 해제는 두 번 눌러야 한다", async () => {
+  const t = renderSettings("good", "/settings?group=device");
+  const f = await row("큐브 F");
+  expect(f.textContent).toContain("등록 번호 5, 책상 위");
+  fireEvent.click(within(f).getByRole("button", { name: "등록 해제" }));
+  expect((await t.now()).cubes).toHaveLength(6); // 한 번으로는 그대로다
+  fireEvent.click(within(f).getByRole("button", { name: "정말 해제" }));
+  await waitFor(async () => expect((await t.now()).cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D", "E"]));
+  expect(screen.queryByText("큐브 F")).toBeNull();
+});
+
+it("등록 해제를 한 번 누른 뒤 그 자리에 다른 큐브가 오면 그 큐브는 준비되지 않은 채다", async () => {
+  const t = renderSettings("good", "/settings?group=device");
+  fireEvent.click(within(await row("큐브 A")).getByRole("button", { name: "등록 해제" }));
+  const next = structuredClone(await t.now());
+  next.cubes[0]!.mac4 = "ZZ:99"; // 슬롯 0에 다른 큐브가 등록됐다
+  act(() => t.push(next));
+  const spy = vi.spyOn(t.api, "unregisterCube");
+  const button = within(await row("큐브 A")).getByRole("button", { name: /해제/ });
+  const label = button.textContent;
+  fireEvent.click(button);
+  expect(spy).not.toHaveBeenCalled();
+  expect((await t.now()).cubes).toHaveLength(6);
+  expect(label).toBe("등록 해제");
+});
+
+it("자리가 다 찼으면 안내만, 비었으면 등록 시작 단추가 있다", async () => {
+  renderSettings("good", "/settings?group=device");
+  expect(
+    await screen.findByText("큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 새 큐브를 더할 수 있어요."),
+  ).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "큐브 등록 시작" })).toBeNull();
+  expect(screen.getAllByRole("listitem").map((li) => li.querySelector("b")!.textContent)).toEqual([
+    "패드 연결",
+    "큐브 등록",
+    "자리 확인",
+  ]);
+  cleanup();
+  renderSettings("three", "/settings?group=device");
+  expect(await screen.findByRole("button", { name: "큐브 등록 시작" })).toBeTruthy();
+});
+
+it("등록을 시작하면 안내가 따라가고 끝내기로 멈춘다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  fireEvent.click(await screen.findByRole("button", { name: "큐브 등록 시작" }));
+  expect(await screen.findByText("큐브 하나를 확인점에 올려 주세요 (1/3)")).toBeTruthy();
+  const s = await t.now();
+  act(() => t.push({ ...s, pairing: { total: 3, done: [3] } }));
+  expect(await screen.findByText("D로 등록했어요 · 내리고 다음 큐브를 올려 주세요 (2/3)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "등록 끝내기" }));
+  await waitFor(async () => expect((await t.now()).pairing).toBeNull());
+  expect(await screen.findByRole("button", { name: "큐브 등록 시작" })).toBeTruthy();
+});
+
+it("등록하는 중에 다른 화면으로 가면 등록을 끝낸다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  const stop = vi.spyOn(t.api, "stopPairing");
+  fireEvent.click(await screen.findByRole("button", { name: "큐브 등록 시작" }));
+  expect(await screen.findByText("큐브 하나를 확인점에 올려 주세요 (1/3)")).toBeTruthy();
+  expect(stop).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "지금" }));
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect((await t.now()).pairing).toBeNull();
+});
+
+it("스킬 목록은 수를 적고 지금 받기는 알리기만 한다", async () => {
+  renderSettings("good", "/settings?group=ai");
+  expect((await row("스킬 목록")).textContent).toContain("앱에 든 목록 3개");
+  fireEvent.click(screen.getByRole("button", { name: "지금 받기" }));
+  expect(screen.getByRole("status").textContent).toBe("목록은 앱을 업데이트할 때 바뀌어요");
+});
+
+it("내 PC의 스킬을 불러오고 수를 알린다", async () => {
+  renderSettings("good", "/settings?group=ai");
+  fireEvent.click(await screen.findByRole("button", { name: "불러오기" }));
+  expect(await screen.findByText("내 PC의 스킬 0개를 불러왔어요")).toBeTruthy();
+});
+
+it("테마는 시스템 · 밝게 · 어둡게다", async () => {
+  renderSettings("good", "/settings?group=app");
+  const theme = await screen.findByRole("group", { name: "화면 테마" });
+  const root = document.documentElement;
+  fireEvent.click(within(theme).getByRole("button", { name: "어둡게" }));
+  expect(root.dataset.theme).toBe("dark");
+  expect(localStorage.getItem("cs-theme")).toBe("dark");
+  expect(screen.getByRole("button", { name: "밝게 보기" })).toBeTruthy(); // 탭 줄의 해 · 달 단추도 따라온다
+  fireEvent.click(within(theme).getByRole("button", { name: "밝게" }));
+  expect(root.dataset.theme).toBe("light");
+  fireEvent.click(within(theme).getByRole("button", { name: "시스템" }));
+  expect(root.dataset.theme).toBeUndefined();
+  expect(localStorage.getItem("cs-theme")).toBeNull();
+  expect(within(theme).getByRole("button", { name: "시스템" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+const acct = (scn: string) => renderSettings(scn, "/settings?group=ai");
+
+it("계정 off: 연결을 누르면 connectAccount를 한 번만 부르고 끝날 때까지 단추가 잠긴다", async () => {
+  const t = acct("noAccount");
+  const open = vi.spyOn(window, "open");
+  let done!: () => void;
+  const spy = vi.spyOn(t.api, "connectAccount").mockReturnValue(new Promise<string>((r) => (done = () => r(""))));
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText(/연결하면 쓰고 있는 ChatGPT 요금제로 일해요/)).toBeTruthy();
+  const btn = within(r).getByRole("button", { name: "연결" }) as HTMLButtonElement;
+  fireEvent.click(btn);
+  expect(btn.disabled).toBe(true);
+  fireEvent.click(btn);
+  expect(spy).toHaveBeenCalledTimes(1);
+  await act(async () => done());
+  await waitFor(() => expect(btn.disabled).toBe(false));
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
+});
+
+it("계정 off: 연결이 거절되면 알림에 까닭이 뜬다", async () => {
+  const t = acct("noAccount");
+  vi.spyOn(t.api, "connectAccount").mockRejectedValue(new Error("브라우저를 열지 못했어요"));
+  fireEvent.click(within(await row("ChatGPT 계정")).getByRole("button", { name: "연결" }));
+  expect(await screen.findByText("브라우저를 열지 못했어요")).toBeTruthy();
+});
+
+it("계정 wait: 기다리는 글과 취소, 누르면 disconnectAccount", async () => {
+  const t = acct("waitAccount");
+  const spy = vi.spyOn(t.api, "disconnectAccount");
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText(/브라우저에서 로그인을 기다리고 있어요/)).toBeTruthy();
+  expect(within(r).queryByRole("button", { name: "연결" })).toBeNull();
+  fireEvent.click(within(r).getByRole("button", { name: "취소" }));
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+it("계정 on: 요금제 글과 연결 끊기", async () => {
+  const t = acct("good");
+  const spy = vi.spyOn(t.api, "disconnectAccount");
+  const r = await row("ChatGPT 계정");
+  expect(within(r).getByText("Plus 요금제로 연결됐어요")).toBeTruthy();
+  fireEvent.click(within(r).getByRole("button", { name: "연결 끊기" }));
+  expect(spy).toHaveBeenCalledTimes(1);
+});
+
+it("계정 none: Codex 없음 글만 있고 단추가 없다", async () => {
+  acct("noCodex");
+  const r = await row("ChatGPT 계정");
+  expect(
+    within(r).getByText("이 PC에 Codex가 없어서 연결할 수 없어요. Codex를 깐 뒤 앱을 다시 열어 주세요."),
+  ).toBeTruthy();
+  expect(within(r).queryByRole("button")).toBeNull();
+});

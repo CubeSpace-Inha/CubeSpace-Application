@@ -78,7 +78,7 @@ internal static class Layout
         return results;
     }
 
-    // 왼쪽 · 오른쪽 절반, 최소화 ↔ 올리기, 항상 위 켜고 끄기, 닫기
+    // 왼쪽 · 오른쪽 절반, 최소화 ↔ 올리기, 최소화만, 항상 위 켜고 끄기, 닫기
     public static void Command(string hwndText, string cmd, int monitor)
     {
         var hwnd = Windows.Parse(hwndText);
@@ -92,6 +92,9 @@ internal static class Layout
                 break;
             case "min":
                 ShowWindow(hwnd, IsIconic(hwnd) ? SW_RESTORE : SW_MINIMIZE);
+                break;
+            case "minOnly":
+                if (!IsIconic(hwnd)) ShowWindow(hwnd, SW_MINIMIZE);
                 break;
             case "top":
                 bool top = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;

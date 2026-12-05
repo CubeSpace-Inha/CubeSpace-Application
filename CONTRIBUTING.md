@@ -4,16 +4,18 @@
 
 node 22 이상이 필요하다. 설치(`pnpm install`)는 실행할 OS에서 한다. Electron · esbuild가 OS별 바이너리라 Windows와 WSL처럼 서로 다른 OS가 node_modules를 같이 쓰면 안 돈다.
 
-|                                                           | Windows          | macOS                     |
-| --------------------------------------------------------- | ---------------- | ------------------------- |
-| 화면 · core · pad-sim 개발, `pnpm dev` · `pnpm check`     | 된다             | 된다(창 제어 없이 돈다)   |
-| win-driver(C#) 빌드 · `pnpm build:win` · `pnpm check:win` | 된다(.NET 8 SDK) | 안 된다(`net8.0-windows`) |
-| 실제 창 배치 확인                                         | 된다             | 안 된다                   |
+|                                                                                | Windows          | macOS                                    |
+| ------------------------------------------------------------------------------ | ---------------- | ---------------------------------------- |
+| 화면 · core · 시뮬레이터(pad-sim) 개발, `pnpm dev` · `pnpm sim` · `pnpm check` | 된다             | 된다                                     |
+| win-driver(C#) 빌드 · `pnpm build:win` · `pnpm check:win`                      | 된다(.NET 8 SDK) | 안 된다(`net8.0-windows`)                |
+| mac-driver(Swift) 빌드 · `pnpm build:mac` · `pnpm test:mac` · `pnpm check:mac` | 안 된다          | 된다(Xcode)                              |
+| 실제 창 배치 확인                                                              | 된다             | 된다(`pnpm build:mac`, 손쉬운 사용 권한) |
 
 ```
 corepack enable
 pnpm install
 pnpm build:win   # Windows만: win-driver(C#) 빌드. .NET 8 SDK 필요
+pnpm build:mac   # macOS만: mac-driver(Swift) 빌드. Xcode 필요
 ```
 
 git 공통 설정(`scripts/git-settings.txt`)을 넣고 확인한다. 확인 스크립트가 아무것도 출력하지 않으면 끝. 넣기 전 전역 설정은 홈 폴더 `git-config-backup-날짜.txt`에 백업된다.
@@ -86,6 +88,7 @@ git commit -m "fix: 패드가 끊겨도 큐브 자리가 남지 않게 수정" -
 - `main`에서 `feat/짧은-이름` · `fix/짧은-이름` 브랜치를 만들어 작업한다.
 - PR을 올리기 전에 루트에서 `pnpm check`(포맷 · lint · 타입 · 테스트)를 통과시킨다.
 - C# 코드나 `packages/protocol/fixtures/win`을 고쳤으면 Windows에서 `pnpm check:win`도 통과시킨다.
+- Swift 코드나 `packages/protocol/fixtures/win`을 고쳤으면 macOS에서 `pnpm test:mac` · `pnpm check:mac`도 통과시킨다.
 - PR과 main push마다 GitHub Actions(`.github/workflows/check.yml`)가 format · lint · typecheck · test · win-driver를 job별로 돌린다. 빨간 job 이름이 깨진 단계다. macOS 팀원도 여기서 `check:win` 결과를 볼 수 있다.
 - PR을 올리기 전에 `git diff main...` 에서 API 키 · 토큰 · 비밀번호 · 개인 경로가 없는지 본다. 키는 `apps/core/.env`에 두고(`.gitignore`에 있다) 코드에는 `process.env.이름`으로만 읽는다. 이미 push한 키는 지워도 기록에 남으니 바로 폐기하고 새로 발급한다.
 - PR 설명에는 무엇을 왜 바꿨는지, 화면이 바뀌었으면 스크린샷을 넣는다.

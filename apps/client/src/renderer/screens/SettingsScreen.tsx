@@ -1,24 +1,63 @@
-import { useOutletContext } from "react-router";
-import { Toast } from "../components/Toast";
-import { useToast } from "../hooks/useToast";
+import { useEffect, useRef } from "react";
+import { useOutletContext, useSearchParams } from "react-router";
 import type { LayoutContext } from "../layout/AppLayout";
-import { Board } from "../layout/Board";
-import { Column } from "../layout/Column";
-import { DeviceCard } from "./settings/DeviceCard";
+import { useGlide } from "../hooks/useGlide";
+import { errText } from "../model/errText";
+import { rise } from "../parts/motion";
+import { AiGroup } from "./settings/AiGroup";
+import { AppGroup } from "./settings/AppGroup";
+import { CubeGroup } from "./settings/CubeGroup";
+import { DeviceGroup } from "./settings/DeviceGroup";
 import "./SettingsScreen.css";
 
-// 설정(시안 pad-home.html .setv): 장치 추가 · 등록 해제만 둔다(MVP).
+// 설정(시안 settings()): 왼쪽에 묶음 이름, 오른쪽에 그 묶음의 줄. 열린 묶음은 ?group=cube|device|ai|app이고 없으면 큐브 동작이다.
+// 값 · 조작 · 거절은 묶음마다 api를 직접 부르고, 거절은 알림 글로 알린다. 결과는 스냅샷으로 온다.
+const GROUPS = [
+  ["cube", "큐브 동작", CubeGroup],
+  ["device", "장치", DeviceGroup],
+  ["ai", "AI", AiGroup],
+  ["app", "앱", AppGroup],
+] as const;
+
 export function SettingsScreen() {
-  const { snapshot: s, api } = useOutletContext<LayoutContext>();
-  const toast = useToast();
+  const { snapshot: s, api, toast } = useOutletContext<LayoutContext>();
+  const [params, setParams] = useSearchParams();
+  const [key, name, Group] = GROUPS.find(([k]) => k === params.get("group")) ?? GROUPS[0];
+  const root = useRef<HTMLDivElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  useGlide(nav, '[aria-current="true"]');
+
+  // 화면이 열릴 때는 묶음 이름과 줄이 차례로 올라오고, 묶음을 바꾸면 줄만 올라온다(시안 move)
+  const first = useRef(true);
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const nav = first.current;
+    first.current = false;
+    if (nav) rise(el.querySelectorAll(".sg button"));
+    rise(el.querySelectorAll(".sp > *"), nav ? 60 : 0);
+    el.querySelector(".sp")?.scrollTo?.(0, 0);
+  }, [key]);
 
   return (
-    <Board>
+    <div ref={root} className="set">
       <h1 className="sr-only">설정</h1>
-      <Column>
-        <DeviceCard s={s} api={api} toast={toast.show} />
-      </Column>
-      <Toast text={toast.text} visible={toast.visible} />
-    </Board>
+      <nav ref={nav} className="sg" aria-label="설정 묶음">
+        {GROUPS.map(([k, text]) => (
+          <button
+            key={k}
+            type="button"
+            aria-current={k === key}
+            onClick={() => setParams({ group: k }, { replace: true })}
+          >
+            {text}
+          </button>
+        ))}
+      </nav>
+      <section className="sp">
+        <h2>{name}</h2>
+        <Group s={s} api={api} toast={toast} fail={(e) => toast(errText(e))} />
+      </section>
+    </div>
   );
 }
