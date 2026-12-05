@@ -18,6 +18,14 @@ it("칸 '1행 1열'을 누르면 칠해지고, 저장하면 onSave에 그 그림
   expect(saved.frames[0].px.filter((v) => v).length).toBe(1);
 });
 
+it("saveLabel을 주면 저장 단추가 그 이름이다", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} saveLabel="LED 적용" onSave={onSave} />);
+  expect(screen.queryByRole("button", { name: "저장" })).toBeNull();
+  fireEvent.click(btn("LED 적용"));
+  expect(onSave).toHaveBeenCalledTimes(1);
+});
+
 it("장 추가 · 색 추가 단추가 한도에서 잠긴다", () => {
   let p = blankPic();
   for (let i = 0; i < 15; i++) p = addFrame(p);

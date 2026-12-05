@@ -21,6 +21,9 @@ const tick = (ms: number) =>
   });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 const sheet = () => screen.getByRole("complementary", { name: "프리셋" });
+// 편집기의 적용과 칸 머리의 저장은 이름이 달라야 한다(칠한 것을 머리 저장으로 잃지 않게)
+const applyLed = () => fireEvent.click(within(sheet()).getByRole("button", { name: "LED 적용" }));
+const saveSheet = () => fireEvent.click(within(sheet()).getByRole("button", { name: "저장" }));
 
 // hold가 있으면 saveUsage는 release를 부를 때까지 끝나지 않는다
 async function open(path: string, hold?: { release?: () => void; calls: number }) {
@@ -62,9 +65,9 @@ it("만드는 중인 초안에서 LED를 칠해 저장하면, 초안을 저장�
   for (let i = 0; i < 5; i++) await tick(750);
   press("프리셋 LED 고치기");
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[0]!);
+  applyLed();
   expect(within(sheet()).getByRole("img", { name: "프리셋 LED" })).toBeTruthy();
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[1]!);
+  saveSheet();
   await settle();
   const saved = (await fake.api.getSnapshot()).usages.find(
     (u) => u.purpose?.includes("통계") || u.name.includes("통계"),
@@ -77,7 +80,7 @@ it("저장한 프리셋의 LED를 고치면 saveUsage로 저장되고 판이 오
   const before = await usage(fake, "u1");
   press("프리셋 LED 고치기");
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[0]!);
+  applyLed();
   await settle();
   const after = await usage(fake, "u1");
   expect(after.version).toBe(before.version + 1);
@@ -89,7 +92,7 @@ it("'기본으로 되돌리기'면 led가 사라진다", async () => {
   const before = await usage(fake, "u1");
   press("프리셋 LED 고치기");
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[0]!);
+  applyLed();
   await settle();
   expect((await usage(fake, "u1")).led).toBeTruthy();
   press("기본으로 되돌리기");
@@ -104,7 +107,7 @@ it("저장한 프리셋의 LED를 저장하는 동안은 단추가 잠기고 두
   await open("/presets?open=u1", hold);
   press("프리셋 LED 고치기");
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[0]!);
+  applyLed();
   await settle();
   expect(hold.calls).toBe(1);
   const b = within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" });
@@ -123,7 +126,7 @@ it("초안을 저장하는 동안은 LED 단추가 잠긴다", async () => {
   press("보내기");
   await settle();
   for (let i = 0; i < 5; i++) await tick(750);
-  fireEvent.click(within(sheet()).getAllByRole("button", { name: "저장" })[0]!);
+  saveSheet();
   await settle();
   expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" }).disabled).toBe(true);
 });

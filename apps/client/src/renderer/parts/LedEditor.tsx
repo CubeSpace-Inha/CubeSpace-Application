@@ -24,11 +24,13 @@ const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), 
 export function LedEditor({
   initial,
   note,
+  saveLabel = "저장",
   onSave,
   onReset,
 }: {
   initial: LedPic | null;
   note?: string; // 그림이 없는(기본 그대로인) 항목에만 보이는 안내
+  saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void;
   onReset?: () => void;
 }) {
@@ -235,7 +237,7 @@ export function LedEditor({
         <p className="ledNote">{DARK_NOTE}</p>
         <div className="ledRow">
           <button type="button" className="btn sm pri" onClick={() => onSave(pic)}>
-            저장
+            {saveLabel}
           </button>
           {onReset && (
             <button type="button" className="btn sm" onClick={onReset}>

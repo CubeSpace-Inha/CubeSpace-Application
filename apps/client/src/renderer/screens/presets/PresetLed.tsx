@@ -33,7 +33,8 @@ export function PresetLed({
       </button>
       {open && !disabled && (
         <div className="ledOpen">
-          <LedEditor initial={pic ?? null} onSave={onSave} onReset={() => onSave(null)} />
+          {/* 칸 머리의 '저장'(프리셋 저장)과 헷갈려 칠한 것을 잃지 않게 이름을 달리한다 */}
+          <LedEditor initial={pic ?? null} saveLabel="LED 적용" onSave={onSave} onReset={() => onSave(null)} />
         </div>
       )}
     </>
