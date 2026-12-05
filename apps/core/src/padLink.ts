@@ -21,6 +21,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
+import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
@@ -92,6 +93,7 @@ export function createPadLink(
   const sentLed = new Map<string, string>();
   let sentFrame = "";
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
+  const pics = createPicSync(store);
 
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
@@ -118,6 +120,10 @@ export function createPadLink(
       sentFrame = cells;
       padConn.send("padFrame", { cells });
     }
+    // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
+    const msgs = pics.plan(s);
+    for (const m of msgs) padConn.send(m.type, m.payload);
+    pics.sent(msgs);
   }
 
   // 넘기는 중(0이 아님)에 그 큐브의 다이얼 소식이 2.5 s 없으면 0이 빠진 것으로 보고 확정 없이 닫는다(되풀이는 1 s마다)
@@ -312,6 +318,7 @@ export function createPadLink(
     sentLed.clear();
     sentError.clear();
     sentFrame = "";
+    pics.reset();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     conn.onMessage((raw) => {
       const e = raw as PadToCore;
@@ -406,6 +413,9 @@ export function createPadLink(
           );
           break;
         }
+        case "picResult":
+          pics.result(e.payload.cubeId, e.payload.scene, e.payload.code);
+          break;
         case "padButton":
           // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
           store.change((s) => {
@@ -419,6 +429,7 @@ export function createPadLink(
       sentLed.clear();
       sentError.clear();
       sentFrame = "";
+      pics.reset();
       known.clear();
       levels.clear();
       clearTimeout(waitBack);
@@ -445,6 +456,11 @@ export function createPadLink(
     if (quiet && (!s.picker || s.picker.level === 0 || s.picker.slot !== prev.picker?.slot)) {
       clearTimeout(quiet);
       quiet = undefined;
+    }
+    // 끊기거나(잠듦 · 저전압 포함) 등록 해제된 큐브는 pad-usb도 잊으므로 그림 기다림 · 장면 0 기억을 지운다
+    for (const c of prev.cubes) {
+      const now = s.cubes.find((x) => x.mac4 === c.mac4);
+      if (!now || (c.link === "up" && now.link === "down")) pics.cubeDown(c.mac4);
     }
     redraw();
     const before = leftOut(prev);

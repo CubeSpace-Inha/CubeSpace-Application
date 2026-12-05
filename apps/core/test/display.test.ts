@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ICON_ROWS, REG_ICONS, type WinInfo } from "@cubespace/protocol";
-import { cubeLed, padCells } from "../src/display";
+import { ICON_ROWS, REG_ICONS, type AiRun, type LedPic, type Snapshot, type WinInfo } from "@cubespace/protocol";
+import { cubeLed, padCells, scene0For } from "../src/display";
 import { NONE } from "../src/picker";
 import { A, rig } from "./rig";
 import { fakeConn } from "./fakeConn";
@@ -189,6 +189,68 @@ describe("cubeLed", () => {
 
   it("안 묶인 큐브는 빈 도안(큐브가 미지정 눈을 그린다)", () => {
     expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "none", color: "#FFFFFF", blink: false });
+  });
+});
+
+describe("scene0For", () => {
+  const P: LedPic = { loop: false, palette: ["#FF0000"], frames: [{ ms: 100, px: Array<number>(64).fill(1) }] };
+  // 스냅샷 사본을 고쳐 본다(순수 함수)
+  const snap = (fn: (s: Snapshot) => void = () => {}) => {
+    const s = structuredClone(r.store.get());
+    fn(s);
+    return s;
+  };
+  const run = (phase: AiRun["phase"]): AiRun => ({
+    phase,
+    task: "일",
+    step: 1,
+    usage: "u3",
+    stage: "implement",
+    name: "버그 고치기",
+    stages: [],
+    at: 0,
+    flow: [],
+    workDir: "/w",
+  });
+  // A의 세팅은 u3 하나다(견본)
+  const aiA = (fn: (s: Snapshot) => void = () => {}) =>
+    snap((s) => {
+      s.cubes[0]!.mode = "ai";
+      s.usages.find((u) => u.id === "u3")!.led = P;
+      fn(s);
+    });
+
+  it("창 모드: 맡은 창의 앱에 사용자 그림이 있으면 그 그림, 없거나 안 묶였으면 null", () => {
+    const s = snap((x) => (x.led.apps["VS Code"] = P)); // A ↔ w1(VS Code)
+    expect(scene0For(s, s.cubes[0]!)).toEqual(P);
+    expect(scene0For(s, s.cubes[1]!)).toBeNull(); // B ↔ w2(Chrome), 그림 없음
+    expect(scene0For(s, s.cubes[2]!)).toBeNull(); // C 안 묶임
+    const t = snap((x) => (x.windows.find((w) => w.id === "w1")!.app = "toString"));
+    expect(scene0For(t, t.cubes[0]!)).toBeNull(); // 객체 속성 이름과 같은 앱이라도 그림으로 읽지 않는다
+  });
+
+  it("AI 모드: 작업이 없거나 phase가 done · halt · fail이면 c.settings[c.current]?.usage를 s.usages에서 찾은 프리셋의 led", () => {
+    const s = aiA();
+    expect(scene0For(s, s.cubes[0]!)).toEqual(P);
+    for (const phase of ["done", "halt", "fail"] as const) {
+      const t = aiA((x) => (x.cubes[0]!.ai = run(phase)));
+      expect(scene0For(t, t.cubes[0]!)).toEqual(P);
+    }
+  });
+
+  it("AI 모드: run · ask이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
+    for (const phase of ["run", "ask"] as const) {
+      const t = aiA((x) => (x.cubes[0]!.ai = run(phase)));
+      expect(scene0For(t, t.cubes[0]!)).toBeNull();
+    }
+    const edit = aiA((x) => (x.cubes[0]!.effortEdit = true));
+    expect(scene0For(edit, edit.cubes[0]!)).toBeNull();
+    const none = aiA((x) => (x.cubes[0]!.settings = []));
+    expect(scene0For(none, none.cubes[0]!)).toBeNull();
+    const gone = aiA((x) => (x.usages = x.usages.filter((u) => u.id !== "u3")));
+    expect(scene0For(gone, gone.cubes[0]!)).toBeNull();
+    const plain = snap((x) => (x.cubes[0]!.mode = "ai")); // 프리셋에 그림이 없다
+    expect(scene0For(plain, plain.cubes[0]!)).toBeNull();
   });
 });
 

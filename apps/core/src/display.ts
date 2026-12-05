@@ -5,6 +5,7 @@ import {
   aiCell,
   type Cube,
   type LedCommand,
+  type LedPic,
   type Snapshot,
   type WinInfo,
 } from "@cubespace/protocol";
@@ -50,6 +51,18 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
     (Object.hasOwn(APP_ICON_KEY, w.app) ? ICON_ROWS[APP_ICON_KEY[w.app]!] : undefined) ?? REG_ICONS[c.icon] ?? "?",
     WHITE,
   );
+}
+
+// 장면 0(지금 그림)에 올릴 사용자 그림. null이면 cubeLed 도안이 보인다.
+// AI 모드는 일하는 중(단계 숫자 · 물음표) · 생각 세기를 고치는 중에는 그림을 쓰지 않는다
+export function scene0For(s: Snapshot, c: Cube): LedPic | null {
+  if (c.mode === "ai") {
+    if (c.effortEdit || c.ai?.phase === "run" || c.ai?.phase === "ask") return null;
+    const id = c.settings[c.current]?.usage;
+    return s.usages.find((u) => u.id === id)?.led ?? null;
+  }
+  const w = s.windows.find((x) => x.id === c.window);
+  return w && Object.hasOwn(s.led.apps, w.app) ? s.led.apps[w.app]! : null;
 }
 
 // 정규화 값 → 칸 번호. hi는 창 끝 칸(맥 pad_windows.py와 같은 올림), lo는 시작 칸. 선은 두 창이 마주한 칸을 모두 칠한다
