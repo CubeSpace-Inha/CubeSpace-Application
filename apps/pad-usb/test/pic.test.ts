@@ -187,21 +187,71 @@ describe("pad-usb 그림", () => {
   it("그림 미지원 패드에서도 picClear(0)은 led 줄을 보내고 code 0", () => {
     const { q, pad, core } = setup();
     q.tick(0);
-    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
-    q.clear({ cubeId: A, scene: 0 }); // 줄에 선 채로 미지원이 된다
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.pic({ cubeId: B, scene: 6, pic: SAMPLE });
     q.tick(30_000);
-    pad.length = 0;
+    q.clear({ cubeId: A, scene: 0 }); // 다시 보낸 장면 0을 지운다
     q.tick(60_000);
+    // 지운 올리기는 101로 알리지 않는다(지우기에 이미 0으로 답했다)
     expect(core).toEqual([
-      { cubeId: A, scene: 6, code: 101 },
       { cubeId: A, scene: 0, code: 0 },
+      { cubeId: B, scene: 6, code: 101 },
     ]);
-    expect(pad).toEqual([ledOf(A)]);
     core.length = 0;
     pad.length = 0;
     q.clear({ cubeId: A, scene: 0 });
     expect(pad).toEqual([ledOf(A)]);
     expect(core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+  });
+
+  it("장면 0 지우기를 기다리는 동안 reshow가 와도 옛 그림을 다시 올리지 않는다", () => {
+    const { q, pad, core, turn } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.result(2, 0, 0);
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE }); // 캐릭터 장면을 올리는 중
+    core.length = 0;
+    pad.length = 0;
+    q.clear({ cubeId: A, scene: 0 });
+    turn(90);
+    q.reshow(A);
+    q.result(2, 6, 0);
+    q.result(2, 0, 0);
+    expect(heads(pad)).toEqual([]);
+    expect(pad).toEqual([ledOf(A)]);
+    expect(core).toEqual([
+      { cubeId: A, scene: 0, code: 0 },
+      { cubeId: A, scene: 6, code: 0 },
+    ]);
+    expect(q.hasLive(A)).toBe(false);
+  });
+
+  it("장면 0을 올리는 중에 picClear(0)이 오면 그 G 뒤에도 그림이 남지 않는다", () => {
+    const { q, pad, core, turn } = setup();
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE }); // 올리는 중
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    turn(90);
+    q.reshow(A); // 줄에 선 장면 0도 지우기와 함께 버린다
+    pad.length = 0;
+    q.clear({ cubeId: A, scene: 0 });
+    expect(pad).toEqual([ledOf(A)]);
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+    expect(q.hasLive(A)).toBe(false);
+    pad.length = 0;
+    // 큐브가 그 그림을 받아 장면 0이 생겼을 수 있다: led로 다시 지우고, 지운 올리기의 결과는 알리지 않는다
+    q.result(2, 0, 0);
+    expect(pad).toEqual([ledOf(A), ...upload(2, 6, SAMPLE)]);
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+
+    // 실패해도 다시 보내지 않는다. 그 사이 새 그림이 오면 led 없이 새 그림을 올린다
+    const n = setup();
+    const newer: LedPic = { ...SAMPLE, loop: true };
+    n.q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    n.q.clear({ cubeId: A, scene: 0 });
+    n.q.pic({ cubeId: A, scene: 0, pic: newer });
+    n.pad.length = 0;
+    n.q.result(2, 0, 1);
+    expect(n.pad).toEqual(upload(2, 0, newer));
+    expect(n.core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
   });
 
   it("장면 0은 heading만큼 rotatePic해서 보낸다(캐릭터 장면은 돌리지 않는다)", () => {
@@ -312,6 +362,19 @@ describe("runner와 장면 0", () => {
     outs.length = 0;
     const next = { ...cmd, glyph: "2" };
     r.led(next);
+    expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);
+  });
+
+  it("캐릭터 장면을 올리는 중에도 picClear(0)은 바로 led 줄을 보내고 code 0", () => {
+    const { r, outs } = live();
+    r.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    outs.length = 0;
+    r.picClear({ cubeId: A, scene: 0 });
+    expect(padLines(outs)).toEqual([ledLine(1, cmd, 0)]);
+    expect(results(outs)).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+    outs.length = 0;
+    const next = { ...cmd, glyph: "2" };
+    r.led(next); // core의 led가 G를 기다리지 않고 바로 나간다
     expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);
   });
 
