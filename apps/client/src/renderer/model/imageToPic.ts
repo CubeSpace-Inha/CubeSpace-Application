@@ -1,4 +1,5 @@
 import type { LedPic } from "@cubespace/protocol";
+import { blankPic } from "./picEdit";
 
 export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: number; ms: number };
 
@@ -89,6 +90,8 @@ function reduce(counts: Map<number, number>, max: number): Rgb[] {
 
 export function imageToPic(frames: ImageFrame[], loop: boolean): LedPic {
   const src = frames.slice(0, MAX_FRAMES);
+  // 장이 없는 결과로 장 0개 그림을 만들면 편집기가 그릴 장이 없다: 빈 한 장으로 둔다
+  if (!src.length) return { ...blankPic(), loop };
   const cells = src.map(cellColors);
   const counts = new Map<number, number>();
   for (const f of cells) for (const c of f) if (c) counts.set(key(c), (counts.get(key(c)) ?? 0) + 1);

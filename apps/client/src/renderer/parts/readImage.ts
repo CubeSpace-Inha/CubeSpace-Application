@@ -39,10 +39,11 @@ export async function readImageFrames(file: File): Promise<ImageFrame[]> {
         image.close();
       }
       dec.close();
-      return frames;
+      if (frames.length) return frames;
     } catch {
       // 디코더가 이 형식을 못 읽으면 아래 <img> 길로 간다
     }
+    // 장을 하나도 못 읽었어도 <img> 길로: 그 길은 한 장을 주거나 던진다(편집기가 실패 문구를 보인다)
   }
   const url = URL.createObjectURL(file);
   try {

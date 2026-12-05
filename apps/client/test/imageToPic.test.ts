@@ -21,6 +21,14 @@ it("16 × 16 두 색 체크무늬는 8 × 8 두 색 그림", () => {
   expect(checkPic(p)).toBe(true);
 });
 
+it("장이 없으면(빈 디코드 결과) 꺼진 한 장짜리 올바른 그림", () => {
+  const p = imageToPic([], false);
+  expect(checkPic(p)).toBe(true);
+  expect(p.loop).toBe(false);
+  expect(p.frames).toHaveLength(1);
+  expect(p.frames[0].px.every((v) => v === 0)).toBe(true);
+});
+
 it("투명한 칸은 꺼짐", () => {
   const f = img(8, 8, (x) => (x < 4 ? [0, 255, 0, 255] : [0, 0, 0, 0]));
   const p = imageToPic([f], true);
