@@ -254,6 +254,39 @@ describe("pad-usb 그림", () => {
     expect(n.core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
   });
 
+  it("스스로 다시 올리던 장면 0은 core의 새 장면 0이 오면 결과를 알리지 않고 다시 보내지도 않는다", () => {
+    const { q, pad, core, turn } = setup();
+    const newer: LedPic = { ...SAMPLE, loop: true };
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    q.result(2, 0, 0);
+    core.length = 0;
+    turn(90);
+    q.reshow(A); // 방향이 바뀌어 스스로 다시 올리는 중
+    q.pic({ cubeId: A, scene: 0, pic: newer }); // core가 새 그림을 보낸다
+    pad.length = 0;
+    // 스스로 올린 것의 G(실패여도): core의 새 기다림을 끝내지 않고, led로 돌아가지도 않고 새 그림을 올린다
+    q.result(2, 0, 3);
+    expect(core).toEqual([]);
+    expect(pad).toEqual(upload(2, 0, rotatePic(newer, 90)));
+    q.result(2, 0, 0);
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 0 }]);
+    expect(q.hasLive(A)).toBe(true);
+  });
+
+  it("그림 미지원 패드에서 pic(0)은 101을 알리고 장면 0을 기억하지 않아 led 줄이 막히지 않는다", () => {
+    const { q, pad, core } = setup();
+    q.tick(0);
+    q.pic({ cubeId: B, scene: 6, pic: SAMPLE });
+    q.tick(30_000);
+    q.tick(60_000); // G가 한 번도 없어 미지원으로 본다
+    core.length = 0;
+    pad.length = 0;
+    q.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    expect(core).toEqual([{ cubeId: A, scene: 0, code: 101 }]);
+    expect(q.hasLive(A)).toBe(false);
+    expect(pad).toEqual([ledOf(A)]);
+  });
+
   it("장면 0은 heading만큼 rotatePic해서 보낸다(캐릭터 장면은 돌리지 않는다)", () => {
     const { q, pad, turn } = setup();
     expect(upload(2, 0, rotatePic(SAMPLE, 90))).not.toEqual(upload(2, 0, SAMPLE));
@@ -450,6 +483,27 @@ describe("runner와 장면 0", () => {
     r.line(0, C);
     expect(leds(outs)).toEqual([]);
     expect(heads(padLines(outs))).toEqual([upload(1, 0, SAMPLE)[0]]);
+  });
+
+  it("그림 미지원 패드에서 pic(0)이 101로 끝나면 그 뒤 runner.led는 led 줄을 계속 보낸다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    r.led(cmd);
+    r.tick(0);
+    r.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    r.tick(30_000);
+    r.tick(60_000); // G가 한 번도 없어 미지원으로 본다
+    outs.length = 0;
+    r.pic({ cubeId: A, scene: 0, pic: SAMPLE });
+    expect(results(outs)).toEqual([{ cubeId: A, scene: 0, code: 101 }]);
+    expect(padLines(outs)).toEqual([ledLine(1, cmd, 0)]);
+    outs.length = 0;
+    const next = { ...cmd, glyph: "2" };
+    r.led(next);
+    expect(padLines(outs)).toEqual([ledLine(1, next, 0)]);
   });
 
   it("C down이면 장면 0 기억을 버려 다시 붙을 때 led 줄을 보낸다", () => {

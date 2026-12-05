@@ -415,6 +415,7 @@ export function createPadLink(
         }
         case "picResult":
           pics.result(e.payload.cubeId, e.payload.scene, e.payload.code);
+          redraw(); // 기다리지 않던 장면 0 실패는 store를 바꾸지 않아 직접 다시 계산한다
           break;
         case "padButton":
           // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로

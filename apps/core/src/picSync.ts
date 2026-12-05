@@ -84,6 +84,10 @@ export function createPicSync(store: Store) {
     );
     if (!list.length) return;
     for (const { cubeId, scene, t } of list) {
+      // 전부 지우기는 장면 0도 지운다: 떠 있던 그림은 기억을 지워 다음 plan에서 그 뒤에 다시 보낸다(resendScenes 뒤).
+      // 올리는 중인 장면 0은 그대로 둔다. pad-usb가 전부 지우기 뒤에 두거나 다시 올린다
+      if (scene === ALL_SCENES && live.get(cubeId) !== "clear" && !pending.has(at(cubeId, LIVE_SCENE)))
+        live.delete(cubeId);
       pending.set(at(cubeId, scene), t);
       failed.delete(at(cubeId, scene));
       if (scene === LIVE_SCENE) live.set(cubeId, t);
@@ -96,8 +100,12 @@ export function createPicSync(store: Store) {
   function result(cubeId: string, scene: number, code: number) {
     const k = at(cubeId, scene);
     const t = pending.get(k);
-    // pad-usb가 스스로 다시 올린 장면 0 · 끊기기 전에 보낸 것의 결과는 버린다
-    if (t === undefined) return;
+    // pad-usb가 스스로 다시 올린 장면 0 · 끊기기 전에 보낸 것의 결과는 버린다. 다만 스스로 다시 올린 장면 0이 끝내 실패하면
+    // 큐브는 led로 돌아가 있으니 기억을 지워 한 번 더 보낸다(또 실패하면 보통 실패처럼 보류한다)
+    if (t === undefined) {
+      if (scene === LIVE_SCENE && code !== PIC_CODE.ok) live.delete(cubeId);
+      return;
+    }
     pending.delete(k);
     const ok = code === PIC_CODE.ok;
     if (!ok) {

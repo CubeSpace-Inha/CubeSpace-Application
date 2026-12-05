@@ -128,6 +128,67 @@ describe("createPicSync", () => {
     expect(send()).toEqual([`pic ${A} 9`]);
   });
 
+  // A가 메모장 창을 맡고, 메모장 그림 P가 장면 0으로 올라가 있다
+  const liveP = () => {
+    store.change((s) => {
+      s.windows = [{ id: "w1", app: "메모장", title: "할 일", owner: "A", status: "linked" }];
+      s.cubes[0]!.window = "w1";
+      s.led.apps["메모장"] = P;
+    });
+    expect(send()).toEqual([`pic ${A} 0`]);
+    pics.result(A, 0, 0);
+  };
+
+  it("pad-usb가 스스로 다시 올린 장면 0이 끝내 실패하면(기다리지 않던 실패) 한 번 다시 보내고, 또 실패하면 보류", () => {
+    liveP();
+    expect(plan()).toEqual([]);
+    const before = store.get();
+    pics.result(A, 0, PIC_CODE.storeFail); // 방향이 바뀌어 다시 올린 것이 두 번 실패해 큐브가 led로 돌아갔다
+    expect(store.get()).toBe(before);
+    expect(send()).toEqual([`pic ${A} 0`]);
+    pics.result(A, 0, PIC_CODE.storeFail);
+    expect(store.get().ledSync).toContainEqual({ cubeId: A, scene: 0, state: "failed", code: PIC_CODE.storeFail });
+    expect(plan()).toEqual([]);
+  });
+
+  it("기다리지 않던 장면 0 성공 · 캐릭터 장면 실패는 기억을 바꾸지 않는다", () => {
+    liveP();
+    pics.result(A, 0, 0);
+    pics.result(A, 9, PIC_CODE.storeFail);
+    expect(plan()).toEqual([]);
+  });
+
+  it("전부 지우기를 보내면 장면 0도 지워지므로 떠 있던 그림을 그 뒤에 다시 보낸다", () => {
+    liveP();
+    store.change((s) => delete s.cubes[0]!.sentScenes); // resendScenes
+    expect(send()).toEqual([`picClear ${A} 255`]);
+    expect(send()).toEqual([`pic ${A} 0`]);
+    pics.result(A, 255, 0);
+    pics.result(A, 0, 0);
+    expect(plan()).toEqual([]);
+  });
+
+  it("장면 0을 올리는 중에 전부 지우기를 보내면 다시 보내지 않는다(올리는 그림이 그 뒤에 남는다)", () => {
+    store.change((s) => {
+      s.windows = [{ id: "w1", app: "메모장", title: "할 일", owner: "A", status: "linked" }];
+      s.cubes[0]!.window = "w1";
+      s.led.apps["메모장"] = P;
+    });
+    expect(send()).toEqual([`pic ${A} 0`]);
+    store.change((s) => delete s.cubes[0]!.sentScenes);
+    expect(send()).toEqual([`picClear ${A} 255`]);
+    pics.result(A, 255, 0);
+    pics.result(A, 0, 0);
+    expect(plan()).toEqual([]);
+  });
+
+  it("그림 없는 장면 0 기억(지우기)은 전부 지우기 뒤에도 맞으므로 다시 보내지 않는다", () => {
+    store.change((s) => delete s.cubes[0]!.sentScenes);
+    expect(send()).toEqual([`picClear ${A} 255`]);
+    pics.result(A, 255, 0);
+    expect(plan()).toEqual([]);
+  });
+
   it("기다리는 요청이 없는 결과는 버린다", () => {
     const before = store.get();
     pics.result(A, 9, 0);
@@ -273,6 +334,30 @@ describe("padLink", () => {
     ack();
     expect(news()).toEqual([`pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
     expect(r.cube(A).sentScenes).toEqual({ 9: picKey(P) });
+  });
+
+  it("기다리지 않던 장면 0 실패가 오면(pad-usb가 스스로 다시 올린 것) 바로 한 번 다시 보낸다", async () => {
+    await r.api.setAppPic("VS Code", P); // A ↔ w1
+    expect(news()).toEqual([`pic ${A} 0`]);
+    ack();
+    r.pad.send("picResult", { cubeId: A, scene: 0, code: PIC_CODE.storeFail });
+    expect(news()).toEqual([`pic ${A} 0`]);
+    ack(PIC_CODE.storeFail);
+    expect(r.store.get().ledSync).toContainEqual({ cubeId: A, scene: 0, state: "failed", code: PIC_CODE.storeFail });
+    r.store.change((s) => (s.cubes[0]!.battPct = 50));
+    expect(news()).toEqual([]); // 두 번째는 보통 실패처럼 보류
+  });
+
+  it("resendScenes면 떠 있는 장면 0 그림도 전부 지우기 뒤에 다시 올린다", async () => {
+    await r.api.setAppPic("VS Code", P); // A ↔ w1
+    expect(news()).toEqual([`pic ${A} 0`]);
+    ack();
+    await r.api.resendScenes();
+    expect(news()).toEqual([`pic ${A} 0`, `picClear ${A} 255`, `picClear ${B} 255`, `picClear ${C_OFF_PAD} 255`]);
+    expect(r.store.get().ledSync).toContainEqual({ cubeId: A, scene: 0, state: "sending" });
+    ack();
+    expect(r.store.get().ledSync).toContainEqual({ cubeId: A, scene: 0, state: "ok" });
+    expect(news()).toEqual([]);
   });
 
   it("잠듦 · 저전압으로 down이 되거나 등록 해제되면 cubeDown", async () => {

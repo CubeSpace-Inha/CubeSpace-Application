@@ -11,7 +11,7 @@ const CHUNK = 64; // 펌웨어는 Y 줄 하나에 128바이트까지 받는다. 
 
 type Result = { cubeId: string; scene: number; code: number };
 type Job = { scene: number; pic?: LedPic }; // pic이 없으면 지우기(picx)
-type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true }; // dropped: 올리는 중에 지운 장면 0
+type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true }; // dropped: 올리는 중에 지우거나 core가 새로 보낸 장면 0
 type Cube = { queue: Job[]; wait: Wait | null };
 
 // 같은 큐브의 줄에서 앞에 설 차례: 모두 지우기 → 장면 0 → 캐릭터 장면(모두 지우기는 장면 0도 지운다)
@@ -140,7 +140,13 @@ export function createPicQueue(o: {
   }
 
   return {
-    pic: (cmd: { cubeId: string; scene: number; pic: LedPic }) => add(cmd.cubeId, { scene: cmd.scene, pic: cmd.pic }),
+    pic(cmd: { cubeId: string; scene: number; pic: LedPic }) {
+      // core는 장면 0 결과를 기다리는 동안 새 장면 0을 보내지 않으므로 올리는 중인 장면 0은 스스로 다시 올렸거나 core가 잊은 것이다.
+      // 그 G가 core의 새 기다림을 끝내지 않게 알리지 않는다(새 그림이 줄에 있어 led로 돌아가지도 않는다)
+      const w = cubes.get(cmd.cubeId)?.wait;
+      if (cmd.scene === LIVE_SCENE && w?.job.scene === LIVE_SCENE) w.dropped = true;
+      add(cmd.cubeId, { scene: cmd.scene, pic: cmd.pic });
+    },
     clear(cmd: { cubeId: string; scene: number }) {
       // led 줄만 보내므로 그림을 못 받는 패드에서도 된다
       if (cmd.scene === LIVE_SCENE) return clearLive(cmd.cubeId);
