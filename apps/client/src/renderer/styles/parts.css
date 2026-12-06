@@ -368,6 +368,10 @@
 .seg button:active {
   transform: scale(0.96);
 }
+.seg .segCount {
+  font-weight: 500;
+  color: var(--muted);
+}
 .seg button[aria-pressed="true"] {
   color: var(--ink);
 }

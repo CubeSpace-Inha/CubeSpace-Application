@@ -5,7 +5,12 @@ import {
   addFrame,
   blankPic,
   dupFrame,
+  isBlankPic,
+  moveFrame,
+  msText,
+  nextColor,
   paint,
+  prevFrameIndex,
   removeColor,
   removeFrame,
   setColor,
@@ -78,4 +83,60 @@ it("removeColor는 그 색 칸을 끄고 뒤 번호를 당기며 마지막 한 �
   expect(q.frames[0].px.slice(0, 3)).toEqual([1, 0, 2]);
   expect(checkPic(q)).toBe(true);
   expect(removeColor(blankPic(), 0).palette).toHaveLength(1);
+});
+
+it("moveFrame은 장을 옮기고, 같은 자리 · 범위 밖은 그대로", () => {
+  let p = blankPic();
+  p = addFrame(addFrame(p)); // 3장
+  p = paint(paint(p, 1, 0, 1), 2, 1, 1);
+  const m = moveFrame(p, 2, 0);
+  expect(m.frames[0].px[1]).toBe(1);
+  expect(m.frames[2].px[0]).toBe(1);
+  expect(moveFrame(p, 1, 1)).toBe(p);
+  expect(moveFrame(p, 0, 3)).toBe(p);
+  expect(moveFrame(p, -1, 0)).toBe(p);
+});
+
+it("isBlankPic은 모든 장이 꺼졌을 때만 참", () => {
+  expect(isBlankPic(addFrame(blankPic()))).toBe(true);
+  expect(isBlankPic(paint(addFrame(blankPic()), 1, 63, 1))).toBe(false);
+});
+
+it("prevFrameIndex: 앞 장, 1장이면 반복 · 2장 이상일 때만 마지막 장", () => {
+  const two = addFrame(blankPic());
+  expect(prevFrameIndex(two, 1)).toBe(0);
+  expect(prevFrameIndex(two, 0)).toBe(1);
+  expect(prevFrameIndex({ ...two, loop: false }, 0)).toBe(-1);
+  expect(prevFrameIndex(blankPic(), 0)).toBe(-1);
+});
+
+it("msText: 100 배수는 소수 한 자리, 아니면 필요한 만큼", () => {
+  expect(msText(400)).toBe("0.4초");
+  expect(msText(1000)).toBe("1.0초");
+  expect(msText(70)).toBe("0.07초");
+  expect(msText(1250)).toBe("1.25초");
+  expect(msText(1)).toBe("0.001초");
+});
+
+it("nextColor: 목록에서 아직 없는 첫 색, 모두 있으면 첫 색", () => {
+  expect(nextColor(["#FFFFFF"])).toBe("#FF3B30");
+  expect(nextColor(["#ffffff", "#ff3b30"])).toBe("#FF9500");
+  const all = [
+    "#FF3B30",
+    "#FF9500",
+    "#FFCC00",
+    "#34C759",
+    "#00C7BE",
+    "#007AFF",
+    "#AF52DE",
+    "#FF2D55",
+    "#5AC8FA",
+    "#5856D6",
+    "#A2845E",
+    "#FFFFFF",
+    "#8E8E93",
+    "#30B0C7",
+    "#FFD60A",
+  ];
+  expect(nextColor(all)).toBe("#FF3B30");
 });

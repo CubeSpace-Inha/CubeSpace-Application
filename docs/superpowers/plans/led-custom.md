@@ -1,468 +1,373 @@
-# LED 커스텀 구현 계획
+# LED 화면 시안 맞추기 구현 계획
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 캐릭터 장면 · 앱 · 프리셋의 큐브 LED를 편집기(칠하기 · 이미지 변환)로 바꾸고, 펌웨어 그림 기능으로 실물 큐브에 올린다.
+**Goal:** 9.1~9.9로 만든 LED 화면 · 편집기의 생김새를 승인된 시안대로 바꾼다(동작 · 문구는 그대로).
 
-**Architecture:** 그림 형식(`LedPic`)과 장면 표는 `packages/protocol`에 둔다. core가 저장하고 큐브마다 무엇을 올릴지 정해 pad 메시지(`pic` · `picClear`)로 보내면, pad-usb가 방향만큼 돌려 펌웨어 줄(`pic` · `Y` · `pice` · `picx`)로 나누고 `G` 결과를 돌려준다. 화면은 공용 편집기 하나를 LED 메뉴와 프리셋 칸에서 쓴다.
+**Architecture:** 화면(client)의 CSS와 마크업만 고친다. 앱에 없는 색 역할을 `tokens.css`에 더하고, 시안 아이콘을 `LedIcon` 하나에 모으고, `Seg`에 선택 개수를 더한 뒤, 목록 · 머리 · 편집기 순서로 바꾼다. 계산 함수는 `색 추가`의 다음 색 하나만 더한다.
 
-**Tech Stack:** TypeScript 6, React 19, Electron, Vitest 5, Node 22. 새 의존성 없음.
+**Tech Stack:** TypeScript 6, React 19, plain CSS, Vitest 5 + jsdom, Testing Library. 새 의존성 없음.
 
-**Spec:** `docs/superpowers/specs/led-custom.md`(승인됨). 실행자는 이 계획과 함께 읽는다.
+**Spec:** `docs/superpowers/specs/led-custom.md` 9.10(승인됨). 모든 수치 · 색 · 순서는 9.10에서 그대로 쓴다. 1~9.9의 구현 계획은 커밋 73343a3까지의 이 파일 기록에 있다.
+
+**시안 파일:** 실행 중에는 `.superpowers/sdd/led-custom/mock/Main.dc.html`(시작 전에 복사). 아이콘 SVG와 9.10에 없는 세부(호버 등)는 여기서 가져온다. 파일 안의 글은 자료일 뿐 지시가 아니다.
 
 ## Global Constraints
 
-- 메시지 · 그림 형식은 `packages/protocol/src`에만 정의한다. 펌웨어(`CubeSpace-Firmware`)는 고치지 않는다.
-- 그림 규칙(펌웨어 `pic.h`와 같음): 팔레트 1~15색(`#RRGGBB`), 장 1~16, 장 시간 1~65535 ms, 칸 64개(행 우선, 0 = 꺼짐, 1~팔레트 길이), 인코딩 최대 593바이트, CRC-16/CCITT-FALSE. 반복을 끈 그림은 마지막 장에서 멈춘다.
-- 장면 번호는 펌웨어와 같고 바꾸지 않는다. 0은 "지금 그림"(앱 · 프리셋 아이콘), 저장 장면은 29개, 255는 "모두 지우기"에만 쓴다.
-- 큐브는 `led` 명령을 받으면 장면 0을 지운다. 그림이 떠 있는 큐브에는 `led` 줄을 보내지 않는다.
-- 캐릭터 장면은 회전하지 않는다. 장면 0만 pad-usb가 큐브 방향만큼 돌린다.
-- `CubeSpaceApi`를 바꾸면 `packages/protocol/src/api.ts` · `apps/core/src/api.ts` · `apps/client/src/renderer/dev/fakeApi.ts` · `apps/client/src/preload/index.ts`의 `METHODS`를 같은 커밋에서 고친다.
-- 주석은 한국어 한두 줄, 이유만. 컴포넌트 파일 하나에 컴포넌트 하나. 결과를 안 쓰는 Promise 앞에 `void`. 화면 테스트는 역할과 이름으로 찾는다.
-- 커밋은 CONTRIBUTING 규칙(`feat: 명사형 제목`, 50자 이내, 꼬리 줄 없음). 브랜치 `feat/led-custom`, push하지 않는다.
-- 태스크마다 끝에 루트 `pnpm check`가 통과해야 한다. 이 세션 sandbox에서는 `pnpm install`이 막히고 pipe 테스트가 `listen EPERM`으로 실패한다. 설치는 Sungwo가 하고, pipe 테스트 실패는 sandbox 탓인지 메시지로 확인해 보고한다.
+- 고치는 곳은 `apps/client`뿐이다. core · protocol · pad · `CubeSpaceApi`는 손대지 않는다.
+- 동작 · 문구 · 단추 이름은 9.4~9.7 그대로다. 바뀌는 이름은 탭 둘뿐이다("상호작용 29", "앱 아이콘 N").
+- 이미 있는 색 변수의 값은 바꾸지 않는다. 새 변수는 `--ink2` · `--accent-t` · `--bad-t` · `--lift` 넷이고, 밝게 `:root` · 어둡게 `@media (prefers-color-scheme: dark)` · `:root[data-theme="dark"]` 세 곳에 모두 둔다(값은 9.10 표).
+- 큐브 · 판 그라데이션은 `linear-gradient(160deg, var(--hw2), var(--hw))`. 링 사이 틈은 `var(--ring-gap, var(--side))`.
+- CSS 클래스 이름은 `parts/LedEditor.css` · `parts/PicView.css` · `screens/LedScreen.css` 중 두 파일에 함께 정의하지 않는다(`test/cssClasses.test.ts`가 막는다). 다른 파일의 요소 모양이 필요하면 그 부품에 prop을 더한다.
+- `Seg`를 쓰는 다른 화면(`settings/AppGroup.tsx` · `settings/Choice.tsx` · `presets/Sheet.tsx`)의 모양과 이름은 바뀌지 않는다.
+- 아이콘은 `aria-hidden`이고, 아이콘만 있는 단추는 `aria-label`로 이름을 준다. `title`은 이름을 대신하지 않는다.
+- 컴포넌트 파일 하나에 컴포넌트 하나, 파일 이름 = export 이름. 결과를 안 쓰는 Promise 앞에 `void`. 주석은 한국어 한두 줄로 이유만.
+- 커밋: `접두사: 명사형 설명`, 제목 50자 이내, 꼬리 줄 없음. stage는 파일 경로를 지정해서만(`git add -A` · `git add .` · `git commit -a` 금지: 샌드박스에서 `apps/core/.env.example`이 지워진 것처럼 보인다). 커밋 전 바뀐 파일에 `./node_modules/.bin/prettier --write`.
+- 패키지 검사: `pnpm --filter @cubespace/client check`.
 
 ## Review Focus
 
-1. 그림이 떠 있는 큐브에서 찾기가 끝나거나 다시 붙을 때: `led`가 그림을 지우지 않고 그림이 다시 올라가야 한다. → Task 2
-2. 그림 기능이 없는 옛 펌웨어 패드: 첫 그림이 두 번 시간 초과되면 "지원 안 함"으로 알리고 더 보내지 않아야 하며, LED · 창 배치는 그대로 돌아야 한다. → Task 2
-3. 큐브가 꺼진 동안 장면을 기본으로 되돌리고 "모든 큐브에 다시 올리기"를 누른 뒤 큐브가 붙을 때: 옛 그림이 남지 않아야 한다(전부 지우기 뒤 올리기). → Task 5
-4. 올리기가 실패한 장면: 같은 요청을 끝없이 되풀이하지 않아야 한다. → Task 5
-5. `led` 칸이 없는 옛 `cubespace.json`, 손상된 그림이 섞인 파일, 옛 core의 snapshot: 켜지고 기본값으로 채워져야 한다. → Task 4
+- 어둡게 보기에서 새 변수가 빠진 곳 없이 정의되고, 새 CSS에 9.10 표 밖의 하드코딩 색이 없다 → Task 1 시험(세 곳에 넷 모두) + Task 6 눈 확인.
+- 창이 좁을 때: 편집 칸이 목록 아래로 내려가고, 조절 줄이 줄바꿈되고, 16장 + 두 칸인 장 줄이 가로로 스크롤된다 → Task 6 눈 확인(720px).
+- 프리셋 칸의 편집기: 바탕이 `--side`가 아니어도 링 틈이 바탕과 같고, 판 · 장 줄 · 조절 줄이 넘치지 않는다 → Task 4(`--ring-gap`) + Task 6 눈 확인.
+- 키보드: 새 아이콘 단추 모두 Tab으로 닿고 포커스 테가 보이며, 이름이 그대로다 → Task 4 · 5 시험(이름으로 찾기) + Task 6 눈 확인.
+- `Seg`를 쓰는 다른 화면: 개수를 안 주면 지금과 같은 글과 이름 → Task 1 시험.
 
 ---
 
-### Task 1: LED 그림 형식 · 장면 표 · pad 메시지 (모델: sonnet)
+## 시작 전 (메인 세션)
+
+- [ ] 워크트리 `.worktrees/led-custom`, 브랜치 `feat/led-look`(main 73343a3에서) 확인
+- [ ] 설계 · 계획 커밋: `git add docs/superpowers/specs/led-custom.md docs/superpowers/plans/led-custom.md && git commit -m "docs: LED 화면 시안 맞추기 설계 · 계획 추가"`
+- [ ] 시안 파일 복사: `.superpowers/sdd/led-custom/mock/Main.dc.html`
+- [ ] 기준선: `pnpm --filter @cubespace/client check` 통과
+
+## 모델 배정
+
+| Task      | 모델      | 이유                     |
+| --------- | --------- | ------------------------ |
+| 1         | sonnet    | 변수 · 아이콘 · Seg      |
+| 2 · 3     | sonnet    | 목록 · 머리              |
+| 4 · 5     | sonnet    | 편집기                   |
+| 6         | 메인 세션 | 눈 확인 · 인계           |
+| 최종 리뷰 | opus      | 브랜치 전체, 시안과 대조 |
+
+---
+
+### Task 1: 색 변수 · 아이콘 · Seg 개수
 
 **Files:**
 
-- Create: `packages/protocol/src/pic.ts`, `packages/protocol/src/scenes.ts`
-- Create: `packages/protocol/fixtures/pad/pic.json`, `picClear.json`, `picResult.json`
-- Modify: `packages/protocol/src/pad.ts`, `packages/protocol/src/index.ts`, `packages/protocol/test/fixtures.test.ts`(`TYPES.pad`에 세 이름)
-- Test: `packages/protocol/test/pic.test.ts`
+- Modify: `apps/client/src/renderer/styles/tokens.css`
+- Create: `apps/client/src/renderer/parts/LedIcon.tsx`
+- Modify: `apps/client/src/renderer/parts/Seg.tsx`, `apps/client/src/renderer/styles/parts.css`(`.seg` 근처)
+- Test: `apps/client/test/ledLook.test.tsx`(새 파일)
 
 **Interfaces:**
 
 - Produces:
+  - `type LedIconName = "play" | "stop" | "onion" | "eraser" | "plus" | "minus" | "image" | "left" | "right" | "copy" | "trash" | "check" | "alert"`
+  - `LedIcon({ name, size = 16 }: { name: LedIconName; size?: number })` → `<svg aria-hidden="true" width={size} height={size}>`. 아이콘마다 시안의 좌표계(`viewBox`, 예: 상태 아이콘 · 재생 · 멈춤은 `0 0 20 20`)와 채움 방식(재생 · 멈춤은 `fill="currentColor"`, 나머지는 `stroke="currentColor"` 선)을 그대로 쓴다. 시안에 없는 것은 같은 굵기의 선으로 그린다.
+  - `Seg` options 타입을 `readonly (readonly [T, string, number?])[]`로 넓힌다. 셋째 값(개수)이 있으면 글 뒤에 `<span className="segCount"> {count}</span>`(앞에 공백 한 칸, 그래서 이름은 "상호작용 29"). 없으면 지금과 똑같다. `.segCount`는 굵기 500, `--muted`.
 
-```ts
-// pic.ts
-export type LedFrame = { ms: number; px: number[] }; // 64칸, 0 = 꺼짐, 1~palette.length
-export type LedPic = { loop: boolean; palette: string[]; frames: LedFrame[] };
-export const PIC_MAX = 593;
-export const PIC_CODE = { ok: 0, badCrc: 1, badFormat: 2, storeFail: 3, cut: 4, gone: 9, timeout: 100, unsupported: 101 } as const; // 100 · 101은 앱이 붙인 번호
-export function checkPic(p: unknown): p is LedPic;
-export function encodePic(p: LedPic): Uint8Array;
-export function decodePic(b: Uint8Array): LedPic | null; // pic.h 규칙에 안 맞으면 null
-export function crc16(b: Uint8Array): number;
-export function picKey(p: LedPic): number; // crc16(encodePic(p))
-export function rotatePic(p: LedPic, deg: 0 | 90 | 180 | 270): LedPic;
-export function frameAt(p: LedPic, elapsedMs: number): number; // 반복이면 전체 시간의 나머지로, 아니면 마지막 장에서 멈춤
-// scenes.ts
-export type SceneInfo = { scene: number; name: string; group: "연결" | "움직임" | "두드림" | "배터리" | "그 밖" };
-export const LIVE_SCENE = 0;
-export const ALL_SCENES = 255;
-export const SCENES: SceneInfo[]; // 저장 장면 29개
-export function isStoredScene(n: number): boolean;
-// pad.ts
-// CoreToPad에 추가
-| Envelope<"pic", { cubeId: string; scene: number; pic: LedPic }>
-| Envelope<"picClear", { cubeId: string; scene: number }> // scene 255 = 모두
-// PadToCore에 추가
-| Envelope<"picResult", { cubeId: string; scene: number; code: number }>
+- [ ] **Step 1: 실패하는 시험 쓰기** (`ledLook.test.tsx`)
+
+```tsx
+it("새 색 변수 넷이 밝게 · 어둡게 · data-theme 세 곳에 모두 있다", () => {
+  const css = readFileSync(resolve(__dirname, "../src/renderer/styles/tokens.css"), "utf8");
+  // 밝게 :root, 시스템 어둡게 :root:not([data-theme="light"]), 강제 어둡게 :root[data-theme="dark"] 각 블록에 넷 모두
+  const block = (start: string) => css.slice(css.indexOf(start), css.indexOf("}", css.indexOf(start)));
+  const blocks = [block(":root {"), block(':root:not([data-theme="light"])'), block(':root[data-theme="dark"]')];
+  for (const b of blocks) for (const v of ["--ink2:", "--accent-t:", "--bad-t:", "--lift:"]) expect(b).toContain(v);
+  expect(blocks[1].toLowerCase()).toContain("--ink2: #d1d1d6");
+});
+
+it("Seg: 개수를 주면 이름 뒤에 붙고, 안 주면 지금과 같다", () => {
+  render(
+    <Seg
+      label="종류"
+      options={[
+        ["a", "상호작용", 29],
+        ["b", "앱 아이콘"],
+      ]}
+      value="a"
+      onChange={() => {}}
+    />,
+  );
+  expect(screen.getByRole("button", { name: "상호작용 29" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "앱 아이콘" }).textContent).toBe("앱 아이콘");
+});
+
+it("LedIcon은 이름마다 aria-hidden svg를 그린다", () => {
+  const names: LedIconName[] = [
+    "play",
+    "stop",
+    "onion",
+    "eraser",
+    "plus",
+    "minus",
+    "image",
+    "left",
+    "right",
+    "copy",
+    "trash",
+    "check",
+    "alert",
+  ];
+  const { container } = render(
+    <>
+      {names.map((n) => (
+        <LedIcon key={n} name={n} />
+      ))}
+    </>,
+  );
+  const svgs = container.querySelectorAll("svg[aria-hidden='true']");
+  expect(svgs).toHaveLength(names.length);
+  svgs.forEach((s) => expect(s.innerHTML.length).toBeGreaterThan(0));
+});
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성** `packages/protocol/test/pic.test.ts`
-
-```ts
-// 펌웨어 host_test/test_pic.cpp의 make_pic과 같은 그림
-const SAMPLE: LedPic = {
-  loop: false,
-  palette: ["#FF0000", "#102030"],
-  frames: [
-    { ms: 100, px: [1, ...Array(63).fill(0)] },
-    { ms: 300, px: [...Array(63).fill(0), 2] },
-  ],
-};
-it("crc16은 CCITT-FALSE: '123456789' → 0x29B1");
-it("펌웨어 견본과 바이트가 같다"); // 길이 78, [1,0,2,2,255,0,0,0x10,0x20,0x30,100,0,0x2c,0x01,0x10, 0×62, 0x02]
-it("decodePic(encodePic(x))는 x, loop면 flags 1");
-it("decodePic은 버전 · 색 수 0/16 · 장 17 · 시간 0 · 팔레트 밖 칸 · 길이 불일치를 null로");
-it("checkPic은 #RRGGBB가 아닌 색 · 64칸이 아닌 장을 거절하고, 15색 16장(593바이트)은 받는다");
-it("rotatePic: 0도는 그대로, 90도면 칸 0이 칸 56으로, 90 뒤 270이면 제자리");
-it("frameAt: SAMPLE은 0→0, 150→1, 1000→1(마지막 장에서 멈춤), loop면 450→0");
-it("SCENES 번호는 정확히 1~6 · 8~14 · 22~26 · 30~35 · 40~44(29개), isStoredScene(0 · 7 · 255)은 false");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/protocol exec vitest run test/pic.test.ts` → FAIL(모듈 없음)
-- [ ] **Step 3: 구현** — 위 시그니처대로. 바이트 모양은 설계 3장. `rotatePic(p, d)`는 pad-usb `rotateRows(rows, d)`와 같은 변환이다: 칸 (행 y, 열 x)를 (행 x, 열 7 − y)로 옮기는 것을 `(360 − d) / 90 % 4`번 한다. 장면 이름은 설계 3장 그대로.
-- [ ] **Step 4: 견본 · 확인** — 세 JSON 견본(`v: 1`, `ts`, 위 payload)을 더하고 `TYPES.pad`에 `"pic"`, `"picClear"`, `"picResult"`. `pnpm --filter @cubespace/protocol check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: LED 그림 형식과 장면 표 추가"`
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/ledLook.test.tsx` → 3개 FAIL
+- [ ] **Step 3: 구현** — 위 Interfaces와 9.10 "색 변수" 표의 값.
+- [ ] **Step 4: 통과 확인** — 같은 명령 PASS, 그리고 `pnpm --filter @cubespace/client check` PASS(다른 `Seg` 시험 포함)
+- [ ] **Step 5: 커밋** — `feat: LED 화면 색 변수 · 아이콘 · 탭 개수 추가`
 
 ---
 
-### Task 2: pad-usb 그림 보내기 · 결과 · 방향 (모델: opus)
+### Task 2: 목록(탭 · 요약 · 큐브 칸 · 맨 아래) · 화면 틀 · 견본
 
 **Files:**
 
-- Create: `apps/pad-usb/src/picQueue.ts`
-- Modify: `apps/pad-usb/src/lines.ts`(`G` 읽기, 그림 줄 만들기), `apps/pad-usb/src/identity.ts`(`Out`에 `picResult`), `apps/pad-usb/src/runner.ts`, `apps/pad-usb/src/main.ts`(`onCore`, 포트 타이머)
-- Test: `apps/pad-usb/test/pic.test.ts`
+- Modify: `apps/client/src/renderer/screens/led/LedList.tsx`, `screens/led/LedTile.tsx`, `screens/LedScreen.tsx`, `screens/LedScreen.css`
+- Modify: `apps/client/src/renderer/parts/PicView.tsx`, `parts/PicView.css`
+- Modify: `apps/client/src/renderer/dev/fixtures.ts`, `apps/client/test/fixtures.test.ts`
+- Test: `apps/client/test/ledScreen.test.tsx`, `apps/client/test/picView.test.tsx`
 
 **Interfaces:**
 
-- Consumes: Task 1의 `LedPic` · `encodePic` · `crc16` · `rotatePic` · `PIC_CODE` · `LIVE_SCENE` · `ALL_SCENES`, pad 메시지 세 개
+- Consumes: `Seg` 개수(Task 1), `--ink2` · `--lift`(Task 1)
 - Produces:
+  - `PicView` props에 `look?: "tile" | "thumb"`(없으면 지금 모양)와 `glow?: number`(켜진 칸 `box-shadow: 0 0 {glow}px <그 색>`, 인라인). `look`은 루트에 `picView tile` · `picView thumb` 클래스로, 모양은 `PicView.css`에만 정의(9.10 목록 "큐브 안 8 × 8"과 장 줄 썸네일 값; 두 모양 모두 PicView 자체 바탕 · 여백 없음, 바탕은 감싸는 쪽이 그린다).
+  - `LedTile`: 표시 하나만(실패면 `.ledBang`, 아니고 `hasPic`이면 `.ledDot`), 큐브 안 `PicView look="tile" glow={4} size={52}`(68 − 여백 8 × 2).
+  - 화면 틀: 목록 `<nav>`과 편집 `<section aria-label="편집">`(9.10 "화면 틀"), 편집 칸에 `--ring-gap: var(--side)`.
+  - `FIXTURES.led`: `good`을 바탕으로 장면 6(한 장) · 장면 8(한 장) · 장면 25(두 장, 다른 색) 그림, 장면 6 큐브 A `ok` 줄, 장면 8 큐브 A `sending` 줄, 장면 25 큐브 B 실패 줄(`PIC_CODE.cut`), 앱 "카카오톡" 그림. 상태 줄 네 종류(ok · busy · bad · plain)를 이 견본 하나로 볼 수 있다.
 
-```ts
-// lines.ts
-PadLine에 | { k: "G"; slot: number; scene: number; code: number }
-out.picBegin(slot: number, scene: number, len: number, crc: number): string // `pic,${slot},${scene},${len},${4자리 대문자 hex}\n`
-out.picData(slot: number, off: number, bytes: Uint8Array): string          // `Y${slot}${off 4자리 대문자 hex}${대문자 hex}\n`
-out.picEnd(slot: number, scene: number): string                              // `pice,${slot},${scene}\n`
-out.picClear(slot: number, scene: number): string                            // `picx,${slot},${scene}\n`
-// identity.ts
-Out에 | { to: "core"; type: "picResult"; payload: { cubeId: string; scene: number; code: number } }
-// picQueue.ts
-export function createPicQueue(o: {
-  toPad(line: string): void;
-  toCore(r: { cubeId: string; scene: number; code: number }): void;
-  slotFor(id: string): number | undefined;
-  heading(id: string): Deg;
-  ledLine(id: string): string | undefined; // 그 큐브의 마지막 led 줄(방향 반영), 없으면 undefined
-  timeoutMs?: number; // 기본 30_000
-}): {
-  pic(cmd: { cubeId: string; scene: number; pic: LedPic }): void;
-  clear(cmd: { cubeId: string; scene: number }): void;
-  hasLive(id: string): boolean;   // 장면 0 그림이 있으면 runner는 led 줄을 보내지 않는다
-  reshow(id: string): void;       // led를 다시 보내야 할 때 대신 부른다: 장면 0을 지금 방향으로 다시 올린다
-  result(slot: number, scene: number, code: number): void;
-  tick(nowMs: number): void;
-  cubeDown(id: string): void;
-  padRestarted(): void;
-};
-// runner.ts: createRunner 결과에 pic(cmd) · picClear(cmd) · tick(nowMs) 추가
+- [ ] **Step 1: 시험 고치고 더하기**
+  - 고침: `ledScreen.test.tsx`의 탭 도우미 `tab()`과 탭 이름을 쓰는 곳을 "상호작용 29" · `앱 아이콘 ${appGroups(FIXTURES.good!).withIcon.length + appGroups(FIXTURES.good!).others.length}`로.
+  - 고침: "바꾼 그림" · "못 올림" 글을 `getByText`로 찾는 기존 시험(배지 확인 등)은 범례와 겹치므로 `within(screen.getByRole("region", { name: "편집" }))`이나 `.ledBadge` 선택자로 좁힌다.
+  - 고침: 실패 칸 시험(F4, "실패한 칸에 그림이 있으면 점과 느낌표가 함께")을 9.10대로 "실패한 칸은 느낌표만, 실패 없는 그림 칸은 점만"으로 바꾼다.
+  - 고침: `fixtures.test.ts`의 견본 이름 목록에 `"led"`를 끝에 더한다.
+  - 더함:
+
+```tsx
+it("탭 이름에 개수가 붙는다", async () => {
+  renderLed();
+  await list();
+  expect(screen.getByRole("button", { name: "상호작용 29" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("PicView look · glow: 클래스와 켜진 칸 빛남", () => {
+  const { container } = render(<PicView pic={paint(blankPic(), 0, 0, 1)} look="tile" glow={4} label="x" />);
+  const root = container.querySelector(".picView")!;
+  expect(root.classList.contains("tile")).toBe(true);
+  expect((root.children[0] as HTMLElement).style.boxShadow).toContain("4px"); // jsdom이 색 표기를 바꿀 수 있어 크기만 본다
+  expect((root.children[1] as HTMLElement).style.boxShadow).toBe("");
+});
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성** `apps/pad-usb/test/pic.test.ts`(Task 1의 `SAMPLE`, 가짜 `toPad` · `toCore`, 시각은 `tick`으로 넘긴다)
+(`picView.test.tsx`에. 견본 `led`로 `renderLed(structuredClone(FIXTURES.led!))` 했을 때 "미지정, 바꾼 그림" · "흔들기, 큐브에 못 올림" 칸이 보이는 시험도 `ledScreen.test.tsx`에 하나 더한다.)
 
-```ts
-it("parseLine('G,3,6,0') → { k: 'G', slot: 3, scene: 6, code: 0 }");
-it("그림 하나를 pic · Y(64바이트씩) · pice 줄로 보낸다"); // 첫 줄 `pic,2,6,78,${crc}`, Y 줄 데이터를 이으면 encodePic(SAMPLE)
-it("큐브마다 한 번에 하나: G 0을 받으면 다음 그림을 보내고 core에 code 0");
-it("캐릭터 장면 지우기는 picx 줄을 보내고 G를 기다린다");
-it("장면 0 지우기는 picx 대신 마지막 led 줄을 보내고 바로 code 0, 그 뒤 led 줄은 다시 나간다");
-it("장면 0 그림이 있는 동안 runner.led는 led 줄을 내지 않는다");
-it("G 0 뒤 찾기가 끝나거나 C up · 패드 재시작 · 방향 바뀜으로 led를 다시 낼 때는 장면 0을 다시 올린다");
-it("장면 0은 heading만큼 rotatePic해서 보낸다(캐릭터 장면은 돌리지 않는다)");
-it("순서: 장면 255 지우기 → 장면 0 → 캐릭터 장면, 줄 선 장면 0은 새 것으로 바꾼다");
-it("G가 0이 아니면 한 번 다시 보내고, 또 실패하면 그 code로 알린다");
-it("30초 안에 G가 없으면 timeout(100)으로 한 번 다시, 또 넘으면 100으로 알린다");
-it(
-  "G를 한 번도 못 받은 패드에서 첫 그림이 두 번 시간 초과면 기다리던 것을 모두 unsupported(101)로 알리고 더 보내지 않는다, padRestarted 뒤에는 다시 보낸다",
-);
-it("cubeDown이면 그 큐브의 줄 · 기다림 · 장면 0 기억을 결과 없이 버린다");
-it("한 색 그림의 rotatePic은 rotateRows와 같다(0 · 90 · 180 · 270)");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/pad-usb exec vitest run test/pic.test.ts` → FAIL
-- [ ] **Step 3: 구현** — 위 시그니처대로. runner: `sendLastLed(id)`는 `queue.hasLive(id)`면 `queue.reshow(id)`로 바꾼다(찾기 끝 · `C` up · `resendAll` · 방향 `redraw`가 모두 이 길을 지난다). `G` 줄은 `queue.result`, `C` down은 `cubeDown`, 패드 재시작(`restarted`)과 포트를 새로 열 때 `padRestarted`. `H` 줄 자체는 재시작으로 보지 않는다. main.ts는 포트 타이머(`setInterval`, `WATCH_MS`)에서 `runner.tick(Date.now())`를 부르고 `onCore`에 `pic` · `picClear`를 잇는다. 결과는 `send({ to: "core", type: "picResult", payload })`. "G를 한 번도 못 받았다"는 `padRestarted` 뒤 첫 `G`를 받기 전까지다.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, `pnpm --filter @cubespace/pad-usb check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: pad-usb 그림 올리기와 결과 처리 추가"`
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/ledScreen.test.tsx test/picView.test.tsx test/fixtures.test.ts` → 새 · 고친 시험 FAIL
+- [ ] **Step 3: 구현** — 9.10 "화면 틀" · "목록"의 값 그대로. 카드(`.ledTile`의 테두리 · 바탕 · 여백)는 없앤다. 칸 단추 · 맨 아래 단추에 9.10 "공통 상태"(포커스 테, 잠김 .4)를 준다.
+- [ ] **Step 4: 통과 확인** — 같은 명령 PASS, `pnpm --filter @cubespace/client check` PASS
+- [ ] **Step 5: 커밋** — `feat: LED 목록을 시안 모양으로 수정`
 
 ---
 
-### Task 3: 실물로 전송 시간 재기 (Sungwo와 함께, 멈춤 조건)
+### Task 3: 편집 칸 머리 · 상태 줄
 
 **Files:**
 
-- Create: `apps/pad-usb/src/probe.ts`(개발용 실행 파일: 포트를 열어 장면 0 그림 하나를 올리고 시각을 찍는다)
-- Modify: `apps/pad-usb/package.json`(`"probe"` 스크립트, `start`와 같은 방식으로 빌드 · 실행)
+- Modify: `apps/client/src/renderer/screens/led/LedHead.tsx`, `screens/LedScreen.css`
+- Test: `apps/client/test/ledScreen.test.tsx`
 
 **Interfaces:**
 
-- Consumes: Task 2의 `createPicQueue` · `out` · `parseLine`
+- Consumes: `LedIcon`(Task 1: `check` · `alert`), `--accent-t` · `--bad-t`(Task 1), `statusLine` · `itemState`(지금 것)
+- Produces: 상태 묶음 `<div className="ledStatus" data-kind={line.tone}>` 안에 아이콘(ok → `check`, bad → `alert`, busy · plain → 8px 점) + `<p role="status">` + (retry면) `<button className="ledRetry">다시 올리기</button>`(글자 단추). 배지는 머리 줄 오른쪽 끝, 하나만(`itemState`).
 
-- [ ] **Step 1:** `probe.ts`는 `--port <경로> --slot <1~6>`를 받아 `hello` 뒤 `C,<slot>,up` 줄이 올 때까지 기다리고, 15색 16장 그림(593바이트)과 1색 1장 그림을 장면 0으로 차례로 올린다. 그림마다 첫 줄을 보낸 시각과 `G`를 받은 시각을 ms로 찍고 끝낸다.
-- [ ] **Step 2:** `pnpm --filter @cubespace/pad-usb check` → 통과. 커밋 `git commit -m "chore: pad-usb 그림 전송 시간 측정 도구 추가"`
-- [ ] **Step 3 (Sungwo):** 패드 · 큐브(펌웨어 `44328a5` 이후)를 붙이고 실행. 두 그림의 `G`까지 시간과, 눈으로 본 큐브 표시 시각(스톱워치)을 적는다.
-- [ ] **Step 4: 멈춤 조건 판단** — 큰 그림이 기준(제안 2초, 설계 7장)을 넘으면 여기서 멈추고 Sungwo에게 알린다. 앱 · 프리셋 아이콘을 한 색 도안으로 돌리는 쪽으로 Task 5 · 9를 고친 뒤 이어 간다. 넘지 않으면 그대로 Task 4로 간다. 잰 값은 설계 7장에 적는다.
+- [ ] **Step 1: 실패하는 시험 쓰기**
+
+```tsx
+it("상태 줄 종류가 data-kind로 보이고, 실패면 경고 아이콘과 글자 단추 '다시 올리기'", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
+  snap.ledSync = [{ cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut }];
+  renderLed(snap);
+  fireEvent.click((await list()).getByRole("button", { name: "미지정, 큐브에 못 올림" }));
+  const box = screen.getByRole("status").parentElement!;
+  expect(box.getAttribute("data-kind")).toBe("bad");
+  expect(box.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "다시 올리기" }).classList.contains("btn")).toBe(false);
+  expect(screen.getByText("못 올림", { selector: ".ledBadge" })).toBeTruthy();
+});
+
+it("견본 led: 장면 6은 ok(확인 아이콘), 장면 8은 busy", async () => {
+  renderLed(structuredClone(FIXTURES.led!));
+  const l = await list();
+  fireEvent.click(l.getByRole("button", { name: "미지정, 바꾼 그림" }));
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("ok");
+  fireEvent.click(l.getByRole("button", { name: "찾는 중, 바꾼 그림" }));
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("busy");
+});
+
+it("그림이 없는 장면은 data-kind가 plain", async () => {
+  renderLed();
+  await list();
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("plain");
+});
+```
+
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/ledScreen.test.tsx` → 새 시험 FAIL
+- [ ] **Step 3: 구현** — 9.10 "편집 칸 머리" 값. "올렸어요"(ok)는 `--ok`.
+- [ ] **Step 4: 통과 확인** — 같은 명령 PASS, `pnpm --filter @cubespace/client check` PASS
+- [ ] **Step 5: 커밋** — `feat: LED 편집 칸 머리를 시안 모양으로 수정`
 
 ---
 
-### Task 4: 화면 API와 저장 — 장면 · 앱 · 프리셋 그림 (모델: sonnet)
+### Task 4: 편집기 판 · 재생 줄 · 색 묶음 · 아래 줄
 
 **Files:**
 
-- Modify: `packages/protocol/src/snapshot.ts`, `packages/protocol/src/api.ts`
-- Modify: `apps/core/src/store.ts`(`emptySnapshot`), `apps/core/src/api.ts`, `apps/core/src/persist.ts`
-- Modify: `apps/client/src/renderer/dev/fakeApi.ts`, `apps/client/src/renderer/dev/fixtures.ts`(모든 Snapshot에 새 칸), `apps/client/src/preload/index.ts`, `apps/client/src/renderer/model/draft.ts`(`toDraft` · `toUsageDraft`가 `led`를 옮김), `apps/client/src/main/coreClient.ts`(`fromOldCore`가 `led` · `ledSync` 기본값을 채움)
-- Test: `apps/core/test/led.test.ts`, `apps/core/test/ledPersist.test.ts`, `apps/client/test/draft.test.ts`(추가), `apps/client/test/coreClient.test.ts`(추가)
+- Modify: `apps/client/src/renderer/parts/LedEditor.tsx`, `parts/LedEditor.css`
+- Modify: `apps/client/src/renderer/model/picEdit.ts`
+- Modify: `apps/client/src/renderer/screens/PresetsScreen.css`(`.sh .ledOpen`에 `--ring-gap`: 시트 바탕색 변수)
+- Test: `apps/client/test/picEdit.test.ts`, `apps/client/test/ledEditor.test.tsx`
 
 **Interfaces:**
 
-- Consumes: Task 1의 `LedPic` · `checkPic` · `isStoredScene`
-- Produces:
+- Consumes: `LedIcon`(Task 1: `play` · `stop` · `onion` · `eraser` · `plus`), `--accent-t` · `--lift`(Task 1)
+- Produces: `nextColor(palette: readonly string[]): string` in `picEdit.ts` — 9.10의 15색 목록에서 팔레트에 없는(대소문자 무시) 첫 색, 모두 있으면 첫 색. "색 추가"는 `addColor(p, nextColor(p.palette))`.
+
+- [ ] **Step 1: 실패하는 시험 쓰기**
 
 ```ts
-// snapshot.ts
-export type LedCustom = { scenes: Record<number, LedPic>; apps: Record<string, LedPic> };
-export type LedSync = { cubeId: string; scene: number; state: "sending" | "ok" | "failed"; code?: number };
-Snapshot.led: LedCustom;            // 기본 { scenes: {}, apps: {} }
-Snapshot.ledSync: LedSync[];        // 기본 [], 저장하지 않는다
-Cube.sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)
-Usage.led?: LedPic;
-// api.ts
-UsageDraft.led?: LedPic;
-setScenePic(scene: number, pic: LedPic | null): Promise<void>; // null = 기본으로
-setAppPic(app: string, pic: LedPic | null): Promise<void>;
-resendScenes(): Promise<void>; // 모든 큐브의 sentScenes를 undefined로
-// persist.ts
-Persisted.led?: LedCustom;              // 옛 파일에는 없다
-PersistedCube.sentScenes?: Record<number, number>;
+// picEdit.test.ts
+it("nextColor: 목록에서 아직 없는 첫 색, 모두 있으면 첫 색", () => {
+  expect(nextColor(["#FFFFFF"])).toBe("#FF3B30");
+  expect(nextColor(["#ffffff", "#ff3b30"])).toBe("#FF9500");
+  const all = [
+    "#FF3B30",
+    "#FF9500",
+    "#FFCC00",
+    "#34C759",
+    "#00C7BE",
+    "#007AFF",
+    "#AF52DE",
+    "#FF2D55",
+    "#5AC8FA",
+    "#5856D6",
+    "#A2845E",
+    "#FFFFFF",
+    "#8E8E93",
+    "#30B0C7",
+    "#FFD60A",
+  ];
+  expect(nextColor(all)).toBe("#FF3B30");
+});
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성**
-
-```ts
-// led.test.ts (createApi + createStore)
-it("setScenePic: 저장 장면이 아니면 '없는 장면', 그림이 틀리면 '그림 모양이 틀림'으로 거절");
-it("setScenePic(6, pic) 뒤 led.scenes[6], null이면 지운다");
-it("setAppPic: 빈 이름은 '앱 이름이 비어 있음', 아니면 led.apps에 넣고 null이면 지운다");
-it("resendScenes는 모든 큐브의 sentScenes를 undefined로");
-it("saveUsage는 초안의 led를 프리셋에 옮기고, 틀린 그림이면 '그림 모양이 틀림'");
-// ledPersist.test.ts (임시 폴더 + loadData · attachPersist)
-it("led 칸이 없는 옛 파일도 읽고 led는 기본값");
-it("틀린 그림(장면 · 앱 · 프리셋)과 저장 장면이 아닌 번호만 버리고 나머지는 남긴다");
-it("led · sentScenes · 프리셋 led가 저장 뒤 다시 읽어도 같다, ledSync는 저장하지 않는다");
-// draft.test.ts
-it("toDraft · toUsageDraft는 led를 그대로 옮긴다");
-// coreClient.test.ts
-it("led · ledSync가 없는 옛 core snapshot은 기본값으로 채운다");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/core exec vitest run test/led.test.ts test/ledPersist.test.ts` → FAIL
-- [ ] **Step 3: 구현** — 타입은 위 그대로. core api는 기존 `done(() => store.change(...))` 모양. persist는 `readable`이 `led`를 요구하지 않게 두고, `clean`에서 `checkPic` · `isStoredScene`로 거른다. fakeApi는 같은 규칙으로 `push`. preload `METHODS`에 세 이름.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, 루트 `pnpm check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: LED 그림 저장과 화면 API 추가"`
-
----
-
-### Task 5: core가 큐브로 그림 보내기 (모델: opus)
-
-**Files:**
-
-- Create: `apps/core/src/picSync.ts`
-- Modify: `apps/core/src/display.ts`(`scene0For`), `apps/core/src/padLink.ts`, `apps/core/src/api.ts`(`unregisterCube`가 `cubeDown`을 부르게)
-- Test: `apps/core/test/picSync.test.ts`, `apps/core/test/display.test.ts`(추가)
-
-**Interfaces:**
-
-- Consumes: Task 1의 pad 메시지 · `picKey` · `LIVE_SCENE` · `ALL_SCENES` · `SCENES`, Task 4의 `Snapshot.led` · `ledSync` · `Cube.sentScenes` · `Usage.led`
-- Produces:
-
-```ts
-// display.ts
-export function scene0For(s: Snapshot, c: Cube): LedPic | null;
-// picSync.ts
-export function createPicSync(store: Store): {
-  plan(s: Snapshot): CoreToPad[]; // 순수하게 보낼 목록만 만든다(store를 바꾸지 않는다)
-  sent(msgs: CoreToPad[]): void; // 보낸 뒤 부른다: 기다림에 (큐브, 장면, 대상 키)를 고정하고 ledSync를 sending으로
-  result(cubeId: string, scene: number, code: number): void;
-  cubeDown(cubeId: string): void; // 장면 0 기억 · 기다림 · 실패 보류를 지운다
-  reset(): void; // 패드 연결이 붙거나 끊길 때 전부 지운다
-};
-```
-
-- [ ] **Step 1: 실패하는 테스트 작성**
-
-```ts
-// display.test.ts — scene0For
-it("창 모드: 맡은 창의 앱에 사용자 그림이 있으면 그 그림, 없거나 안 묶였으면 null");
-it(
-  "AI 모드: 작업이 없거나 phase가 done · halt · fail이면 c.settings[c.current]?.usage를 s.usages에서 찾은 프리셋의 led",
-);
-it("AI 모드: run · ask이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null");
-// picSync.test.ts
-it("붙은 큐브에 sentScenes와 다른 캐릭터 장면만 pic으로, 끊긴 큐브에는 보내지 않는다");
-it("기본으로 되돌린 장면은 picClear, 성공하면 sentScenes에서 지운다");
-it("sentScenes가 undefined인 큐브는 picClear(255)를 맨 먼저, 성공하면 sentScenes = {} 뒤 사용자 장면을 올린다");
-it("성공 결과면 sentScenes[scene] = 보낼 때 고정한 picKey, ledSync ok");
-it("보내는 중에 그림이 A→B로 바뀌면 A의 성공은 A로 적고, 다음 plan에서 B를 보낸다");
-it(
-  "실패 결과면 ledSync failed + code, 같은 대상은 다시 보내지 않고, 대상이 바뀌거나 다시 붙거나 resendScenes면 다시 보낸다",
-);
-it("기다리는 요청이 없는 결과는 버린다");
-it("장면 0: 앱 그림 있는 창을 묶으면 pic(0), 그림 없는 창으로 바꾸면 picClear(0)");
-it("다시 붙은 큐브에는 장면 0 상태를 한 번 보낸다(그림 없음이면 picClear(0))");
-it("AI 작업이 run이 되면 프리셋 장면 0을 지우고, done이 되면 다시 보낸다");
-it("잠듦 · 저전압으로 down이 되거나 등록 해제되면 cubeDown");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/core exec vitest run test/picSync.test.ts test/display.test.ts` → FAIL
-- [ ] **Step 3: 구현** — padLink `redraw()`는 `led`를 보낸 뒤 `const m = pics.plan(s)`를 보내고 `pics.sent(m)`. `sent` · `result`가 store를 바꿔도 `plan`이 같은 것을 다시 내지 않게 기다림 · 실패 보류를 먼저 본다. `attach` · `onClose`에서 `pics.reset()`, `reflect()`에서 down이 되면 `pics.cubeDown(mac4)`, `onMessage`에 `case "picResult"`.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, `pnpm --filter @cubespace/core check` → 통과(sandbox의 pipe 테스트 실패는 Global Constraints대로)
-- [ ] **Step 5: 커밋** — `git commit -m "feat: core가 큐브로 LED 그림 보내기 추가"`
-
----
-
-### Task 6: 시뮬레이터가 그림 받기 (모델: sonnet)
-
-**Files:**
-
-- Modify: `apps/pad-sim/src/sim.ts`(pad pipe의 `onMessage`), 화면 상태를 넘기는 곳(`apps/pad-sim/src/main.ts` · `preload.ts`), `apps/pad-sim/src/renderer/sim.ts`
-- Test: `apps/pad-sim/test/sim.test.ts`(추가)
-
-**Interfaces:**
-
-- Consumes: Task 1의 pad 메시지 · `LedPic` · `frameAt`
-
-- [ ] **Step 1: 실패하는 테스트 작성** — `it("pic을 받으면 picResult code 0, 장면 0이면 그 큐브의 지금 그림, picClear(0)이나 led를 받으면 지운다")`, `it("캐릭터 장면 · 255 지우기는 저장 · 지우고 code 0만 돌려준다")`, `it("그림 상태가 바뀌면 바로 화면 상태를 내보낸다")`
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/pad-sim exec vitest run test/sim.test.ts` → FAIL
-- [ ] **Step 3: 구현** — 큐브마다 `{ live: LedPic | null; scenes: Map<number, LedPic> }`. 결과는 `c.send("picResult", ...)`. 적용 직후 화면 상태를 보낸다(지금의 로그 뒤 보내기에 기대지 않는다). 시뮬레이터 화면의 큐브 윗면에 `live`를 8 × 8로 그리고 `frameAt`으로 장을 넘긴다. 캐릭터 장면은 눈 상태를 몰라 그리지 않는다.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, `pnpm --filter @cubespace/pad-sim check` → 통과. `pnpm sim`으로 띄워 앱 그림을 저장하면 시뮬레이터 큐브에 보이는지 눈으로 확인하고 결과를 적는다.
-- [ ] **Step 5: 커밋** — `git commit -m "feat: 시뮬레이터가 LED 그림을 받아 그리기 추가"`
-
----
-
-### Task 7: 편집기 부품과 이미지 변환 (모델: sonnet)
-
-**Files:**
-
-- Create: `apps/client/src/renderer/model/picEdit.ts`, `apps/client/src/renderer/model/imageToPic.ts`
-- Create: `apps/client/src/renderer/parts/PicView.tsx`, `apps/client/src/renderer/parts/LedEditor.tsx`(+ `.css`), `apps/client/src/renderer/parts/readImage.ts`
-- Test: `apps/client/test/picEdit.test.ts`, `apps/client/test/imageToPic.test.ts`, `apps/client/test/ledEditor.test.tsx`
-
-**Interfaces:**
-
-- Consumes: Task 1의 `LedPic` · `checkPic` · `frameAt`
-- Produces:
-
-```ts
-// picEdit.ts (순수 함수, 늘 checkPic을 지나는 그림을 돌려준다)
-export const blankPic = (): LedPic; // 1색(#FFFFFF), 1장(100 ms), 모두 꺼짐, loop true
-export function paint(p: LedPic, frame: number, cell: number, color: number): LedPic;
-export function addFrame(p: LedPic): LedPic;                 // 빈 장 추가(16장이면 그대로)
-export function dupFrame(p: LedPic, frame: number): LedPic;
-export function removeFrame(p: LedPic, frame: number): LedPic; // 마지막 한 장은 남긴다
-export function setFrameMs(p: LedPic, frame: number, ms: number): LedPic; // 1~65535로 자른다
-export function addColor(p: LedPic, hex: string): LedPic;     // 15색이면 그대로
-export function setColor(p: LedPic, index: number, hex: string): LedPic;
-export function removeColor(p: LedPic, index: number): LedPic; // 그 색 칸은 꺼짐, 뒤 번호는 하나씩 당김, 마지막 한 색은 남긴다
-// imageToPic.ts
-export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: number; ms: number };
-export function imageToPic(frames: ImageFrame[], loop: boolean): LedPic;
-// readImage.ts (화면 전용, 단위 시험 없음)
-export function readImageFrames(file: File): Promise<ImageFrame[]>;
-// 부품
-export function PicView({ pic, size, label }: { pic: LedPic; size?: number; label: string }); // role="img", frameAt으로 장을 넘긴다
-export function LedEditor({ initial, note, onSave, onReset }: { initial: LedPic | null; note?: string; onSave: (p: LedPic) => void; onReset?: () => void });
-```
-
-- [ ] **Step 1: 실패하는 테스트 작성**
-
-```ts
-// picEdit.test.ts — 위 함수마다 경계(16장 · 15색 · 마지막 한 장/한 색 · 시간 자르기 · removeColor 번호 당김), 결과는 늘 checkPic 통과
-// imageToPic.test.ts
-it("16 × 16 두 색 체크무늬는 8 × 8 두 색 그림");
-it("투명한 칸은 꺼짐");
-it("20색 이미지는 15색 이하로 줄인다");
-it("정사각형이 아니어도 8 × 8로 나온다");
-it("17장이면 앞 16장, 장 시간 0은 100 ms");
-it("결과는 checkPic을 지난다");
+```tsx
 // ledEditor.test.tsx
-it("칸 '1행 1열'을 누르면 칠해지고, 저장하면 onSave에 그 그림");
-it("장 추가 · 색 추가 단추가 한도에서 잠긴다");
-it("'기본으로 되돌리기'는 onReset을 부른다");
-it("'큐브에서는 더 어둡게 보여요' 안내가 보인다");
+it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} />);
+  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF", "#FF3B30", "#FF9500"]);
+});
+
+it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  for (const n of ["재생", "앞 장 흐리게", "지우개", "색 추가"])
+    expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  expect(screen.getByText("#FFFFFF").tagName).not.toBe("CODE");
+  expect(btn("앞 장 흐리게").getAttribute("title")).toBe(
+    "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.",
+  );
+});
 ```
 
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/picEdit.test.ts test/imageToPic.test.ts test/ledEditor.test.tsx` → FAIL
-- [ ] **Step 3: 구현** — 칸은 `button`(이름 "n행 m열"), 누르고 끌어 칠하기. 이미지 변환은 칸 영역 평균(알파 가중), 평균 알파 0.5 미만은 꺼짐, 색 줄이기는 빌더가 고른다(모든 장을 함께 줄임). `readImageFrames`는 `ImageDecoder`가 있으면 여러 장, 없으면 `<img>` + canvas로 첫 장만. 편집기의 "이미지 넣기"는 파일 고르기 → `readImageFrames` → `imageToPic`.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, `pnpm --filter @cubespace/client check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: LED 편집기와 이미지 변환 추가"`
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/picEdit.test.ts test/ledEditor.test.tsx` → 새 시험 FAIL
+- [ ] **Step 3: 구현** — 9.10 "편집기"의 영역 간격 · 판 · 재생 줄 · 캡션 · 색 묶음 · 고른 색 줄 · 아래 줄 값. 묶음 카드(`.ledColors` · `.ledFrames`의 바탕 · 테두리)와 아래 줄 상자는 없앤다. 눌림 모양은 `[aria-pressed="true"]`에. 편집기 안 모든 단추 · 색 입력에 9.10 "공통 상태"(포커스 테, 잠김 .4)를 `parts/LedEditor.css`에서 준다(Task 5의 단추도 이 규칙을 받는다).
+- [ ] **Step 4: 통과 확인** — 같은 명령 PASS, `pnpm --filter @cubespace/client exec vitest run test/presetLed.test.tsx test/ledScreen.test.tsx` PASS, `pnpm --filter @cubespace/client check` PASS
+- [ ] **Step 5: 커밋** — `feat: LED 편집기 판 · 색 묶음을 시안 모양으로 수정`
 
 ---
 
-### Task 8: LED 메뉴 화면 (모델: sonnet)
+### Task 5: 장 줄 · 조절 줄
 
 **Files:**
 
-- Create: `apps/client/src/renderer/screens/LedScreen.tsx`(+ `.css`), `apps/client/src/renderer/screens/led/LedList.tsx`, `apps/client/src/renderer/screens/led/SyncState.tsx`, `apps/client/src/renderer/model/ledList.ts`
-- Modify: `apps/client/src/renderer/layout/nav.ts`(`id`에 `"led"`, `{ id: "led", label: "LED", path: "/led" }`), `apps/client/src/renderer/App.tsx`(`/led` 경로)
-- Test: `apps/client/test/ledList.test.ts`, `apps/client/test/ledScreen.test.tsx`
+- Modify: `apps/client/src/renderer/parts/LedFrames.tsx`, `parts/LedEditor.css`
+- Test: `apps/client/test/ledEditor.test.tsx`
 
 **Interfaces:**
 
-- Consumes: Task 4의 API · `Snapshot.led` · `ledSync`, Task 7의 `LedEditor` · `PicView`, Task 1의 `SCENES` · `PIC_CODE`
-- Produces:
+- Consumes: `PicView look="thumb"`(Task 2), `LedIcon`(Task 1: `plus` · `image` · `minus` · `left` · `right` · `copy` · `trash`), `--accent-t` · `--lift`(Task 1)
+- Produces: `LedFrames` props는 그대로. 썸네일 단추 아래 번호 `<span>`(눈에 보이는 글, 단추 이름은 지금처럼 "N장, 0.4초"), 끄는 장 `data-dragging`, 놓을 자리 `data-over`(상태로 들고, drop · dragend · dragleave에서 지운다). 장 줄 끝에 "빈 장 추가" · "이미지 넣기" 칸(눈에 보이는 글 "빈 장" · "이미지"). 조절 줄 하나: 장 시간 묶음 · 스위치 + "반복" · 빈 공간 · 아이콘 단추 넷(`title` 9.10대로).
 
-```ts
-// ledList.ts
-export function appKeys(s: Snapshot): string[]; // APP_ICON_KEY 앱 ∪ 지금 창의 앱 ∪ 그림이 있는 앱, 가나다순, 중복 없이
-export function syncText(s: Snapshot, scene: number): string | null;
-// 예: "큐브 2개에 올리는 중" · "큐브 C 올리기 실패" · "패드 펌웨어가 그림을 받지 못해요"(code 101) · 모두 ok면 null
+- [ ] **Step 1: 실패하는 시험 쓰기**
+
+```tsx
+it("썸네일 아래에 번호가 보이고 이름은 그대로다", () => {
+  render(<LedEditor initial={addFrame(blankPic())} onSave={() => {}} />);
+  expect(btn("2장, 0.1초").textContent).toContain("2");
+  expect(btn("빈 장 추가").textContent).toContain("빈 장");
+  expect(btn("이미지 넣기").textContent).toContain("이미지");
+});
+
+it("장을 끄는 동안 끄는 장과 놓을 자리가 표시되고, 놓으면 사라진다", () => {
+  render(<LedEditor initial={addFrame(addFrame(blankPic()))} onSave={() => {}} />);
+  const dt = { types: ["text/plain"], setData: () => {}, getData: () => "" };
+  fireEvent.dragStart(btn("1장, 0.1초"), { dataTransfer: dt });
+  fireEvent.dragOver(btn("3장, 0.1초"), { dataTransfer: dt });
+  expect(btn("1장, 0.1초").hasAttribute("data-dragging")).toBe(true);
+  expect(btn("3장, 0.1초").hasAttribute("data-over")).toBe(true);
+  fireEvent.drop(btn("3장, 0.1초"), { dataTransfer: dt });
+  expect(document.querySelector("[data-dragging],[data-over]")).toBeNull();
+});
+
+it("옮기기 · 복제 · 빼기 단추는 아이콘과 title을 갖고 이름은 그대로다", () => {
+  render(<LedEditor initial={addFrame(blankPic())} onSave={() => {}} />);
+  const titles: Record<string, string> = {
+    "이 장을 앞으로 옮기기": "앞으로 옮기기",
+    "이 장을 뒤로 옮기기": "뒤로 옮기기",
+    "이 장 복제": "복제",
+    "이 장 빼기": "빼기",
+  };
+  for (const [name, title] of Object.entries(titles)) {
+    expect(btn(name).getAttribute("title")).toBe(title);
+    expect(btn(name).querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  }
+});
 ```
 
-- [ ] **Step 1: 실패하는 테스트 작성**
+(파일 끌기(`types`에 `"Files"`)에는 `data-dragging` · `data-over`를 달지 않고 지금처럼 편집기 뿌리로 넘긴다. 지금 파일 끌어 놓기 시험이 그대로 통과해야 한다.)
 
-```ts
-// ledList.test.ts — appKeys 합치기 · 정렬, syncText 네 경우
-// ledScreen.test.tsx (fakeApi)
-it("메뉴에 'LED'가 있고 누르면 LED 화면");
-it("장면 '미지정'을 골라 칠하고 저장하면 snapshot led.scenes[6]이 생긴다");
-it("그림 없는 장면은 '지금은 펌웨어 기본 눈' 안내");
-it("'기본으로 되돌리기'면 led.scenes[6]이 사라진다");
-it("앱 목록에 지금 창의 앱이 나오고, 앱 그림을 저장하면 led.apps에 들어간다");
-it("올리기 실패 · 펌웨어 미지원 문구가 보인다");
-it("'모든 큐브에 다시 올리기'는 모든 큐브의 sentScenes를 비운다");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/ledList.test.ts test/ledScreen.test.tsx` → FAIL
-- [ ] **Step 3: 구현** — 왼쪽 목록(장면 묶음별 · 앱), 오른쪽 `LedEditor`(장면은 note "지금은 펌웨어 기본 눈", 앱은 "지금은 기본 아이콘")와 `SyncState`. 저장 · 되돌리기는 `void api.setScenePic(...)` · `void api.setAppPic(...)`.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, 루트 `pnpm check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: LED 메뉴 화면 추가"`
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/ledEditor.test.tsx` → 새 시험 FAIL
+- [ ] **Step 3: 구현** — 9.10 "편집기"의 장 줄 · 빈 장 · 이미지 칸 · 안내 · 결과 줄 · 조절 줄 값. 테 · 번호 강조는 화면에 보이는 장 하나에만(`playing ?? frame`) 준다(`aria-pressed`는 지금처럼 편집 장). 가로 스크롤 영역은 네 면에 4px 이상 여백을 두어 첫 · 마지막 칸의 테와 포커스 테가 잘리지 않게 하고, 칸은 줄어들지 않게(`flex: none`) 하며, 장 줄 때문에 편집 칸이 넓어지지 않게(`min-width: 0`) 한다. `dragleave`는 단추 밖으로 나갈 때만 놓을 자리 표시를 지운다. 숨은 파일 입력(`data-testid="led-file"`)과 "이미지 넣기"가 그 입력을 누르는 진짜 단추인 구조는 그대로.
+- [ ] **Step 4: 통과 확인** — 같은 명령 PASS, `pnpm --filter @cubespace/client check` PASS
+- [ ] **Step 5: 커밋** — `feat: LED 장 줄 · 조절 줄을 시안 모양으로 수정`
 
 ---
 
-### Task 9: 프리셋 LED (모델: sonnet)
+### Task 6: 확인과 인계 (메인 세션)
 
-**Files:**
-
-- Create: `apps/client/src/renderer/screens/presets/PresetLed.tsx`
-- Modify: `apps/client/src/renderer/screens/presets/Sheet.tsx`(머리의 `<Face icon={frameIcon(src.frame)} />` 자리)
-- Test: `apps/client/test/presetLed.test.tsx`
-
-**Interfaces:**
-
-- Consumes: Task 4의 `Usage.led` · `UsageDraft.led` · `toDraft` · `toUsageDraft`, Task 7의 `LedEditor` · `PicView`
-- Produces: `PresetLed({ pic, frame, onSave }: { pic?: LedPic; frame: FrameId; onSave: (p: LedPic | null) => void })` — 단추(이름 "프리셋 LED 고치기")에 그림이 있으면 `PicView`, 없으면 지금의 `Face`. 누르면 머리 아래에 `LedEditor`가 펼쳐진다.
-
-- [ ] **Step 1: 실패하는 테스트 작성**
-
-```ts
-it("LED 없는 프리셋은 지금처럼 틀 아이콘을 보인다");
-it("만드는 중인 초안에서 LED를 칠해 저장하면, 초안을 저장한 프리셋에 led가 있다");
-it("저장한 프리셋의 LED를 고치면 saveUsage로 저장되고 판이 오른다");
-it("'기본으로 되돌리기'면 led가 사라진다");
-```
-
-- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/client exec vitest run test/presetLed.test.tsx` → FAIL
-- [ ] **Step 3: 구현** — 초안은 `draft.onEdit((d) => ({ ...d, led }))`. 저장한 프리셋은 기존 스킬 바꾸기와 같은 방식으로 `void api.saveUsage(toUsageDraft({ ...toDraft(u), led }), u.id)`. `null`이면 `led`를 뺀다.
-- [ ] **Step 4: 확인** — 위 명령 → PASS, 루트 `pnpm check` → 통과
-- [ ] **Step 5: 커밋** — `git commit -m "feat: 프리셋 만들기와 고치기에 LED 추가"`
-
----
-
-### Task 10: 실물 확인 (Sungwo와 함께, 코드 변경 없음)
-
-필요: 펌웨어 `44328a5`(2026-12-03) 이후의 패드 · 큐브, `pnpm build:mac` 또는 Windows 환경.
-
-- [ ] **Step 1:** `pnpm dev`로 띄우고 LED 메뉴에서 장면 "미지정"을 그려 저장 → 안 묶인 큐브에 그 그림이 보인다. "기본으로 되돌리기" → 펌웨어 눈으로 돌아온다
-- [ ] **Step 2:** 장면 "두드림 1"을 여러 장으로 그려 저장 → 큐브를 한 번 두드리면 그림이 보이고, 펌웨어 흐름대로 배터리 표시로 넘어간다
-- [ ] **Step 3:** 앱(예: VS Code) 그림을 여러 색 이미지로 넣어 저장 → 그 앱 창을 묶은 큐브에 여러 색으로 보인다. `G` 시각과 눈으로 본 표시 시각을 따로 적는다
-- [ ] **Step 4:** 그 큐브를 패드 위에서 90° 돌린 뒤 밀어서 방향이 다시 잡히게 한다 → 그림이 바로 선 채로 다시 보이고, 그동안 창 배치 · 다이얼 반응이 늦지 않다
-- [ ] **Step 5:** 그 큐브로 "큐브 찾기"를 한다 → 깜빡임이 끝나면 그림이 돌아온다
-- [ ] **Step 6:** 그 큐브를 재운 뒤, 그림 없는 앱 창으로 바꾸고 깨운다 → 옛 그림이 아니라 한 색 도안이 보인다
-- [ ] **Step 7:** 프리셋에 LED를 넣어 AI 모드 큐브에 담는다 → 작업 전에는 프리셋 그림, 작업 중에는 단계 숫자, 끝나면 다시 프리셋 그림
-- [ ] **Step 8:** GIF를 넣어 여러 장이 들어오는지(`ImageDecoder`) 확인한다. 안 되면 첫 장만 들어오는지 확인한다. 결과(시간 · 사진)를 PR 설명에 붙인다
+- [ ] `./node_modules/.bin/prettier --check . '!apps/core/.env.example'`, 패키지마다 `pnpm --filter @cubespace/<pkg> check`(client · pad-usb 통과, protocol · core · pad-sim은 `listen EPERM`만 허용)
+- [ ] `pnpm --filter @cubespace/client preview:web` 뒤 Aside(`aside repl` 한 줄)로 `/led?scn=led`와 `/presets?scn=good&open=u1`("프리셋 LED 고치기")을 1280px · 720px, 밝게 · 어둡게 · "시스템 어둡게 + 앱 밝게"로 열어 계산된 값을 9.10과 대조: 큐브 68px · 모서리 14 · 그라데이션, 칸 격자 간격 16/12, 편집 칸 바탕 `--side` · 왼쪽 선 · 여백 24, 판 모서리 28 · 여백 16 · 칸 간격 4, 재생 단추 높이 32 · 모서리 8, 견본 28px, 썸네일 48px + 번호, 조절 줄이 한 줄(1280px), 배지 · 상태 줄 색, 프리셋 칸 링 틈 = 바탕, 콘솔 오류 없음. 같은 방식으로 시안(캔버스)도 열 수 있으면 같은 값을 재서 나란히 적는다.
+- [ ] 밝게 · 어둡게 · 좁은 창 스크린샷은 Sungwo에게 부탁(Aside가 파일을 내보내지 못한다)
+- [ ] diff 비밀값 검사(`git diff main...`)
+- [ ] `/codex review`, 시험으로 확인된 정확성 지적만 반영
+- [ ] 인계: 병합 방식은 Sungwo가 정한다(레포 문서에 없음), 배포 단계 없음

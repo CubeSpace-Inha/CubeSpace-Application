@@ -9,7 +9,7 @@ export function Seg<T extends string>({
   onChange,
 }: {
   label: string;
-  options: readonly (readonly [T, string])[];
+  options: readonly (readonly [T, string, number?])[];
   value: T;
   onChange: (v: T) => void;
 }) {
@@ -17,9 +17,10 @@ export function Seg<T extends string>({
   useGlide(ref, '[aria-pressed="true"]');
   return (
     <div ref={ref} className="seg" role="group" aria-label={label}>
-      {options.map(([k, text]) => (
+      {options.map(([k, text, count]) => (
         <button key={k} type="button" aria-pressed={k === value} onClick={() => onChange(k)}>
           {text}
+          {count !== undefined && <span className="segCount"> {count}</span>}
         </button>
       ))}
     </div>

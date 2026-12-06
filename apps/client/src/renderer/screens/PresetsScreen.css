@@ -831,6 +831,7 @@
   line-height: 0;
 }
 .sh .ledOpen {
+  --ring-gap: var(--bg); /* 시트(.sheet)는 바탕이 없어 앱 틀(.app)의 --bg가 비친다 */
   order: 1;
   grid-column: 1 / -1;
 }

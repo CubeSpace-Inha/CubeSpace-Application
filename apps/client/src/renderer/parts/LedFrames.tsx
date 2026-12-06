@@ -1,0 +1,183 @@
+import { useState } from "react";
+import type { LedPic } from "@cubespace/protocol";
+import { addFrame, dupFrame, moveFrame, msText, removeFrame, setFrameMs } from "../model/picEdit";
+import { LedIcon } from "./LedIcon";
+import { PicView } from "./PicView";
+import { Switch } from "./Switch";
+
+const MAX_FRAMES = 16;
+const isFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+
+// 장 묶음: 썸네일 줄 · 장 추가/이미지 · 장 시간 · 반복 · 옮기기/복제/빼기
+export function LedFrames({
+  pic,
+  frame,
+  playing,
+  onPick,
+  onEdit,
+  note,
+  onAddImage,
+}: {
+  pic: LedPic;
+  frame: number;
+  playing?: number; // 재생 중인 장
+  onPick: (i: number) => void;
+  onEdit: (fn: (p: LedPic) => LedPic, frame?: number) => void; // frame을 주면 편집 뒤 그 장을 고른다
+  note?: string; // 이미지 넣기 결과. 있는 동안 안내 줄 자리에 보인다
+  onAddImage: () => void;
+}) {
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const n = pic.frames.length;
+  const f = pic.frames[frame];
+  const shown = playing ?? frame; // 테 · 번호 강조는 화면에 보이는 장 하나
+  const move = (from: number, to: number) => onEdit((p) => moveFrame(p, from, to), to);
+  const endDrag = () => {
+    setDragging(null);
+    setOver(null);
+  };
+
+  return (
+    <section className="ledFrames" aria-label="장">
+      <div className="ledHead">
+        <b>장</b>
+        <span>
+          {n} / {MAX_FRAMES}
+        </span>
+      </div>
+      <div className="ledThumbs">
+        {pic.frames.map((fr, i) => (
+          <button
+            key={i}
+            type="button"
+            className="ledThumb"
+            draggable
+            aria-label={`${i + 1}장, ${msText(fr.ms)}`}
+            aria-pressed={i === frame}
+            data-shown={i === shown || undefined}
+            data-dragging={i === dragging || undefined}
+            data-over={(i === over && i !== dragging) || undefined}
+            onClick={() => onPick(i)}
+            onDragStart={() => setDragging(i)}
+            onDragEnd={endDrag}
+            onDragOver={(e) => {
+              if (isFiles(e)) return;
+              e.preventDefault();
+              if (dragging !== null) setOver(i);
+            }}
+            onDragLeave={(e) => {
+              // 단추 안쪽 요소로 옮겨 갈 때는 놓을 자리 표시를 지키고, 밖으로 나갈 때만 지운다
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === i ? null : o));
+            }}
+            onDrop={(e) => {
+              if (isFiles(e)) return; // 파일은 편집기 뿌리가 받는다. 장 옮기기와 섞지 않는다
+              e.preventDefault();
+              if (dragging !== null) move(dragging, i);
+              endDrag();
+            }}
+          >
+            <span className="ledThumbBox">
+              <PicView pic={{ ...pic, frames: [fr] }} size={38} look="thumb" label={`${i + 1}장 그림`} />
+            </span>
+            <span className="ledThumbNum">{i + 1}</span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className="ledAddTile"
+          aria-label="빈 장 추가"
+          disabled={n >= MAX_FRAMES}
+          onClick={() => onEdit(addFrame, n)}
+        >
+          <span className="ledAddBox">
+            <LedIcon name="plus" />
+          </span>
+          <span className="ledThumbNum">빈 장</span>
+        </button>
+        <button
+          type="button"
+          className="ledAddTile ledAddImage"
+          aria-label="이미지 넣기"
+          title="여러 장을 고르면 파일 이름 순서대로 장이 돼요"
+          onClick={onAddImage}
+        >
+          <span className="ledAddBox">
+            <LedIcon name="image" size={18} />
+          </span>
+          <span className="ledThumbNum">이미지</span>
+        </button>
+      </div>
+      {note ? (
+        <p className="ledNote" data-result role="status">
+          {note}
+        </p>
+      ) : (
+        <p className="ledNote">
+          이미지는 여러 장을 한 번에 넣을 수 있어요. 파일 이름 순서대로 장이 되고, 장은 끌어서 순서를 바꿔요.
+        </p>
+      )}
+      <div className="ledRow">
+        <div className="ledStepper">
+          <button
+            type="button"
+            aria-label="장 시간 줄이기"
+            onClick={() => onEdit((p) => setFrameMs(p, frame, f.ms - 100))}
+          >
+            <LedIcon name="minus" size={12} />
+          </button>
+          <span className="ledMs">{msText(f.ms)}</span>
+          <button
+            type="button"
+            aria-label="장 시간 늘리기"
+            onClick={() => onEdit((p) => setFrameMs(p, frame, f.ms + 100))}
+          >
+            <LedIcon name="plus" size={12} />
+          </button>
+        </div>
+        <span className="ledLoop">
+          <Switch label="반복" checked={pic.loop} onChange={(loop) => onEdit((p) => ({ ...p, loop }))} />
+          반복
+        </span>
+        <span className="ledGrow" />
+        <div className="ledFrameTools">
+          <button
+            type="button"
+            aria-label="이 장을 앞으로 옮기기"
+            title="앞으로 옮기기"
+            disabled={frame <= 0}
+            onClick={() => move(frame, frame - 1)}
+          >
+            <LedIcon name="left" />
+          </button>
+          <button
+            type="button"
+            aria-label="이 장을 뒤로 옮기기"
+            title="뒤로 옮기기"
+            disabled={frame >= n - 1}
+            onClick={() => move(frame, frame + 1)}
+          >
+            <LedIcon name="right" />
+          </button>
+          <button
+            type="button"
+            aria-label="이 장 복제"
+            title="복제"
+            disabled={n >= MAX_FRAMES}
+            onClick={() => onEdit((p) => dupFrame(p, frame), frame + 1)}
+          >
+            <LedIcon name="copy" />
+          </button>
+          <button
+            type="button"
+            aria-label="이 장 빼기"
+            title="빼기"
+            disabled={n <= 1}
+            onClick={() => onEdit((p) => removeFrame(p, frame))}
+          >
+            <LedIcon name="trash" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}

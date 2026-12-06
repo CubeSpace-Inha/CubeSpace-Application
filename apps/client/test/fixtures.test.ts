@@ -23,6 +23,7 @@ test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · 
     "noCodex",
     "waitAccount",
     "perm",
+    "led",
   ]);
   expect(FIXTURES.good).toBe(OK);
 });

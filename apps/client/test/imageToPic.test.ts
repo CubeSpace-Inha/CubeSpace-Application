@@ -1,6 +1,13 @@
 import { checkPic } from "@cubespace/protocol";
 import { expect, it } from "vitest";
-import { imageToPic, type ImageFrame } from "../src/renderer/model/imageToPic";
+import {
+  imageToPic,
+  importNote,
+  insertImages,
+  sortImageFiles,
+  type ImageFrame,
+} from "../src/renderer/model/imageToPic";
+import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
 
 type Px = [number, number, number, number];
 
@@ -75,4 +82,74 @@ it("아주 어두운 칸은 불투명해도 꺼짐", () => {
   // 어둡지만 보이는 색은 켠다
   const q = imageToPic([img(8, 8, (x) => (x < 4 ? [16, 16, 16, 255] : [0, 0, 40, 255]))], true);
   expect(q.frames[0].px.slice(0, 8)).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
+});
+
+const solid = (c: Px, ms = 0) => img(8, 8, () => c, ms);
+const RED: Px = [255, 0, 0, 255],
+  BLUE: Px = [0, 0, 255, 255],
+  GREEN: Px = [0, 255, 0, 255];
+
+it("빈 그림이면 넣은 장으로 바꾸고 반복은 지킨다", () => {
+  const r = insertImages({ ...blankPic(), loop: false }, 0, [solid(RED), solid(BLUE)]);
+  expect(r).toMatchObject({ first: 0, added: 2, cut: 0 });
+  expect(r.pic.frames).toHaveLength(2);
+  expect(r.pic.loop).toBe(false);
+  expect(r.pic.frames[0].ms).toBe(100);
+});
+
+it("그림이 있으면 after 뒤에 끼우고, 지금 색과 칸은 그대로 둔다", () => {
+  const base = paint(addColor(blankPic(), "#00FF00"), 0, 0, 2); // 팔레트 [#FFFFFF, #00FF00]
+  const r = insertImages(base, 0, [solid(RED)]);
+  expect(r).toMatchObject({ first: 1, added: 1, cut: 0 });
+  expect(r.pic.palette.slice(0, 2)).toEqual(["#FFFFFF", "#00FF00"]);
+  expect(r.pic.frames[0].px[0]).toBe(2);
+  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#FF0000");
+});
+
+it("끼우는 정지 이미지는 after 장의 시간, GIF 장은 제 시간", () => {
+  const base = setFrameMs(paint(blankPic(), 0, 0, 1), 0, 400);
+  const r = insertImages(base, 0, [solid(RED), solid(BLUE, 70)]);
+  expect(r.pic.frames.map((f) => f.ms)).toEqual([400, 400, 70]);
+});
+
+it("팔레트가 15색이면 새 색 없이 가장 가까운 기존 색으로", () => {
+  let base = paint(blankPic(), 0, 0, 1);
+  for (let i = 0; i < 13; i++) base = addColor(base, "#101010");
+  base = addColor(base, "#F00000"); // 15색
+  const r = insertImages(base, 0, [solid(RED)]);
+  expect(r.pic.palette).toEqual(base.palette);
+  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#F00000");
+});
+
+it("16장 한도를 넘는 장은 빼고 cut으로 센다", () => {
+  let base = paint(blankPic(), 0, 0, 1);
+  for (let i = 0; i < 14; i++) base = addFrame(base); // 15장
+  const r = insertImages(base, 14, [solid(RED), solid(BLUE), solid(GREEN)]);
+  expect(r).toMatchObject({ first: 15, added: 1, cut: 2 });
+  expect(r.pic.frames).toHaveLength(16);
+});
+
+it("sortImageFiles는 이미지가 아닌 파일을 빼고 숫자를 크기대로 센다", () => {
+  const f = (name: string, type = "image/png") => ({ name, type });
+  expect(
+    sortImageFiles([f("10.png"), f("memo.txt", "text/plain"), f("2.png"), f("1.gif", "image/gif")]).map((x) => x.name),
+  ).toEqual(["1.gif", "2.png", "10.png"]);
+});
+
+it("importNote: 넣은 자리 · 뺀 장 · 못 읽은 파일", () => {
+  const pic = blankPic();
+  expect(importNote({ pic, first: 1, added: 3, cut: 0 }, 0)).toBe("이미지 3장을 2~4장에 넣었어요.");
+  expect(importNote({ pic, first: 0, added: 1, cut: 2 }, 1)).toBe(
+    "이미지 1장을 1장에 넣었어요. 16장까지라 2장은 뺐어요. 1장은 읽지 못했어요.",
+  );
+  expect(importNote({ pic, first: 15, added: 0, cut: 2 }, 0)).toBe("장은 16장까지라 더 넣지 못했어요.");
+});
+
+it("이미 팔레트에 있는 색은 다시 더하지 않는다", () => {
+  let p = paint(blankPic(), 0, 0, 1);
+  for (let i = 0; i < 7; i++) p = insertImages(p, 0, [solid(RED), solid(BLUE)]).pic;
+  expect(p.palette).toEqual(["#FFFFFF", "#FF0000", "#0000FF"]);
+  // 남은 자리가 있으니 새 색은 제 칸을 얻는다
+  const r = insertImages(p, 0, [solid(GREEN)]);
+  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#00FF00");
 });

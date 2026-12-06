@@ -7,7 +7,9 @@ import {
   startAi,
   type AiFlow,
   type AppWindow,
+  PIC_CODE,
   type Cube,
+  type LedPic,
   type Skill,
   type Slot,
   type Snapshot,
@@ -203,6 +205,13 @@ const act = (id: string, verb: "list" | "read" | "search" | "run" | "edit", text
   busy,
 });
 
+// LED 견본 그림: 켜진 칸 번호 목록으로 한 장을 만든다
+const ledFrame = (on: number[], ms = 400) => ({
+  ms,
+  px: Array.from({ length: 64 }, (_, i) => (on.includes(i) ? 1 : 0)),
+});
+const ledPic = (palette: string[], frames: LedPic["frames"]): LedPic => ({ loop: true, palette, frames });
+
 // 개발용 미리보기의 ?scn= 견본(없거나 모르는 이름이면 good)
 export const FIXTURES: Record<string, Snapshot> = {
   good: OK,
@@ -312,4 +321,20 @@ export const FIXTURES: Record<string, Snapshot> = {
   waitAccount: scene((s) => (s.account = { state: "wait", plan: null })),
   // Mac: 창 프로그램에 손쉬운 사용 권한이 없다
   perm: scene((s) => (s.winIssue = "access")),
+  // LED 화면: 바꾼 그림 셋(한 장 둘 · 두 장 하나), 올림 · 올리는 중 · 못 올림 줄과 앱 그림 하나
+  led: scene((s) => {
+    const sq = [27, 28, 35, 36];
+    s.led.scenes[6] = ledPic(["#3DDC97"], [ledFrame(sq)]);
+    s.led.scenes[8] = ledPic(["#FF8A1F"], [ledFrame([...sq, 18, 21, 42, 45])]);
+    s.led.scenes[25] = ledPic(
+      ["#12B5D6", "#F0457A"],
+      [ledFrame([9, 14, 49, 54]), { ms: 400, px: ledFrame([9, 14, 49, 54]).px.map((v) => (v ? 2 : 0)) }],
+    );
+    s.led.apps["카카오톡"] = ledPic(["#FFD60A"], [ledFrame([18, 19, 20, 21, 26, 29, 34, 37, 43, 44])]);
+    s.ledSync = [
+      { cubeId: at(s, "A").mac4, scene: 6, state: "ok" },
+      { cubeId: at(s, "A").mac4, scene: 8, state: "sending" },
+      { cubeId: at(s, "B").mac4, scene: 25, state: "failed", code: PIC_CODE.cut },
+    ];
+  }),
 };

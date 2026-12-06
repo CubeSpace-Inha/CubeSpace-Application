@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import type { LedPic } from "@cubespace/protocol";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { blankPic, paint } from "../src/renderer/model/picEdit";
 import { PicView } from "../src/renderer/parts/PicView";
 
 beforeEach(() => vi.useFakeTimers());
@@ -35,4 +36,12 @@ it("같은 내용의 새 그림 객체(스냅샷마다 새로 옴)로는 움직�
   rerender(<PicView pic={two("#00FF00")} label="그림" />);
   wait(40);
   expect(lit()).toEqual([0]);
+});
+
+it("PicView look · glow: 클래스와 켜진 칸 빛남", () => {
+  const { container } = render(<PicView pic={paint(blankPic(), 0, 0, 1)} look="tile" glow={4} label="x" />);
+  const root = container.querySelector(".picView")!;
+  expect(root.classList.contains("tile")).toBe(true);
+  expect((root.children[0] as HTMLElement).style.boxShadow).toContain("4px"); // jsdom이 색 표기를 바꿀 수 있어 크기만 본다
+  expect((root.children[1] as HTMLElement).style.boxShadow).toBe("");
 });

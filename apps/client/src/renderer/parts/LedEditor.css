@@ -1,46 +1,365 @@
-/* LED 편집기 */
+/* LED 편집기: 세로 한 흐름 */
 .ledEd {
-  display: flex;
-  gap: 18px;
-  align-items: flex-start;
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  position: relative;
+}
+.ledDrop {
+  position: absolute;
+  inset: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  background: var(--accent-t);
+  pointer-events: none;
+}
+.ledDrop p {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: var(--lift);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-align: center;
+}
+/* 판 · 재생 줄 · 설명은 12px 간격의 한 덩어리 */
+.ledStage {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
 }
 .ledGrid {
   display: grid;
-  grid-template: repeat(8, 28px) / repeat(8, 28px);
-  gap: 2px;
-  padding: 6px;
-  border-radius: 10px;
-  background: var(--hw);
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 4px;
+  padding: 16px;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: linear-gradient(160deg, var(--hw2), var(--hw));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 18px 36px -18px rgba(20, 22, 36, 0.5);
   user-select: none;
 }
 .ledCell {
-  border-radius: 3px;
-  background: #2a2b2f;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+  padding: 0;
+  cursor: crosshair;
 }
-.ledSide {
+.ledGrid[data-playing] .ledCell {
+  cursor: default;
+}
+/* 색 · 장 묶음은 카드 없이 머리 + 내용만 둔다 */
+.ledColors,
+.ledFrames {
   display: grid;
   gap: 10px;
-  min-width: 0;
+}
+.ledHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.ledHead b {
+  font-weight: 600;
+  color: inherit;
 }
 .ledRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 10px 16px;
 }
-.ledSwatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px var(--line);
-  font-size: 11px;
+.ledPlay {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.ledPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--raise);
+  box-shadow: var(--lift);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ledPill + .ledPill {
+  color: var(--ink2);
+}
+.ledPill[aria-pressed="true"] {
+  background: var(--accent-t);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+.ledCaption {
+  text-align: center;
+  font-size: 12px;
   color: var(--muted);
 }
-.ledSwatch[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--accent);
+.ledSwatches {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ledSwatch,
+.ledTool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+.ledSwatch {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+.ledTool {
+  background: var(--raise);
+  box-shadow: var(--lift);
+  color: var(--muted);
+}
+.ledAdd {
+  border: 1px dashed var(--muted);
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+}
+.ledSwatch[aria-pressed="true"],
+.ledTool[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--accent);
+}
+.ledPicked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ledPicked input[type="color"] {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.ledPicked input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.ledPicked input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+.ledHex {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.ledLink {
+  margin-left: auto;
+  padding: 4px 2px;
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.ledThumbs {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: auto;
+  /* 첫 · 마지막 칸의 테와 포커스 테가 잘리지 않게 네 면에 여백을 둔다 */
+  padding: 4px;
+  margin: -4px;
+}
+.ledThumb,
+.ledAddTile {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.ledThumb {
+  cursor: grab;
+}
+.ledThumbBox,
+.ledAddBox {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+.ledThumbBox {
+  padding: 5px;
+  background: var(--hw);
+}
+.ledThumb[data-shown] .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--accent);
+}
+.ledThumb[data-over] .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--muted);
+}
+.ledThumb[data-over][data-shown] .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--accent);
+}
+.ledThumb[data-dragging] {
+  opacity: 0.35;
+}
+.ledThumbNum {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ledThumb[data-shown] .ledThumbNum {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ledAddTile {
+  color: var(--muted);
+}
+.ledAddBox {
+  border: 1px dashed var(--muted);
+}
+.ledAddImage {
+  border-radius: 10px;
+  color: var(--accent-ink);
+}
+.ledAddImage .ledAddBox {
+  border: 0;
+  background: var(--accent-t);
+}
+.ledAddImage .ledThumbNum {
+  color: inherit;
+  font-weight: 600;
+}
+.ledStepper {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--raise);
+  box-shadow: var(--lift);
+}
+.ledStepper button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--ink2);
+}
+.ledMs {
+  min-width: 44px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.ledLoop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink2);
+}
+.ledGrow {
+  flex: 1;
+}
+.ledFrameTools {
+  display: flex;
+  gap: 2px;
+}
+.ledFrameTools button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--ink2);
 }
 .ledNote {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--muted);
+}
+.ledNote[data-result] {
+  color: var(--accent-ink);
+}
+.ledBottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.ledDirty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--accent-ink);
+}
+.ledDirty::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.ledReset {
+  height: 36px;
+  padding: 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+}
+.ledSave {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* 공통 상태: 편집기 안 모든 단추 · 색 입력(장 줄 것 포함) */
+.ledEd :is(button, input[type="color"]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ledEd :is(button, input[type="color"]):disabled {
+  opacity: 0.4;
+  cursor: default;
 }

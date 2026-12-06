@@ -12,6 +12,30 @@ export const blankPic = (): LedPic => ({
 
 const upper = (hex: string) => hex.toUpperCase();
 
+const NEXT_COLORS = [
+  "#FF3B30",
+  "#FF9500",
+  "#FFCC00",
+  "#34C759",
+  "#00C7BE",
+  "#007AFF",
+  "#AF52DE",
+  "#FF2D55",
+  "#5AC8FA",
+  "#5856D6",
+  "#A2845E",
+  "#FFFFFF",
+  "#8E8E93",
+  "#30B0C7",
+  "#FFD60A",
+];
+
+// "색 추가"가 넣을 색: 목록에서 팔레트에 아직 없는 첫 색(대소문자 무시). 모두 있으면 첫 색
+export function nextColor(palette: readonly string[]): string {
+  const have = new Set(palette.map(upper));
+  return NEXT_COLORS.find((c) => !have.has(c)) ?? NEXT_COLORS[0];
+}
+
 export function paint(p: LedPic, frame: number, cell: number, color: number): LedPic {
   if (!p.frames[frame] || p.frames[frame].px[cell] === color) return p;
   return {
@@ -36,6 +60,27 @@ export function dupFrame(p: LedPic, frame: number): LedPic {
 export function removeFrame(p: LedPic, frame: number): LedPic {
   if (p.frames.length <= 1 || !p.frames[frame]) return p;
   return { ...p, frames: p.frames.filter((_, i) => i !== frame) };
+}
+
+export function moveFrame(p: LedPic, from: number, to: number): LedPic {
+  const n = p.frames.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return p;
+  const frames = [...p.frames];
+  frames.splice(to, 0, ...frames.splice(from, 1));
+  return { ...p, frames };
+}
+
+export const isBlankPic = (p: LedPic): boolean => p.frames.every((f) => f.px.every((v) => v === 0));
+
+// 반복 그림의 첫 장은 마지막 장이 앞 장이다. 1장이면 자기 자신뿐이라 없다
+export function prevFrameIndex(p: LedPic, frame: number): number {
+  if (frame > 0) return frame - 1;
+  return p.loop && p.frames.length > 1 ? p.frames.length - 1 : -1;
+}
+
+export function msText(ms: number): string {
+  const digits = ms % 100 === 0 ? 1 : ms % 10 === 0 ? 2 : 3;
+  return `${(ms / 1000).toFixed(digits)}초`;
 }
 
 export function setFrameMs(p: LedPic, frame: number, ms: number): LedPic {
