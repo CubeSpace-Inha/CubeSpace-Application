@@ -23,7 +23,9 @@ const list = async () => within(await screen.findByRole("navigation", { name: "L
 const pickItem = async (name: string) =>
   fireEvent.click((await list()).getByRole("button", { name: new RegExp(`^${name}`) }));
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const tab = (name: "상호작용" | "앱 아이콘") => fireEvent.click(screen.getByRole("button", { name }));
+const APPS = appGroups(FIXTURES.good!).withIcon.length + appGroups(FIXTURES.good!).others.length;
+const tab = (name: "상호작용" | "앱 아이콘") =>
+  fireEvent.click(screen.getByRole("button", { name: name === "상호작용" ? "상호작용 29" : `앱 아이콘 ${APPS}` }));
 
 it("메뉴에 'LED'가 있고 누르면 LED 화면", async () => {
   renderLed(undefined, "/home");
@@ -187,12 +189,15 @@ it("머리에 묶음 · 이름 · 배지가 보인다", async () => {
   await pickItem("미지정");
   expect(screen.getByText("상호작용 · 연결")).toBeTruthy();
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("미지정");
-  expect(screen.getByText("바꾼 그림", { selector: "span" })).toBeTruthy();
+  expect(
+    within(screen.getByRole("region", { name: "편집" })).getByText("바꾼 그림", { selector: ".ledBadge" }),
+  ).toBeTruthy();
 });
 
-it("실패한 칸도 그림이 있으면 파란 점이 남고, 그림이 없으면 점이 없다", async () => {
+it("실패한 칸은 느낌표만, 실패 없는 그림 칸은 점만, 그림 없는 칸은 표시가 없다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   snap.led.scenes[25] = paint(blankPic(), 0, 0, 1);
+  snap.led.scenes[8] = paint(blankPic(), 0, 0, 1);
   snap.ledSync = [
     { cubeId: snap.cubes[1].mac4, scene: 25, state: "failed", code: PIC_CODE.cut },
     { cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut },
@@ -201,11 +206,30 @@ it("실패한 칸도 그림이 있으면 파란 점이 남고, 그림이 없으�
   const l = await list();
   const withPic = l.getByRole("button", { name: "흔들기, 큐브에 못 올림" });
   const without = l.getByRole("button", { name: "미지정, 큐브에 못 올림" });
+  const mine = l.getByRole("button", { name: "찾는 중, 바꾼 그림" });
+  const plain = l.getByRole("button", { name: "부팅, 기본" });
   expect(withPic.getAttribute("data-state")).toBe("failed");
-  expect(withPic.querySelector(".ledDot")).toBeTruthy();
+  expect(withPic.querySelector(".ledDot")).toBeNull();
   expect(withPic.querySelector(".ledBang")).toBeTruthy();
   expect(without.querySelector(".ledDot")).toBeNull();
   expect(without.querySelector(".ledBang")).toBeTruthy();
+  expect(mine.querySelector(".ledDot")).toBeTruthy();
+  expect(mine.querySelector(".ledBang")).toBeNull();
+  expect(plain.querySelector(".ledDot")).toBeNull();
+  expect(plain.querySelector(".ledBang")).toBeNull();
+});
+
+it("탭 이름에 개수가 붙는다", async () => {
+  renderLed();
+  await list();
+  expect(screen.getByRole("button", { name: "상호작용 29" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("견본 led에서 바꾼 그림 · 못 올림 칸이 보인다", async () => {
+  renderLed(structuredClone(FIXTURES.led!));
+  const l = await list();
+  expect(l.getByRole("button", { name: "미지정, 바꾼 그림" })).toBeTruthy();
+  expect(l.getByRole("button", { name: "흔들기, 큐브에 못 올림" })).toBeTruthy();
 });
 
 it("'다시 올리기' 단추는 상태 글(role=status) 밖에 있다", async () => {

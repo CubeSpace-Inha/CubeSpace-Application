@@ -11,3 +11,21 @@
   border-radius: 1px;
   background: #2a2b2f;
 }
+/* 감싸는 쪽이 바탕 · 여백 · 모서리를 그린다: tile은 목록 큐브, thumb은 장 줄 */
+.picView.tile,
+.picView.thumb {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.picView.tile {
+  gap: 2px;
+}
+.picView.tile > i {
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.picView.thumb > i {
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}

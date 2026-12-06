@@ -23,7 +23,7 @@ export function LedTile({
   name: string;
   pic: LedPic | null;
   state: ItemState;
-  hasPic: boolean; // 사용자가 넣은 그림. 기본 도안은 아니다. 올리기에 실패해도 점은 남는다
+  hasPic: boolean; // 사용자가 넣은 그림. 기본 도안은 아니다. 실패면 느낌표만 보인다
   selected: boolean;
   onClick: () => void;
 }) {
@@ -37,9 +37,8 @@ export function LedTile({
       onClick={onClick}
     >
       <span className="ledCube" aria-hidden="true">
-        <PicView pic={pic ?? OFF} size={44} label={`${name} 그림`} />
-        {hasPic && <i className="ledDot" />}
-        {state === "failed" && <i className="ledBang">!</i>}
+        <PicView pic={pic ?? OFF} size={52} look="tile" glow={4} label={`${name} 그림`} />
+        {state === "failed" ? <i className="ledBang">!</i> : hasPic && <i className="ledDot" />}
       </span>
       <span className="ledName" aria-hidden="true">
         {name}

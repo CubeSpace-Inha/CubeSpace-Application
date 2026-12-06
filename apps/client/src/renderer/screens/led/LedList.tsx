@@ -5,10 +5,6 @@ import { LedTile } from "./LedTile";
 
 // 묶음 순서는 고정한다(SCENES 배열 순서와 다르다)
 const GROUPS = ["연결", "움직임", "두드림", "배터리", "그 밖"];
-const TABS = [
-  ["scene", "상호작용"],
-  ["app", "앱 아이콘"],
-] as const;
 
 export function LedList({
   s,
@@ -24,6 +20,10 @@ export function LedList({
   const sceneOf = (g: string) => SCENES.filter((x) => x.group === g);
   const { withIcon, others } = appGroups(s);
   const changed = SCENES.filter((x) => s.led.scenes[x.scene]).length;
+  const tabs = [
+    ["scene", "상호작용", SCENES.length],
+    ["app", "앱 아이콘", withIcon.length + others.length],
+  ] as const;
   const changeTab = (kind: LedPick["kind"]) => {
     if (kind === pick.kind) return;
     const app = [...withIcon, ...others][0];
@@ -44,15 +44,25 @@ export function LedList({
 
   return (
     <nav className="ledList" aria-label="LED 목록">
-      <Seg label="LED 종류" options={TABS} value={pick.kind} onChange={changeTab} />
-      <p className="ledSummary">
-        {pick.kind === "scene"
-          ? `${SCENES.length}개 중 ${changed}개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.`
-          : `기본 아이콘이 있는 앱은 ${withIcon.length}개예요. 눌러서 바꿀 수 있어요.`}
-      </p>
-      <p className="ledLegend" aria-hidden="true">
-        <i className="ledDot" /> 바꾼 그림 <i className="ledBang">!</i> 못 올림
-      </p>
+      <div className="ledTabs">
+        <Seg label="LED 종류" options={tabs} value={pick.kind} onChange={changeTab} />
+      </div>
+      <div className="ledLine">
+        <p className="ledSummary">
+          {pick.kind === "scene"
+            ? `${SCENES.length}개 중 ${changed}개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.`
+            : `기본 아이콘이 있는 앱은 ${withIcon.length}개예요. 눌러서 바꿀 수 있어요.`}
+        </p>
+        <p className="ledLegend" aria-hidden="true">
+          <span>
+            <i className="ledDot" />
+            바꾼 그림
+          </span>
+          <span>
+            <i className="ledBang">!</i>못 올림
+          </span>
+        </p>
+      </div>
       {pick.kind === "scene" ? (
         GROUPS.map((g) => (
           <section key={g} aria-label={g}>
@@ -94,7 +104,7 @@ export function LedList({
       {pick.kind === "scene" && (
         <footer className="ledResend">
           <p>큐브에 보이는 그림이 이 화면과 다르면 모든 장면을 다시 올려요.</p>
-          <button type="button" className="btn sm" onClick={onResend}>
+          <button type="button" className="ledResendBtn" onClick={onResend}>
             모든 큐브에 다시 올리기
           </button>
         </footer>

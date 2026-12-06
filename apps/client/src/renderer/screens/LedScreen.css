@@ -2,77 +2,150 @@
 .led {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 20px;
-  height: 100%;
-  padding: 18px 24px;
-  overflow-y: auto;
+  align-items: stretch;
+  min-height: 100%;
 }
 .ledList {
-  flex: 1 1 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  flex: 999 1 560px;
   min-width: 0;
+  padding: 24px 32px 32px;
+  background: var(--bg);
+}
+.ledList section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .ledMain {
-  flex: 0 1 420px;
-  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1 1 420px;
+  min-width: 0;
+  padding: 24px;
+  background: var(--side);
+  border-left: 1px solid var(--line);
+  --ring-gap: var(--side);
+}
+.ledTabs {
+  display: flex;
+}
+.ledLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: -8px;
 }
 .ledSummary {
-  margin: 12px 0 4px;
+  flex: 1 1 320px;
   font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 .ledLegend {
-  margin: 0 0 8px;
-  font-size: 11.5px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
   color: var(--muted);
+}
+.ledLegend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ledLegend .ledDot {
+  width: 8px;
+  height: 8px;
+}
+.ledLegend .ledBang {
+  width: 14px;
+  height: 14px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
 }
 .ledList h3 {
   display: flex;
   gap: 6px;
-  margin: 14px 0 6px;
-  font-size: 11.5px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.ledList h3 span {
+  font-weight: 500;
   color: var(--muted);
 }
 .ledTiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 8px;
+  gap: 16px 12px;
 }
 .ledTile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 4px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--raise);
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: inherit;
   font: inherit;
-  font-size: 12px;
   cursor: pointer;
 }
-.ledTile[aria-pressed="true"] {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent);
+.ledTile:focus-visible,
+.ledResendBtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ledTile:disabled,
+.ledResendBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .ledCube {
   position: relative;
-  padding: 4px;
-  border-radius: 8px;
-  background: var(--hw2);
-  border: 1px solid var(--hw-rim);
-  box-shadow: var(--thumb-shadow);
+  width: 68px;
+  height: 68px;
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--hw2), var(--hw));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 6px 14px -8px rgba(20, 22, 36, 0.55);
+}
+.ledTile[aria-pressed="true"] .ledCube {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
 }
 .ledName {
-  max-width: 100%;
+  max-width: 84px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--ink2);
+}
+.ledTile[aria-pressed="true"] .ledName {
+  color: var(--ink);
+  font-weight: 600;
+}
+.ledTile[data-state="failed"] .ledName {
+  color: var(--bad);
+  font-weight: 600;
 }
 .ledDot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -80,38 +153,46 @@
   position: absolute;
   top: -3px;
   right: -3px;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .ledBang {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   background: var(--bad);
   color: #fff;
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 800;
   font-style: normal;
-  line-height: 12px;
-  text-align: center;
-}
-.ledTile[data-state="failed"] .ledName {
-  color: var(--bad);
-}
-/* 실패해도 파란 점은 남으므로 느낌표와 겹치지 않게 왼쪽 위로 옮긴다 */
-.ledTile[data-state="failed"] .ledCube .ledDot {
-  right: auto;
-  left: -3px;
 }
 .ledCube .ledBang {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: -5px;
+  right: -5px;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 .ledResend {
-  margin-top: 18px;
-  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 20px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+}
+.ledResend p {
+  flex: 1 1 240px;
+  font-size: 13px;
   color: var(--muted);
+}
+.ledResendBtn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--sunk);
+  font-size: 13px;
+  font-weight: 600;
 }
 .ledItemHead small {
   font-size: 11.5px;
