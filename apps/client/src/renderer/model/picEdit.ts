@@ -38,6 +38,27 @@ export function removeFrame(p: LedPic, frame: number): LedPic {
   return { ...p, frames: p.frames.filter((_, i) => i !== frame) };
 }
 
+export function moveFrame(p: LedPic, from: number, to: number): LedPic {
+  const n = p.frames.length;
+  if (from === to || from < 0 || to < 0 || from >= n || to >= n) return p;
+  const frames = [...p.frames];
+  frames.splice(to, 0, ...frames.splice(from, 1));
+  return { ...p, frames };
+}
+
+export const isBlankPic = (p: LedPic): boolean => p.frames.every((f) => f.px.every((v) => v === 0));
+
+// 반복 그림의 첫 장은 마지막 장이 앞 장이다. 1장이면 자기 자신뿐이라 없다
+export function prevFrameIndex(p: LedPic, frame: number): number {
+  if (frame > 0) return frame - 1;
+  return p.loop && p.frames.length > 1 ? p.frames.length - 1 : -1;
+}
+
+export function msText(ms: number): string {
+  const digits = ms % 100 === 0 ? 1 : ms % 10 === 0 ? 2 : 3;
+  return `${(ms / 1000).toFixed(digits)}초`;
+}
+
 export function setFrameMs(p: LedPic, frame: number, ms: number): LedPic {
   if (!p.frames[frame]) return p;
   const v = Math.min(65535, Math.max(1, Math.round(Number.isFinite(ms) ? ms : 1)));
