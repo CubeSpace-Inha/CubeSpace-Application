@@ -28,7 +28,7 @@ export function LedHead({ s, pick, onRetry }: { s: Snapshot; pick: LedPick; onRe
         ) : line.tone === "bad" ? (
           <LedIcon name="alert" />
         ) : (
-          <span className="ledDot" aria-hidden="true" />
+          <span className="ledStatusDot" aria-hidden="true" />
         )}
         <p role="status">{line.text}</p>
         {line.retry && (
