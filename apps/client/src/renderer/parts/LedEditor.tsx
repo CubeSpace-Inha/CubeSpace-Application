@@ -114,6 +114,7 @@ export function LedEditor({
           ...s,
           pic: r.pic,
           frame: r.added > 0 ? r.first : s.frame,
+          color: Math.min(s.color, r.pic.palette.length), // 빈 그림을 바꾸면 팔레트가 줄 수 있다
           note: importNote(r, rs.length - read.length),
         };
       });
@@ -129,6 +130,7 @@ export function LedEditor({
   const setOnion = (on: boolean) => (onOnionChange ? onOnionChange(on) : setOnionOwn(on));
   const ghostFrom = onion && !playing ? prevFrameIndex(pic, frame) : -1;
   const ghost = ghostFrom >= 0 ? pic.frames[ghostFrom].px : null;
+  const ghostDrawn = !!ghost && ghost.some((g, i) => g > 0 && f.px[i] === 0);
 
   return (
     <div
@@ -185,7 +187,7 @@ export function LedEditor({
             재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
           </span>
         )}
-        {ghost && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
+        {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
         <span>{DARK_NOTE}</span>
       </span>
 

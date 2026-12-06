@@ -211,6 +211,14 @@ it("앞 장 흐리게: 1장에서는 반복이면 마지막 장, 반복이 꺼�
   expect(btn("1행 2열").hasAttribute("data-ghost")).toBe(false);
 });
 
+it("앞 장 흐리게: 흐리게 그릴 칸이 하나도 없으면 '흐린 칸은' 안내가 없다", () => {
+  const same = paint(addFrame(paint(blankPic(), 0, 0, 1)), 1, 0, 1); // 두 장 모두 1행1열만 켜짐
+  render(<LedEditor initial={same} onion onSave={() => {}} />);
+  expect(screen.queryByText("흐린 칸은", { exact: false })).toBeNull();
+  expect(document.querySelector("[data-ghost]")).toBeNull();
+  expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
+});
+
 it("onion prop을 주면 누를 때 onOnionChange를 부른다", () => {
   const onOnionChange = vi.fn();
   render(<LedEditor initial={twoFrames()} onion={false} onOnionChange={onOnionChange} onSave={() => {}} />);
@@ -385,4 +393,17 @@ it("읽지 못했다는 알림은 다른 그림으로 새로 시작하면 사라
   await screen.findByRole("alert");
   rerender(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={() => {}} />);
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집기가 멀쩡하다", async () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} />);
+  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("색 2"));
+  pick([file("red.png")]);
+  await screen.findByText("이미지 1장을 1장에 넣었어요.");
+  const input = screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기");
+  expect(input.value).toMatch(/^#[0-9a-f]{6}$/);
+  fireEvent.click(btn("저장"));
+  expect(onSave).toHaveBeenCalledTimes(1);
 });
