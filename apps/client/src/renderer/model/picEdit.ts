@@ -12,6 +12,30 @@ export const blankPic = (): LedPic => ({
 
 const upper = (hex: string) => hex.toUpperCase();
 
+const NEXT_COLORS = [
+  "#FF3B30",
+  "#FF9500",
+  "#FFCC00",
+  "#34C759",
+  "#00C7BE",
+  "#007AFF",
+  "#AF52DE",
+  "#FF2D55",
+  "#5AC8FA",
+  "#5856D6",
+  "#A2845E",
+  "#FFFFFF",
+  "#8E8E93",
+  "#30B0C7",
+  "#FFD60A",
+];
+
+// "색 추가"가 넣을 색: 목록에서 팔레트에 아직 없는 첫 색(대소문자 무시). 모두 있으면 첫 색
+export function nextColor(palette: readonly string[]): string {
+  const have = new Set(palette.map(upper));
+  return NEXT_COLORS.find((c) => !have.has(c)) ?? NEXT_COLORS[0];
+}
+
 export function paint(p: LedPic, frame: number, cell: number, color: number): LedPic {
   if (!p.frames[frame] || p.frames[frame].px[cell] === color) return p;
   return {

@@ -407,3 +407,22 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
   fireEvent.click(btn("저장"));
   expect(onSave).toHaveBeenCalledTimes(1);
 });
+
+it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} />);
+  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF", "#FF3B30", "#FF9500"]);
+});
+
+it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  for (const n of ["재생", "앞 장 흐리게", "지우개", "색 추가"])
+    expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  expect(screen.getByText("#FFFFFF").tagName).not.toBe("CODE");
+  expect(btn("앞 장 흐리게").getAttribute("title")).toBe(
+    "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.",
+  );
+});

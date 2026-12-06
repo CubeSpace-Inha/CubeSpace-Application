@@ -8,6 +8,7 @@ import {
   isBlankPic,
   moveFrame,
   msText,
+  nextColor,
   paint,
   prevFrameIndex,
   removeColor,
@@ -115,4 +116,27 @@ it("msText: 100 배수는 소수 한 자리, 아니면 필요한 만큼", () => 
   expect(msText(70)).toBe("0.07초");
   expect(msText(1250)).toBe("1.25초");
   expect(msText(1)).toBe("0.001초");
+});
+
+it("nextColor: 목록에서 아직 없는 첫 색, 모두 있으면 첫 색", () => {
+  expect(nextColor(["#FFFFFF"])).toBe("#FF3B30");
+  expect(nextColor(["#ffffff", "#ff3b30"])).toBe("#FF9500");
+  const all = [
+    "#FF3B30",
+    "#FF9500",
+    "#FFCC00",
+    "#34C759",
+    "#00C7BE",
+    "#007AFF",
+    "#AF52DE",
+    "#FF2D55",
+    "#5AC8FA",
+    "#5856D6",
+    "#A2845E",
+    "#FFFFFF",
+    "#8E8E93",
+    "#30B0C7",
+    "#FFD60A",
+  ];
+  expect(nextColor(all)).toBe("#FF3B30");
 });

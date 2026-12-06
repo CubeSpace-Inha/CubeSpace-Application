@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
-import { addColor, blankPic, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
+import { addColor, blankPic, nextColor, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
 import { importNote, insertImages, sortImageFiles } from "../model/imageToPic";
 import { readImageFrames } from "./readImage";
 import { LedFrames } from "./LedFrames";
+import { LedIcon } from "./LedIcon";
 import "./LedEditor.css";
 
 const TICK_MS = 40;
 const GHOST_ALPHA = "4D"; // 30% 불투명
+const ONION_TITLE = "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.";
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
 type State = { pic: LedPic; frame: number; color: number; note: string }; // color 0 = 지우개, note = 이미지 넣기 결과 글
@@ -145,7 +147,7 @@ export function LedEditor({
       onDrop={dropFiles}
     >
       {dragging && <div className="ledDrop">놓으면 이미지가 파일 이름 순서대로 장이 돼요</div>}
-      <div className="ledGrid">
+      <div className="ledGrid" data-playing={playing ? "" : undefined}>
         {f.px.map((v, i) => (
           <button
             key={i}
@@ -154,6 +156,7 @@ export function LedEditor({
             aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
             data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
             style={{
+              boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
               background:
                 v !== 0
                   ? pic.palette[v - 1]
@@ -167,21 +170,28 @@ export function LedEditor({
           />
         ))}
       </div>
-      <div className="ledRow">
+      <div className="ledPlay">
         <button
           type="button"
-          className="btn sm"
+          className="ledPill"
           aria-pressed={playing}
           disabled={!playing && pic.frames.length < 2}
           onClick={() => setPlay(playing ? null : 0)}
         >
+          <LedIcon name={playing ? "stop" : "play"} size={14} />
           {playing ? "멈춤" : "재생"}
         </button>
-        <button type="button" className="btn sm" aria-pressed={onion} onClick={() => setOnion(!onion)}>
-          앞 장 흐리게
+        <button
+          type="button"
+          className="ledPill"
+          aria-pressed={onion}
+          title={ONION_TITLE}
+          onClick={() => setOnion(!onion)}
+        >
+          <LedIcon name="onion" size={16} />앞 장 흐리게
         </button>
       </div>
-      <span className="ledNote">
+      <span className="ledCaption">
         {playing && (
           <span>
             재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
@@ -196,15 +206,15 @@ export function LedEditor({
           <b>색</b>
           <span>{pic.palette.length} / 15</span>
         </div>
-        <div className="ledRow">
+        <div className="ledSwatches">
           <button
             type="button"
-            className="ledSwatch"
+            className="ledTool"
             aria-label="지우개"
             aria-pressed={color === 0}
             onClick={() => setPicked(0)}
           >
-            ✕
+            <LedIcon name="eraser" size={16} />
           </button>
           {pic.palette.map((c, i) => (
             <button
@@ -219,30 +229,31 @@ export function LedEditor({
           ))}
           <button
             type="button"
-            className="btn sm"
+            className="ledTool ledAdd"
+            aria-label="색 추가"
             disabled={pic.palette.length >= 15}
             onClick={() =>
               update(
-                (p) => addColor(p, "#FF3B30"),
+                (p) => addColor(p, nextColor(p.palette)),
                 (n) => ({ color: n.palette.length }),
               )
             }
           >
-            색 추가
+            <LedIcon name="plus" size={14} />
           </button>
         </div>
         {color > 0 && (
-          <div className="ledRow">
+          <div className="ledPicked">
             <input
               type="color"
               aria-label="고른 색 바꾸기"
               value={pic.palette[color - 1].toLowerCase()}
               onChange={(e) => update((p) => setColor(p, color - 1, e.target.value))}
             />
-            <code>{pic.palette[color - 1].toUpperCase()}</code>
+            <span className="ledHex">{pic.palette[color - 1].toUpperCase()}</span>
             <button
               type="button"
-              className="btn sm"
+              className="ledLink"
               disabled={pic.palette.length <= 1}
               onClick={() => update((p) => removeColor(p, color - 1))}
             >
@@ -276,12 +287,12 @@ export function LedEditor({
       />
       {err && <p role="alert">{err}</p>}
 
-      <div className="ledRow ledBottom">
-        {dirty && <span className="ledNote">저장하지 않은 변경이 있어요</span>}
+      <div className="ledBottom">
+        {dirty && <span className="ledDirty">저장하지 않은 변경이 있어요</span>}
         {onReset && (initial !== null || dirty) && (
           <button
             type="button"
-            className="btn sm"
+            className="ledReset"
             onClick={() => {
               // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
               setPlay(null);
@@ -294,7 +305,7 @@ export function LedEditor({
         )}
         <button
           type="button"
-          className="btn sm pri"
+          className="ledSave"
           onClick={() => {
             setPlay(null);
             onSave(pic);
