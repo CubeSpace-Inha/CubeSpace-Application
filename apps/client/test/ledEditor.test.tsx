@@ -28,6 +28,7 @@ const fakeRead = async (file: File) => {
   return [px(file.name.includes("blue") ? BLUE : RED, 0)];
 };
 beforeEach(() => {
+  vi.mocked(readImageFrames).mockClear();
   vi.mocked(readImageFrames).mockImplementation(fakeRead);
 });
 const file = (name: string, type = "image/png") => new File(["x"], name, { type });
@@ -298,6 +299,7 @@ it("이미지가 아닌 파일을 끌어 놓으면 아무것도 바뀌지 않는
     dataTransfer: { types: ["Files"], files: [file("memo.txt", "text/plain")] },
   });
   await act(() => Promise.resolve());
+  expect(readImageFrames).not.toHaveBeenCalled();
   expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(btn("저장"));
   expect((onSave.mock.calls[0][0] as LedPic).frames).toHaveLength(1);
@@ -326,6 +328,7 @@ it("썸네일 위에 파일을 놓아도 장이 옮겨지지 않는다", async (
   fireEvent.dragStart(btn("1장, 0.1초")); // 끝나지 않은 끌기가 남아 있어도
   fireEvent.drop(btn("2장, 0.1초"), { dataTransfer: { types: ["Files"], files: [file("memo.txt", "text/plain")] } });
   await act(() => Promise.resolve());
+  expect(readImageFrames).not.toHaveBeenCalled();
   fireEvent.click(btn("저장"));
   expect((onSave.mock.calls[0][0] as LedPic).frames[0].px[0]).toBe(1);
 });
