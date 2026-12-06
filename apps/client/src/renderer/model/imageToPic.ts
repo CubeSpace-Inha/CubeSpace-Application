@@ -133,7 +133,9 @@ export function insertImages(p: LedPic, after: number, frames: ImageFrame[]): Im
   for (const f of cells) for (const c of f) if (c) counts.set(key(c), (counts.get(key(c)) ?? 0) + 1);
   // 남은 자리가 0이면 reduce가 한 색을 돌려줘 16색이 되므로 부르지 않는다
   const free = MAX_COLORS - p.palette.length;
-  const palette = free > 0 ? [...p.palette, ...reduce(counts, free).map(hex)] : p.palette;
+  // 이미 팔레트에 있는 색은 새 항목으로 더하지 않는다(그 칸은 아래 nearest가 그 항목에 잇는다)
+  for (const h of p.palette) counts.delete(parseInt(h.slice(1), 16));
+  const palette = free > 0 && counts.size ? [...p.palette, ...reduce(counts, free).map(hex)] : p.palette;
   const rgb = palette.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb);
   const nearest = (c: Rgb) => {
     let best = 0;

@@ -144,3 +144,12 @@ it("importNote: 넣은 자리 · 뺀 장 · 못 읽은 파일", () => {
   );
   expect(importNote({ pic, first: 15, added: 0, cut: 2 }, 0)).toBe("장은 16장까지라 더 넣지 못했어요.");
 });
+
+it("이미 팔레트에 있는 색은 다시 더하지 않는다", () => {
+  let p = paint(blankPic(), 0, 0, 1);
+  for (let i = 0; i < 7; i++) p = insertImages(p, 0, [solid(RED), solid(BLUE)]).pic;
+  expect(p.palette).toEqual(["#FFFFFF", "#FF0000", "#0000FF"]);
+  // 남은 자리가 있으니 새 색은 제 칸을 얻는다
+  const r = insertImages(p, 0, [solid(GREEN)]);
+  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#00FF00");
+});
