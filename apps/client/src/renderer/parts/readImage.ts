@@ -50,7 +50,7 @@ export async function readImageFrames(file: File): Promise<ImageFrame[]> {
     const img = new Image();
     img.src = url;
     await img.decode();
-    return [{ rgba: draw(img), width: SIDE, height: SIDE, ms: 100 }];
+    return [{ rgba: draw(img), width: SIDE, height: SIDE, ms: 0 }];
   } finally {
     URL.revokeObjectURL(url);
   }

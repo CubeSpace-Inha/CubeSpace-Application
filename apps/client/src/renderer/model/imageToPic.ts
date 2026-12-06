@@ -1,5 +1,5 @@
 import type { LedPic } from "@cubespace/protocol";
-import { blankPic } from "./picEdit";
+import { blankPic, isBlankPic } from "./picEdit";
 
 export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: number; ms: number };
 
@@ -109,8 +109,60 @@ export function imageToPic(frames: ImageFrame[], loop: boolean): LedPic {
     loop,
     palette: colors.map(hex),
     frames: src.map((f, i) => ({
-      ms: f.ms > 0 ? Math.min(65535, Math.round(f.ms)) : 100,
+      ms: frameMs(f.ms, 100),
       px: cells[i].map((c) => (c ? nearest(c) : 0)),
     })),
   };
+}
+
+export type ImageInsert = { pic: LedPic; first: number; added: number; cut: number };
+
+const frameMs = (ms: number, fallback: number) => (ms > 0 ? Math.min(65535, Math.round(ms)) : fallback);
+
+// 빈 그림은 넣은 장으로 바꾸고, 아니면 after 장 뒤에 끼운다. 지금 팔레트는 앞에 그대로 두고 새 색만 뒤에 붙인다
+export function insertImages(p: LedPic, after: number, frames: ImageFrame[]): ImageInsert {
+  const blank = isBlankPic(p);
+  const room = blank ? MAX_FRAMES : MAX_FRAMES - p.frames.length;
+  const src = frames.slice(0, Math.max(0, room));
+  const cut = frames.length - src.length;
+  if (blank) return { pic: imageToPic(src, p.loop), first: 0, added: src.length, cut };
+  if (!src.length) return { pic: p, first: after + 1, added: 0, cut };
+
+  const cells = src.map(cellColors);
+  const counts = new Map<number, number>();
+  for (const f of cells) for (const c of f) if (c) counts.set(key(c), (counts.get(key(c)) ?? 0) + 1);
+  // 남은 자리가 0이면 reduce가 한 색을 돌려줘 16색이 되므로 부르지 않는다
+  const free = MAX_COLORS - p.palette.length;
+  const palette = free > 0 ? [...p.palette, ...reduce(counts, free).map(hex)] : p.palette;
+  const rgb = palette.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb);
+  const nearest = (c: Rgb) => {
+    let best = 0;
+    for (let i = 1; i < rgb.length; i++) if (dist(c, rgb[i]) < dist(c, rgb[best])) best = i;
+    return best + 1;
+  };
+  const added = src.map((f, i) => ({
+    ms: frameMs(f.ms, p.frames[after].ms),
+    px: cells[i].map((c) => (c ? nearest(c) : 0)),
+  }));
+  const at = after + 1;
+  return {
+    pic: { ...p, palette, frames: [...p.frames.slice(0, at), ...added, ...p.frames.slice(at)] },
+    first: at,
+    added: added.length,
+    cut,
+  };
+}
+
+export const sortImageFiles = <T extends { name: string; type: string }>(files: readonly T[]): T[] =>
+  files
+    .filter((f) => f.type.startsWith("image/"))
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+export function importNote(r: ImageInsert, failed: number): string {
+  if (r.added === 0) return "장은 16장까지라 더 넣지 못했어요.";
+  const at = r.added === 1 ? `${r.first + 1}장` : `${r.first + 1}~${r.first + r.added}장`;
+  let note = `이미지 ${r.added}장을 ${at}에 넣었어요.`;
+  if (r.cut) note += ` 16장까지라 ${r.cut}장은 뺐어요.`;
+  if (failed) note += ` ${failed}장은 읽지 못했어요.`;
+  return note;
 }
