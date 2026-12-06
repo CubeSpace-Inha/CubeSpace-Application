@@ -426,3 +426,35 @@ it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품�
     "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.",
   );
 });
+
+it("썸네일 아래에 번호가 보이고 이름은 그대로다", () => {
+  render(<LedEditor initial={addFrame(blankPic())} onSave={() => {}} />);
+  expect(btn("2장, 0.1초").textContent).toContain("2");
+  expect(btn("빈 장 추가").textContent).toContain("빈 장");
+  expect(btn("이미지 넣기").textContent).toContain("이미지");
+});
+
+it("장을 끄는 동안 끄는 장과 놓을 자리가 표시되고, 놓으면 사라진다", () => {
+  render(<LedEditor initial={addFrame(addFrame(blankPic()))} onSave={() => {}} />);
+  const dt = { types: ["text/plain"], setData: () => {}, getData: () => "" };
+  fireEvent.dragStart(btn("1장, 0.1초"), { dataTransfer: dt });
+  fireEvent.dragOver(btn("3장, 0.1초"), { dataTransfer: dt });
+  expect(btn("1장, 0.1초").hasAttribute("data-dragging")).toBe(true);
+  expect(btn("3장, 0.1초").hasAttribute("data-over")).toBe(true);
+  fireEvent.drop(btn("3장, 0.1초"), { dataTransfer: dt });
+  expect(document.querySelector("[data-dragging],[data-over]")).toBeNull();
+});
+
+it("옮기기 · 복제 · 빼기 단추는 아이콘과 title을 갖고 이름은 그대로다", () => {
+  render(<LedEditor initial={addFrame(blankPic())} onSave={() => {}} />);
+  const titles: Record<string, string> = {
+    "이 장을 앞으로 옮기기": "앞으로 옮기기",
+    "이 장을 뒤로 옮기기": "뒤로 옮기기",
+    "이 장 복제": "복제",
+    "이 장 빼기": "빼기",
+  };
+  for (const [name, title] of Object.entries(titles)) {
+    expect(btn(name).getAttribute("title")).toBe(title);
+    expect(btn(name).querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  }
+});
