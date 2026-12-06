@@ -195,44 +195,81 @@
   font-weight: 600;
 }
 .ledItemHead small {
-  font-size: 11.5px;
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
   color: var(--muted);
 }
 .ledTitle {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 8px;
 }
 .ledTitle h2 {
-  margin: 2px 0;
-  font-size: 18px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 .ledBadge {
-  padding: 1px 8px;
+  margin-top: 4px;
+  padding: 3px 10px;
   border-radius: 999px;
   background: var(--sunk);
-  font-size: 11.5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
 .ledBadge.mine {
-  color: var(--accent);
+  background: var(--accent-t);
+  color: var(--accent-ink);
 }
 .ledBadge.failed {
+  background: var(--bad-t);
   color: var(--bad);
 }
 .ledStatus {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 20px;
   margin: 4px 0 12px;
   font-size: 13px;
+  color: var(--muted);
 }
 .ledStatus p {
   margin: 0;
 }
-.ledStatus.bad {
+.ledStatus svg {
+  flex: none;
+}
+.ledDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ledStatus[data-kind="ok"] {
+  color: var(--ok);
+}
+.ledStatus[data-kind="bad"] {
   color: var(--bad);
 }
-.ledStatus.ok,
-.ledStatus.busy {
-  color: var(--accent);
+.ledStatus[data-kind="busy"] {
+  color: var(--accent-ink);
+}
+.ledRetry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ledRetry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

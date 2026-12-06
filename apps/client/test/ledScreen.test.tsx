@@ -240,3 +240,31 @@ it("'다시 올리기' 단추는 상태 글(role=status) 밖에 있다", async (
   const retry = await screen.findByRole("button", { name: "다시 올리기" });
   expect(screen.getByRole("status").contains(retry)).toBe(false);
 });
+
+it("상태 줄 종류가 data-kind로 보이고, 실패면 경고 아이콘과 글자 단추 '다시 올리기'", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
+  snap.ledSync = [{ cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut }];
+  renderLed(snap);
+  fireEvent.click((await list()).getByRole("button", { name: "미지정, 큐브에 못 올림" }));
+  const box = screen.getByRole("status").parentElement!;
+  expect(box.getAttribute("data-kind")).toBe("bad");
+  expect(box.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "다시 올리기" }).classList.contains("btn")).toBe(false);
+  expect(screen.getByText("못 올림", { selector: ".ledBadge" })).toBeTruthy();
+});
+
+it("견본 led: 장면 6은 ok(확인 아이콘), 장면 8은 busy", async () => {
+  renderLed(structuredClone(FIXTURES.led!));
+  const l = await list();
+  fireEvent.click(l.getByRole("button", { name: "미지정, 바꾼 그림" }));
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("ok");
+  fireEvent.click(l.getByRole("button", { name: "찾는 중, 바꾼 그림" }));
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("busy");
+});
+
+it("그림이 없는 장면은 data-kind가 plain", async () => {
+  renderLed();
+  await list();
+  expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("plain");
+});

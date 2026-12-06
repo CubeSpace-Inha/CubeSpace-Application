@@ -1,4 +1,5 @@
 import { SCENES, APP_ICON_KEY, type Snapshot } from "@cubespace/protocol";
+import { LedIcon } from "../../parts/LedIcon";
 import { itemState, statusLine, type LedPick } from "../../model/ledList";
 
 const BADGE = { mine: "바꾼 그림", failed: "못 올림", default: "기본", noIcon: "기본" } as const;
@@ -21,10 +22,17 @@ export function LedHead({ s, pick, onRetry }: { s: Snapshot; pick: LedPick; onRe
         <h2>{name}</h2>
         <span className={`ledBadge ${state}`}>{BADGE[state]}</span>
       </div>
-      <div className={`ledStatus ${line.tone}`}>
+      <div className="ledStatus" data-kind={line.tone}>
+        {line.tone === "ok" ? (
+          <LedIcon name="check" />
+        ) : line.tone === "bad" ? (
+          <LedIcon name="alert" />
+        ) : (
+          <span className="ledDot" aria-hidden="true" />
+        )}
         <p role="status">{line.text}</p>
         {line.retry && (
-          <button type="button" className="btn sm" onClick={onRetry}>
+          <button type="button" className="ledRetry" onClick={onRetry}>
             다시 올리기
           </button>
         )}
