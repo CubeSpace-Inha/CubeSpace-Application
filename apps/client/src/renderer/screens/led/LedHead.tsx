@@ -17,9 +17,11 @@ export function LedHead({ s, pick, onRetry }: { s: Snapshot; pick: LedPick; onRe
   const line = statusLine(s, pick);
   return (
     <header className="ledItemHead">
-      <small>{kicker}</small>
       <div className="ledTitle">
-        <h2>{name}</h2>
+        <div className="ledTitleText">
+          <small>{kicker}</small>
+          <h2>{name}</h2>
+        </div>
         <span className={`ledBadge ${state}`}>{BADGE[state]}</span>
       </div>
       <div className="ledStatus" data-kind={line.tone}>

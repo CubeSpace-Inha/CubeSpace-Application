@@ -7,17 +7,31 @@
 }
 .ledDrop {
   position: absolute;
-  inset: 0;
+  inset: 8px;
   z-index: 1;
   display: grid;
   place-items: center;
-  padding: 12px;
-  text-align: center;
+  border: 2px dashed var(--accent);
+  border-radius: 16px;
+  background: var(--accent-t);
+  pointer-events: none;
+}
+.ledDrop p {
+  margin: 0;
+  padding: 10px 16px;
   border-radius: 10px;
   background: var(--raise);
-  box-shadow: 0 0 0 2px var(--accent);
-  opacity: 0.92;
-  pointer-events: none;
+  box-shadow: var(--lift);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-align: center;
+}
+/* 판 · 재생 줄 · 설명은 12px 간격의 한 덩어리 */
+.ledStage {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
 }
 .ledGrid {
   display: grid;
@@ -26,7 +40,6 @@
   padding: 16px;
   width: 100%;
   max-width: 320px;
-  justify-self: center;
   aspect-ratio: 1;
   box-sizing: border-box;
   border-radius: 28px;
@@ -88,6 +101,9 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.ledPill + .ledPill {
+  color: var(--ink2);
+}
 .ledPill[aria-pressed="true"] {
   background: var(--accent-t);
   color: var(--accent-ink);
@@ -119,7 +135,7 @@
 .ledTool {
   background: var(--raise);
   box-shadow: var(--lift);
-  color: var(--ink2);
+  color: var(--muted);
 }
 .ledAdd {
   border: 1px dashed var(--muted);
@@ -144,7 +160,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   background: none;
   cursor: pointer;
 }
@@ -153,13 +169,12 @@
 }
 .ledPicked input[type="color"]::-webkit-color-swatch {
   border: 0;
-  border-radius: 50%;
+  border-radius: 8px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 .ledHex {
   font-size: 13px;
   color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 .ledLink {
@@ -207,7 +222,14 @@
     0 0 0 4px var(--accent);
 }
 .ledThumb[data-over] .ledThumbBox {
-  box-shadow: 0 0 0 2px var(--muted);
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--muted);
+}
+.ledThumb[data-over][data-shown] .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--ring-gap, var(--side)),
+    0 0 0 4px var(--accent);
 }
 .ledThumb[data-dragging] {
   opacity: 0.35;
@@ -318,9 +340,9 @@
 }
 .ledReset {
   height: 36px;
-  padding: 0 12px;
+  padding: 0 10px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .ledSave {

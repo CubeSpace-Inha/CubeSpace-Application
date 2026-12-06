@@ -146,60 +146,66 @@ export function LedEditor({
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
       onDrop={dropFiles}
     >
-      {dragging && <div className="ledDrop">놓으면 이미지가 파일 이름 순서대로 장이 돼요</div>}
-      <div className="ledGrid" data-playing={playing ? "" : undefined}>
-        {f.px.map((v, i) => (
+      {dragging && (
+        <div className="ledDrop">
+          <p>놓으면 이미지가 파일 이름 순서대로 장이 돼요</p>
+        </div>
+      )}
+      <div className="ledStage">
+        <div className="ledGrid" data-playing={playing ? "" : undefined}>
+          {f.px.map((v, i) => (
+            <button
+              key={i}
+              type="button"
+              className="ledCell"
+              aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
+              data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
+              style={{
+                boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
+                background:
+                  v !== 0
+                    ? pic.palette[v - 1]
+                    : ghost && ghost[i] > 0
+                      ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
+                      : undefined,
+              }}
+              onMouseDown={() => paintCell(i)}
+              onMouseEnter={(e) => e.buttons === 1 && paintCell(i)}
+              onClick={() => paintCell(i)}
+            />
+          ))}
+        </div>
+        <div className="ledPlay">
           <button
-            key={i}
             type="button"
-            className="ledCell"
-            aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
-            data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
-            style={{
-              boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
-              background:
-                v !== 0
-                  ? pic.palette[v - 1]
-                  : ghost && ghost[i] > 0
-                    ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
-                    : undefined,
-            }}
-            onMouseDown={() => paintCell(i)}
-            onMouseEnter={(e) => e.buttons === 1 && paintCell(i)}
-            onClick={() => paintCell(i)}
-          />
-        ))}
+            className="ledPill"
+            aria-pressed={playing}
+            disabled={!playing && pic.frames.length < 2}
+            onClick={() => setPlay(playing ? null : 0)}
+          >
+            <LedIcon name={playing ? "stop" : "play"} size={14} />
+            {playing ? "멈춤" : "재생"}
+          </button>
+          <button
+            type="button"
+            className="ledPill"
+            aria-pressed={onion}
+            title={ONION_TITLE}
+            onClick={() => setOnion(!onion)}
+          >
+            <LedIcon name="onion" size={15} />앞 장 흐리게
+          </button>
+        </div>
+        <span className="ledCaption">
+          {playing && (
+            <span>
+              재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
+            </span>
+          )}
+          {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
+          <span>{DARK_NOTE}</span>
+        </span>
       </div>
-      <div className="ledPlay">
-        <button
-          type="button"
-          className="ledPill"
-          aria-pressed={playing}
-          disabled={!playing && pic.frames.length < 2}
-          onClick={() => setPlay(playing ? null : 0)}
-        >
-          <LedIcon name={playing ? "stop" : "play"} size={14} />
-          {playing ? "멈춤" : "재생"}
-        </button>
-        <button
-          type="button"
-          className="ledPill"
-          aria-pressed={onion}
-          title={ONION_TITLE}
-          onClick={() => setOnion(!onion)}
-        >
-          <LedIcon name="onion" size={16} />앞 장 흐리게
-        </button>
-      </div>
-      <span className="ledCaption">
-        {playing && (
-          <span>
-            재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
-          </span>
-        )}
-        {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
-        <span>{DARK_NOTE}</span>
-      </span>
 
       <section className="ledColors" aria-label="색">
         <div className="ledHead">
@@ -214,7 +220,7 @@ export function LedEditor({
             aria-pressed={color === 0}
             onClick={() => setPicked(0)}
           >
-            <LedIcon name="eraser" size={16} />
+            <LedIcon name="eraser" size={15} />
           </button>
           {pic.palette.map((c, i) => (
             <button

@@ -233,6 +233,11 @@ it("재생: 장 시간대로 판이 넘어가고, 재생 중 칠하기는 막힌
   fireEvent.click(btn("재생"));
   await act(() => vi.advanceTimersByTimeAsync(150));
   expect(screen.getByText("재생 중 · 2 / 2장", { exact: false })).toBeTruthy();
+  // 재생 중 보이는 장 표시는 재생 장에, 누른 표시는 편집하던 장에 남는다
+  expect(btn("2장, 0.1초").hasAttribute("data-shown")).toBe(true);
+  expect(btn("1장, 0.1초").hasAttribute("data-shown")).toBe(false);
+  expect(btn("1장, 0.1초").getAttribute("aria-pressed")).toBe("true");
+  expect(btn("2장, 0.1초").getAttribute("aria-pressed")).toBe("false");
   fireEvent.mouseDown(btn("1행 5열"));
   fireEvent.click(btn("멈춤"));
   fireEvent.click(btn("저장"));
