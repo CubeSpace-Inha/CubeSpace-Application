@@ -1,19 +1,9 @@
 import { useRef, useState } from "react";
 import type { LedPic } from "@cubespace/protocol";
-import {
-  addColor,
-  addFrame,
-  blankPic,
-  dupFrame,
-  paint,
-  removeColor,
-  removeFrame,
-  setColor,
-  setFrameMs,
-} from "../model/picEdit";
+import { addColor, blankPic, paint, removeColor, setColor } from "../model/picEdit";
 import { imageToPic } from "../model/imageToPic";
 import { readImageFrames } from "./readImage";
-import { PicView } from "./PicView";
+import { LedFrames } from "./LedFrames";
 import "./LedEditor.css";
 
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
@@ -23,13 +13,11 @@ const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), 
 
 export function LedEditor({
   initial,
-  note,
   saveLabel = "저장",
   onSave,
   onReset,
 }: {
   initial: LedPic | null;
-  note?: string; // 그림이 없는(기본 그대로인) 항목에만 보이는 안내
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void;
   onReset?: () => void;
@@ -63,6 +51,7 @@ export function LedEditor({
     });
   const setFrame = (i: number) => setSt((s) => ({ ...s, frame: i }));
   const setPicked = (c: number) => setSt((s) => ({ ...s, color: c }));
+  const dirty = JSON.stringify(pic) !== JSON.stringify(fresh(initial).pic);
   const paintCell = (i: number) => update((p) => paint(p, frame, i, color));
 
   const importImage = (file: File) => {
@@ -93,9 +82,14 @@ export function LedEditor({
           />
         ))}
       </div>
+      <span className="ledNote">{DARK_NOTE}</span>
 
-      <div className="ledSide">
-        <div className="ledRow" role="group" aria-label="색">
+      <section className="ledColors" aria-label="색">
+        <div className="ledHead">
+          <b>색</b>
+          <span>{pic.palette.length} / 15</span>
+        </div>
+        <div className="ledRow">
           <button
             type="button"
             className="ledSwatch"
@@ -116,16 +110,6 @@ export function LedEditor({
               onClick={() => setPicked(i + 1)}
             />
           ))}
-        </div>
-        <div className="ledRow">
-          {color > 0 && (
-            <input
-              type="color"
-              aria-label="고른 색 바꾸기"
-              value={pic.palette[color - 1].toLowerCase()}
-              onChange={(e) => update((p) => setColor(p, color - 1, e.target.value))}
-            />
-          )}
           <button
             type="button"
             className="btn sm"
@@ -139,120 +123,67 @@ export function LedEditor({
           >
             색 추가
           </button>
-          <button
-            type="button"
-            className="btn sm"
-            disabled={color === 0 || pic.palette.length <= 1}
-            onClick={() => update((p) => removeColor(p, color - 1))}
-          >
-            색 빼기
-          </button>
         </div>
-
-        <div className="ledRow" role="group" aria-label="장">
-          {pic.frames.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              className="btn sm"
-              aria-label={`장 ${i + 1}`}
-              aria-pressed={i === frame}
-              onClick={() => setFrame(i)}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-        <div className="ledRow">
-          <button
-            type="button"
-            className="btn sm"
-            disabled={pic.frames.length >= 16}
-            onClick={() => update(addFrame, (n) => ({ frame: n.frames.length - 1 }))}
-          >
-            장 추가
-          </button>
-          <button
-            type="button"
-            className="btn sm"
-            disabled={pic.frames.length >= 16}
-            onClick={() =>
-              update(
-                (p) => dupFrame(p, frame),
-                () => ({ frame: frame + 1 }),
-              )
-            }
-          >
-            장 복제
-          </button>
-          <button
-            type="button"
-            className="btn sm"
-            disabled={pic.frames.length <= 1}
-            onClick={() => update((p) => removeFrame(p, frame))}
-          >
-            장 빼기
-          </button>
-        </div>
-        <div className="ledRow">
-          <label>
-            장 시간(ms){" "}
+        {color > 0 && (
+          <div className="ledRow">
             <input
-              type="number"
-              min={1}
-              max={65535}
-              value={f.ms}
-              onChange={(e) => update((p) => setFrameMs(p, frame, Number(e.target.value)))}
+              type="color"
+              aria-label="고른 색 바꾸기"
+              value={pic.palette[color - 1].toLowerCase()}
+              onChange={(e) => update((p) => setColor(p, color - 1, e.target.value))}
             />
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={pic.loop}
-              onChange={(e) => update((p) => ({ ...p, loop: e.target.checked }))}
-            />{" "}
-            반복
-          </label>
-        </div>
-        <div className="ledRow">
-          <button type="button" className="btn sm" onClick={() => fileRef.current?.click()}>
-            이미지 넣기
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            hidden
-            data-testid="led-file"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) importImage(file);
-            }}
-          />
-          <PicView pic={pic} size={40} label="미리보기" />
-        </div>
-        {err && <p role="alert">{err}</p>}
-        {initial === null && note && <p className="ledNote">{note}</p>}
-        <p className="ledNote">{DARK_NOTE}</p>
-        <div className="ledRow">
-          <button type="button" className="btn sm pri" onClick={() => onSave(pic)}>
-            {saveLabel}
-          </button>
-          {onReset && (
+            <code>{pic.palette[color - 1].toUpperCase()}</code>
             <button
               type="button"
               className="btn sm"
-              onClick={() => {
-                // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
-                setSt(fresh(null));
-                onReset();
-              }}
+              disabled={pic.palette.length <= 1}
+              onClick={() => update((p) => removeColor(p, color - 1))}
             >
-              기본으로 되돌리기
+              이 색 빼기
             </button>
-          )}
-        </div>
+          </div>
+        )}
+      </section>
+
+      <LedFrames
+        pic={pic}
+        frame={frame}
+        onPick={setFrame}
+        onEdit={(fn, to) => update(fn, to === undefined ? undefined : () => ({ frame: to }))}
+        onAddImage={() => fileRef.current?.click()}
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        hidden
+        data-testid="led-file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) importImage(file);
+        }}
+      />
+      {err && <p role="alert">{err}</p>}
+
+      <div className="ledRow ledBottom">
+        {dirty && <span className="ledNote">저장하지 않은 변경이 있어요</span>}
+        {onReset && (initial !== null || dirty) && (
+          <button
+            type="button"
+            className="btn sm"
+            onClick={() => {
+              // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
+              setSt(fresh(null));
+              onReset();
+            }}
+          >
+            기본으로 되돌리기
+          </button>
+        )}
+        <button type="button" className="btn sm pri" onClick={() => onSave(pic)}>
+          {saveLabel}
+        </button>
       </div>
     </div>
   );

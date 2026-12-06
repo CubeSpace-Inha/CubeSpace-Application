@@ -29,7 +29,6 @@ export function LedScreen() {
         <LedEditor
           key={pick.kind === "scene" ? `s${pick.scene}` : `a${pick.app}`} // 그림 없는 두 항목(null)을 오가도 새로 시작하게
           initial={initial}
-          note={pick.kind === "scene" ? "지금은 펌웨어 기본 눈" : "지금은 기본 아이콘"}
           onSave={save}
           onReset={() => save(null)}
         />
