@@ -4,7 +4,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { LedEditor } from "../src/renderer/parts/LedEditor";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 const btn = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
@@ -158,4 +161,74 @@ it("고른 색 줄: 색 값이 보이고 한 색이면 '이 색 빼기'가 잠�
   expect(screen.getByText("#FFFFFF")).toBeTruthy();
   expect(btn("이 색 빼기").disabled).toBe(true);
   expect(screen.getByLabelText("고른 색 바꾸기")).toBeTruthy();
+});
+
+const twoFrames = () => paint(paint(addFrame(blankPic()), 0, 0, 1), 1, 1, 1); // 1장 1행1열, 2장 1행2열, 100ms씩
+
+it("앞 장 흐리게: 2장에서 1장의 칸이 흐리게 보이고 저장 그림에는 없다", () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={twoFrames()} onSave={onSave} />);
+  fireEvent.click(btn("2장, 0.1초"));
+  expect(btn("1행 1열").hasAttribute("data-ghost")).toBe(false);
+  fireEvent.click(btn("앞 장 흐리게"));
+  expect(btn("1행 1열").hasAttribute("data-ghost")).toBe(true);
+  expect(screen.getByText("흐린 칸은 1장 ·", { exact: false })).toBeTruthy();
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames[1].px[0]).toBe(0);
+  fireEvent.click(btn("1행 1열")); // 두 장 모두 켜진 칸은 지금 장 색으로, 흐리지 않게
+  expect(btn("1행 1열").hasAttribute("data-ghost")).toBe(false);
+});
+
+it("앞 장 흐리게: 1장에서는 반복이면 마지막 장, 반복이 꺼지면 없음", () => {
+  const { rerender } = render(<LedEditor initial={twoFrames()} onion onSave={() => {}} />);
+  expect(btn("1행 2열").hasAttribute("data-ghost")).toBe(true);
+  rerender(<LedEditor initial={{ ...twoFrames(), loop: false }} onion onSave={() => {}} />);
+  expect(btn("1행 2열").hasAttribute("data-ghost")).toBe(false);
+});
+
+it("onion prop을 주면 누를 때 onOnionChange를 부른다", () => {
+  const onOnionChange = vi.fn();
+  render(<LedEditor initial={twoFrames()} onion={false} onOnionChange={onOnionChange} onSave={() => {}} />);
+  fireEvent.click(btn("앞 장 흐리게"));
+  expect(onOnionChange).toHaveBeenCalledWith(true);
+});
+
+it("재생: 장 시간대로 판이 넘어가고, 재생 중 칠하기는 막힌다", async () => {
+  vi.useFakeTimers();
+  const onSave = vi.fn();
+  render(<LedEditor initial={twoFrames()} onSave={onSave} />);
+  fireEvent.click(btn("재생"));
+  await act(() => vi.advanceTimersByTimeAsync(150));
+  expect(screen.getByText("재생 중 · 2 / 2장", { exact: false })).toBeTruthy();
+  fireEvent.mouseDown(btn("1행 5열"));
+  fireEvent.click(btn("멈춤"));
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames.every((f) => f.px[4] === 0)).toBe(true);
+  vi.useRealTimers();
+});
+
+it("재생 중 장을 빼면 재생이 멈춘다", async () => {
+  vi.useFakeTimers();
+  render(<LedEditor initial={twoFrames()} onSave={() => {}} />);
+  fireEvent.click(btn("재생"));
+  await act(() => vi.advanceTimersByTimeAsync(150));
+  fireEvent.click(btn("이 장 빼기"));
+  expect(btn("재생").getAttribute("aria-pressed")).toBe("false");
+  expect(btn("재생").disabled).toBe(true); // 1장만 남음
+  vi.useRealTimers();
+});
+
+it("반복이 꺼진 그림은 끝까지 재생하면 멈추고 마지막 장을 고른다", async () => {
+  vi.useFakeTimers();
+  render(<LedEditor initial={{ ...twoFrames(), loop: false }} onSave={() => {}} />);
+  fireEvent.click(btn("재생"));
+  await act(() => vi.advanceTimersByTimeAsync(300));
+  expect(btn("재생").getAttribute("aria-pressed")).toBe("false");
+  expect(btn("2장, 0.1초").getAttribute("aria-pressed")).toBe("true");
+  vi.useRealTimers();
+});
+
+it("1장짜리 그림은 재생 단추가 잠긴다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  expect(btn("재생").disabled).toBe(true);
 });

@@ -74,8 +74,10 @@
 .ledThumb[aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--accent);
 }
+/* 선택 고리(box-shadow)를 덮지 않게 윤곽선으로 따로 보인다 */
 .ledThumb[data-playing] {
-  box-shadow: var(--thumb-shadow);
+  outline: 2px solid var(--muted);
+  outline-offset: 1px;
 }
 .ledMs {
   min-width: 44px;

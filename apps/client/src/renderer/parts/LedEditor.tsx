@@ -1,11 +1,13 @@
-import { useRef, useState } from "react";
-import type { LedPic } from "@cubespace/protocol";
-import { addColor, blankPic, paint, removeColor, setColor } from "../model/picEdit";
+import { useEffect, useRef, useState } from "react";
+import { frameAt, type LedPic } from "@cubespace/protocol";
+import { addColor, blankPic, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
 import { imageToPic } from "../model/imageToPic";
 import { readImageFrames } from "./readImage";
 import { LedFrames } from "./LedFrames";
 import "./LedEditor.css";
 
+const TICK_MS = 40;
+const GHOST_ALPHA = "4D"; // 30% 불투명
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
 type State = { pic: LedPic; frame: number; color: number }; // color 0 = 지우개
@@ -16,30 +18,56 @@ export function LedEditor({
   saveLabel = "저장",
   onSave,
   onReset,
+  onion: onionProp,
+  onOnionChange,
 }: {
   initial: LedPic | null;
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void;
   onReset?: () => void;
+  onion?: boolean; // 주면 부르는 쪽이 값을 쥔다(항목을 바꿔도 유지). 안 주면 편집기 안 상태
+  onOnionChange?: (on: boolean) => void;
 }) {
   const [st, setSt] = useState(() => fresh(initial));
   const key = JSON.stringify(initial);
   const [seen, setSeen] = useState(key);
   const [err, setErr] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const [play, setPlay] = useState<number | null>(null); // 재생 중인 장. null이면 재생 아님
+  const [onionOwn, setOnionOwn] = useState(false);
+  const onion = onionProp ?? onionOwn;
+  const playing = play !== null;
 
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
   if (key !== seen) {
     setSeen(key);
     setSt(fresh(initial));
+    setPlay(null);
   }
 
   const { pic, frame, color } = st;
-  const f = pic.frames[frame];
+  const shown = play ?? frame;
+  const f = pic.frames[shown];
+
+  // 재생: 시작 뒤 지난 시간으로 장을 고른다(타이머가 늦어도 시간이 어긋나지 않게 Date.now 차이를 쓴다)
+  useEffect(() => {
+    if (!playing) return;
+    const start = Date.now();
+    const total = pic.frames.reduce((n, fr) => n + fr.ms, 0);
+    const id = setInterval(() => {
+      const elapsed = Date.now() - start;
+      if (!pic.loop && elapsed >= total) {
+        setSt((s) => ({ ...s, frame: pic.frames.length - 1 }));
+        setPlay(null);
+      } else setPlay(frameAt(pic, elapsed));
+    }, TICK_MS);
+    return () => clearInterval(id);
+  }, [playing, pic]);
 
   // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
-  const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) =>
+  const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) => {
+    setPlay(null); // 편집하면 재생을 멈춘다(칠하기는 재생 중 막혀 여기 오지 않는다)
     setSt((s) => {
       const next = fn(s.pic);
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
@@ -49,10 +77,14 @@ export function LedEditor({
         color: Math.min(sel.color, next.palette.length),
       };
     });
-  const setFrame = (i: number) => setSt((s) => ({ ...s, frame: i }));
+  };
+  const setFrame = (i: number) => {
+    setPlay(null);
+    setSt((s) => ({ ...s, frame: i }));
+  };
   const setPicked = (c: number) => setSt((s) => ({ ...s, color: c }));
   const dirty = JSON.stringify(pic) !== JSON.stringify(fresh(initial).pic);
-  const paintCell = (i: number) => update((p) => paint(p, frame, i, color));
+  const paintCell = (i: number) => !playing && update((p) => paint(p, frame, i, color));
 
   const importImage = (file: File) => {
     setErr("");
@@ -66,6 +98,10 @@ export function LedEditor({
       .catch(() => setErr("이미지를 읽지 못했어요"));
   };
 
+  const setOnion = (on: boolean) => (onOnionChange ? onOnionChange(on) : setOnionOwn(on));
+  const ghostFrom = onion && !playing ? prevFrameIndex(pic, frame) : -1;
+  const ghost = ghostFrom >= 0 ? pic.frames[ghostFrom].px : null;
+
   return (
     <div className="ledEd">
       <div className="ledGrid">
@@ -75,14 +111,44 @@ export function LedEditor({
             type="button"
             className="ledCell"
             aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
-            style={{ background: v === 0 ? undefined : pic.palette[v - 1] }}
+            data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
+            style={{
+              background:
+                v !== 0
+                  ? pic.palette[v - 1]
+                  : ghost && ghost[i] > 0
+                    ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
+                    : undefined,
+            }}
             onMouseDown={() => paintCell(i)}
             onMouseEnter={(e) => e.buttons === 1 && paintCell(i)}
             onClick={() => paintCell(i)}
           />
         ))}
       </div>
-      <span className="ledNote">{DARK_NOTE}</span>
+      <div className="ledRow">
+        <button
+          type="button"
+          className="btn sm"
+          aria-pressed={playing}
+          disabled={!playing && pic.frames.length < 2}
+          onClick={() => setPlay(playing ? null : 0)}
+        >
+          {playing ? "멈춤" : "재생"}
+        </button>
+        <button type="button" className="btn sm" aria-pressed={onion} onClick={() => setOnion(!onion)}>
+          앞 장 흐리게
+        </button>
+      </div>
+      <span className="ledNote">
+        {playing && (
+          <span>
+            재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
+          </span>
+        )}
+        {ghost && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
+        <span>{DARK_NOTE}</span>
+      </span>
 
       <section className="ledColors" aria-label="색">
         <div className="ledHead">
@@ -148,6 +214,7 @@ export function LedEditor({
       <LedFrames
         pic={pic}
         frame={frame}
+        playing={play ?? undefined}
         onPick={setFrame}
         onEdit={(fn, to) => update(fn, to === undefined ? undefined : () => ({ frame: to }))}
         onAddImage={() => fileRef.current?.click()}
@@ -174,6 +241,7 @@ export function LedEditor({
             className="btn sm"
             onClick={() => {
               // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
+              setPlay(null);
               setSt(fresh(null));
               onReset();
             }}
@@ -181,7 +249,14 @@ export function LedEditor({
             기본으로 되돌리기
           </button>
         )}
-        <button type="button" className="btn sm pri" onClick={() => onSave(pic)}>
+        <button
+          type="button"
+          className="btn sm pri"
+          onClick={() => {
+            setPlay(null);
+            onSave(pic);
+          }}
+        >
           {saveLabel}
         </button>
       </div>
