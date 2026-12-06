@@ -5,6 +5,7 @@ import { afterEach, expect, it } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
+import { appGroups } from "../src/renderer/model/ledList";
 import { blankPic, paint } from "../src/renderer/model/picEdit";
 
 afterEach(cleanup);
@@ -22,6 +23,7 @@ const list = async () => within(await screen.findByRole("navigation", { name: "L
 const pickItem = async (name: string) =>
   fireEvent.click((await list()).getByRole("button", { name: new RegExp(`^${name}`) }));
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const tab = (name: "상호작용" | "앱 아이콘") => fireEvent.click(screen.getByRole("button", { name }));
 
 it("메뉴에 'LED'가 있고 누르면 LED 화면", async () => {
   renderLed(undefined, "/home");
@@ -40,15 +42,16 @@ it("장면 '미지정'을 골라 칠하고 저장하면 snapshot led.scenes[6]�
   expect(pic.frames[0].px[0]).toBe(1);
 });
 
-it("그림 없는 장면은 '지금은 펌웨어 기본 눈' 안내, 그림이 있으면 그 안내 없이 어둡게 보인다는 안내만", async () => {
+it("그림 없는 장면은 '바꾸지 않았어요' 안내, 그림이 있으면 올려요 안내와 어둡게 보인다는 안내", async () => {
   const snap = structuredClone(FIXTURES.good!);
   snap.led.scenes[8] = paint(blankPic(), 0, 0, 1);
   renderLed(snap);
   await pickItem("미지정");
-  expect(screen.getByText("지금은 펌웨어 기본 눈")).toBeTruthy();
+  expect(screen.getByText("바꾸지 않았어요. 큐브는 펌웨어 기본 눈을 보여요")).toBeTruthy();
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
   await pickItem("찾는 중");
-  expect(screen.queryByText("지금은 펌웨어 기본 눈")).toBeNull();
+  expect(screen.queryByText("바꾸지 않았어요. 큐브는 펌웨어 기본 눈을 보여요")).toBeNull();
+  expect(screen.getByText("큐브가 붙으면 올려요")).toBeTruthy();
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
@@ -63,8 +66,10 @@ it("'기본으로 되돌리기'면 led.scenes[6]이 사라진다", async () => {
 
 it("앱 목록에 지금 창의 앱이 나오고, 앱 그림을 저장하면 led.apps에 들어간다", async () => {
   const fake = renderLed();
+  await list();
+  tab("앱 아이콘");
   await pickItem("카카오톡");
-  expect(screen.getByText("지금은 기본 아이콘")).toBeTruthy();
+  expect(screen.getByText("기본 아이콘이 없어 큐브 등록 아이콘이 떠요")).toBeTruthy();
   click("2행 2열");
   click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.apps["카카오톡"]).toBeTruthy());
@@ -82,10 +87,11 @@ it("고른 장면 · 앱의 올리는 중 · 실패 문구가 보인다", async 
   expect(await screen.findByText("큐브 1개에 올리는 중")).toBeTruthy();
   await pickItem("미지정");
   expect(screen.getByText(`큐브 ${b.name} 올리기 실패`)).toBeTruthy();
+  tab("앱 아이콘");
   await pickItem("카카오톡");
   expect(screen.getByText(`큐브 ${c.name} 올리기 실패`)).toBeTruthy();
   await pickItem("VS Code");
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("기본 아이콘을 쓰고 있어요");
 });
 
 it("그림을 받지 못하는 패드(전부 지우기 · 장면 0이 101)면 무엇을 골라도 패드 문구가 하나 보인다", async () => {
@@ -97,7 +103,10 @@ it("그림을 받지 못하는 패드(전부 지우기 · 장면 0이 101)면 �
   ];
   renderLed(snap);
   expect(await screen.findByText("패드 펌웨어가 그림을 받지 못해요")).toBeTruthy();
-  for (const item of ["찾는 중", "VS Code", "카카오톡"]) {
+  await pickItem("찾는 중");
+  expect(screen.getAllByText("패드 펌웨어가 그림을 받지 못해요")).toHaveLength(1);
+  tab("앱 아이콘");
+  for (const item of ["VS Code", "카카오톡"]) {
     await pickItem(item);
     expect(screen.getAllByText("패드 펌웨어가 그림을 받지 못해요")).toHaveLength(1);
   }
@@ -118,4 +127,65 @@ it("'모든 큐브에 다시 올리기'는 모든 큐브의 sentScenes와 올리
     expect(s.cubes.every((c) => c.sentScenes === undefined)).toBe(true);
     expect(s.ledSync).toEqual([{ cubeId: b.mac4, scene: 6, state: "ok" }]);
   });
+});
+
+it("탭을 바꾸면 그 탭의 칸이 보이고 첫 항목을 고른다", async () => {
+  renderLed();
+  await list();
+  expect(screen.queryByRole("button", { name: /^카카오톡, / })).toBeNull();
+  tab("앱 아이콘");
+  expect(screen.getByRole("button", { name: "카카오톡, 기본 아이콘 없음" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
+  expect(screen.queryByRole("button", { name: "모든 큐브에 다시 올리기" })).toBeNull();
+  tab("상호작용");
+  expect(screen.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
+  const groups = (await list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+  expect(groups).toEqual(["연결8", "움직임7", "두드림6", "배터리5", "그 밖3"]);
+});
+
+it("칸 이름에 상태가 붙고 요약이 바꾼 수를 센다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
+  snap.led.scenes[25] = paint(blankPic(), 0, 0, 1);
+  snap.ledSync = [{ cubeId: snap.cubes[1].mac4, scene: 25, state: "failed", code: PIC_CODE.cut }];
+  renderLed(snap);
+  const l = await list();
+  expect(l.getByRole("button", { name: "미지정, 바꾼 그림" })).toBeTruthy();
+  expect(l.getByRole("button", { name: "흔들기, 큐브에 못 올림" })).toBeTruthy();
+  expect(l.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("29개 중 2개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.")).toBeTruthy();
+});
+
+it("실패 줄의 '다시 올리기'는 모든 큐브에 다시 올리기와 같다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  for (const c of snap.cubes) c.sentScenes = { 6: 1 };
+  snap.ledSync = [{ cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut }];
+  const fake = renderLed(snap);
+  await pickItem("미지정");
+  fireEvent.click(await screen.findByRole("button", { name: "다시 올리기" }));
+  await waitFor(async () => {
+    const s = await fake.api.getSnapshot();
+    expect(s.cubes.every((c) => c.sentScenes === undefined)).toBe(true);
+    expect(s.ledSync).toEqual([]);
+  });
+  expect(screen.queryByRole("button", { name: "다시 올리기" })).toBeNull();
+});
+
+it("앞 장 흐리게는 다른 항목으로 옮겨도 켜진 채다", async () => {
+  renderLed();
+  await pickItem("미지정");
+  click("앞 장 흐리게");
+  expect(screen.getByRole("button", { name: "앞 장 흐리게" }).getAttribute("aria-pressed")).toBe("true");
+  await pickItem("찾는 중");
+  expect(screen.getByRole("button", { name: "앞 장 흐리게" }).getAttribute("aria-pressed")).toBe("true");
+});
+
+it("머리에 묶음 · 이름 · 배지가 보인다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
+  renderLed(snap);
+  await pickItem("미지정");
+  expect(screen.getByText("상호작용 · 연결")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("미지정");
+  expect(screen.getByText("바꾼 그림", { selector: "span" })).toBeTruthy();
 });
