@@ -189,3 +189,30 @@ it("머리에 묶음 · 이름 · 배지가 보인다", async () => {
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("미지정");
   expect(screen.getByText("바꾼 그림", { selector: "span" })).toBeTruthy();
 });
+
+it("실패한 칸도 그림이 있으면 파란 점이 남고, 그림이 없으면 점이 없다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.led.scenes[25] = paint(blankPic(), 0, 0, 1);
+  snap.ledSync = [
+    { cubeId: snap.cubes[1].mac4, scene: 25, state: "failed", code: PIC_CODE.cut },
+    { cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut },
+  ];
+  renderLed(snap);
+  const l = await list();
+  const withPic = l.getByRole("button", { name: "흔들기, 큐브에 못 올림" });
+  const without = l.getByRole("button", { name: "미지정, 큐브에 못 올림" });
+  expect(withPic.getAttribute("data-state")).toBe("failed");
+  expect(withPic.querySelector(".ledDot")).toBeTruthy();
+  expect(withPic.querySelector(".ledBang")).toBeTruthy();
+  expect(without.querySelector(".ledDot")).toBeNull();
+  expect(without.querySelector(".ledBang")).toBeTruthy();
+});
+
+it("'다시 올리기' 단추는 상태 글(role=status) 밖에 있다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  snap.ledSync = [{ cubeId: snap.cubes[1].mac4, scene: 6, state: "failed", code: PIC_CODE.cut }];
+  renderLed(snap);
+  await pickItem("미지정");
+  const retry = await screen.findByRole("button", { name: "다시 올리기" });
+  expect(screen.getByRole("status").contains(retry)).toBe(false);
+});

@@ -15,20 +15,20 @@ export function LedHead({ s, pick, onRetry }: { s: Snapshot; pick: LedPick; onRe
   const state = itemState(s, pick);
   const line = statusLine(s, pick);
   return (
-    <header className="ledHead">
+    <header className="ledItemHead">
       <small>{kicker}</small>
       <div className="ledTitle">
         <h2>{name}</h2>
         <span className={`ledBadge ${state}`}>{BADGE[state]}</span>
       </div>
-      <p role="status" className={`ledStatus ${line.tone}`}>
-        {line.text}
+      <div className={`ledStatus ${line.tone}`}>
+        <p role="status">{line.text}</p>
         {line.retry && (
           <button type="button" className="btn sm" onClick={onRetry}>
             다시 올리기
           </button>
         )}
-      </p>
+      </div>
     </header>
   );
 }

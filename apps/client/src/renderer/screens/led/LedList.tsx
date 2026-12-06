@@ -35,6 +35,7 @@ export function LedList({
       key={app}
       name={app}
       pic={s.led.apps[app] ?? defaultAppPic(app)}
+      hasPic={!!s.led.apps[app]}
       state={itemState(s, { kind: "app", app })}
       selected={pick.kind === "app" && pick.app === app}
       onClick={() => onPick({ kind: "app", app })}
@@ -59,12 +60,13 @@ export function LedList({
               {g}
               <span>{sceneOf(g).length}</span>
             </h3>
-            <div className="ledGrid">
+            <div className="ledTiles">
               {sceneOf(g).map((x) => (
                 <LedTile
                   key={x.scene}
                   name={x.name}
                   pic={s.led.scenes[x.scene] ?? null}
+                  hasPic={!!s.led.scenes[x.scene]}
                   state={itemState(s, { kind: "scene", scene: x.scene })}
                   selected={pick.scene === x.scene}
                   onClick={() => onPick({ kind: "scene", scene: x.scene })}
@@ -79,13 +81,13 @@ export function LedList({
             <h3>
               기본 아이콘 있음<span>{withIcon.length}</span>
             </h3>
-            <div className="ledGrid">{withIcon.map(appTile)}</div>
+            <div className="ledTiles">{withIcon.map(appTile)}</div>
           </section>
           <section aria-label="그 밖의 앱">
             <h3>
               그 밖의 앱<span>{others.length}</span>
             </h3>
-            <div className="ledGrid">{others.map(appTile)}</div>
+            <div className="ledTiles">{others.map(appTile)}</div>
           </section>
         </>
       )}

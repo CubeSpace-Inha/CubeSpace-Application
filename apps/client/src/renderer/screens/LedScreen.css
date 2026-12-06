@@ -32,7 +32,7 @@
   font-size: 11.5px;
   color: var(--muted);
 }
-.ledGrid {
+.ledTiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
@@ -86,12 +86,20 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #d33;
+  background: var(--bad);
   color: #fff;
   font-size: 9px;
   font-style: normal;
   line-height: 12px;
   text-align: center;
+}
+.ledTile[data-state="failed"] .ledName {
+  color: var(--bad);
+}
+/* 실패해도 파란 점은 남으므로 느낌표와 겹치지 않게 왼쪽 위로 옮긴다 */
+.ledTile[data-state="failed"] .ledCube .ledDot {
+  right: auto;
+  left: -3px;
 }
 .ledCube .ledBang {
   position: absolute;
@@ -105,7 +113,7 @@
   font-size: 12.5px;
   color: var(--muted);
 }
-.ledHead small {
+.ledItemHead small {
   font-size: 11.5px;
   color: var(--muted);
 }
@@ -128,7 +136,7 @@
   color: var(--accent);
 }
 .ledBadge.failed {
-  color: #d33;
+  color: var(--bad);
 }
 .ledStatus {
   display: flex;
@@ -137,8 +145,11 @@
   margin: 4px 0 12px;
   font-size: 13px;
 }
+.ledStatus p {
+  margin: 0;
+}
 .ledStatus.bad {
-  color: #d33;
+  color: var(--bad);
 }
 .ledStatus.ok,
 .ledStatus.busy {
