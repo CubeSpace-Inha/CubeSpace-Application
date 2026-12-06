@@ -19,7 +19,7 @@ export function LedFrames({
 }: {
   pic: LedPic;
   frame: number;
-  playing?: number; // 재생 중인 장(Task 5)
+  playing?: number; // 재생 중인 장
   onPick: (i: number) => void;
   onEdit: (fn: (p: LedPic) => LedPic, frame?: number) => void; // frame을 주면 편집 뒤 그 장을 고른다
   note?: string; // 이미지 넣기 결과. 있는 동안 안내 줄 자리에 보인다

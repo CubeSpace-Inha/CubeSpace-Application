@@ -48,6 +48,7 @@ export function LedEditor({
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
   if (key !== seen) {
     setSeen(key);
+    setErr("");
     setSt(fresh(initial));
     setPlay(null);
   }
@@ -74,6 +75,7 @@ export function LedEditor({
   // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
   const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) => {
     setPlay(null); // 편집하면 재생을 멈춘다(칠하기는 재생 중 막혀 여기 오지 않는다)
+    setErr("");
     setSt((s) => {
       const next = fn(s.pic);
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
@@ -99,6 +101,7 @@ export function LedEditor({
     const at = frame;
     const g = gen.current;
     setErr("");
+    setSt((s) => ({ ...s, note: "" })); // 새 결과가 나오기 전에 앞의 성공 줄을 치운다
     void Promise.allSettled(files.map((file) => readImageFrames(file))).then((rs) => {
       if (gen.current !== g) return;
       const read = rs.flatMap((r) => (r.status === "fulfilled" && r.value.length ? [r.value] : []));

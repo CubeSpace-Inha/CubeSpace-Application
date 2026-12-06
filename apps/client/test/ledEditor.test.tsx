@@ -346,3 +346,43 @@ it("읽는 동안 initial이 바뀌면 읽은 결과를 버린다", async () => 
   fireEvent.click(btn("저장"));
   expect(onSave.mock.calls[0][0]).toEqual(next);
 });
+
+it("GIF가 먼저 오는 파일 순서에서도 GIF의 장은 그 파일 자리에 붙는다", async () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
+  pick([file("3-blue.png"), file("1-anim.gif", "image/gif"), file("2-red.png")]);
+  expect(await screen.findByText("이미지 4장을 2~5장에 넣었어요.")).toBeTruthy();
+  fireEvent.click(btn("저장"));
+  const p = onSave.mock.calls[0][0] as LedPic;
+  expect(p.frames.map((f) => f.ms)).toEqual([100, 70, 80, 100, 100]);
+  expect(p.frames.slice(1).map((f) => p.palette[f.px[0] - 1])).toEqual(["#FF0000", "#0000FF", "#FF0000", "#0000FF"]);
+});
+
+it("재생 중 장을 옮기면 재생이 멈춘다", async () => {
+  vi.useFakeTimers();
+  render(<LedEditor initial={twoFrames()} onSave={() => {}} />);
+  fireEvent.click(btn("재생"));
+  await act(() => vi.advanceTimersByTimeAsync(150));
+  fireEvent.click(btn("이 장을 뒤로 옮기기"));
+  expect(btn("재생").getAttribute("aria-pressed")).toBe("false");
+  vi.useRealTimers();
+});
+
+it("모두 못 읽으면 앞의 성공 줄은 사라지고, 편집하면 알림도 사라진다", async () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  pick([file("red.png")]);
+  expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
+  pick([file("bad.png")]);
+  expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(btn("1행 1열"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("읽지 못했다는 알림은 다른 그림으로 새로 시작하면 사라진다", async () => {
+  const { rerender } = render(<LedEditor initial={null} onSave={() => {}} />);
+  pick([file("bad.png")]);
+  await screen.findByRole("alert");
+  rerender(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={() => {}} />);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
