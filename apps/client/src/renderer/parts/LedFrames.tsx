@@ -5,6 +5,7 @@ import { PicView } from "./PicView";
 import { Switch } from "./Switch";
 
 const MAX_FRAMES = 16;
+const isFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
 // 장 묶음: 썸네일 줄 · 장 추가/이미지 · 장 시간 · 반복 · 옮기기/복제/빼기
 export function LedFrames({
@@ -13,6 +14,7 @@ export function LedFrames({
   playing,
   onPick,
   onEdit,
+  note,
   onAddImage,
 }: {
   pic: LedPic;
@@ -20,6 +22,7 @@ export function LedFrames({
   playing?: number; // 재생 중인 장(Task 5)
   onPick: (i: number) => void;
   onEdit: (fn: (p: LedPic) => LedPic, frame?: number) => void; // frame을 주면 편집 뒤 그 장을 고른다
+  note?: string; // 이미지 넣기 결과. 있는 동안 안내 줄 자리에 보인다
   onAddImage: () => void;
 }) {
   const dragFrom = useRef<number | null>(null);
@@ -47,8 +50,10 @@ export function LedFrames({
             data-playing={i === playing || undefined}
             onClick={() => onPick(i)}
             onDragStart={() => (dragFrom.current = i)}
-            onDragOver={(e) => e.preventDefault()}
+            onDragEnd={() => (dragFrom.current = null)}
+            onDragOver={(e) => !isFiles(e) && e.preventDefault()}
             onDrop={(e) => {
+              if (isFiles(e)) return; // 파일은 편집기 뿌리가 받는다. 장 옮기기와 섞지 않는다
               e.preventDefault();
               if (dragFrom.current !== null) move(dragFrom.current, i);
               dragFrom.current = null;
@@ -66,9 +71,15 @@ export function LedFrames({
           이미지 넣기
         </button>
       </div>
-      <p className="ledNote">
-        이미지는 여러 장을 한 번에 넣을 수 있어요. 파일 이름 순서대로 장이 되고, 장은 끌어서 순서를 바꿔요.
-      </p>
+      {note ? (
+        <p className="ledNote" role="status">
+          {note}
+        </p>
+      ) : (
+        <p className="ledNote">
+          이미지는 여러 장을 한 번에 넣을 수 있어요. 파일 이름 순서대로 장이 되고, 장은 끌어서 순서를 바꿔요.
+        </p>
+      )}
       <div className="ledRow">
         <button
           type="button"

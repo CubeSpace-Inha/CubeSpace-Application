@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import { addColor, blankPic, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
-import { imageToPic } from "../model/imageToPic";
+import { importNote, insertImages, sortImageFiles } from "../model/imageToPic";
 import { readImageFrames } from "./readImage";
 import { LedFrames } from "./LedFrames";
 import "./LedEditor.css";
@@ -10,8 +10,9 @@ const TICK_MS = 40;
 const GHOST_ALPHA = "4D"; // 30% 불투명
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
-type State = { pic: LedPic; frame: number; color: number }; // color 0 = 지우개
-const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), frame: 0, color: 1 });
+type State = { pic: LedPic; frame: number; color: number; note: string }; // color 0 = 지우개, note = 이미지 넣기 결과 글
+const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), frame: 0, color: 1, note: "" });
+const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
 export function LedEditor({
   initial,
@@ -37,6 +38,11 @@ export function LedEditor({
   const [onionOwn, setOnionOwn] = useState(false);
   const onion = onionProp ?? onionOwn;
   const playing = play !== null;
+  const [dragging, setDragging] = useState(false);
+  const gen = useRef(0); // 편집기가 새로 시작할 때마다 올린다. 읽는 사이 바뀌었으면 결과를 버린다
+  useEffect(() => {
+    gen.current++;
+  }, [key]);
 
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
@@ -75,6 +81,7 @@ export function LedEditor({
         pic: next,
         frame: Math.min(sel.frame, next.frames.length - 1),
         color: Math.min(sel.color, next.palette.length),
+        note: "",
       };
     });
   };
@@ -86,16 +93,34 @@ export function LedEditor({
   const dirty = JSON.stringify(pic) !== JSON.stringify(fresh(initial).pic);
   const paintCell = (i: number) => !playing && update((p) => paint(p, frame, i, color));
 
-  const importImage = (file: File) => {
+  const importFiles = (list: File[]) => {
+    const files = sortImageFiles(list);
+    if (!files.length) return;
+    const at = frame;
+    const g = gen.current;
     setErr("");
-    readImageFrames(file)
-      .then((frames) =>
-        update(
-          (p) => imageToPic(frames, p.loop),
-          () => ({ frame: 0 }),
-        ),
-      )
-      .catch(() => setErr("이미지를 읽지 못했어요"));
+    void Promise.allSettled(files.map((file) => readImageFrames(file))).then((rs) => {
+      if (gen.current !== g) return;
+      const read = rs.flatMap((r) => (r.status === "fulfilled" && r.value.length ? [r.value] : []));
+      const frames = read.flat();
+      if (!frames.length) return setErr("이미지를 읽지 못했어요");
+      setPlay(null);
+      setSt((s) => {
+        const r = insertImages(s.pic, Math.min(at, s.pic.frames.length - 1), frames);
+        return {
+          ...s,
+          pic: r.pic,
+          frame: r.added > 0 ? r.first : s.frame,
+          note: importNote(r, rs.length - read.length),
+        };
+      });
+    });
+  };
+  const dropFiles = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    setDragging(false);
+    importFiles(Array.from(e.dataTransfer.files));
   };
 
   const setOnion = (on: boolean) => (onOnionChange ? onOnionChange(on) : setOnionOwn(on));
@@ -103,7 +128,18 @@ export function LedEditor({
   const ghost = ghostFrom >= 0 ? pic.frames[ghostFrom].px : null;
 
   return (
-    <div className="ledEd">
+    <div
+      className="ledEd"
+      onDragEnter={(e) => hasFiles(e) && setDragging(true)}
+      onDragOver={(e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
+      onDrop={dropFiles}
+    >
+      {dragging && <div className="ledDrop">놓으면 이미지가 파일 이름 순서대로 장이 돼요</div>}
       <div className="ledGrid">
         {f.px.map((v, i) => (
           <button
@@ -217,18 +253,20 @@ export function LedEditor({
         playing={play ?? undefined}
         onPick={setFrame}
         onEdit={(fn, to) => update(fn, to === undefined ? undefined : () => ({ frame: to }))}
+        note={st.note}
         onAddImage={() => fileRef.current?.click()}
       />
       <input
         ref={fileRef}
         type="file"
         accept="image/*"
+        multiple
         hidden
         data-testid="led-file"
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = Array.from(e.target.files ?? []);
           e.target.value = "";
-          if (file) importImage(file);
+          importFiles(files);
         }}
       />
       {err && <p role="alert">{err}</p>}

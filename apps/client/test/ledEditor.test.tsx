@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LedPic } from "@cubespace/protocol";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readImageFrames } from "../src/renderer/parts/readImage";
 import { LedEditor } from "../src/renderer/parts/LedEditor";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
 
@@ -8,6 +9,29 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
 });
+
+vi.mock("../src/renderer/parts/readImage", () => ({ readImageFrames: vi.fn() }));
+
+const px = ([r, g, b]: readonly number[], ms: number) => ({
+  rgba: new Uint8ClampedArray(Array.from({ length: 64 }, () => [r, g, b, 255]).flat()),
+  width: 8,
+  height: 8,
+  ms,
+});
+const RED = [255, 0, 0] as const;
+const BLUE = [0, 0, 255] as const;
+// 이름 길이가 길수록 일찍 풀려, 읽기 끝나는 순서와 이름 순서가 어긋나게 한다
+const fakeRead = async (file: File) => {
+  await new Promise((r) => setTimeout(r, Math.max(0, 40 - file.name.length * 3)));
+  if (file.name.includes("bad")) throw new Error("bad");
+  if (file.name.includes("anim")) return [px(RED, 70), px(BLUE, 80)];
+  return [px(file.name.includes("blue") ? BLUE : RED, 0)];
+};
+beforeEach(() => {
+  vi.mocked(readImageFrames).mockImplementation(fakeRead);
+});
+const file = (name: string, type = "image/png") => new File(["x"], name, { type });
+const pick = (files: File[]) => fireEvent.change(screen.getByTestId("led-file"), { target: { files } });
 
 const btn = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
@@ -231,4 +255,91 @@ it("반복이 꺼진 그림은 끝까지 재생하면 멈추고 마지막 장을
 it("1장짜리 그림은 재생 단추가 잠긴다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(btn("재생").disabled).toBe(true);
+});
+
+it("여러 이미지는 파일 이름 순서(숫자는 크기대로)로 장이 된다", async () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={null} onSave={onSave} />);
+  pick([file("10-blue.png"), file("2-red.png")]);
+  expect(await screen.findByText("이미지 2장을 1~2장에 넣었어요.")).toBeTruthy();
+  fireEvent.click(btn("저장"));
+  const p = onSave.mock.calls[0][0] as LedPic;
+  expect(p.palette[p.frames[0].px[0] - 1]).toBe("#FF0000");
+  expect(p.palette[p.frames[1].px[0] - 1]).toBe("#0000FF");
+});
+
+it("그림이 있으면 지금 장 뒤에 끼우고, GIF의 장은 그 파일 자리에 붙는다", async () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
+  pick([file("2-anim.gif", "image/gif"), file("1-red.png")]);
+  expect(await screen.findByText("이미지 3장을 2~4장에 넣었어요.")).toBeTruthy();
+  expect(btn("2장, 0.1초").getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(btn("저장"));
+  const p = onSave.mock.calls[0][0] as LedPic;
+  expect(p.frames.map((f) => f.ms)).toEqual([100, 100, 70, 80]);
+  expect(p.frames[0].px[63]).toBe(1);
+  expect(p.palette[0]).toBe("#FFFFFF");
+});
+
+it("못 읽은 파일은 세어 알리고, 하나도 못 읽으면 실패 문구", async () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  pick([file("bad.png"), file("red.png")]);
+  expect(await screen.findByText("이미지 1장을 1장에 넣었어요. 1장은 읽지 못했어요.")).toBeTruthy();
+  pick([file("bad.png")]);
+  expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
+  expect(btn("1장, 0.1초")).toBeTruthy(); // 앞에 넣은 한 장 그대로, 늘지 않음
+  expect(screen.queryByRole("button", { name: /^2장/ })).toBeNull();
+});
+
+it("이미지가 아닌 파일을 끌어 놓으면 아무것도 바뀌지 않는다", async () => {
+  const onSave = vi.fn();
+  const { container } = render(<LedEditor initial={null} onSave={onSave} />);
+  fireEvent.drop(container.firstElementChild!, {
+    dataTransfer: { types: ["Files"], files: [file("memo.txt", "text/plain")] },
+  });
+  await act(() => Promise.resolve());
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames).toHaveLength(1);
+});
+
+it("이미지 파일을 끌어 놓으면 고른 것과 같이 들어간다", async () => {
+  const { container } = render(<LedEditor initial={null} onSave={() => {}} />);
+  fireEvent.drop(container.firstElementChild!, { dataTransfer: { types: ["Files"], files: [file("red.png")] } });
+  expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
+});
+
+it("파일을 끄는 동안만 덮개가 보이고, 파일이 아닌 끌기에는 안 뜬다", () => {
+  const { container } = render(<LedEditor initial={null} onSave={() => {}} />);
+  const root = container.firstElementChild!;
+  fireEvent.dragEnter(root, { dataTransfer: { types: ["text/plain"] } });
+  expect(screen.queryByText("놓으면 이미지가 파일 이름 순서대로 장이 돼요")).toBeNull();
+  fireEvent.dragEnter(root, { dataTransfer: { types: ["Files"] } });
+  expect(screen.getByText("놓으면 이미지가 파일 이름 순서대로 장이 돼요")).toBeTruthy();
+  fireEvent.dragLeave(root, { dataTransfer: { types: ["Files"] } });
+  expect(screen.queryByText("놓으면 이미지가 파일 이름 순서대로 장이 돼요")).toBeNull();
+});
+
+it("썸네일 위에 파일을 놓아도 장이 옮겨지지 않는다", async () => {
+  const onSave = vi.fn();
+  render(<LedEditor initial={addFrame(paint(blankPic(), 0, 0, 1))} onSave={onSave} />);
+  fireEvent.dragStart(btn("1장, 0.1초")); // 끝나지 않은 끌기가 남아 있어도
+  fireEvent.drop(btn("2장, 0.1초"), { dataTransfer: { types: ["Files"], files: [file("memo.txt", "text/plain")] } });
+  await act(() => Promise.resolve());
+  fireEvent.click(btn("저장"));
+  expect((onSave.mock.calls[0][0] as LedPic).frames[0].px[0]).toBe(1);
+});
+
+it("읽는 동안 initial이 바뀌면 읽은 결과를 버린다", async () => {
+  let release: (f: ReturnType<typeof px>[]) => void = () => {};
+  vi.mocked(readImageFrames).mockImplementation(() => new Promise((r) => (release = r)));
+  const onSave = vi.fn();
+  const next = paint(blankPic(), 0, 5, 1);
+  const { rerender } = render(<LedEditor initial={null} onSave={onSave} />);
+  pick([file("red.png")]);
+  rerender(<LedEditor initial={next} onSave={onSave} />);
+  await act(async () => release([px(RED, 0)]));
+  expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(btn("저장"));
+  expect(onSave.mock.calls[0][0]).toEqual(next);
 });
