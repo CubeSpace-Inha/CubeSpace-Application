@@ -1,6 +1,7 @@
 import { draftFrom, PURPOSE_MAX, type DraftReq, type DraftRes } from "@cubespace/protocol";
 import type { Ctx, Deps } from "./handler";
 import { dayOf, fail, installOf, json } from "./http";
+import { LlmError } from "./llm";
 
 function parseReq(body: unknown): DraftReq | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -26,8 +27,9 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   let answer: { value: unknown; tokens: number };
   try {
     answer = await d.llm.ask(d.prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills));
-  } catch {
-    // LlmError든 다른 오류든 원본은 로그에 싣지 않는다
+  } catch (e) {
+    // 답이 와서 토큰을 썼으면 실패여도 센다. LlmError든 다른 오류든 원본은 로그에 싣지 않는다
+    if (e instanceof LlmError && e.tokens > 0) await d.repo.bump(day, "llm", "all", 1, e.tokens);
     return fail(502, "llm");
   }
   await d.repo.bump(day, "llm", "all", 1, answer.tokens);

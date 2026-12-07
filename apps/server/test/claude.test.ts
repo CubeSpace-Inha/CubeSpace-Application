@@ -43,4 +43,14 @@ describe("claudeLlm", () => {
     parse.mockResolvedValue({ parsed_output: null, usage: {} });
     expect(await ask().catch((e: unknown) => e)).toBeInstanceOf(LlmError);
   });
+
+  it("빈 결과여도 쓴 토큰은 LlmError.tokens에 싣고, 답이 없으면 0이다", async () => {
+    const tokens = () => ask().catch((e: unknown) => (e as LlmError).tokens);
+    parse.mockRejectedValue(new Error("x"));
+    expect(await tokens()).toBe(0);
+    parse.mockResolvedValue({ parsed_output: null, usage: { input_tokens: 10, output_tokens: 5 } });
+    expect(await tokens()).toBe(15);
+    parse.mockResolvedValue({ parsed_output: null, usage: { input_tokens: NaN, output_tokens: -4 } });
+    expect(await tokens()).toBe(0);
+  });
 });

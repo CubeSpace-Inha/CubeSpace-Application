@@ -11,6 +11,7 @@ export function claudeLlm(o: { apiKey: string; model: string }): Llm {
   const client = new Anthropic({ apiKey: o.apiKey, timeout: 80_000, maxRetries: 0, logLevel: "off" });
   return {
     async ask(a) {
+      let tokens = 0;
       try {
         const message = await client.messages.parse({
           model: o.model,
@@ -19,14 +20,12 @@ export function claudeLlm(o: { apiKey: string; model: string }): Llm {
           messages: [{ role: "user", content: a.user }],
           output_config: { format: jsonSchemaOutputFormat(a.schema as Parameters<typeof jsonSchemaOutputFormat>[0]) },
         });
-        if (message.parsed_output == null) throw new LlmError();
-        return {
-          value: message.parsed_output,
-          tokens: count(message.usage?.input_tokens) + count(message.usage?.output_tokens),
-        };
+        tokens = count(message.usage?.input_tokens) + count(message.usage?.output_tokens);
+        if (message.parsed_output == null) throw new LlmError(tokens);
+        return { value: message.parsed_output, tokens };
       } catch {
-        // SDK 오류 글에는 요청 내용이 섞일 수 있어 종류만 넘긴다
-        throw new LlmError();
+        // SDK 오류 글에는 요청 내용이 섞일 수 있어 종류와 쓴 토큰만 넘긴다
+        throw new LlmError(tokens);
       }
     },
   };

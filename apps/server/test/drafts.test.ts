@@ -160,6 +160,16 @@ describe("POST /drafts", () => {
     expect(dayOf(NOW)).not.toBe(dayOf(NOW + 86_400_000));
   });
 
+  it("LLM이 토큰을 쓰고 실패해도 그 토큰이 하루 상한에 들어간다", async () => {
+    let asked = 0;
+    const llm: Llm = { ask: () => (asked++, Promise.reject(new LlmError(15))) };
+    const s = setup({ llm, limits: { llmTokensPerDay: 15 } });
+    const key = await withKey(s);
+    expect(await call(s.handler, "POST", "/drafts", { body: body(), key })).toMatchObject({ status: 502 });
+    expect(await call(s.handler, "POST", "/drafts", { body: body(), key })).toMatchObject({ status: 429 });
+    expect(asked).toBe(1);
+  });
+
   it("LLM이 던지면 502이고 로그에 원본 메시지가 없다", async () => {
     const boom = { ask: () => Promise.reject(Object.assign(new LlmError(), { cause: "원본-오류" })) };
     const plain = { ask: () => Promise.reject(new Error("원본-오류")) };
