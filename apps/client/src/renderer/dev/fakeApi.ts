@@ -239,7 +239,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     },
     setShare(on) {
       if (on && !current.settings.prefs.usageLog) return Promise.reject(new Error("사용 기록 모으기를 먼저 켜 주세요"));
-      // core의 꺼진 cloud는 동의를 기록하지 않는다
+      // core의 꺼진 cloud는 snapshot의 동의를 바꾸지 않는다(끄기만 install.json에 남긴다)
       if (current.cloud.on) push({ ...current, cloud: { ...current.cloud, share: on } });
       return Promise.resolve();
     },

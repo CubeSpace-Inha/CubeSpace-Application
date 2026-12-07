@@ -55,6 +55,25 @@ type Install = { url: string; key: string | null; share: boolean };
 const whyOf = (status: number): SampleWhy =>
   status === 429 ? "limit" : status === 400 || status === 404 ? "bad" : "down";
 
+function readIn(dir: string, name: string): unknown {
+  try {
+    return JSON.parse(readFileSync(join(dir, name), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function writeIn(dir: string, name: string, v: unknown, log: (m: string) => void): void {
+  try {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, name);
+    writeFileSync(file + ".tmp", JSON.stringify(v), { mode: 0o600 });
+    renameSync(file + ".tmp", file);
+  } catch (e) {
+    log(`[core] 클라우드 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
+  }
+}
+
 // 초안 내용은 부르는 쪽(draftFrom)이 라이브러리와 대조해 따로 검사한다. 여기서는 겉모양만 본다
 function isDraftRes(x: unknown): x is DraftRes {
   const r = x as Partial<Record<keyof DraftRes, unknown>> | null;
@@ -98,28 +117,18 @@ export function createCloud(o: {
       feedback() {},
       flush: async () => {},
       share: () => false,
-      setShare() {},
+      // 꺼진 동안 끈 동의도 남긴다: 같은 주소로 돌아왔을 때 되살아나지 않게. 켜기 · 새 파일은 쓰지 않는다
+      setShare(on) {
+        if (on || !dir) return;
+        const saved = readIn(dir, INSTALL_FILE) as Partial<Install> | null;
+        if (saved?.share === true) writeIn(dir, INSTALL_FILE, { ...saved, share: false }, o.log);
+      },
     };
   }
   const ms = o.ms ?? { draft: DRAFT_MS, call: CALL_MS };
 
-  const read = (name: string): unknown => {
-    try {
-      return JSON.parse(readFileSync(join(dir, name), "utf8"));
-    } catch {
-      return null;
-    }
-  };
-  const write = (name: string, v: unknown) => {
-    try {
-      mkdirSync(dir, { recursive: true });
-      const file = join(dir, name);
-      writeFileSync(file + ".tmp", JSON.stringify(v), { mode: 0o600 });
-      renameSync(file + ".tmp", file);
-    } catch (e) {
-      o.log(`[core] 클라우드 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
-    }
-  };
+  const read = (name: string): unknown => readIn(dir, name);
+  const write = (name: string, v: unknown) => writeIn(dir, name, v, o.log);
 
   // 다른 서버에서 받은 키 · 동의 · 평가는 이 서버로 가져가지 않는다
   const saved = read(INSTALL_FILE) as Partial<Install> | null;

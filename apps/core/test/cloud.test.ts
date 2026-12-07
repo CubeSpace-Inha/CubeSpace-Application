@@ -157,8 +157,21 @@ describe("꺼짐", () => {
     expect(cloud.share()).toBe(false);
     expect(store.get().cloud).toEqual({ on: false, share: false });
     expect(calls).toEqual([]);
+    cloud.setShare(false);
     expect(existsSync(join(dir, INSTALL_FILE))).toBe(false);
     expect(existsSync(join(dir, OUTBOX_FILE))).toBe(false);
+  });
+
+  it("꺼진 동안 끈 동의는 같은 주소로 다시 켜도 꺼져 있고 키는 남는다", () => {
+    writeJson(INSTALL_FILE, { url: URL0, key: "old-key", share: true });
+    expect(setup().cloud.share()).toBe(true);
+    const off = setup({ url: null });
+    off.cloud.setShare(true); // 꺼진 cloud는 동의를 켜지 않는다
+    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: "old-key", share: true });
+    off.cloud.setShare(false);
+    expect(off.store.get().cloud).toEqual({ on: false, share: false });
+    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: "old-key", share: false });
+    expect(setup().cloud.share()).toBe(false);
   });
 });
 
