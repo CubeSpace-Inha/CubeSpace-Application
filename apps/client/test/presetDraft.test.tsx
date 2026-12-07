@@ -1,3 +1,4 @@
+import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
@@ -40,6 +41,10 @@ async function renderPresets(scn: string | Snapshot = "good", path = "/presets")
 const type = (name: string, value: string) =>
   fireEvent.change(screen.getByRole("textbox", { name }), { target: { value } });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+const review = async () => {
+  press("검토하기");
+  await settle();
+};
 const status = () => screen.getByRole("status").textContent;
 const sheet = () => screen.getByRole("complementary", { name: "프리셋" });
 const lib = () => screen.getByRole("complementary", { name: "프리셋 목록" });
@@ -57,20 +62,24 @@ async function finished(scn: string | Snapshot = "good") {
   await lines(5);
   return fake;
 }
-const pickSkill = (re: RegExp) => {
+const pickSkill = (name: string) => {
   press("스킬 넣기");
-  fireEvent.click(within(screen.getByRole("group", { name: "넣을 스킬" })).getByRole("button", { name: re }));
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "넣을 스킬" })).getByRole("checkbox", { name: `${name} 선택` }),
+  );
+  press("적용");
 };
 
-it("[새 프리셋] 바로 뒤에는 첫 말과 견본 용도와 글 상자가 있다", async () => {
-  await renderPresets();
-  expect(screen.queryByRole("textbox", { name: "용도" })).toBeNull();
-  press("새 프리셋");
+it("홈에서 AI를 처음 열면 용도 입력에 초점이 있고 작업 크기만 고를 수 있다", async () => {
+  const fake = await renderPresets("good", "/home");
+  const generate = vi.spyOn(fake.api, "draftUsage");
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
   expect(screen.getByText(/어떤 일에 쓸 프리셋을 만들까요/)).toBeTruthy();
-  expect(screen.getByRole("textbox", { name: "용도" })).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: /견본|개발|슬라이드|데이터/ }).length).toBeGreaterThan(0);
-  expect(within(sheet()).getByText("왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요.")).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "용도" }));
+  expect(screen.getByRole("group", { name: "견본 용도" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "작업 크기: 큰 작업" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "작업 설정" })).toBeNull();
+  expect(generate).not.toHaveBeenCalled();
 });
 
 it("숨겼거나 모르는 틀의 견본 용도 단추는 없다", async () => {
@@ -99,7 +108,7 @@ it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async 
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(true);
   await lines(4);
   expect(done()).toBe(5);
-  expect(screen.getByText(/오른쪽에서 할 일을 고치고 스킬을 넣거나 빼세요/)).toBeTruthy();
+  expect(screen.getByRole("region", { name: "검토 결과" })).toBeTruthy();
   expect(nameBox().value).toBe(PURPOSE);
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(false);
 });
@@ -156,10 +165,50 @@ it("초안을 만들지 못하면 알리고 다시 보낼 수 있다", async () 
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(false);
 });
 
+it("기본 설정으로 초안을 만들고 프리셋에서 변경한 설정을 검토·저장·재편집한다", async () => {
+  const fake = await renderPresets();
+  const generate = vi.spyOn(fake.api, "draftUsage");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  await lines(5);
+  expect(generate).toHaveBeenCalledWith(PURPOSE, "big");
+  press("작업 설정");
+  await settle();
+  const choose = (name: string, value: string) =>
+    fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
+  choose("모델", "preview");
+  choose("생각 세기", "high");
+  choose("스킬 연결", "manual");
+  choose("파일 권한", "read");
+  type("작업 폴더", "/workspace/slides");
+  const settings = {
+    model: "preview",
+    effort: "high",
+    autoSkills: false,
+    readOnly: true,
+    workDir: "/workspace/slides",
+  };
+  expect(screen.queryByRole("button", { name: "확정" })).toBeNull();
+  await review();
+  press("확정");
+  await settle();
+  const saved = (await fake.api.getSnapshot()).usages.at(-1)!;
+  expect(saved.runSettings).toEqual(settings);
+  expect(saved.stages.every((st) => st.access === "read")).toBe(true);
+  press("고치기");
+  press("작업 설정");
+  await settle();
+  expect(screen.getByDisplayValue("/workspace/slides")).toBeTruthy();
+  await review();
+  choose("생각 세기", "low");
+  expect(screen.queryByRole("button", { name: "확정" })).toBeNull();
+});
+
 it("견본 용도를 누르면 그 글로 보낸다", async () => {
   await renderPresets();
   press("새 프리셋");
-  const first = screen.getAllByRole("button").find((b) => b.className === "btn sm")!;
+  const first = within(screen.getByRole("group", { name: "견본 용도" })).getAllByRole("button")[0]!;
   const purpose = first.textContent!;
   fireEvent.click(first);
   await settle();
@@ -172,7 +221,7 @@ it("저장하면 목록에 생기고, 고른 큐브에 저장 직후 담긴다",
   const fake = await finished();
   const add = vi.spyOn(fake.api, "addCubeSetting");
   press("큐브 C");
-  press("저장");
+  press("확정");
   await settle();
   expect(status()).toBe(`‘${PURPOSE}’ 프리셋을 저장하고 큐브 C에 담았어요`);
   expect(screen.getByRole("heading", { name: "큐브 전환 목록 5" })).toBeTruthy();
@@ -185,17 +234,19 @@ it("저장하면 목록에 생기고, 고른 큐브에 저장 직후 담긴다",
 it("범위를 고르면 그 범위로 담긴다", async () => {
   const fake = await finished();
   const add = vi.spyOn(fake.api, "addCubeSetting");
+  press("큐브 B"); // 전체 과정에서 구현만으로 변경
   fireEvent.click(within(screen.getByRole("group", { name: "담을 범위" })).getByRole("button", { name: "구현" }));
   press("큐브 B");
   expect(screen.getByRole("button", { name: "큐브 B" }).textContent).toContain("구현만");
-  press("저장");
+  press("확정");
   await settle();
   expect(add).toHaveBeenCalledWith(1, { usage: "u6", stage: "implement" });
+  expect((await fake.api.getSnapshot()).cubes[1]!.settings).toEqual([{ usage: "u6", stage: "implement" }]);
 });
 
-it("새 프리셋은 큐브를 고르지 않아도 전환 목록에 생긴다", async () => {
+it("큐브를 고르지 않아도 새 프리셋을 확정하면 전환 목록에 생긴다", async () => {
   await finished();
-  press("저장");
+  press("확정");
   await settle();
   expect(status()).toBe(`‘${PURPOSE}’ 프리셋을 저장했어요`);
   expect(screen.getByRole("heading", { name: "큐브 전환 목록 5" })).toBeTruthy();
@@ -207,7 +258,8 @@ it("새 프리셋은 큐브를 고르지 않아도 전환 목록에 생긴다", 
 it("같은 이름이면 저장하지 않고 알리며 초안이 남는다", async () => {
   await finished();
   fireEvent.change(nameBox(), { target: { value: "웹 앱 개발" } });
-  press("저장");
+  await review();
+  press("확정");
   await settle();
   expect(status()).toBe("같은 이름의 프리셋이 있어요. 이름을 바꿀 수 있어요".replace("바꿀 수 있어요", "바꿔 주세요"));
   expect(nameBox().value).toBe("웹 앱 개발");
@@ -222,7 +274,7 @@ it("저장한 뒤 담다가 하나가 실패해도 다시 저장하지 않고 �
   fake.api.addCubeSetting = (slot, line) => (slot === 2 ? Promise.reject(new Error("안 돼요")) : add(slot, line));
   press("큐브 A");
   press("큐브 C");
-  press("저장");
+  press("확정");
   await settle();
   expect(status()).toBe("큐브 C에는 담지 못했어요");
   expect(save).toHaveBeenCalledTimes(1);
@@ -246,7 +298,7 @@ it("담기 직전에 그 자리의 큐브가 달라졌으면 그 큐브는 건�
   const next = structuredClone(FIXTURES.good!);
   next.cubes[2]!.mac4 = "ZZ:99"; // 다른 큐브가 C 자리에 등록됐다
   act(() => fake.push(next));
-  press("저장");
+  press("확정");
   await settle();
   expect(status()).toBe("큐브 C에는 담지 못했어요");
   expect(add).toHaveBeenCalledTimes(1);
@@ -262,7 +314,8 @@ it("고치기는 초안으로 불러오고 저장하면 판이 하나 오른다"
   fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
   fireEvent.change(screen.getByRole("textbox", { name: "기획 할 일 1" }), { target: { value: "목표를 한 줄로" } });
   fireEvent.blur(screen.getByRole("textbox", { name: "기획 할 일 1" }));
-  press("고친 판 저장");
+  await review();
+  press("확정");
   await settle();
   expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
   const row = within(lib()).getByRole("button", { name: /^발표 자료 프리셋/ });
@@ -282,37 +335,55 @@ it("고치는 중인 초안에서 큐브를 고르면 그 프리셋에 바로 �
   expect(save).not.toHaveBeenCalled();
 });
 
-it("저장한 프리셋에서 스킬을 넣으면 바로 판이 오른다", async () => {
+it("저장한 프리셋에서 스킬을 넣으면 새 초안에만 보인다", async () => {
   await renderPresets("good", "/presets?open=u4");
   expect(screen.getByRole("button", { name: "스킬 넣기" }).getAttribute("aria-expanded")).toBe("false");
-  pickSkill(/frontend-design/); // 이미 받은 스킬
+  pickSkill("frontend-design"); // 이미 받은 스킬
   await settle();
-  expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
+  expect(screen.getByRole("button", { name: "검토하기" })).toBeTruthy();
+  expect(within(lib()).getByRole("button", { name: /^발표 자료 프리셋, 강의자료 틀 1판/ })).toBeTruthy();
   expect(screen.queryByRole("group", { name: "넣을 스킬" })).toBeNull();
   expect(within(sheet()).getByText("frontend-design")).toBeTruthy();
 });
 
-it("저장한 프리셋의 스킬을 빼면 판이 오른다", async () => {
-  await renderPresets("good", "/presets?open=u4");
-  pickSkill(/frontend-design/);
-  await settle();
-  press("기획에서 frontend-design 빼기");
-  await settle();
-  expect(status()).toBe("‘발표 자료’ 프리셋을 3판으로 저장했어요");
+it("저장한 단계에서 스킬을 빼면 초안에서 빠지고 확정 뒤에 판이 오른다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /작성/ }));
+  press("작성에서 theme-factory 빼기");
   expect(within(sheet()).getByText("스킬 없음")).toBeTruthy();
+  expect((await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!.version).toBe(1);
+  await review();
+  press("확정");
+  await settle();
+  const saved = (await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!;
+  expect(saved.version).toBe(2);
+  expect(saved.stages.find((s) => s.title === "작성")!.skills).toEqual([]);
 });
 
 it("넣을 목록은 그 과정에 없는 스킬 전부이고 표지가 있다", async () => {
   await renderPresets("good", "/presets?open=u4");
   press("스킬 넣기");
-  const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button");
+  const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button", { name: /상세 보기$/ });
   expect(rows).toHaveLength(4);
-  const by = (n: string) => rows.find((r) => r.textContent!.includes(n))!;
-  expect(by("theme-factory").textContent).toContain("설치 필요");
-  expect(by("theme-factory").textContent).toContain("스킬");
+  const by = (n: string) => rows.find((r) => r.getAttribute("aria-label")!.startsWith(n))!.closest("article")!;
+  expect(by("theme-factory").textContent).toContain("205,413");
+  expect(within(by("theme-factory")).getByRole("img", { name: "Anthropic 공식 저장소" })).toBeTruthy();
+  expect(by("theme-factory").textContent).not.toContain("anthropics/skills");
   expect(by("my-notes").textContent).toContain("내 PC");
-  expect(by("my-notes").textContent).toContain("검증 안 됨");
-  expect(by("frontend-design").textContent).not.toContain("설치 필요");
+  expect(within(by("my-notes")).queryByRole("img")).toBeNull();
+  press("my-notes 상세 보기");
+  expect(screen.getByText("설치됨 · 검증 안 됨")).toBeTruthy();
+});
+
+it("자동으로 연결된 스킬을 저장본에서 받아도 프리셋을 다시 수정하지 않는다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  press(/3 작성/);
+  press("theme-factory 설치");
+  press("받기");
+  await settle();
+  expect((await fake.api.getSnapshot()).skills.find((k) => k.name === "theme-factory")!.installed).toBe(true);
+  expect(screen.queryByRole("button", { name: "theme-factory 설치" })).toBeNull();
+  expect(screen.getByRole("button", { name: "고치기" })).toBeTruthy();
 });
 
 const withState = (state: Record<string, "hidden" | "revoked">): Snapshot => ({
@@ -323,11 +394,9 @@ const withState = (state: Record<string, "hidden" | "revoked">): Snapshot => ({
 it("스킬 넣기 목록에 숨긴 · 철회된 스킬이 없다", async () => {
   await renderPresets(withState({ "theme-factory": "hidden", "brand-guidelines": "revoked" }), "/presets?open=u4");
   press("스킬 넣기");
-  const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button");
-  expect(rows).toHaveLength(2);
-  expect(
-    rows.some((r) => r.textContent!.includes("theme-factory") || r.textContent!.includes("brand-guidelines")),
-  ).toBe(false);
+  const archive = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  expect(archive.getByRole("checkbox", { name: "my-notes 선택" })).toBeTruthy();
+  expect(archive.queryByRole("checkbox", { name: /theme-factory|brand-guidelines/ })).toBeNull();
 });
 
 it("철회된 스킬 칩에 철회됨이 보인다", async () => {
@@ -345,16 +414,16 @@ it("철회된 스킬 칩에 철회됨이 보인다", async () => {
 it("설치 필요인 스킬을 고르면 확인을 묻고 받는다", async () => {
   const fake = await renderPresets("good", "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");
-  pickSkill(/theme-factory/);
+  pickSkill("theme-factory");
   const ask = screen.getByRole("dialog", { name: "스킬 받기" });
   expect(within(ask).getByText("theme-factory")).toBeTruthy();
   expect(within(ask).getByText(/github\.com\/anthropics\/skills\/tree\/.*\/skills\/theme-factory/)).toBeTruthy();
   expect(within(ask).getByText("Apache-2.0")).toBeTruthy();
   expect(install).not.toHaveBeenCalled();
-  fireEvent.click(within(ask).getByRole("button", { name: "받기" }));
+  fireEvent.click(within(ask).getByRole("button", { name: "설치하고 적용" }));
   await settle();
   expect(install).toHaveBeenCalledWith("anthropics-skills-theme-factory");
-  expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
+  expect((await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!.version).toBe(1);
   const chip = within(sheet()).getByText("theme-factory");
   expect(chip.querySelector("small")!.textContent).toBe("스킬"); // 받았으니 설치 필요가 아니다
 });
@@ -362,18 +431,20 @@ it("설치 필요인 스킬을 고르면 확인을 묻고 받는다", async () =
 it("확인에서 그만두면 받지 않고 목록으로 돌아간다", async () => {
   const fake = await renderPresets("good", "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");
-  pickSkill(/theme-factory/);
-  press("그만두기");
+  pickSkill("theme-factory");
+  press("선택으로 돌아가기");
   expect(install).not.toHaveBeenCalled();
   expect(screen.getByRole("group", { name: "넣을 스킬" })).toBeTruthy();
 });
 
-it("묻기를 꺼 두면 묻지 않고 받는다", async () => {
+it("단건 설치 확인을 꺼도 과정 적용 전에는 빠진 스킬을 안내한다", async () => {
   const s = structuredClone(FIXTURES.good!);
   s.settings.prefs.askInstall = false;
   const fake = await renderPresets(s, "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");
-  pickSkill(/theme-factory/);
+  pickSkill("theme-factory");
+  expect(install).not.toHaveBeenCalled();
+  press("설치하고 적용");
   await settle();
   expect(screen.queryByRole("dialog", { name: "스킬 받기" })).toBeNull();
   expect(install).toHaveBeenCalledTimes(1);
@@ -383,33 +454,34 @@ it("묻기를 꺼 두면 묻지 않고 받는다", async () => {
 it("통신이 안 돼 받지 못하면 알리고, 스킬은 프리셋에 설치 필요로 남는다", async () => {
   const fake = await finished();
   fake.api.installSkill = () => Promise.reject(new Error("지금은 받을 수 없어요"));
-  pickSkill(/theme-factory/);
-  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  pickSkill("theme-factory");
+  fireEvent.click(screen.getByRole("button", { name: "설치하고 적용" }));
   await settle();
   expect(status()).toBe("지금은 받을 수 없어요");
   const chip = within(sheet()).getByText("theme-factory");
-  expect(chip.querySelector("small")!.textContent).toBe("설치 필요");
+  expect(within(chip).getByRole("button", { name: "theme-factory 설치" })).toBeTruthy();
 });
 
 it("받은 파일이 목록과 달라 받지 못하면 알리기만 하고 넣지 않는다", async () => {
   const fake = await finished();
   fake.api.installSkill = () => Promise.reject(new Error("받은 파일이 목록과 달라요"));
-  pickSkill(/theme-factory/);
-  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  pickSkill("theme-factory");
+  fireEvent.click(screen.getByRole("button", { name: "설치하고 적용" }));
   await settle();
   expect(status()).toBe("받은 파일이 목록과 달라요");
-  expect(within(sheet()).queryByText("theme-factory")).toBeNull();
+  expect(within(sheet()).queryByRole("button", { name: /에서 theme-factory 빼기$/ })).toBeNull();
+  expect(screen.getByRole("alert").textContent).toBe("받은 파일이 목록과 달라요");
   expect(screen.queryByRole("dialog", { name: "스킬 받기" })).toBeNull();
 });
 
-it("통신이 안 되는데 저장한 프리셋이면 설치 필요로 넣어 저장하고 그렇게 알린다", async () => {
+it("통신이 안 되면 설치 필요로 초안에 넣고 알린다", async () => {
   const fake = await renderPresets("good", "/presets?open=u4");
   fake.api.installSkill = () => Promise.reject(new Error("지금은 받을 수 없어요"));
-  pickSkill(/theme-factory/);
-  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  pickSkill("theme-factory");
+  fireEvent.click(screen.getByRole("button", { name: "설치하고 적용" }));
   await settle();
-  expect(status()).toBe("지금은 받을 수 없어요. 스킬은 설치 필요로 넣고 2판으로 저장했어요");
-  expect(within(sheet()).getByText("theme-factory").querySelector("small")!.textContent).toBe("설치 필요");
+  expect(status()).toBe("지금은 받을 수 없어요");
+  expect(within(sheet()).getByRole("button", { name: "theme-factory 설치" })).toBeTruthy();
 });
 
 it("받는 동안 다른 프리셋을 고치기 시작하면 받은 스킬을 그 초안에 넣지 않고 알린다", async () => {
@@ -417,8 +489,8 @@ it("받는 동안 다른 프리셋을 고치기 시작하면 받은 스킬을 �
   let finish!: () => void;
   fake.api.installSkill = () => new Promise<void>((r) => (finish = r));
   fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
-  pickSkill(/theme-factory/);
-  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  pickSkill("theme-factory");
+  fireEvent.click(screen.getByRole("button", { name: "설치하고 적용" }));
   await settle();
   fireEvent.click(within(lib()).getByRole("button", { name: /^발표 자료 프리셋/ }));
   press("고치기");
@@ -426,7 +498,8 @@ it("받는 동안 다른 프리셋을 고치기 시작하면 받은 스킬을 �
   await settle();
   const told = screen.queryByRole("status")?.textContent;
   const save = vi.spyOn(fake.api, "saveUsage");
-  press("고친 판 저장");
+  await review();
+  press("확정");
   await settle();
   const before = FIXTURES.good!.usages.find((u) => u.id === "u4")!;
   expect(save.mock.calls[0]![0].stages.map((x) => x.skills)).toEqual(before.stages.map((x) => x.skills));
@@ -438,8 +511,8 @@ it("저장한 프리셋에서 받는 동안 고치기를 누르면 받은 스킬
   let finish!: () => void;
   fake.api.installSkill = () => new Promise<void>((r) => (finish = r));
   const save = vi.spyOn(fake.api, "saveUsage");
-  pickSkill(/theme-factory/);
-  fireEvent.click(screen.getByRole("button", { name: "받기" }));
+  pickSkill("theme-factory");
+  fireEvent.click(screen.getByRole("button", { name: "설치하고 적용" }));
   await settle();
   press("고치기");
   finish();
@@ -455,7 +528,7 @@ it("저장을 기다리는 동안 초안의 칸과 단추가 잠겨 고친 것�
     new Promise((_, rej) => (fail = () => rej(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"))));
   fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
   press("스킬 넣기");
-  press("저장");
+  press("확정");
   await settle();
   const sh = within(sheet());
   const off = (el: HTMLElement) => (el as HTMLInputElement | HTMLButtonElement).disabled;
@@ -477,25 +550,22 @@ it("저장을 기다리는 동안 초안의 칸과 단추가 잠겨 고친 것�
   expect(sh.getByRole("group", { name: "넣을 스킬" })).toBeTruthy();
 });
 
-it("저장한 프리셋의 스킬을 바꾸는 저장을 기다리는 동안 스킬 단추가 잠겨 두 번째 바꾸기가 묻히지 않는다", async () => {
+it("저장한 프리셋에서 연달아 뺀 두 스킬은 한 번 확정하면 함께 빠진다", async () => {
   const s = structuredClone(FIXTURES.good!);
   s.usages.find((u) => u.id === "u4")!.stages[0]!.skills = ["anthropics-skills-frontend-design", "pc-my-notes"];
   const fake = await renderPresets(s, "/presets?open=u4");
-  const real = fake.api.saveUsage;
-  let go!: () => void;
-  fake.api.saveUsage = (d, id) => new Promise((res) => (go = () => res(real(d, id))));
-  const second = () => screen.getByRole("button", { name: "기획에서 my-notes 빼기" }) as HTMLButtonElement;
-  const add = () => screen.getByRole("button", { name: "스킬 넣기" }) as HTMLButtonElement;
+  const save = vi.spyOn(fake.api, "saveUsage");
   press("기획에서 frontend-design 빼기");
-  expect([second().disabled, add().disabled]).toEqual([true, true]);
-  go();
-  await settle();
-  expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
-  expect([second().disabled, add().disabled]).toEqual([false, false]);
   press("기획에서 my-notes 빼기");
-  go();
-  await settle();
   expect(within(sheet()).getByText("스킬 없음")).toBeTruthy();
+  expect(save).not.toHaveBeenCalled();
+  await review();
+  press("확정");
+  await settle();
+  const saved = (await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!;
+  expect(saved.version).toBe(2);
+  expect(saved.stages[0]!.skills).toEqual([]);
+  expect(save).toHaveBeenCalledTimes(1);
 });
 
 it("초안의 할 일을 고치고 더하고 지운다", async () => {
@@ -539,6 +609,7 @@ it("말로 고치면 초안에 들어간다", async () => {
   fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByRole("button", { name: /기획/ }));
   type("바꿀 것", "검토에서 성능도 봐 줘");
   press("보내기");
+  await settle();
   expect(screen.getByText("검토에서 성능도 봐 줘", { selector: ".u" })).toBeTruthy();
   expect(screen.getByText("검토 과정에 한 줄로 넣었어요. 오른쪽에서 문장을 다듬거나 지울 수 있어요.")).toBeTruthy();
   const pipe = screen.getByRole("group", { name: "과정" });
@@ -548,18 +619,20 @@ it("말로 고치면 초안에 들어간다", async () => {
   );
 });
 
-it("과정 이름이 없는 말은 일하는 태도에 들어간다", async () => {
+it("대상을 알 수 없는 요청은 어느 단계인지 묻고 초안을 보존한다", async () => {
   await finished();
   type("바꿀 것", "꼼꼼하게");
   press("보내기");
-  expect(screen.getByText(/어느 과정인지 없어서 일하는 태도에 넣었어요/)).toBeTruthy();
-  expect(within(sheet()).getByText("꼼꼼하게")).toBeTruthy();
+  await settle();
+  expect(screen.getByText("어느 단계를 바꿀까요? 단계 이름을 알려 주세요.")).toBeTruthy();
+  expect(within(sheet()).queryByText("꼼꼼하게")).toBeNull();
 });
 
 it("저장한 프리셋에서 말로 고치면 초안으로 불러와 고친다", async () => {
   await renderPresets("good", "/presets?open=u4");
   type("바꿀 것", "기획에 청중 수준도 적어 줘");
   press("보내기");
+  await settle();
   expect(within(lib()).getByRole("heading", { name: "고치는 중" })).toBeTruthy();
   expect(screen.getByText(/‘발표 자료’ 1판을 불러왔어요/)).toBeTruthy();
   expect((screen.getByRole("textbox", { name: "기획 할 일 3" }) as HTMLInputElement).value).toBe(
@@ -616,14 +689,14 @@ it("스냅샷이 와도 대화 스크롤, 열린 스킬 목록, 열린 확인이
   const fake = await finished();
   const msgs = document.querySelector(".msgs") as HTMLElement;
   Object.defineProperty(msgs, "scrollTop", { value: 37, writable: true });
-  pickSkill(/theme-factory/);
+  pickSkill("theme-factory");
   expect(screen.getByRole("dialog", { name: "스킬 받기" })).toBeTruthy();
   const next = structuredClone(FIXTURES.good!);
   next.cubes[0]!.battPct = 33;
   act(() => fake.push(next));
   expect(msgs.scrollTop).toBe(37);
   expect(screen.getByRole("dialog", { name: "스킬 받기" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "그만두기" }));
+  fireEvent.click(screen.getByRole("button", { name: "선택으로 돌아가기" }));
   act(() => fake.push({ ...next, skills: next.skills.map((k) => ({ ...k })) }));
   expect(screen.getByRole("group", { name: "넣을 스킬" })).toBeTruthy(); // 목록도 열려 있다
 });
@@ -660,13 +733,15 @@ it("고친 판 알림은 저장 응답이 스냅샷보다 먼저 와도 새 판 
   const other = createFakeApi(structuredClone(FIXTURES.good!));
   let next!: Snapshot;
   other.api.onSnapshot((s) => (next = s));
-  fake.api.saveUsage = async (d, id) => {
-    const r = await other.api.saveUsage(d, id);
+  fake.api.reviewUsage = other.api.reviewUsage;
+  fake.api.saveUsage = async (...args) => {
+    const r = await other.api.saveUsage(...args);
     setTimeout(() => fake.push(next), 0);
     return r;
   };
   press("고치기");
-  press("고친 판 저장");
+  await review();
+  press("확정");
   await settle();
   expect(status()).toBe("‘발표 자료’ 프리셋을 2판으로 저장했어요");
 });
@@ -733,10 +808,7 @@ it("크기 단추를 누르면 둘을 고르는 메뉴가 뜨고 고른 것에 �
   fireEvent.click(sizeBtn());
   const menu = screen.getByRole("menu", { name: "작업 크기" });
   const items = within(menu).getAllByRole("menuitemradio");
-  expect(items.map((x) => x.textContent)).toEqual([
-    "큰 작업기획부터 검토까지 과정 넷을 차례로 거쳐요",
-    "작은 작업한 번에 끝내요. 할 일은 키워드로 정해요",
-  ]);
+  expect(items.map((x) => x.textContent)).toEqual(["큰 작업여러 단계로 시작해요", "작은 작업한 단계로 시작해요"]);
   expect(items.map((x) => x.getAttribute("aria-checked"))).toEqual(["true", "false"]);
   fireEvent.click(items[1]!);
   expect(screen.queryByRole("menu")).toBeNull();
@@ -805,44 +877,51 @@ it("작은 작업 초안은 두 걸음(용도 읽기, 바로 하기) 뒤에 고�
   expect(done()).toBe(0);
   await tick(750);
   expect(done()).toBe(1);
-  expect((screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "확정" }) as HTMLButtonElement).disabled).toBe(true);
   await tick(750);
   expect(done()).toBe(2);
-  expect((screen.getByRole("button", { name: "저장" }) as HTMLButtonElement).disabled).toBe(false);
+  expect((screen.getByRole("button", { name: "확정" }) as HTMLButtonElement).disabled).toBe(false);
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(false);
   expect(within(sheet()).getByRole("heading", { name: "큐브에 담기" })).toBeTruthy();
   // 고른 과정은 0번에 머문다
   expect(within(within(sheet()).getByRole("group", { name: "과정" })).getAllByRole("button")).toHaveLength(1);
-  expect(within(sheet()).getByText("바로 하기", { selector: ".sdh b" })).toBeTruthy();
+  expect(within(sheet()).getByRole<HTMLInputElement>("textbox", { name: "단계 이름" }).value).toBe("바로 하기");
 });
 
-it("작은 작업 초안의 말풍선은 작은 작업이라고 쓴다", async () => {
+it("작은 작업 초안의 말풍선에 실제 단계 수가 보인다", async () => {
   await smallFinished();
-  expect(screen.getByText(/작은 작업으로 만들어요/)).toBeTruthy();
-  expect(screen.getByText(/할 일 키워드 3개/)).toBeTruthy();
-  expect(screen.getByText("오른쪽에서 키워드와 스킬을 넣거나 빼세요. 더할 키워드를 아래에 적어도 돼요.")).toBeTruthy();
+  expect(screen.getByText(/1단계로 구성했어요/)).toBeTruthy();
+  expect(screen.getByText(/할 일 3개/)).toBeTruthy();
+  expect(screen.getByText("오른쪽에서 단계를 편집하거나 아래에 바꿀 내용을 적어 주세요.")).toBeTruthy();
 });
 
-it("작은 작업 칸은 할 일이 키워드 칩이고 키워드 더하기는 16자에서 잘린다", async () => {
+it("작은 작업에서 짧은 할 일을 문장으로 고치고 새 할 일과 함께 저장한다", async () => {
   await smallFinished();
   const sh = within(sheet());
-  expect(sh.queryByRole("textbox", { name: /할 일 1/ })).toBeNull();
-  expect(sh.getByText("오타 찾기", { selector: ".chipx" })).toBeTruthy();
-  const add = sh.getByRole("textbox", { name: "할 일 키워드 더하기" }) as HTMLInputElement;
-  expect(add.maxLength).toBe(16);
-  fireEvent.keyDown(add, { key: "Enter", target: { value: "가나다라마바사아자차카타파하가나다라마바" } });
-  expect(sh.getByText("가나다라마바사아자차카타파하가나", { selector: ".chipx" })).toBeTruthy();
-  fireEvent.click(sh.getByRole("button", { name: "오타 찾기 빼기" }));
-  expect(sh.queryByText("오타 찾기", { selector: ".chipx" })).toBeNull();
+  const first = sh.getByRole("textbox", { name: "바로 하기 할 일 1" }) as HTMLInputElement;
+  expect(first.value).toBe("오타 찾기");
+  const sentence = "인용문은 그대로 두고 본문에 있는 오타만 고쳐 줘";
+  fireEvent.change(first, { target: { value: sentence } });
+  fireEvent.blur(first);
+  const add = sh.getByRole("textbox", { name: "바로 하기에 할 일 더하기" }) as HTMLInputElement;
+  expect(add.maxLength).toBe(60);
+  fireEvent.keyDown(add, { key: "Enter", target: { value: "맞춤법" } });
+  press("할 일 2 지우기");
+  await review();
+  press("확정");
+  await settle();
+  expect(within(sheet()).getByText(sentence)).toBeTruthy();
+  expect(within(sheet()).getByText("맞춤법")).toBeTruthy();
+  expect(within(sheet()).queryByText("문장 다듬기")).toBeNull();
 });
 
-it("작은 작업 초안에 글을 보내면 키워드로 더한다", async () => {
+it("작은 작업 초안에 보낸 문장을 바로 하기 과정에 그대로 더한다", async () => {
   await smallFinished();
-  type("바꿀 것", "맞춤법 보기 그리고 아주아주아주 긴 키워드 문장입니다");
+  const sentence = "인용문은 그대로 두고 본문에 있는 오타만 고쳐 줘";
+  type("바꿀 것", sentence);
   press("보내기");
   await settle();
-  expect(screen.getByText("할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.")).toBeTruthy();
-  expect(within(sheet()).getByText("맞춤법 보기 그리고 아주아주아", { selector: ".chipx" })).toBeTruthy();
+  expect(within(sheet()).getByDisplayValue(sentence)).toBeTruthy();
   expect(sizeBtn().textContent).toBe("작은 작업");
 });
 
@@ -851,7 +930,7 @@ it("작은 작업을 담을 때는 범위 고르기가 없고 전체 과정으�
   expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
   const add = vi.spyOn(fake.api, "addCubeSetting");
   press("큐브 C");
-  press("저장");
+  press("확정");
   await settle();
   expect(add).toHaveBeenCalledWith(2, { usage: "u6", stage: "all" });
   expect(status()).toBe("‘오타 고치기’ 프리셋을 저장하고 큐브 C에 담았어요");
@@ -866,9 +945,8 @@ it("견본 용도는 고른 크기의 것만 보인다", async () => {
   await renderPresets();
   press("새 프리셋");
   const chips = () =>
-    screen
+    within(screen.getByRole("group", { name: "견본 용도" }))
       .getAllByRole("button")
-      .filter((b) => b.className === "btn sm")
       .map((b) => b.textContent);
   expect(chips()).toHaveLength(3);
   expect(chips()).not.toContain(SMALL);
@@ -880,7 +958,7 @@ it("견본 용도는 고른 크기의 것만 보인다", async () => {
 
 it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 잠겨 있고 담을 범위가 없다", async () => {
   await smallFinished();
-  press("저장");
+  press("확정");
   await settle();
   expect(sizeBtn().disabled).toBe(true);
   expect(sizeBtn().textContent).toBe("작은 작업");
@@ -921,8 +999,416 @@ it("저장한 프리셋을 고쳐 다시 저장해도 plan이 넘어간다", asy
   const fake = await renderPresets(snap, "/presets?open=u4");
   const save = vi.spyOn(fake.api, "saveUsage");
   press("고치기");
-  press("고친 판 저장");
+  press("검토하기");
+  await settle();
+  press("확정");
   await settle();
   expect(save.mock.calls[0]![0].plan).toEqual(plan);
   expect(save.mock.calls[0]![0]).not.toHaveProperty("from");
+});
+
+it("단계의 스킬 선택 창에서 많은 후보를 설명과 상태로 좁히고 선택한다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  const original = s.skills[0]!;
+  s.skills.push(
+    ...Array.from({ length: 100 }, (_, i) => ({
+      ...original,
+      id: `report-${i}`,
+      name: `리포트 ${i}`,
+      desc: i === 99 ? "CSV 표 만들기" : "문서 요약",
+    })),
+  );
+  await renderPresets(s, "/presets?open=u4");
+  press("스킬 넣기");
+  const dialog = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  const search = dialog.getByRole("searchbox", { name: "스킬 검색" });
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(search, { target: { value: " csv " } });
+  expect(dialog.getByText("리포트 99")).toBeTruthy();
+  expect(dialog.queryByText("리포트 98")).toBeNull();
+  fireEvent.click(dialog.getByRole("button", { name: "설치 필요" }));
+  expect(dialog.getByText("조건에 맞는 스킬이 없어요.")).toBeTruthy();
+  fireEvent.click(dialog.getByRole("button", { name: "설치됨" }));
+  fireEvent.click(dialog.getByRole("checkbox", { name: "리포트 99 선택" }));
+  press("적용");
+  await settle();
+  expect(screen.queryByRole("dialog", { name: "스킬 아카이브" })).toBeNull();
+  expect(within(sheet()).getByText("리포트 99")).toBeTruthy();
+});
+
+it("AI의 스킬 아카이브에서 용도·출처·권한으로 찾아 선택한 프리셋 단계에 넣는다", async () => {
+  const fake = await renderPresets();
+  press("스킬 아카이브");
+  const archive = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  const select = (label: string, value: string) =>
+    fireEvent.change(archive.getByRole("combobox", { name: label }), { target: { value } });
+  const category = within(archive.getByRole("group", { name: "용도 분류" })).getByRole("button", {
+    name: /화면 디자인/,
+  });
+  fireEvent.click(category);
+  expect(category.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(archive.getByRole("radio", { name: "공식" }));
+  fireEvent.click(archive.getByRole("radio", { name: "읽기 전용" }));
+  expect(archive.getByText("조건에 맞는 스킬이 없어요.")).toBeTruthy();
+  fireEvent.click(archive.getByRole("radio", { name: "읽기·쓰기" }));
+  select("담을 프리셋", "u4");
+  select("담을 과정", "plan");
+  fireEvent.click(archive.getByRole("checkbox", { name: "frontend-design 선택" }));
+  press("적용");
+  await settle();
+  expect(screen.getByRole("button", { name: "기획에서 frontend-design 빼기" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "검토하기" })).toBeTruthy();
+  expect((await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")?.version).toBe(1);
+});
+
+it("두 진입 경로에 보던 프리셋과 단계가 미리 선택되고 대상을 바꾸면 새 단계에 담는다", async () => {
+  await renderPresets("good", "/presets?open=u4");
+  const stage = FIXTURES.good!.usages.find((u) => u.id === "u4")!.stages[1]!;
+  fireEvent.click(within(screen.getByRole("group", { name: "과정" })).getByText(stage.title));
+  const combo = (name: string) => screen.getByRole("combobox", { name }) as HTMLSelectElement;
+  for (const entry of ["스킬 아카이브", "스킬 넣기"]) {
+    press(entry);
+    expect(combo("담을 프리셋").value).toBe("u4");
+    expect(combo("담을 과정").value).toBe(stage.key);
+    if (entry === "스킬 아카이브")
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "닫기" }));
+  }
+  fireEvent.change(combo("담을 프리셋"), { target: { value: "u2" } });
+  expect(combo("담을 과정").value).toBe("");
+  fireEvent.change(combo("담을 과정"), { target: { value: "plan" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "my-notes 선택" }));
+  press("적용");
+  await settle();
+  expect(nameBox().value).toBe("강의 슬라이드");
+  expect(within(sheet()).getByRole("button", { name: "기획에서 my-notes 빼기" })).toBeTruthy();
+  press("스킬 아카이브");
+  expect(combo("담을 프리셋").selectedOptions[0]?.textContent).toBe("강의 슬라이드");
+  expect(combo("담을 과정").value).toBe("plan");
+});
+
+it("공식 자료와 용도로 함께 검색하고 추가 전에 스타 출처를 확인한다", async () => {
+  await renderPresets();
+  press("스킬 아카이브");
+  const archive = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  const search = archive.getByRole("searchbox", { name: "스킬 검색" });
+  fireEvent.change(search, { target: { value: "공식 슬라이드" } });
+  expect(archive.getByRole("button", { name: "theme-factory 상세 보기" })).toBeTruthy();
+  expect(archive.queryByText("my-notes")).toBeNull();
+  expect(archive.getByRole("img", { name: "Anthropic 공식 저장소" })).toBeTruthy();
+  press("theme-factory 상세 보기");
+  const details = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
+  expect(details.getByText(/205,413/)).toBeTruthy();
+  expect(details.getByRole("link", { name: "스킬 원문 보기" }).getAttribute("href")).toContain("/blob/");
+  press("상세 닫기");
+  fireEvent.change(search, { target: { value: "" } });
+  fireEvent.click(archive.getByRole("radio", { name: "공식" }));
+  expect(archive.queryByText("my-notes")).toBeNull();
+  expect(archive.getAllByRole("img", { name: "Anthropic 공식 저장소" })).toHaveLength(3);
+});
+
+it("공식 회사와 GitHub 최소 스타 조건을 독립적으로 적용하고 선택을 유지한다", async () => {
+  const snapshot = structuredClone(FIXTURES.good!);
+  const base = snapshot.skills[0]!;
+  snapshot.skills.push(
+    {
+      ...base,
+      id: "goal",
+      name: "define-goal",
+      url: `https://github.com/openai/skills/tree/${"a".repeat(40)}/skills/.curated/define-goal`,
+    },
+    { ...base, id: "community", name: "team-skill", url: "https://github.com/example/team-skills" },
+    { ...base, id: "unknown", name: "old-skill", url: null },
+  );
+  await renderPresets(snapshot);
+  press("스킬 아카이브");
+  const archive = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  const selectSource = (name: string) => fireEvent.click(archive.getByRole("radio", { name }));
+  const check = (name: string) => archive.queryByRole("checkbox", { name: name + " 선택" });
+  selectSource("공식");
+  fireEvent.click(archive.getByRole("button", { name: "OpenAI" }));
+  expect(check("define-goal")).toBeTruthy();
+  expect(check("theme-factory")).toBeNull();
+  fireEvent.click(check("define-goal")!);
+  selectSource("GitHub");
+  expect(check("team-skill")).toBeTruthy();
+  expect(check("old-skill")).toBeNull();
+  expect(check("my-notes")).toBeNull();
+  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29366" } });
+  expect(check("define-goal")).toBeTruthy();
+  expect(check("team-skill")).toBeNull();
+  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29367" } });
+  expect(check("define-goal")).toBeNull();
+  expect(check("theme-factory")).toBeTruthy();
+  const stars = archive.getByRole("spinbutton", { name: "최소 스타 직접 입력" }) as HTMLInputElement;
+  expect(stars.value).toBe("29367");
+  fireEvent.change(stars, { target: { value: "10000" } });
+  const gauge = archive.getByRole("slider", { name: "최소 스타 수" }) as HTMLInputElement;
+  expect(gauge.value).toBe("10000");
+
+  selectSource("내 PC");
+  expect(check("my-notes")).toBeTruthy();
+  expect(archive.queryByRole("slider")).toBeNull();
+  fireEvent.click(archive.getByRole("button", { name: "검색 조건 초기화" }));
+  expect((check("define-goal") as HTMLInputElement).checked).toBe(true);
+  expect(check("old-skill")).toBeTruthy();
+});
+
+it("상세에서 담은 세부 작업과 내 지침은 적용한 과정의 초안에 들어간다", async () => {
+  const snapshot = structuredClone(FIXTURES.good!);
+  snapshot.skills.push({
+    ...snapshot.skills[0]!,
+    id: "canvas",
+    name: "json-canvas",
+    options: ["새 캔버스 만들기", "두 노드 연결하기"],
+  });
+  await renderPresets(snapshot, "/presets?open=u4");
+  press("스킬 넣기");
+  press("json-canvas 상세 보기");
+  press("두 노드 연결하기");
+  fireEvent.change(screen.getByRole("textbox", { name: "내 지침" }), {
+    target: { value: "흐름을 왼쪽에서 오른쪽으로 정리한다." },
+  });
+  press("선택에 담기");
+  expect((screen.getByRole("checkbox", { name: "json-canvas 선택" }) as HTMLInputElement).checked).toBe(true);
+  press("적용");
+  await settle();
+  expect(within(sheet()).getByDisplayValue("json-canvas · 두 노드 연결하기")).toBeTruthy();
+  expect(within(sheet()).getByDisplayValue("흐름을 왼쪽에서 오른쪽으로 정리한다.")).toBeTruthy();
+});
+
+it("프리셋을 선택하지 않아도 검색 결과를 일괄 설치하고 실패한 항목만 다시 받는다", async () => {
+  const fake = await renderPresets();
+  const real = fake.api.installSkill;
+  const install = vi
+    .spyOn(fake.api, "installSkill")
+    .mockImplementation((id) =>
+      id.endsWith("brand-guidelines") ? Promise.reject(new Error("다운로드 실패")) : real(id),
+    );
+  const before = (await fake.api.getSnapshot()).usages;
+  press("스킬 아카이브");
+  press("일괄 설치");
+  press("검색 결과 전체 선택");
+  press("선택한 2개 설치");
+  const confirm = screen.getByRole("region", { name: "일괄 설치 확인" });
+  expect(within(confirm).getByText("theme-factory")).toBeTruthy();
+  expect(within(confirm).getAllByText("Apache-2.0")).toHaveLength(2);
+  expect(install).not.toHaveBeenCalled();
+  press("2개 설치 시작");
+  await settle();
+  expect(install).toHaveBeenCalledTimes(2);
+  expect(screen.getByLabelText("brand-guidelines 설치 오류").textContent).toBe("다운로드 실패");
+  install.mockImplementation(real);
+  press("실패한 1개 다시 시도");
+  press("1개 설치 시작");
+  await settle();
+  expect(install).toHaveBeenCalledTimes(3);
+  expect(install.mock.calls[2]![0]).toBe("anthropics-skills-brand-guidelines");
+  expect((await fake.api.getSnapshot()).usages).toEqual(before);
+});
+
+it("검색을 바꿔도 일괄 선택을 유지하고 확인을 취소하면 설치하지 않는다", async () => {
+  const fake = await renderPresets();
+  const install = vi.spyOn(fake.api, "installSkill");
+  press("스킬 아카이브");
+  press("일괄 설치");
+  fireEvent.click(screen.getByRole("checkbox", { name: "theme-factory 선택" }));
+  fireEvent.change(screen.getByRole("searchbox", { name: "스킬 검색" }), { target: { value: "brand-guidelines" } });
+  press("검색 결과 전체 선택");
+  press("선택한 2개 설치");
+  press("선택으로 돌아가기");
+  expect(screen.getByRole("button", { name: "선택한 2개 설치" })).toBeTruthy();
+  expect(install).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: /브랜드·테마 1/ })).toBeTruthy();
+  press("검색 조건 초기화");
+  expect((screen.getByRole("searchbox", { name: "스킬 검색" }) as HTMLInputElement).value).toBe("");
+  expect(screen.getByRole("button", { name: /모든 용도 4/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "선택한 2개 설치" })).toBeTruthy();
+});
+
+it("설치 확인이 꺼져 있으면 즉시 순서대로 받고 진행 중에는 중복 실행을 막는다", async () => {
+  const snapshot = structuredClone(FIXTURES.good!);
+  snapshot.settings.prefs.askInstall = false;
+  const fake = await renderPresets(snapshot);
+  let finish!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const install = vi.spyOn(fake.api, "installSkill").mockImplementationOnce(() => waiting);
+  press("스킬 아카이브");
+  press("일괄 설치");
+  expect((screen.getByRole("checkbox", { name: "my-notes 선택" }) as HTMLInputElement).disabled).toBe(true);
+  press("검색 결과 전체 선택");
+  press("선택한 2개 설치");
+  expect(screen.getByRole("progressbar", { name: "설치 진행률" })).toBeTruthy();
+  const dialog = screen.getByRole("dialog", { name: "스킬 아카이브" });
+  expect((within(dialog).getByRole("button", { name: "닫기" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  expect(install).toHaveBeenCalledTimes(1);
+  finish();
+  await settle();
+  expect(install).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole("region", { name: "설치 결과" }).textContent).toContain("설치됨 2개");
+});
+
+it("프리셋을 고르기 전에도 상세 설명을 보고 닫으면 검색과 일괄 선택이 유지된다", async () => {
+  const fake = await renderPresets();
+  const install = vi.spyOn(fake.api, "installSkill");
+  press("스킬 아카이브");
+  expect((screen.getByRole("button", { name: "적용" }) as HTMLButtonElement).disabled).toBe(true);
+  const search = screen.getByRole("searchbox", { name: "스킬 검색" });
+  fireEvent.change(search, { target: { value: "theme" } });
+  press("theme-factory 상세 보기");
+  const info = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
+  const disclosure = info.getByText("상세 설명과 출처");
+  expect(disclosure.closest("details")!.open).toBe(true);
+  expect(info.getByText("theme-factory 견본 설명")).toBeTruthy();
+  expect(info.getByText("Apache-2.0")).toBeTruthy();
+  expect(info.getByRole("link", { name: "스킬 원문 보기" }).getAttribute("href")).toContain("/SKILL.md");
+  fireEvent.click(info.getByRole("button", { name: "상세 닫기" }));
+  expect((search as HTMLInputElement).value).toBe("theme");
+  press("일괄 설치");
+  const check = screen.getByRole("checkbox", { name: "theme-factory 선택" }) as HTMLInputElement;
+  fireEvent.click(check);
+  press("theme-factory 상세 보기");
+  fireEvent(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }), new Event("cancel", { cancelable: true }));
+  expect(screen.queryByRole("dialog", { name: "theme-factory 상세 정보" })).toBeNull();
+  expect(check.checked).toBe(true);
+  expect(screen.getByRole("button", { name: "선택한 1개 설치" })).toBeTruthy();
+  expect(install).not.toHaveBeenCalled();
+});
+
+it("하트로 거르고 검색을 바꿔도 여러 스킬을 한 과정의 초안에 함께 담는다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  const install = vi.spyOn(fake.api, "installSkill");
+  press("스킬 넣기");
+  press("my-notes 즐겨찾기");
+  press("즐겨찾기만 보기");
+  expect(screen.queryByRole("button", { name: "theme-factory 상세 보기" })).toBeNull();
+  fireEvent.click(screen.getByRole("checkbox", { name: "my-notes 선택" }));
+  press("즐겨찾기만 보기");
+  fireEvent.change(screen.getByRole("searchbox", { name: "스킬 검색" }), { target: { value: "theme" } });
+  fireEvent.click(screen.getByRole("checkbox", { name: "theme-factory 선택" }));
+  press("적용");
+  press("설치 없이 적용");
+  await settle();
+  expect(install).not.toHaveBeenCalled();
+  expect(within(sheet()).getByRole("button", { name: "기획에서 my-notes 빼기" })).toBeTruthy();
+  expect(within(sheet()).getByRole("button", { name: "기획에서 theme-factory 빼기" })).toBeTruthy();
+  expect(within(sheet()).getByRole("button", { name: "theme-factory 설치" })).toBeTruthy();
+  expect((await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!.stages[0]!.skills).toEqual([]);
+  press("스킬 아카이브");
+  expect(screen.getByRole("button", { name: "my-notes 즐겨찾기" }).getAttribute("aria-pressed")).toBe("true");
+  expect((screen.getByRole("checkbox", { name: "my-notes 선택" }) as HTMLInputElement).disabled).toBe(true);
+  press("my-notes 즐겨찾기");
+  press("즐겨찾기만 보기");
+  expect(screen.getByText("좋아요를 누른 스킬이 여기에 표시돼요.")).toBeTruthy();
+});
+
+it("여러 개 담기를 취소하면 초안이 생기지 않고, 다시 담아 확정하면 그 과정에만 저장된다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  const original = (await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!;
+  press(/3 작성/);
+  press("스킬 아카이브");
+  press("검색 결과 전체 선택");
+  press("취소");
+  expect(screen.getAllByRole("checkbox").every((e) => !(e as HTMLInputElement).checked)).toBe(true);
+  expect((screen.getByRole("button", { name: "적용" }) as HTMLButtonElement).disabled).toBe(true);
+  press("검색 결과 전체 선택");
+  press("적용");
+  press("설치 없이 적용");
+  await settle();
+  await review();
+  press("확정");
+  await settle();
+  const saved = (await fake.api.getSnapshot()).usages.find((u) => u.id === "u4")!;
+  expect(saved.version).toBe(original.version + 1);
+  expect(saved.stages[2]!.skills).toHaveLength(4);
+  expect(new Set(saved.stages[2]!.skills)).toEqual(new Set(FIXTURES.good!.skills.map((k) => k.id)));
+  expect(saved.stages.filter((s) => s.key !== saved.stages[2]!.key).map((s) => s.skills)).toEqual(
+    original.stages.filter((s) => s.key !== saved.stages[2]!.key).map((s) => s.skills),
+  );
+});
+
+it("선택만 하면 설치하지 않고 적용 때 미설치 목록을 보여 주며 사용 안 함은 선택에서 뺀다", async () => {
+  const fake = await renderPresets("good", "/presets?open=u4");
+  const install = vi.spyOn(fake.api, "installSkill");
+  press("스킬 아카이브");
+  const select = (name: string) => fireEvent.click(screen.getByRole("checkbox", { name: name + " 선택" }));
+  select("theme-factory");
+  select("my-notes");
+  press("my-notes 싫어요");
+  await settle();
+  expect((screen.getByRole("checkbox", { name: "my-notes 선택" }) as HTMLInputElement).disabled).toBe(true);
+  expect(install).not.toHaveBeenCalled();
+  press("적용");
+  const ask = within(screen.getByRole("dialog", { name: "스킬 받기" }));
+  expect(ask.getByText("theme-factory")).toBeTruthy();
+  expect(ask.queryByText("my-notes")).toBeNull();
+  expect(install).not.toHaveBeenCalled();
+  press("설치 없이 적용");
+  expect(within(sheet()).getByRole("button", { name: "theme-factory 설치" })).toBeTruthy();
+  expect(within(sheet()).queryByRole("button", { name: "기획에서 my-notes 빼기" })).toBeNull();
+  expect((await fake.api.getSnapshot()).settings.prefs.blockedSkills).toContain("pc-my-notes");
+});
+
+it("공개 스킬의 서버 합계를 표시하고 좋아요 취소와 사용 안 함을 반영한다", async () => {
+  const fake = await renderPresets();
+  const skill = (await fake.api.getSnapshot()).skills.find((k) => k.name === "theme-factory")!;
+  const sync = vi.spyOn(fake.api, "syncSkillLikes").mockImplementation(async (ids) => ({
+    [skill.id]: 8 + Number(ids.includes(skill.id)),
+  }));
+  press("스킬 아카이브");
+  await settle();
+  const like = screen.getByRole("button", { name: "theme-factory 즐겨찾기" });
+  expect(like.textContent).toBe("8");
+  fireEvent.click(like);
+  await settle();
+  expect(like.textContent).toBe("9");
+  press("theme-factory 싫어요");
+  await settle();
+  expect(like.textContent).toBe("8");
+  expect(like.getAttribute("aria-pressed")).toBe("false");
+  const card = within(like.closest("article")!);
+  const detail = card.getByRole("button", { name: "theme-factory 상세 보기" }) as HTMLButtonElement;
+  expect(detail.disabled).toBe(true);
+  expect((like as HTMLButtonElement).disabled).toBe(true);
+  expect((card.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
+  press("theme-factory 싫어요");
+  await settle();
+  expect(detail.disabled).toBe(false);
+  expect((like as HTMLButtonElement).disabled).toBe(false);
+  press("my-notes 즐겨찾기");
+  await settle();
+  expect(sync.mock.calls.flat(2)).not.toContain("pc-my-notes");
+  press("my-notes 즐겨찾기");
+});
+
+it("집계 연결이 복구되면 내 표를 동기화하고 늦은 이전 응답을 무시한다", async () => {
+  const fake = await renderPresets();
+  const id = (await fake.api.getSnapshot()).skills.find((k) => k.name === "theme-factory")!.id;
+  let finish!: (counts: Record<string, number>) => void;
+  const sync = vi
+    .spyOn(fake.api, "syncSkillLikes")
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    )
+    .mockResolvedValueOnce(null)
+    .mockResolvedValue({ [id]: 5 });
+  press("스킬 아카이브");
+  const like = screen.getByRole("button", { name: "theme-factory 즐겨찾기" });
+  fireEvent.click(like);
+  await settle();
+  expect(like.textContent).toBe("—");
+  expect(like.getAttribute("aria-pressed")).toBe("true");
+  fireEvent(window, new Event("online"));
+  await settle();
+  expect(sync.mock.lastCall?.[0]).toContain(id);
+  expect(like.textContent).toBe("5");
+  finish({ [id]: 2 });
+  await settle();
+  expect(like.textContent).toBe("5");
+  fireEvent.click(like);
+  await settle();
 });

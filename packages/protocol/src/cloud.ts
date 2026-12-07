@@ -15,7 +15,7 @@ export type FeedbackReq = {
   frameVersion: number;
   items: FeedbackLine[];
 };
-export type DraftReq = { purpose: string; size: WorkSize; log: boolean; consent: boolean };
+export type DraftReq = { customStages?: true; purpose: string; size: WorkSize; log: boolean; consent: boolean };
 export type DraftRes = { planId: string; promptVersion: string; libraryVersion: string; draft: UsageDraft };
 export type InstallRes = { key: string };
 export type CloudErrorCode = "bad" | "auth" | "notFound" | "limit" | "llm" | "server";

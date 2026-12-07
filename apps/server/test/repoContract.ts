@@ -45,6 +45,21 @@ export function repoContract(
       expect(await r.installOf("h2")).toBeNull();
     });
 
+    it("같은 설치의 선택은 교체되고 공개 스킬별 표는 설치당 하나씩 합산된다", async () => {
+      const r = await make();
+      await r.addInstall("i1", "h1", AT);
+      await r.addInstall("i2", "h2", AT);
+      const visible = ["a", "b"];
+      expect(await r.syncSkillLikes("i1", ["a", "b"], visible)).toEqual({ a: 1, b: 1 });
+      expect(await r.syncSkillLikes("i2", ["a"], visible)).toEqual({ a: 2, b: 1 });
+      expect(await r.syncSkillLikes("i1", ["a", "a"], visible)).toEqual({ a: 2 });
+      expect(await r.syncSkillLikes("i1", [], visible)).toEqual({ a: 1 });
+      expect(await r.syncSkillLikes("i1", [], ["b"])).toEqual({});
+      await Promise.all([r.syncSkillLikes("i1", ["a"], visible), r.syncSkillLikes("i1", ["b"], visible)]);
+      const totals = await r.syncSkillLikes("i2", [], visible);
+      expect(Object.values(totals)).toEqual([1]);
+    });
+
     it("bump는 더해지고 날 · 종류 · 칸마다 따로 센다", async () => {
       const r = await make();
       expect(await r.count(D1, "llm", "all")).toEqual(ZERO);

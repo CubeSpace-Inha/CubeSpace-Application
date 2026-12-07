@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { answerAi, AI_STEPS, clearAi, dialAi, failAi, startAi, stepAi, stopAi, tapAi } from "../src/ai";
 import { DEFAULT_FRAMES, frameInfos } from "../src/library";
+import { selectCubePreset } from "../src/presetRotation";
 import type { Cube, Snapshot, Usage } from "../src/snapshot";
 
 // 개발 틀(dev)의 프리셋. 과정마다 [key, 적힌 권한, 스킬]. 적힌 권한은 일부러 틀과 다르게 둘 수 있다
@@ -26,6 +27,7 @@ const s = {
 
 const cube = (more: Partial<Cube> = {}): Cube =>
   ({
+    slot: 0,
     mode: "ai",
     xy: [40, 60],
     link: "up",
@@ -163,14 +165,28 @@ describe("stepAi", () => {
     expect(c.ai!.phase).toBe("done");
   });
 
+  it("다음 프리셋을 골라도 실행 중인 쓰기 과정은 확인을 요청한다", () => {
+    const c = begun();
+    selectCubePreset(s, c, "u2", "all");
+    run(c, 3);
+    expect(c.ai!.phase).toBe("ask");
+  });
+
+  it("읽기 작업 중에 쓰기 프리셋으로 교체해도 진행 중인 작업은 계속 읽기로 돈다", () => {
+    const c = begun({ settings: [{ usage: "u2", stage: "all" }] });
+    selectCubePreset(s, c, "u1", "implement");
+    run(c, AI_STEPS);
+    expect(c.ai!.phase).toBe("done");
+  });
+
   it("전체 과정은 첫 과정으로 쓰기 여부를 본다. 모르면 쓰기로 본다", () => {
     const all = cube({ settings: [{ usage: "u2", stage: "all" }] });
     startAi(s, all, "일");
     run(all, 3);
     expect(all.ai!.phase).toBe("run"); // u2 첫 과정 plan = 읽기
     const lost = begun({ settings: [{ usage: "u2", stage: "all" }] });
-    lost.settings = [{ usage: "nope", stage: "all" }]; // 도는 중에 프리셋이 지워졌다
-    run(lost, 3);
+    const deleted = { ...s, usages: s.usages.filter((u) => u.id !== "u2") };
+    for (let i = 0; i < 3; i++) stepAi(deleted, lost);
     expect(lost.ai!.phase).toBe("ask");
   });
 
@@ -309,4 +325,14 @@ describe("dialAi", () => {
     expect(dialAi(c, 0, 1)).toBe(false);
     expect(c.effort).toBe(1);
   });
+});
+
+it("실행창에서 고른 모델은 이번 작업에만 쓰고 이전 모델의 세기를 상속하지 않는다", () => {
+  const snap = structuredClone(s);
+  const preset = snap.usages[0]!;
+  preset.runSettings = { model: "first", effort: "high", webSearch: true };
+  const c = cube();
+  startAi(snap, c, "일", { model: "second" });
+  expect(c.ai!.runSettings).toEqual({ model: "second", webSearch: true });
+  expect(preset.runSettings).toEqual({ model: "first", effort: "high", webSearch: true });
 });

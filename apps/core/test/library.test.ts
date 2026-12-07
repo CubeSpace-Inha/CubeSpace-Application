@@ -72,6 +72,22 @@ describe("저장본", () => {
     expect(existsSync(file())).toBe(false);
   });
 
+  it("이전 앱의 13개 목록을 오프라인에서 복원해 철회와 버전을 보존한다", () => {
+    const prior = withVersion(clone(), "released");
+    prior.skills = prior.skills.filter((s) => s.id.startsWith("anthropics-"));
+    prior.skills[0]!.state = "revoked";
+    prior.skills[0]!.version = 3;
+    expect(prior.skills).toHaveLength(13);
+    save(prior);
+    const offline = setup(null).lib;
+    expect(offline.current()).toEqual(prior);
+    const latest = withVersion(clone(), "expanded");
+    expect(offline.offer(latest)).toBe(false);
+    latest.skills[0] = prior.skills[0]!;
+    expect(offline.offer(latest)).toBe(true);
+    expect(offline.offer(prior)).toBe(false);
+  });
+
   it("읽을 수 있는 저장본이면 그것을 쓴다", () => {
     const saved = withVersion(clone(), "v2");
     saved.frames[0]!.name = "개발 새 이름";

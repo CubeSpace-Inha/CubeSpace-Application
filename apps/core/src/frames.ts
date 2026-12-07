@@ -5,6 +5,7 @@ import { frameInfos, stagesMatchFrame, type LibFrame, type Snapshot } from "@cub
 export function applyFrames(s: Snapshot, frames: LibFrame[]): void {
   s.frames = frameInfos(frames);
   for (const u of s.usages) {
+    if (u.customStages) continue;
     const f = frames.find((x) => x.id === u.frame);
     if (!f || !stagesMatchFrame(frames, u)) continue;
     u.stages.forEach((x, i) => {

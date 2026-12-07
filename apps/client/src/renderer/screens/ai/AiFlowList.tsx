@@ -81,10 +81,22 @@ export function AiFlowList({ flow, skills, thinking }: { flow: AiFlow[]; skills:
       );
     else if (f.kind === "prev")
       out.push(
-        <p key={f.id} className="fprev">
-          {CHECK}
-          {f.text} 끝
-        </p>,
+        f.result ? (
+          <details className="stageResult" key={f.id}>
+            <summary>
+              <b>{f.text} 끝</b>
+              <span>{f.result.split("\n")[0]}</span>
+            </summary>
+            <div className="fsay">
+              <Blocks text={f.result} />
+            </div>
+          </details>
+        ) : (
+          <p key={f.id} className="fprev">
+            {CHECK}
+            {f.text} 끝
+          </p>
+        ),
       );
     else
       out.push(

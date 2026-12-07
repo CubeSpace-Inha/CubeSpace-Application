@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { WorkSize } from "@cubespace/protocol";
 
 const SIZES: readonly (readonly [WorkSize, string, string])[] = [
-  ["big", "큰 작업", "기획부터 검토까지 과정 넷을 차례로 거쳐요"],
-  ["small", "작은 작업", "한 번에 끝내요. 할 일은 키워드로 정해요"],
+  ["big", "큰 작업", "여러 단계로 시작해요"],
+  ["small", "작은 작업", "한 단계로 시작해요"],
 ];
 
 // 작업 크기 그림(시안 szGlyph): 큰 작업은 이어진 점 넷(과정 넷), 작은 작업은 점 하나

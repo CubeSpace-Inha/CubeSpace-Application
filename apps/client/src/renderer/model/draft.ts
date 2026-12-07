@@ -1,15 +1,6 @@
-import {
-  isSmall,
-  KEYWORD_MAX,
-  NAME_MAX,
-  type FrameInfo,
-  type SampleWhy,
-  type Slot,
-  type Usage,
-  type UsageDraft,
-} from "@cubespace/protocol";
+import { TASK_MAX, NAME_MAX, type SampleWhy, type Slot, type Usage, type UsageDraft } from "@cubespace/protocol";
 
-export const LIMITS = { name: NAME_MAX, priority: 16, task: 60 };
+export const LIMITS = { name: NAME_MAX, priority: 16, task: TASK_MAX };
 
 // loads = 새 초안에서 저장 뒤 담을 큐브(고른 때의 큐브를 mac4로 기억한다)
 // 견본 초안의 까닭 글. core는 까닭 이름만 주고 글은 화면이 붙인다
@@ -20,11 +11,17 @@ export const SAMPLE_WHY: Record<SampleWhy, string> = {
   bad: "서버가 준 초안을 쓸 수 없었어요",
 };
 
-export type Draft = UsageDraft & { editId?: string; loads: { slot: Slot; mac4: string; stage: string }[] };
+export type Draft = UsageDraft & {
+  editId?: string;
+  baseVersion?: number;
+  loads: { slot: Slot; mac4: string; stage: string }[];
+};
 
 export function toDraft(u: Usage): Draft {
   return {
+    ...(u.runSettings && { runSettings: { ...u.runSettings } }),
     editId: u.id,
+    baseVersion: u.version,
     name: u.name,
     purpose: u.purpose,
     frame: u.frame,
@@ -54,9 +51,9 @@ const withStage = (d: Draft, stage: number, fn: (tasks: string[]) => string[]): 
   stages: d.stages.map((s, i) => (i === stage ? { ...s, tasks: fn(s.tasks) } : s)),
 });
 
-export function setTask(d: Draft, stage: number, index: number, text: string): Draft {
-  const t = text.trim().slice(0, LIMITS.task);
-  if (!t || d.stages[stage]?.tasks[index] === undefined) return d;
+export function setTask(d: Draft, stage: number, index: number, text: string, typing = false): Draft {
+  const t = (typing ? text : text.trim()).slice(0, LIMITS.task);
+  if ((!typing && !t) || d.stages[stage]?.tasks[index] === undefined) return d;
   return withStage(d, stage, (tasks) => tasks.map((x, i) => (i === index ? t : x)));
 }
 
@@ -83,31 +80,17 @@ export function toggleSkill(d: Draft, stage: number, skill: string): Draft {
   };
 }
 
-// 작은 작업의 할 일 키워드 더하기: 한 과정뿐이고 글자 수 한도에서 자른다. 이미 있으면 그대로 둔다
-export function addKeyword(d: Draft, text: string): Draft {
-  const k = text.trim().slice(0, KEYWORD_MAX);
-  if (!k || !d.stages[0] || d.stages[0].tasks.includes(k)) return d;
-  return withStage(d, 0, (tasks) => [...tasks, k]);
-}
-
 // 초안을 다 만들기까지의 걸음 수: 용도 읽기와 과정마다 하나. 초안을 받는 중(draft가 없음)이거나 비어 있으면 5로 둔다
 export const stepsOf = (d: Draft | null): number => (d ? d.stages.length + 1 : 5);
 
 // 만드는 중인가(progress가 걸음 수에 못 미침)
 export const isBuilding = (s: { draft: Draft | null; progress: number }): boolean => s.progress < stepsOf(s.draft);
 
-// 시안 send()의 초안 규칙: 작은 작업이면 글을 키워드로 넣는다. 큰 작업이면 글에 과정 이름이 있을 때 그 과정의 할 일로, 없으면 일하는 태도로 넣는다
-export function applyText(
-  frames: FrameInfo[],
-  d: Draft,
-  text: string,
-): { draft: Draft; reply: string; stage: number | null } {
+// 개발용 미리보기에서만 쓰는 첨삭 대역. 대상이 모호하면 원본을 돌려준다.
+export function applyText(d: Draft, text: string): { draft: Draft; reply: string; stage: number | null } {
   const t = text.trim();
   if (!t) return { draft: d, reply: "", stage: null };
-  if (isSmall(frames, d.frame)) {
-    return { draft: addKeyword(d, t), reply: "할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.", stage: 0 };
-  }
-  const i = d.stages.findIndex((s) => t.includes(s.title));
+  const i = d.stages.length === 1 ? 0 : d.stages.findIndex((s) => t.includes(s.title));
   if (i >= 0) {
     return {
       draft: addTask(d, i, t),
@@ -116,17 +99,17 @@ export function applyText(
     };
   }
   return {
-    draft: addPriority(d, t),
-    reply:
-      "어느 과정인지 없어서 일하는 태도에 넣었어요. 기획, 검토처럼 과정 이름을 넣어 적으면 그 과정의 할 일이 돼요.",
+    draft: d,
+    reply: "어느 단계를 바꿀까요? 단계 이름을 알려 주세요.",
     stage: null,
   };
 }
 
 // 저장하러 보낼 모양: 화면에서만 쓰는 칸(editId, loads)과 견본 표시(from, why)를 뺀다. plan은 남긴다
 export function toUsageDraft(d: Draft): UsageDraft {
-  const { editId, loads, from, why, ...rest } = d;
+  const { editId, baseVersion, loads, from, why, ...rest } = d;
   void editId;
+  void baseVersion;
   void loads;
   void from;
   void why;
@@ -144,3 +127,8 @@ export const scopeText = (d: { stages: { key: string; title: string }[] }, stage
 // 새 프리셋을 시작할 때 대화의 첫 말
 export const GREET =
   "어떤 일에 쓸 프리셋을 만들까요? 이번에 할 일 하나가 아니라, 같은 종류의 일에 계속 다시 쓸 용도를 적어 주세요.";
+
+export const withSkill = (d: Draft, key: string, id: string, on: boolean): Draft => {
+  const index = d.stages.findIndex((s) => s.key === key);
+  return index < 0 || d.stages[index]!.skills.includes(id) === on ? d : toggleSkill(d, index, id);
+};

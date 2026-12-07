@@ -1,6 +1,6 @@
 # 클라우드 서버
 
-라이브러리를 내려주고, Claude로 프리셋 초안을 만들고, 스킬 평가를 기록한다. Node 22 이상과 Postgres가 필요하다. 번들 하나(`dist/server.cjs`)로 돈다.
+라이브러리를 내려주고, Claude로 프리셋 초안을 만들고, 스킬 평가와 공개 스킬별 좋아요를 기록한다. Node 22 이상과 Postgres가 필요하다. 번들 하나(`dist/server.cjs`)로 돈다.
 
 ## 환경 변수
 
@@ -26,6 +26,12 @@
 3. `pnpm --filter @cubespace/server build`
 4. `node --env-file=apps/server/.env apps/server/dist/server.cjs migrate`
 5. 같은 명령에서 `migrate`를 빼고 실행한다.
+
+## 공개 스킬 좋아요
+
+앱은 기존 설치 키로 인증해 `POST /skill-likes`에 현재 좋아하는 공개 스킬 ID의 JSON 배열을 보낸다. 빈 배열은 해당 설치의 표를 모두 회수한다. 서버는 등록된 공개 스킬만 반영하고, 스킬 ID별 전체 설치의 표 수를 JSON 객체로 돌려준다. 집계에 없는 공개 스킬은 0표다. 네트워크가 복구되면 앱은 기기에 남긴 최신 선택을 다시 보낸다.
+
+기존 DB는 새 서버를 시작하기 전에 위 로컬 실행 절차의 `migrate` 명령으로 `skill_likes` 표를 추가한다.
 
 ## Postgres 시험
 

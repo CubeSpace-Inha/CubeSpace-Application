@@ -56,7 +56,7 @@ it("?open=으로 온 프리셋이 열려 있다", async () => {
 
 it("목록의 줄을 누르면 그 프리셋이 열린다", async () => {
   renderPresets("good");
-  expect(within(await sheet()).getByText("프리셋을 골라 보세요", { exact: false })).toBeTruthy();
+  expect(within(await sheet()).getByText("용도를 입력하면 여기에 프리셋 초안이 표시돼요.")).toBeTruthy();
   fireEvent.click(within(await lib()).getByRole("button", { name: /^웹 앱 개발 프리셋/ }));
   const sh = await sheet();
   expect(within(sh).getByText("웹 앱 개발")).toBeTruthy();
@@ -151,7 +151,7 @@ it("다른 프리셋으로 옮기면 지우기 준비가 풀린다", async () =>
   expect(screen.getByRole("button", { name: "프리셋 지우기" })).toBeTruthy();
 });
 
-it("저장한 프리셋이 없으면 안내만 보인다", async () => {
+it("저장한 프리셋이 없어도 새 프리셋과 스킬 아카이브를 열 수 있다", async () => {
   const s = structuredClone(FIXTURES.good!);
   s.usages = [];
   for (const c of s.cubes) c.settings = [];
@@ -164,7 +164,7 @@ it("저장한 프리셋이 없으면 안내만 보인다", async () => {
     within(l)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["새 프리셋"]);
+  ).toEqual(["새 프리셋", "스킬 아카이브"]);
 });
 
 it("저장한 것은 있는데 사용할 것이 없으면 사용할 묶음 자리에 안내가 선다", async () => {

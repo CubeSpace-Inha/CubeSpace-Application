@@ -3,7 +3,7 @@ import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { OK } from "../src/renderer/dev/fixtures";
 
 // 가짜 API도 core(apps/core/src/api.ts)와 같은 말로 거절해야 화면 시험이 실제 동작을 본다
-test("모르는 틀 · 틀과 다른 과정은 core와 같은 말로 거절한다", async () => {
+test("기존 프리셋의 틀을 검사하고, 검토한 초안에는 맞춤 단계를 허용한다", async () => {
   const s = structuredClone(OK);
   s.usages.push(
     { ...s.usages[0]!, id: "u8", frame: "gone" },
@@ -11,11 +11,14 @@ test("모르는 틀 · 틀과 다른 과정은 core와 같은 말로 거절한�
   );
   const { api } = createFakeApi(s);
   const d = await api.draftUsage("블로그 만들기", "big");
-  await expect(api.saveUsage({ ...d, frame: "gone" })).rejects.toThrow("틀을 찾을 수 없어요");
-  await expect(api.saveUsage({ ...d, stages: d.stages.slice(1) })).rejects.toThrow("과정이 틀과 달라요");
+  expect((await api.reviewUsage({ ...d, frame: "gone" })).errors.length).toBeGreaterThan(0);
+  const custom = { ...d, stages: d.stages.slice(1) };
+  await expect(api.saveUsage(custom)).rejects.toThrow("현재 초안을 다시 검토해 주세요");
   await expect(api.addCubeSetting(0, { usage: "u8", stage: "all" })).rejects.toThrow("틀을 찾을 수 없어요");
   await expect(api.addCubeSetting(0, { usage: "u9", stage: "all" })).rejects.toThrow("프리셋의 과정이 틀과 달라요");
-  expect(await api.saveUsage(d)).toBe("u10");
+  const review = await api.reviewUsage(custom);
+  expect(review.errors).toEqual([]);
+  expect(await api.saveUsage(custom, undefined, review.token)).toBe("u10");
 });
 
 test.each(["hidden", "revoked"] as const)("견본 초안은 core처럼 %s 스킬을 싣지 않는다", async (state) => {

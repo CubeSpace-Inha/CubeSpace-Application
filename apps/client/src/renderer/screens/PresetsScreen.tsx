@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import type { Usage } from "@cubespace/protocol";
+import type { Usage, PresetMessage } from "@cubespace/protocol";
 import { useOutletContext, useSearchParams } from "react-router";
-import { NO_DRAFT, useDraft, type DraftState } from "../layout/DraftContext";
+import { NEW_DRAFT, useDraft, type DraftState } from "../layout/DraftContext";
 import type { LayoutContext } from "../layout/AppLayout";
-import { applyText, GREET, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, type Draft } from "../model/draft";
+import { addTask, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, withSkill, type Draft } from "../model/draft";
 import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
 import { rise } from "../parts/motion";
 import { usePresetDrag } from "../hooks/usePresetDrag";
 import { PresetLib } from "./presets/PresetLib";
+import { PresetSkillArchive } from "./presets/PresetSkillArchive";
 import { Sheet } from "./presets/Sheet";
 import { Talk } from "./presets/Talk";
 import "./PresetsScreen.css";
@@ -20,26 +21,34 @@ export function PresetsScreen() {
   const { state, set, get } = useDraft();
   const [params] = useSearchParams();
   const open = params.get("open");
-  const [picked, setPicked] = useState<string | null>(open ?? (state.draft || state.msgs.length ? "draft" : null));
+  const [picked, setPicked] = useState<string | null>(open ?? "draft");
+  const [savedStages, setSavedStages] = useState<Record<string, string>>({});
+  const [archive, setArchive] = useState(false);
   const [scope, setScope] = useState("all");
-  const [saving, setSaving] = useState(false);
+
   const root = useRef<HTMLDivElement>(null);
   const now = useRef(s); // 저장을 기다리는 동안 바뀐 큐브 자리를 읽을 때 쓴다
   useEffect(() => {
     now.current = s;
   });
-  const wantFocus = useRef(false);
+  const wantFocus = useRef(!open && !state.draft && !isBuilding(state));
   // 이미 이 화면에 있을 때 ?open=이 바뀌어도 따라간다
   const [seen, setSeen] = useState(open);
   if (open !== seen) {
     setSeen(open);
-    if (open) setPicked(open);
+    setPicked(open ?? "draft");
   }
 
   const drag = usePresetDrag(s, api, toast);
   const isDraft = picked === "draft";
   const u = isDraft ? null : (s.usages.find((x) => x.id === picked) ?? null);
   // 화면이 열릴 때는 목록 · 대화 · 프리셋 칸이 차례로 올라오고, 다른 프리셋을 열면 대화와 프리셋 칸만 올라온다
+  const stageIndex = u
+    ? Math.max(
+        0,
+        u.stages.findIndex((st) => st.key === savedStages[u.id]),
+      )
+    : state.stage;
   const first = useRef(true);
   const id = isDraft ? "draft" : u?.id;
   useEffect(() => {
@@ -73,22 +82,25 @@ export function PresetsScreen() {
   });
 
   const newDraft = () => {
-    set({ ...NO_DRAFT, msgs: [{ who: "a", text: GREET }] });
+    set({ ...NEW_DRAFT });
     setPicked("draft");
     wantFocus.current = true;
   };
-  const startEdit = (p: Usage) => {
-    const draft = toDraft(p);
+  const startEdit = (p: Usage, change?: (d: Draft) => Draft, stageKey?: string) => {
+    const draft = change ? change(toDraft(p)) : toDraft(p);
     set({
       draft,
       msgs: [
         {
           who: "a",
-          text: `‘${p.name}’ ${p.version}판을 불러왔어요. 바꿀 것을 적거나 오른쪽에서 고친 뒤 저장하면 ${p.version + 1}판이 돼요.`,
+          text: `‘${p.name}’ ${p.version}판을 불러왔어요. 바꿀 것을 적거나 오른쪽에서 고친 뒤 검토하고 확정하면 ${p.version + 1}판이 돼요.`,
         },
       ],
       progress: stepsOf(draft),
-      stage: 0,
+      stage: Math.max(
+        0,
+        draft.stages.findIndex((x) => x.key === stageKey),
+      ),
       size: get().size,
     });
     setPicked("draft");
@@ -97,30 +109,115 @@ export function PresetsScreen() {
   };
   const edit = (fn: (d: Draft) => Draft) => {
     const cur = get();
-    if (cur.draft) set({ ...cur, draft: fn(cur.draft) });
+    if (!cur.draft || cur.saving) return;
+    const next = fn(cur.draft);
+    if (next === cur.draft) return;
+    const changed = JSON.stringify(toUsageDraft(next)) !== JSON.stringify(toUsageDraft(cur.draft));
+    set({
+      ...cur,
+      ...(changed ? { review: undefined, pending: undefined, request: undefined } : {}),
+      draft: next,
+      progress: isBuilding(cur) ? cur.progress : stepsOf(next),
+      stage: Math.min(cur.stage, next.stages.length - 1),
+    });
+  };
+  const review = async () => {
+    const cur = get();
+    const d = cur.draft;
+    if (!d || cur.pending || cur.saving) return;
+    const request = Symbol();
+    set({ ...cur, pending: "review", request, review: undefined });
+    try {
+      const result = await api.reviewUsage(toUsageDraft(d), d.editId, d.baseVersion);
+      if (get().request === request)
+        set({
+          ...get(),
+          request: undefined,
+          pending: undefined,
+          review: result,
+          reviewContext: [...result.errors, ...result.suggestions].join("\n"),
+        });
+    } catch (e) {
+      if (get().request === request)
+        set({
+          ...get(),
+          request: undefined,
+          pending: undefined,
+          review: { errors: [errText(e)], suggestions: [], writes: [] },
+        });
+    }
   };
   const send = (text: string) => {
     const t = text.trim();
-    if (!t || isBuilding(get())) return;
-    const base = u ? startEdit(u) : get(); // 저장한 프리셋에서 보내면 그 프리셋을 초안으로 불러와 고친다
+    if (!t || isBuilding(get()) || get().pending === "revise" || get().saving) return;
+    const base = u ? startEdit(u) : get();
     if (base.draft) {
-      const r = applyText(s.frames, base.draft, t);
-      set({
-        draft: r.draft,
-        msgs: [...base.msgs, { who: "u", text: t }, { who: "a", text: r.reply }],
-        progress: stepsOf(r.draft),
-        stage: r.stage ?? base.stage,
-        size: base.size,
-      });
+      const source = base.draft;
+      const request = Symbol();
+      const msgs: DraftState["msgs"] = [
+        ...base.msgs,
+        {
+          who: "u",
+          text: t,
+          stageKey: source.stages[base.stage]?.key,
+          reviewContext: base.reviewContext,
+        },
+      ];
+      const history: PresetMessage[] = [];
+      for (const m of msgs) {
+        if (!("text" in m)) continue;
+        if (m.reviewContext) history.push({ who: "a", text: m.reviewContext });
+        history.push({ who: m.who, text: m.text, stageKey: m.stageKey });
+      }
+      set({ ...base, msgs, request, pending: "revise", reviewContext: undefined });
+      void api.reviseUsage(toUsageDraft(source), history).then(
+        (r) => {
+          const cur = get();
+          if (cur.request !== request || !cur.draft) return;
+          const next: Draft = r.draft
+            ? {
+                ...cur.draft,
+                ...r.draft,
+                loads: cur.draft.loads.filter(
+                  (l) => l.stage === "all" || r.draft!.stages.some((st) => st.key === l.stage),
+                ),
+              }
+            : cur.draft;
+          const changed = next.stages.findIndex(
+            (st) => JSON.stringify(st) !== JSON.stringify(source.stages.find((old) => old.key === st.key)),
+          );
+          set({
+            ...cur,
+            draft: next,
+            progress: stepsOf(next),
+            stage: changed < 0 ? Math.min(cur.stage, next.stages.length - 1) : changed,
+            msgs: [...cur.msgs, { who: "a", text: r.reply }],
+            review: r.draft ? undefined : cur.review,
+            request: undefined,
+            pending: undefined,
+          });
+        },
+        (e) => {
+          if (get().request === request)
+            set({
+              ...get(),
+              pending: undefined,
+              request: undefined,
+              msgs: [...get().msgs, { who: "a", text: errText(e) }],
+            });
+        },
+      );
       return;
     }
     // 새 초안: 받는 동안 첫 줄만 돌고, 받으면 0.75초마다 한 줄씩 끝난다. 그 사이 다른 대화가 시작됐으면 늦게 온 응답은 버린다
     const msgs: DraftState["msgs"] = [...base.msgs, { who: "u", text: t }, { who: "a", kind: "draft" }];
-    set({ draft: null, msgs, progress: 0, stage: 0, size: base.size });
+    set({ ...base, draft: null, msgs, progress: 0, stage: 0 });
     setPicked("draft");
-    api.draftUsage(t, base.size).then(
+    void api.draftUsage(t, base.size).then(
       (d) => {
-        if (get().msgs === msgs) set({ ...get(), draft: { ...d, loads: [] }, progress: 0, stage: 0 });
+        if (get().msgs !== msgs) return;
+        set({ ...get(), draft: { ...d, loads: [] }, progress: 0, stage: 0 });
+        void review();
       },
       (e: unknown) => {
         if (get().msgs !== msgs) return;
@@ -139,16 +236,20 @@ export function PresetsScreen() {
   const save = async () => {
     const cur = get();
     const d = cur.draft;
-    if (!d || isBuilding(cur) || saving) return;
-    setSaving(true);
+    if (!d || isBuilding(cur) || cur.saving || cur.pending || !cur.review?.token) return;
+    set({ ...cur, saving: true });
     try {
       // 알릴 판 번호는 저장을 기다리기 전에 잡는다(스냅샷은 응답과 따로 와서, 기다린 뒤에는 아직 옛 판일 수 있다)
       const before = d.editId ? now.current.usages.find((x) => x.id === d.editId)?.version : undefined;
       let id: string;
       try {
-        id = await api.saveUsage(toUsageDraft(d), d.editId);
+        id = await api.saveUsage(toUsageDraft(d), d.editId, cur.review.token);
       } catch (e) {
-        toast(errText(e)); // 초안은 그대로 남는다
+        const message = errText(e);
+        if (message.includes("다시 검토") && get().msgs === cur.msgs) {
+          set({ ...get(), review: { errors: [message], suggestions: [], writes: [] } });
+        }
+        toast(message);
         return;
       }
       const name = d.name.trim().slice(0, LIMITS.name) || "이름 없는 프리셋";
@@ -170,7 +271,7 @@ export function PresetsScreen() {
         }
       }
       if (get().msgs === cur.msgs) {
-        set(NO_DRAFT);
+        set(NEW_DRAFT);
         setPicked(id);
       }
       const ver = before === undefined ? undefined : before + 1;
@@ -184,7 +285,7 @@ export function PresetsScreen() {
               : `‘${name}’ 프리셋을 저장했어요`,
       );
     } finally {
-      setSaving(false);
+      if (get().msgs === cur.msgs) set({ ...get(), saving: false });
     }
   };
 
@@ -193,11 +294,61 @@ export function PresetsScreen() {
     setPicked([...used, ...unused].find((r) => r.u.id !== picked)?.u.id ?? null);
   };
 
+  const renderArchive = (dismiss: () => void, stageKey?: string) => (
+    <PresetSkillArchive
+      key={`archive-${picked}`}
+      snapshot={s}
+      state={state}
+      selected={picked}
+      initialStage={stageKey ?? (u ? u.stages[stageIndex]?.key : state.draft?.stages[state.stage]?.key)}
+      fromStage={stageKey !== undefined}
+      api={api}
+      toast={toast}
+      onDismiss={dismiss}
+      onAttach={(target, key, ids, instructions) => {
+        const available = now.current.skills.filter((k) => !now.current.settings.prefs.blockedSkills.includes(k.id));
+        if (ids.some((id) => !available.some((k) => k.id === id)))
+          return toast("스킬 사용 설정이 바뀌었어요. 다시 선택해 주세요.");
+        const add = (d: Draft) => {
+          const linked = ids.reduce((next, id) => withSkill(next, key, id, true), d);
+          const index = linked.stages.findIndex((stage) => stage.key === key);
+          return instructions.reduce(
+            (next, text) => (next.stages[index]?.tasks.includes(text) ? next : addTask(next, index, text)),
+            linked,
+          );
+        };
+        const cur = get();
+        if (isBuilding(cur) || cur.saving || cur.pending) return toast("초안 변경이 끝난 뒤 다시 선택해 주세요.");
+        if (target === "draft" && cur.draft) {
+          const index = cur.draft.stages.findIndex((st) => st.key === key);
+          if (index < 0) return toast("선택한 단계가 없어졌어요.");
+          edit(add);
+          set({ ...get(), stage: index });
+          setPicked("draft");
+        } else {
+          const saved = now.current.usages.find((p) => p.id === target);
+          if (cur.draft || !saved?.stages.some((st) => st.key === key))
+            return toast("프리셋이 변경됐어요. 다시 선택해 주세요.");
+          startEdit(saved, add, key);
+        }
+      }}
+    />
+  );
+
   return (
     <>
       <h1 className="sr-only">프리셋</h1>
       <div ref={root} className="aiv">
-        <PresetLib s={s} draft={state.draft} selected={id ?? null} drag={drag} onSelect={setPicked} onNew={newDraft} />
+        <PresetLib
+          s={s}
+          draft={state.draft}
+          selected={id ?? null}
+          drag={drag}
+          onSelect={setPicked}
+          onNew={newDraft}
+          onArchive={() => setArchive(true)}
+        />
+        {archive && renderArchive(() => setArchive(false))}
         <Talk
           frames={s.frames}
           state={state}
@@ -211,16 +362,20 @@ export function PresetsScreen() {
         {isDraft && state.draft ? (
           <Sheet
             key="draft"
+            renderArchive={renderArchive}
+            stageIndex={stageIndex}
+            onStage={(i) => set({ ...get(), stage: i })}
             s={s}
             api={api}
             toast={toast}
             draft={{
               draft: state.draft,
               progress: state.progress,
-              stage: state.stage,
               sent: state.msgs.length,
-              saving,
-              onStage: (i) => set({ ...get(), stage: i }),
+              saving: !!state.saving,
+              review: state.review,
+              pending: state.pending,
+              onReview: () => void review(),
               onEdit: edit,
               onSave: () => void save(),
             }}
@@ -232,6 +387,12 @@ export function PresetsScreen() {
         ) : u ? (
           <Sheet
             key={u.id}
+            renderArchive={renderArchive}
+            stageIndex={stageIndex}
+            onStage={(i) => {
+              const st = u.stages[i];
+              if (st) setSavedStages((prev) => ({ ...prev, [u.id]: st.key }));
+            }}
             s={s}
             api={api}
             toast={toast}
@@ -247,7 +408,7 @@ export function PresetsScreen() {
               {isDraft
                 ? isBuilding(state)
                   ? "초안을 만들고 있어요."
-                  : "왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요."
+                  : "용도를 입력하면 여기에 프리셋 초안이 표시돼요."
                 : "왼쪽에서 저장한 프리셋을 골라 보세요."}
             </p>
           </aside>

@@ -2,7 +2,11 @@ import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathS
 import { join, resolve } from "node:path";
 import {
   runMd,
+  reviewedRunMd,
   safeId,
+  DEFAULT_STAGE_MINUTES,
+  cubeModelEffort,
+  type PresetSettings,
   stopAi,
   type AiFlow,
   type AiRun,
@@ -11,6 +15,7 @@ import {
   type LibFrame,
   type Slot,
 } from "@cubespace/protocol";
+import { listAiModels } from "./aiModels";
 import { flowOf, skillReads, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
 import type { Store } from "./store";
@@ -19,7 +24,7 @@ import type { Store } from "./store";
 // 작업 하나에 프로세스 하나, 과정마다 새 대화. 끝내는 길은 finish 하나이고, 끝난 작업이 뒤늦게 받은 알림 · 열림은 버린다.
 // 언제 시작 · 잇기 · 멈추기를 부를지는 aiRun.ts가 스냅샷의 작업 상태를 보고 정한다.
 
-export const STAGE_LIMIT_MS = 1_200_000; // 과정 하나의 한도(물음을 기다리는 시간은 빼고)
+export const STAGE_LIMIT_MS = DEFAULT_STAGE_MINUTES * 60_000; // 과정 하나의 한도(물음을 기다리는 시간은 빼고)
 export const FLOW_MAX = 200; // 흐름 줄 수
 export const HANDOFF_MAX = 32_000; // 다음 과정 입력에 넘기는 앞 과정의 마지막 답
 
@@ -40,6 +45,8 @@ type Job = {
   mac4: string;
   task: string;
   workDir: string;
+  settings?: PresetSettings;
+  webSearch: boolean;
   priorities: string[];
   stages: Stage[]; // 시작할 때 복사해 쥔다: 도는 중에 프리셋 · 작업 폴더가 바뀌어도 그대로 간다
   tmp: string | null; // 이 작업이 만든 스킬 임시 폴더(프로세스를 열기 전에 만든다)
@@ -73,15 +80,12 @@ function copyTree(src: string, dst: string) {
 const lstat = (p: string) => lstatSync(p, { throwIfNoEntry: false });
 
 // 기본 모델이 받는 세기 목록에서 보통(1)이면 주지 않고, 낮음 · 높음은 기본값 바로 앞 · 뒤 것. 모르면 주지 않는다
-async function effortOf(codex: Codex, level: 0 | 1 | 2): Promise<string | undefined> {
+async function effortOf(codex: Codex, level: 0 | 1 | 2, model?: string): Promise<string | undefined> {
   if (level === 1) return undefined;
   try {
-    const m = items(await codex.call("model/list", {}), "data").find((x) => isObj(x) && x.isDefault === true);
-    if (!isObj(m)) return undefined;
-    const list = items(m, "supportedReasoningEfforts").map((x) => (isObj(x) ? x.reasoningEffort : undefined));
-    const i = list.indexOf(m.defaultReasoningEffort);
-    const e = i < 0 ? undefined : list[level === 0 ? i - 1 : i + 1];
-    return typeof e === "string" ? e : undefined;
+    const catalog = await listAiModels(codex);
+    const m = catalog.find((entry) => (model ? entry.model === model : entry.isDefault));
+    return cubeModelEffort(m, level);
   } catch {
     return undefined;
   }
@@ -170,10 +174,10 @@ export function createAiExec(o: {
   // 있음 · <데이터 폴더>/skills/<id>가 링크가 아닌 폴더이고 그 안의 SKILL.md가 보통 파일인 것. 복사한 id를 돌려준다
   function copySkills(job: Job, tmp: string, st: Stage): string[] {
     for (const name of readdirSync(tmp)) rmSync(join(tmp, name), { recursive: true, force: true });
+    const snapshot = o.store.get();
     const installed = new Set(
-      o.store
-        .get()
-        .skills.filter((k) => k.installed && k.state !== "revoked")
+      snapshot.skills
+        .filter((k) => k.installed && k.state !== "revoked" && !snapshot.settings.prefs.blockedSkills.includes(k.id))
         .map((k) => k.id),
     );
     const out: string[] = [];
@@ -262,7 +266,10 @@ export function createAiExec(o: {
         if (say?.kind === "say") a.flow[i] = { id: say.id, kind: "end", text: say.text };
       }
       if (more) {
-        a.flow = [...a.flow.filter((f) => f.kind === "prev"), { id: `prev-${job.at}`, kind: "prev", text: title }];
+        a.flow = [
+          ...a.flow.filter((f) => f.kind === "prev"),
+          { id: `prev-${job.at}`, kind: "prev", text: title, ...(answer && { result: answer.slice(0, TEXT_MAX) }) },
+        ];
         a.at = job.at + 1;
       }
     });
@@ -321,13 +328,26 @@ export function createAiExec(o: {
       const asked = new Set([...job.task.matchAll(/\$([\w.-]+)/g)].map((m) => m[1]));
       const called = skills.filter((k) => asked.has(k.name) || asked.has(k.id));
       job.ctx.called = new Set(called.map((k) => k.id));
-      const effort = await effortOf(codex, cubeOf(job)?.effort ?? 1);
+      const effort = job.settings?.effort ?? (await effortOf(codex, cubeOf(job)?.effort ?? 1, job.settings?.model));
       if (gone()) return;
+      const skillGuide = skills.length
+        ? "이번 단계에서는 아래 목록에서 스킬을 선택한다. 할 일에 적힌 사용 조건을 먼저 확인하고 해당 작업에 필요할 때만 사용한다.\n" +
+          skills.map((k) => `- ${k.name} (${k.id})`).join("\n")
+        : "이번 단계에서는 스킬을 사용하지 않는다.";
       const t = await codex.call("thread/start", {
         cwd: job.workDir,
+        config: { web_search: job.webSearch ? "cached" : "disabled" },
+        ...(job.settings?.model && { model: job.settings.model }),
         sandbox: st.access === "read" ? "read-only" : "workspace-write",
         approvalPolicy: "never",
-        developerInstructions: (job.priorities.length ? `일하는 태도: ${job.priorities.join(", ")}\n\n` : "") + st.md,
+        developerInstructions: [
+          job.priorities.length ? `일하는 태도: ${job.priorities.join(", ")}` : "",
+          // 저장할 때 만든 스킬 목록은 아래에서 이번 실행에 실제로 불러온 목록으로 대체한다.
+          st.md.replace(/\n\n## 사용할 수 있는 스킬(?:\n- [^\n]+)+/g, ""),
+          skillGuide,
+        ]
+          .filter(Boolean)
+          .join("\n\n"),
         ephemeral: true, // 할 일 · 답이 든 대화 기록을 codex-home에 남기지 않는다
       });
       if (gone()) return;
@@ -344,10 +364,13 @@ export function createAiExec(o: {
       const turnId = isObj(u) && isObj(u.turn) ? u.turn.id : undefined;
       if (typeof turnId !== "string") throw new Error("Codex가 일을 시작하지 못했어요");
       job.turn = turnId;
-      job.timer = setTimeout(() => {
-        interrupt(job);
-        finish(job, "fail", "시간이 넘어 멈췄어요");
-      }, STAGE_LIMIT_MS);
+      job.timer = setTimeout(
+        () => {
+          interrupt(job);
+          finish(job, "fail", "시간이 넘어 멈췄어요");
+        },
+        job.settings?.stageMinutes ? job.settings.stageMinutes * 60_000 : STAGE_LIMIT_MS,
+      );
     } catch (e) {
       if (!gone()) finish(job, "fail", why(e));
     }
@@ -370,12 +393,15 @@ export function createAiExec(o: {
       const frame = o.frames().find((f) => f.id === a.frame);
       const mds = a.stages.map((x) => {
         const st = u?.stages.find((y) => y.key === x.key);
-        return frame && st ? runMd(frame, st) : null;
+        if (!frame || !st) return null;
+        return u?.customStages ? reviewedRunMd(frame, st) : runMd(frame, st);
       });
       const job: Job = {
         slot,
         mac4: c.mac4,
         task: a.task,
+        settings: a.runSettings,
+        webSearch: a.runSettings?.webSearch ?? s.settings.prefs.webTools,
         workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],
         stages: a.stages.map((x, i) => ({ ...x, skills: [...x.skills], md: mds[i] ?? "" })),

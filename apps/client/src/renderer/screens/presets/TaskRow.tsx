@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef } from "react";
 import { LIMITS } from "../../model/draft";
 
 const X = (
@@ -7,33 +7,27 @@ const X = (
   </svg>
 );
 
-// 고칠 수 있는 할 일 한 줄(시안 .task + .tin). 적는 중의 글은 이 줄이 쥐고, 칸을 벗어나거나 Enter를 누르면 반영한다.
-// 비우고 벗어나면 이전 글로 돌아간다. 밖에서 글이 바뀌면(위 줄이 지워져 한 칸 올라온 때) 그 글을 따라간다.
+// 입력할 때마다 초안에 반영해 늦은 첨삭이 덮어쓰지 못하게 한다. 빈 입력을 벗어나면 편집 전 글을 복구한다.
 export function TaskRow({
   index,
   text,
   label,
   disabled = false,
-  onCommit,
+  onChange,
   onRemove,
 }: {
   index: number;
   text: string;
   label: string;
   disabled?: boolean;
-  onCommit: (text: string) => void;
+  onChange: (text: string) => void;
   onRemove: () => void;
 }) {
-  const [v, setV] = useState(text);
-  const [seen, setSeen] = useState(text);
-  if (text !== seen) {
-    setSeen(text);
-    setV(text);
-  }
+  const before = useRef<string | null>(null);
   const commit = () => {
-    const t = v.trim();
-    if (!t) return setV(text);
-    if (t !== text) onCommit(t);
+    const next = text.trim() || before.current || text;
+    before.current = null;
+    if (next !== text) onChange(next);
   };
   return (
     <div className="task" data-k={index}>
@@ -43,8 +37,11 @@ export function TaskRow({
         maxLength={LIMITS.task}
         aria-label={`${label} 할 일 ${index + 1}`}
         disabled={disabled}
-        value={v}
-        onChange={(e) => setV(e.target.value)}
+        value={text}
+        onChange={(e) => {
+          before.current ??= text;
+          onChange(e.target.value);
+        }}
         onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229) e.currentTarget.blur();

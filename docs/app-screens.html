@@ -404,10 +404,17 @@ button.mrow:not(.now):hover { background: var(--sunk); } button.mrow:not(.now):h
 .task .xb { opacity: 0; } .task:hover .xb, .task .xb:focus-visible { opacity: 1; }
 .sd .chipx { background: var(--bg); }
 .pick { display: grid; gap: 1px; padding: 5px; border-radius: 12px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), var(--pop-shadow); max-height: 196px; overflow-y: auto; }
-.pick button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; font-size: 12.5px; }
-.pick button:hover { background: var(--accent); color: #fff; }
-.pick button:hover :is(span, small) { color: rgba(255, 255, 255, .82); }
-.pick button:hover .tag { background: rgba(255, 255, 255, .2); color: #fff; }
+.pick [data-add-skill] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; font-size: 12.5px; }
+.pick [data-add-skill]:hover { background: var(--accent); color: #fff; }
+.pick [data-add-skill]:hover :is(span, small) { color: rgba(255, 255, 255, .82); }
+.pick [data-add-skill]:hover .tag { background: rgba(255, 255, 255, .2); color: #fff; }
+.pickRow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.pickRow[data-disliked="true"] { background: color-mix(in srgb, var(--raise) 80%, #000); border-radius: 8px; }
+.pickRow[data-disliked="true"] :disabled { opacity: .52; }
+.pick .pickVote { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px; min-width: 30px; min-height: 30px; color: var(--muted); background: transparent; font-variant-numeric: tabular-nums; }
+.pickVote svg { fill: none; stroke: currentColor; stroke-linejoin: round; stroke-width: 1.5; }
+.pickVote[aria-pressed="true"] svg { fill: currentColor; color: var(--accent-ink); }
+.pickVote.down[aria-pressed="true"] svg { color: var(--bad); }
 .pick b { font-weight: 600; } .pick b small { font-size: 11px; font-weight: 600; color: var(--faint); margin-left: 5px; }
 .pick span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .load { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
@@ -1282,10 +1289,19 @@ button.skr:disabled { cursor: default; opacity: .55; }
       ${d ? `<h3>${d.editId ? '고치는 중' : '만드는 중'}</h3>${item('draft', d, frm(d.frame))}` : ''}
       ${presets.length ? `<h3 data-grp="use" data-preset-list="rotation">큐브 전환 목록<i>${u.length}</i></h3>${u.map(p => row(p)).join('') || '<p class="note" data-preset-list="rotation" style="padding:4px 10px">큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.</p>'}${n.length ? `<h3 data-grp="none" data-preset-list="unused">보관함<i>${n.length}</i></h3>${n.map(p => row(p, true)).join('')}` : ''}`
         : '<h3>프리셋</h3><p class="note" style="padding:4px 10px">아직 없어요. 용도를 적으면 여기에 모여요.</p>'}</aside>`; }
+  const sampleVotes = new Map();
+  function voteButtons(id) {
+    const current = sampleVotes.get(id);
+    return ['up', 'down'].map(dir => {
+      const label = dir === 'up' ? '좋아요' : '싫어요';
+      const icon = `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(${dir === 'up' ? 0 : 180} 10 10)"><rect x="2.5" y="8" width="3" height="9" rx="1"/><path d="M5.5 9c2.3-1.5 4-4 4.5-6.5 2.2 0 3 1.5 2.4 3.7L12 8h3.7a1.8 1.8 0 0 1 1.7 2.2l-1.2 5.3a2 2 0 0 1-2 1.5H9l-3.5-1"/></g></svg>`;
+      return `<button type="button" class="pickVote ${dir}" aria-label="${esc(id)} ${label}" aria-pressed="${current === dir}" data-vote="${dir}" data-vote-id="${esc(id)}"${current === 'down' && dir === 'up' ? ' disabled' : ''} title="${label} · 미리보기">${icon}${dir === 'up' ? Number(current === 'up') : ''}</button>`;
+    }).join('');
+  }
   function sheet() { const p = obj(); if (!p) return `<aside class="sheet"><p class="note">왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요.</p></aside>`;
     const draft = ai.sel === 'draft', busy = draft && making(), nDone = draft ? Math.max(0, ai.prog - 1) : 4, si = Math.min(ai.stage, p.stages.length - 1), st = p.stages[si], shown = si < nDone, sm = isSmall(p);
     const skills = st.skills.map(id => `<span class="chipx">${esc(id)}<small>${SKILLS.find(k => k.id === id)?.kind ?? ''}</small><button type="button" class="xb" aria-label="${esc(st.title)}에서 ${esc(id)} 빼기" data-rm-skill="${id}">${I.x}</button></span>`).join('');
-    const pick = ai.pick ? `<div class="pick">${SKILLS.filter(k => !st.skills.includes(k.id)).map(k => `<button type="button" data-add-skill="${k.id}"><b>${k.id}<small>${k.kind}</small></b><span>${esc(k.d)}</span>${k.need ? '<i class="tag warn">설치 필요</i>' : k.web ? '<i class="tag warn">웹에 나감</i>' : '<i></i>'}</button>`).join('')}</div>` : '';
+    const pick = ai.pick ? `<div class="pick" aria-label="스킬 선택 미리보기">${SKILLS.filter(k => !st.skills.includes(k.id)).map(k => `<div class="pickRow" data-disliked="${sampleVotes.get(k.id) === 'down'}"><button type="button" data-add-skill="${k.id}"${sampleVotes.get(k.id) === 'down' ? ' disabled' : ''}><b>${k.id}<small>${k.kind}</small></b><span>${esc(k.d)}</span>${k.need ? '<i class="tag warn">설치 필요</i>' : k.web ? '<i class="tag warn">웹에 나감</i>' : '<i></i>'}</button>${voteButtons(k.id)}</div>`).join('')}<a href="previews/skill-source-github.png" target="_blank" rel="noopener">GitHub 스타 필터 시안 보기</a></div>` : '';
     return `<aside class="sheet" aria-label="프리셋">
       <div class="sh">${face(FRAMES[p.frame].icon)}<div>${draft ? `<input class="tin" id="pname" maxlength="20" aria-label="프리셋 이름" value="${esc(p.name)}">` : `<p class="nm">${esc(p.name)}</p>`}<small>${draft ? '' : `<button type="button" class="btn sm ghost" data-rotation>${used(p) ? '보관함으로 이동' : '큐브 전환 목록에 추가'}</button>`}${frm(p.frame)}${draft ? '' : `<span>${p.ver}판, ${p.saved} 저장</span>`}</small></div>
         ${draft ? `<button type="button" class="btn pri" id="save"${busy ? ' disabled' : ''}>${p.editId ? '고친 판 저장' : '저장'}</button>` : `<button type="button" class="btn" data-edit="${p.id}">고치기</button>`}</div>
@@ -1520,6 +1536,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if ((el = q('[data-del]'))) { const id = el.dataset.del; if (ai.arm !== id) ai.arm = id; else { const i = presets.findIndex(x => x.id === id), [d] = presets.splice(i, 1); ai.arm = null; ai.sel = ai.draft ? 'draft' : presets[0]?.id ?? 'draft'; say(`‘${d.name}’ 프리셋을 지웠어요. 담았던 큐브에서도 빠져요`); } return show(); }
     if (!p || !st) return;
     if (q('#pickb')) { ai.pick = !ai.pick; return show(); }
+    if ((el = q('[data-vote]'))) { const id = el.dataset.voteId, dir = el.dataset.vote; if (sampleVotes.get(id) === dir) sampleVotes.delete(id); else sampleVotes.set(id, dir); return show(); }
     if ((el = q('[data-add-skill]'))) { const k = SKILLS.find(x => x.id === el.dataset.addSkill); st.skills.push(k.id); ai.pick = false; bump(p); if (k.need && !p.id) say('아직 안 깔린 스킬이에요. 큐브에 올릴 때 설치를 물어요'); return show(); }
     if ((el = q('[data-rm-skill]'))) { st.skills = st.skills.filter(id => id !== el.dataset.rmSkill); bump(p); return show(); }
     if ((el = q('[data-del-task]'))) { st.tasks.splice(+el.dataset.delTask, 1); return show(); }

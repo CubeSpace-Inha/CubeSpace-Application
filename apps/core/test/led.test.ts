@@ -1,21 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FRAMES, type LedPic, type UsageDraft } from "@cubespace/protocol";
-import { createApi, type Side } from "../src/api";
+import { presetTestApi } from "./presetApi";
 import { seedDev } from "../src/seed";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, defaultLibrary, noCloud, noSkills } from "./rig";
-
-const side: Side = {
-  padCubes: () => [],
-  tryPair() {},
-  find: () => false,
-  command() {},
-  skills: noSkills,
-  account: noAccount,
-  isDir: anyDir,
-  cloud: noCloud,
-  library: defaultLibrary,
-};
 
 const pic: LedPic = { loop: false, palette: ["#FF0000"], frames: [{ ms: 100, px: Array<number>(64).fill(1) }] };
 const bad = { loop: false, palette: [], frames: [] } as unknown as LedPic;
@@ -37,11 +24,11 @@ const draft = (led?: LedPic): UsageDraft => ({
 });
 
 let store: ReturnType<typeof createStore>;
-let api: ReturnType<typeof createApi>;
+let api: ReturnType<typeof presetTestApi>;
 beforeEach(() => {
   store = createStore();
   seedDev(store);
-  api = createApi(store, side);
+  api = presetTestApi(store);
 });
 
 describe("LED 그림 API", () => {
@@ -86,7 +73,7 @@ describe("LED 그림 API", () => {
   });
 
   it("saveUsage는 초안의 led를 프리셋에 옮기고, 틀린 그림이면 '그림 모양이 틀림'", async () => {
-    const id = await api.saveUsage(draft(pic));
+    const id = await api.reviewAndSave(draft(pic));
     expect(store.get().usages.find((u) => u.id === id)?.led).toEqual(pic);
     await expect(api.saveUsage(draft(bad))).rejects.toThrow("그림 모양이 틀림");
   });

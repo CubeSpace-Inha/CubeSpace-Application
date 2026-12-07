@@ -1,15 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import {
-  compatible,
-  DEFAULT_FRAMES,
-  parseLibrary,
-  type Library,
-  type LibSkill,
-  type Snapshot,
-} from "@cubespace/protocol";
+import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Snapshot } from "@cubespace/protocol";
 import { applyFrames } from "./frames";
-import list from "./skills/list.json";
+import { DEFAULT_SKILLS } from "./skills/catalog";
 import type { Store } from "./store";
 
 // 라이브러리(틀 · 스킬 목록): 앱 기본본 < 저장본(library.json). 서버에서 받은 새 판은 offer로 들어온다.
@@ -20,8 +13,21 @@ export const LIBRARY_FILE = "library.json"; // { url: string | null; library: Li
 export const DEFAULT_LIBRARY: Library = {
   version: "default",
   frames: DEFAULT_FRAMES,
-  skills: (list as Omit<LibSkill, "version">[]).map((x) => ({ ...x, version: 1 })),
+  skills: DEFAULT_SKILLS,
 };
+
+// 이전 앱·서버가 배포한 13개 목록도 읽어야 저장된 철회 상태와 설치 판을 보존한다.
+const catalogAdditions = new Set([
+  "openai-skills-define-goal",
+  "obsidianmd-obsidian-skills-json-canvas",
+  "phuryn-pm-skills-create-prd",
+]);
+
+function compatibleWithCurrent(current: Library, next: Library) {
+  if (current !== DEFAULT_LIBRARY || next.skills.some((s) => catalogAdditions.has(s.id)))
+    return compatible(current, next);
+  return compatible({ ...current, skills: current.skills.filter((s) => !catalogAdditions.has(s.id)) }, next);
+}
 
 export type LibraryLink = {
   current(): Library;
@@ -47,7 +53,7 @@ function load(dir: string, url: string | null, log: (m: string) => void): Librar
     // 클라우드가 꺼져 있으면 받을 판도 없으니 어느 서버의 것이든 마지막 저장본을 쓴다
     const raw = JSON.parse(readFileSync(file, "utf8")) as { url?: unknown; library?: unknown } | null;
     const saved = url === null || raw?.url === url ? parseLibrary(raw?.library) : null;
-    if (saved && compatible(DEFAULT_LIBRARY, saved)) return saved;
+    if (saved && compatibleWithCurrent(DEFAULT_LIBRARY, saved)) return saved;
   } catch {
     // 못 읽는 파일도 아래에서 같이 버린다
   }
@@ -72,7 +78,7 @@ export function createLibrary(o: {
     offer(raw) {
       const next = parseLibrary(raw);
       if (!next || next.version === cur.version) return false;
-      if (!compatible(cur, next)) {
+      if (!compatibleWithCurrent(cur, next)) {
         o.log("[core] 라이브러리 버림: 맞지 않음");
         return false;
       }

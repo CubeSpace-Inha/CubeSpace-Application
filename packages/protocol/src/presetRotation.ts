@@ -1,6 +1,5 @@
-import { stagesMatchFrame } from "./library";
 import type { Cube, Snapshot, Usage } from "./snapshot";
-import { filterSettings } from "./usage";
+import { filterSettings, hasRunnableStages } from "./usage";
 
 export function inRotation(s: Snapshot, u: Usage): boolean {
   return u.inRotation ?? s.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
@@ -34,7 +33,7 @@ export function selectCubePreset(s: Snapshot, c: Cube, usage: string, stage?: st
   const preset = s.usages.find((u) => u.id === usage);
   if (!preset) throw new Error(stage === undefined ? "없는 프리셋이에요" : "없는 용도나 단계예요");
   if (!s.frames.some((item) => item.id === preset.frame)) throw new Error("틀을 찾을 수 없어요");
-  if (!stagesMatchFrame(s.frames, preset)) throw new Error("프리셋의 과정이 틀과 달라요");
+  if (!hasRunnableStages(s.frames, preset)) throw new Error("프리셋의 과정이 틀과 달라요");
   const current = c.settings[c.current];
   const selected = stage === undefined ? (current?.usage === usage ? current.stage : "all") : stage;
   if (selected !== "all" && !preset.stages.some((x) => x.key === selected)) throw new Error("없는 용도나 단계예요");

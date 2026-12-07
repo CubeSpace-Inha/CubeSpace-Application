@@ -1,3 +1,4 @@
+import type { PresetSettings } from "./presetSettings";
 // 화면이 받는 상태 한 장(스냅샷). core가 만들어 화면(client)에 보낸다.
 // "미정:" 주석은 팀이 정할 것.
 
@@ -46,9 +47,10 @@ export type AiFlow =
   | { id: string; kind: "act"; verb: "list" | "read" | "search" | "run" | "edit"; text: string; busy: boolean } // 한 일
   | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
   | { id: string; kind: "end"; text: string } // 마지막 답
-  | { id: string; kind: "prev"; text: string }; // 끝난 앞 과정의 이름
+  | { id: string; kind: "prev"; text: string; result?: string }; // 끝난 앞 과정의 이름
 export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[] };
 export type AiRun = {
+  runSettings?: PresetSettings;
   phase: AiPhase;
   task: string;
   step: number;
@@ -105,6 +107,7 @@ export type UsageStage = {
   skills: string[]; // 스킬 id
 };
 export type Usage = {
+  runSettings?: PresetSettings;
   listOrder?: number; // 드래그로 정한 목록 안 순서
   inRotation?: boolean; // 이전 저장본에는 없어 기존 배정으로 초기화한다
   id: string;
@@ -112,6 +115,7 @@ export type Usage = {
   purpose: string; // 사용자가 적은 용도 글
   frame: FrameId;
   priorities: string[]; // 일하는 태도
+  customStages?: true; // 검토·확정한 단계는 자체 순서와 권한을 사용한다
   stages: UsageStage[];
   version: number; // 판. 같은 이름으로 다시 저장하면 1씩 오른다
   savedAt: number; // ms
@@ -156,6 +160,11 @@ export type Skill = {
   id: string;
   name: string;
   desc: string;
+  title?: string;
+  category?: string;
+  purpose?: string;
+  example?: string;
+  options?: string[];
   source: "list" | "pc";
   url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
   installed: boolean; // 앱 데이터 폴더에 받아 두었다
@@ -190,6 +199,7 @@ export type Rules = {
 // 설정 화면의 값(rules 밖의 것)
 export type Prefs = {
   dropBind: boolean; // 놓아서 묶기
+  blockedSkills: string[]; // 이 기기에서 연결·실행하지 않을 스킬 ID
   askInstall: boolean; // 스킬을 깔기 전에 묻기
   webTools: boolean; // 웹에 나가는 도구 쓰기
   autoStart: boolean; // PC를 켤 때 함께 시작

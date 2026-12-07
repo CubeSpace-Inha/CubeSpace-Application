@@ -60,10 +60,21 @@ const cube = (slot: Slot, mac4: string, icon: string, more: Partial<Cube>): Cube
 });
 
 // 견본 스킬: 목록 것은 출처 주소가 있고, 내 PC 것은 없다
-const skill = (id: string, name: string, source: Skill["source"], installed: boolean): Skill => ({
+const skill = (
+  id: string,
+  name: string,
+  source: Skill["source"],
+  installed: boolean,
+  category?: string,
+  purpose?: string,
+  title?: string,
+): Skill => ({
   id,
   name,
   desc: `${name} 견본 설명`,
+  title,
+  category,
+  purpose,
   source,
   url:
     source === "list"
@@ -139,10 +150,42 @@ export const OK: Snapshot = {
   split: null,
   pushLimit: null,
   skills: [
-    skill("anthropics-skills-frontend-design", "frontend-design", "list", true),
-    skill("anthropics-skills-theme-factory", "theme-factory", "list", false),
-    skill("anthropics-skills-brand-guidelines", "brand-guidelines", "list", false),
-    skill("pc-my-notes", "my-notes", "pc", true),
+    skill(
+      "anthropics-skills-frontend-design",
+      "frontend-design",
+      "list",
+      true,
+      "화면 디자인",
+      "웹 화면의 레이아웃과 시각 디자인을 설계하고 UI 코드로 구현합니다.",
+      "웹 화면 디자인",
+    ),
+    skill(
+      "anthropics-skills-theme-factory",
+      "theme-factory",
+      "list",
+      false,
+      "브랜드·테마",
+      "슬라이드와 문서에 색상·서체 테마를 적용하거나 새 테마를 만듭니다.",
+      "슬라이드·문서 테마 적용",
+    ),
+    skill(
+      "anthropics-skills-brand-guidelines",
+      "brand-guidelines",
+      "list",
+      false,
+      "브랜드·테마",
+      "Anthropic의 브랜드 색상과 서체를 문서에 적용합니다.",
+      "브랜드 색상·서체 적용",
+    ),
+    skill(
+      "pc-my-notes",
+      "my-notes",
+      "pc",
+      true,
+      "문서·커뮤니케이션",
+      "작업 중 남긴 메모를 정리합니다.",
+      "작업 메모 정리",
+    ),
   ],
   frames: frameInfos(DEFAULT_FRAMES),
   usages: [
@@ -241,7 +284,12 @@ export const FIXTURES: Record<string, Snapshot> = {
     const b = aiJob(s, { usage: "u1", stage: "all" });
     b.at = 1;
     b.flow = [
-      { id: "prev-0", kind: "prev", text: "기획" },
+      {
+        id: "prev-0",
+        kind: "prev",
+        text: "기획",
+        result: "로그인 화면에 비밀번호 표시 단추를 추가합니다.\n입력값을 유지하면서 표시 상태를 전환합니다.",
+      },
       say("m1", "설계 과정을 다음 순서로 진행할게요.", [
         "컴포넌트 구조와 상태 흐름을 정한다",
         "외부 입력이 들어오는 타입 경계를 정한다",

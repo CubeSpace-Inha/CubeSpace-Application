@@ -1,6 +1,6 @@
 import {
   settingLabel,
-  stagesMatchFrame,
+  hasRunnableStages,
   inRotation,
   orderedPresets,
   selectCubePreset,
@@ -45,9 +45,9 @@ export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
 
-// 전환 목록의 줄마다 한 줄. 프리셋이 사라졌거나 틀을 모르거나 과정이 틀과 다른 줄(시킬 수 없는 줄)은 뺀다
+// 전환 목록의 줄마다 한 줄. 실행 가능한 단계 구성이 남아 있는 프리셋만 담는다
 export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
-  const rows = s.usages.filter((u) => inRotation(s, u) && stagesMatchFrame(s.frames, u));
+  const rows = s.usages.filter((u) => inRotation(s, u) && hasRunnableStages(s.frames, u));
   return (rows.some((u) => u.listOrder !== undefined) ? orderedPresets(rows) : rows).map((u) => {
     const stage = scopeFor(c, u.id);
     return { id: settingId({ usage: u.id, stage }), title: u.name, sub: settingLabel(u, stage) };

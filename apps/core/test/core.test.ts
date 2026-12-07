@@ -41,6 +41,7 @@ describe("core", () => {
     expect(s.settings.prefs).toEqual({
       dropBind: true,
       askInstall: true,
+      blockedSkills: [],
       webTools: false,
       autoStart: true,
       tray: true,

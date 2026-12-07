@@ -7,6 +7,9 @@ export const MIGRATIONS: string[] = [
 create table usage (day date not null, kind text not null, subject text not null, n integer not null default 0, tokens bigint not null default 0, primary key (day, kind, subject));
 create table drafts (plan_id text primary key, install_id text not null references installs(id), prompt_version text not null, library_version text not null, size text not null, frame text not null, skills jsonb not null, purpose text, draft jsonb, created_at timestamptz not null);
 create table feedback (id text primary key, install_id text not null references installs(id), plan_id text, prompt_version text, edited boolean, frame text not null, frame_version integer not null, items jsonb not null, created_at timestamptz not null);`,
+  `create table skill_likes (install_id text not null references installs(id) on delete cascade,
+     skill_id text not null, primary key (install_id, skill_id));
+   create index skill_likes_by_skill on skill_likes(skill_id);`,
 ];
 
 export async function migrate(pool: Pool): Promise<void> {
@@ -46,6 +49,34 @@ export function pgRepo(pool: Pool): Repo {
     async installOf(keyHash) {
       const r = await pool.query<{ id: string }>("select id from installs where key_hash = $1", [keyHash]);
       return r.rows[0]?.id ?? null;
+    },
+    async syncSkillLikes(installId, selection, publicIds) {
+      const db = await pool.connect();
+      try {
+        await db.query("begin");
+        // 같은 설치의 요청은 취소와 추가를 한 번씩 순서대로 끝낸다. 다른 설치의 표는 동시에 받을 수 있다.
+        await db.query("select id from installs where id = $1 for update", [installId]);
+        await db.query("delete from skill_likes where install_id = $1 and not (skill_id = any($2::text[]))", [
+          installId,
+          selection,
+        ]);
+        await db.query(
+          `insert into skill_likes (install_id, skill_id) select $1, unnest($2::text[])
+           on conflict (install_id, skill_id) do nothing`,
+          [installId, selection],
+        );
+        const totals = await db.query<{ skill_id: string; n: string }>(
+          "select skill_id, count(*) as n from skill_likes where skill_id = any($1::text[]) group by skill_id",
+          [publicIds],
+        );
+        await db.query("commit");
+        return Object.fromEntries(totals.rows.map(({ skill_id, n }) => [skill_id, Number(n)]));
+      } catch (e) {
+        await db.query("rollback");
+        throw e;
+      } finally {
+        db.release();
+      }
     },
     async count(day, kind, subject) {
       const r = await pool.query<{ n: number; tokens: string }>(

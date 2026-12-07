@@ -5,6 +5,7 @@ import { codeOf, fail } from "./http";
 import { postInstall } from "./installs";
 import type { ServerLibrary } from "./library";
 import type { DraftPrompt, Llm } from "./llm";
+import { postSkillLikes } from "./skillLikes";
 import type { Repo } from "./repo";
 
 export type Ctx = { ip: string; now: number };
@@ -40,6 +41,7 @@ export function createHandler(d: Deps): (req: Request, ctx: Ctx) => Promise<Resp
   const routes = new Map<string, Route>([
     ["POST /installs", { name: "installs", run: (_body, _req, ctx) => postInstall(d, ctx) }],
     ["POST /drafts", { name: "drafts", run: (body, req, ctx) => postDraft(d, body, req, ctx) }],
+    ["POST /skill-likes", { name: "skill-likes", run: (body, req) => postSkillLikes(d, body, req) }],
     ["POST /feedback", { name: "feedback", run: (body, req, ctx) => postFeedback(d, body, req, ctx) }],
     [
       "GET /library",

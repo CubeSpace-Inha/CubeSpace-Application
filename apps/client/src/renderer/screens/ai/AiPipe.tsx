@@ -19,7 +19,7 @@ export function AiPipe({ pipe }: { pipe: AiView["pipe"] }) {
           aria-current={p.now ? "step" : undefined}
         >
           <span className="num">{p.done ? <Check /> : i + 1}</span>
-          {p.title}
+          <span className="stageName">{p.title}</span>
         </li>
       ))}
     </ol>

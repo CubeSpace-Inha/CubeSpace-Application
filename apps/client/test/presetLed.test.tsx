@@ -23,7 +23,7 @@ const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 const sheet = () => screen.getByRole("complementary", { name: "프리셋" });
 // 편집기의 적용과 칸 머리의 저장은 이름이 달라야 한다(칠한 것을 머리 저장으로 잃지 않게)
 const applyLed = () => fireEvent.click(within(sheet()).getByRole("button", { name: "LED 적용" }));
-const saveSheet = () => fireEvent.click(within(sheet()).getByRole("button", { name: "저장" }));
+const saveSheet = () => fireEvent.click(within(sheet()).getByRole("button", { name: "확정" }));
 
 // hold가 있으면 saveUsage는 release를 부를 때까지 끝나지 않는다
 async function open(path: string, hold?: { release?: () => void; calls: number }, snap = FIXTURES.good!) {
@@ -67,6 +67,8 @@ it("만드는 중인 초안에서 LED를 칠해 저장하면, 초안을 저장�
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   applyLed();
   expect(within(sheet()).getByRole("img", { name: "프리셋 LED" })).toBeTruthy();
+  press("검토하기");
+  await settle();
   saveSheet();
   await settle();
   const saved = (await fake.api.getSnapshot()).usages.find(

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DraftReq, DraftRes, FeedbackReq, InstallRes, SampleWhy } from "@cubespace/protocol";
+import type { DraftReq, DraftRes, FeedbackReq, InstallRes, SampleWhy, SkillLikeCounts } from "@cubespace/protocol";
 import type { LibraryLink } from "./library";
 import type { Store } from "./store";
 
@@ -42,6 +42,7 @@ export type Cloud = {
   start(): void; // 주소가 바뀌어 비운 install · outbox를 쓰고, 라이브러리 받기 + outbox 보내기를 바로 한 번, 그 뒤 LIBRARY_EVERY_MS마다
   stop(): void;
   syncLibrary(until?: number): Promise<void>; // GET /library(키 없음) → library.offer. until(Date.now 기준 ms)이 있으면 그때까지만 기다린다. 실패해도 던지지 않는다
+  syncSkillLikes(ids: string[]): Promise<SkillLikeCounts | null>;
   draft(req: DraftReq, until: number): Promise<DraftRes>; // 키 받기 · 401 뒤 새 키 · 다시 보내기를 모두 until 안에서 한다(단계마다 남은 시간만 준다). 실패는 CloudFail
   feedback(req: FeedbackReq): void; // outbox에 넣고 flush
   flush(): Promise<void>; // 실패해도 던지지 않는다
@@ -49,7 +50,7 @@ export type Cloud = {
   setShare(on: boolean): void; // install.json에 쓰고 snapshot.cloud.share를 맞춘다
 };
 
-type Route = "installs" | "library" | "drafts" | "feedback";
+type Route = "installs" | "library" | "drafts" | "feedback" | "skill-likes";
 type Install = { url: string; key: string | null; share: boolean };
 
 const whyOf = (status: number): SampleWhy =>
@@ -98,7 +99,7 @@ export function createCloud(o: {
   url: string | null;
   dataDir?: string;
   store: Store;
-  library: Pick<LibraryLink, "offer">;
+  library: Pick<LibraryLink, "offer" | "current">;
   fetch: typeof fetch;
   log: (m: string) => void;
   ms?: { draft: number; call: number };
@@ -113,6 +114,7 @@ export function createCloud(o: {
       start() {},
       stop() {},
       syncLibrary: async () => {},
+      syncSkillLikes: async () => null,
       draft: () => Promise.reject(new CloudFail("off")),
       feedback() {},
       flush: async () => {},
@@ -214,7 +216,11 @@ export function createCloud(o: {
   }
 
   // 키를 붙여 보낸다. 401이면 키를 버리고 새 키로 한 번만 다시 보낸다(서버 DB 초기화 등)
-  async function authed(route: "drafts" | "feedback", body: unknown, until: () => number): Promise<Response> {
+  async function authed(
+    route: "drafts" | "feedback" | "skill-likes",
+    body: unknown,
+    until: () => number,
+  ): Promise<Response> {
     for (let again = false; ; again = true) {
       const key = await getKey(until());
       const res = await call(route, until(), body, key);
@@ -230,6 +236,42 @@ export function createCloud(o: {
     } catch {
       // 저장본 · 기본본으로 버틴다
     }
+  }
+
+  async function sendSkillLikes(ids: string[]): Promise<SkillLikeCounts | null> {
+    try {
+      const visible = new Set(
+        o.library
+          .current()
+          .skills.filter((s) => !s.state)
+          .map((s) => s.id),
+      );
+      const selection = [...new Set(ids.filter((id) => visible.has(id)))];
+      const until = Date.now() + Math.min(ms.call, 4_000);
+      const res = await authed("skill-likes", selection, () => until);
+      if (!res.ok) return null;
+      const raw = await json("skill-likes", res);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+      const entries = Object.entries(raw);
+      if (entries.some(([, n]) => !Number.isSafeInteger(n) || n < 0)) return null;
+      return Object.fromEntries(entries.filter(([id]) => visible.has(id)));
+    } catch {
+      return null;
+    }
+  }
+
+  let likesRequest: Promise<SkillLikeCounts | null> | null = null;
+  let likesRevision = 0;
+  function syncSkillLikes(ids: string[]): Promise<SkillLikeCounts | null> {
+    const revision = ++likesRevision;
+    // 이전 선택이 새 선택을 덮지 않게 순서대로 보낸다. 기다리는 동안 다시 바뀐 선택은 건너뛴다.
+    const request = likesRequest
+      ? likesRequest.then(() => (revision === likesRevision ? sendSkillLikes(ids) : null))
+      : sendSkillLikes(ids);
+    likesRequest = request;
+    return request.finally(() => {
+      if (likesRequest === request) likesRequest = null;
+    });
   }
 
   // 앞에서부터 보낸다. 성공 · 400 · 404면 빼고, 그 밖이면 거기서 멈추고 남긴다
@@ -280,10 +322,17 @@ export function createCloud(o: {
       timer = null;
     },
     syncLibrary,
+    syncSkillLikes,
     async draft(req, until) {
       const end = Math.min(until, Date.now() + ms.draft);
-      // 화면이 더 실어 보내도 서버로는 이 네 칸만 간다
-      const body: DraftReq = { purpose: req.purpose, size: req.size, log: req.log, consent: req.consent };
+      // 지원하는 앱만 사용자 정의 과정을 요청한다.
+      const body: DraftReq = {
+        purpose: req.purpose,
+        size: req.size,
+        log: req.log,
+        consent: req.consent,
+        ...(req.customStages === true && { customStages: true }),
+      };
       const res = await authed("drafts", body, () => end);
       if (!res.ok) throw new CloudFail(whyOf(res.status));
       const data = await json("drafts", res);

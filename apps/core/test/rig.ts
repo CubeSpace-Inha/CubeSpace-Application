@@ -17,6 +17,7 @@ export const noSkills: Side["skills"] = { install: () => Promise.resolve(), impo
 export const noAccount: Side["account"] = { connect: () => Promise.resolve(""), disconnect: () => Promise.resolve() };
 export const noCloud: Side["cloud"] = {
   on: false,
+  syncSkillLikes: async () => null,
   draft: () => Promise.reject(new CloudFail("off")),
   feedback() {},
   share: () => false,

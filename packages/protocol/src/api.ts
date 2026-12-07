@@ -1,6 +1,9 @@
 import type { FeedbackItem, SampleWhy } from "./cloud";
+import type { AiModel, AiRunOptions, PresetSettings } from "./presetSettings";
 import type { LedPic } from "./pic";
 import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
+
+export type SkillLikeCounts = Record<string, number>;
 
 export type WorkSize = "big" | "small"; // 큰 작업(여러 과정) · 작은 작업(한 과정)
 
@@ -13,14 +16,19 @@ export type CubeSpaceApi = {
   setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
-  draftUsage(purpose: string, size: WorkSize): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
-  saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
+  listAiModels(): Promise<AiModel[]>;
+  draftUsage(purpose: string, size: WorkSize, settings?: PresetSettings): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
+  reviseUsage(draft: UsageDraft, messages: PresetMessage[]): Promise<PresetRevision>;
+  reviewUsage(draft: UsageDraft, id?: string, version?: number): Promise<PresetReview>;
+  saveUsage(draft: UsageDraft, id?: string, reviewToken?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   setPresetInRotation(id: string, enabled: boolean, before?: string | null): Promise<void>;
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 이 프리셋과 범위로 기존 배정을 교체한다
   selectCubePreset(slot: Slot, usage: string, stage?: string): Promise<void>; // 모드를 유지하고 현재 AI 프리셋을 고른다
   removeCubeSetting(slot: Slot, usage: string): Promise<void>; // 그 프리셋의 줄을 모두 전환 목록에서 뺀다(프리셋은 남는다)
   // 스킬
+  syncSkillLikes(publicFavorites: string[]): Promise<SkillLikeCounts | null>;
+  setSkillBlocked(id: string, blocked: boolean): Promise<void>;
   installSkill(id: string): Promise<void>; // 목록 스킬을 받아 둔다. 받은 파일이 목록과 다르거나 받지 못하면 거절. 이미 받았거나 받는 중이면 다시 받지 않는다
   importLocalSkills(): Promise<number>; // 내 PC(~/.claude/skills)의 스킬을 불러온다. 불러온 개수
   // 창 화면(창은 큐브를 돌려서 고르므로 화면에서 배정 · 조작하지 않는다)
@@ -36,7 +44,7 @@ export type CubeSpaceApi = {
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
   // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
-  startAi(slot: Slot, task: string): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
+  startAi(slot: Slot, task: string, options?: AiRunOptions): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
   answerAi(slot: Slot, yes: boolean): Promise<void>; // 묻는 중일 때의 답. 아니면 거절
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
@@ -51,6 +59,7 @@ export type DraftPlan = { id: string; promptVersion: string; hash: string }; // 
 
 // 화면이 보내는 프리셋 초안. 맡는 AI(provider) · 판 · 저장 시각은 core가 채운다(단계 파일 본문은 실행할 때 만든다)
 export type UsageDraft = {
+  runSettings?: PresetSettings;
   name: string;
   purpose: string;
   frame: FrameId;
@@ -62,3 +71,7 @@ export type UsageDraft = {
   why?: SampleWhy; // 견본일 때의 까닭
   plan?: DraftPlan; // 서버 초안일 때만
 };
+
+export type PresetMessage = { who: "a" | "u"; text: string; stageKey?: string };
+export type PresetRevision = { draft: UsageDraft | null; reply: string };
+export type PresetReview = { errors: string[]; suggestions: string[]; writes: string[]; token?: string };

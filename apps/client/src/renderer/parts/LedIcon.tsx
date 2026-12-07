@@ -1,4 +1,7 @@
 export type LedIconName =
+  | "thumbUp"
+  | "thumbDown"
+  | "heart"
   | "play"
   | "close"
   | "grid"
@@ -25,6 +28,9 @@ const STROKE = {
   arrowRight: { strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" },
   chevronDown: { strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
   sourceImage: { strokeWidth: 1.6, strokeLinejoin: "round" },
+  thumbUp: { strokeWidth: 1.5, strokeLinejoin: "round" },
+  thumbDown: { strokeWidth: 1.5, strokeLinejoin: "round" },
+  heart: { strokeWidth: 1.6, strokeLinejoin: "round" },
   onion: { strokeWidth: 1.6 },
   eraser: { strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
   plus: { strokeWidth: 1.8, strokeLinecap: "round" },
@@ -61,6 +67,16 @@ function shape(name: LedIconName) {
           <path d="M3 14l4-4 3 3 2-2 5 5" />
         </>
       );
+    case "thumbUp":
+    case "thumbDown":
+      return (
+        <g transform={name === "thumbDown" ? "rotate(180 10 10)" : undefined}>
+          <rect x="2.5" y="8" width="3" height="9" rx="1" />
+          <path d="M5.5 9c2.3-1.5 4-4 4.5-6.5 2.2 0 3 1.5 2.4 3.7L12 8h3.7a1.8 1.8 0 0 1 1.7 2.2l-1.2 5.3a2 2 0 0 1-2 1.5H9l-3.5-1" />
+        </g>
+      );
+    case "heart":
+      return <path d="M10 17s-7.8-4.9-7.8-9.6a4.2 4.2 0 0 1 7.8-2 4.2 4.2 0 0 1 7.8 2C17.8 12.1 10 17 10 17z" />;
     case "play":
       return <path d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L7.7 3.9a.8.8 0 0 0-1.2.7z" />;
     case "stop":

@@ -27,6 +27,7 @@ export function draftFrom(
   purpose: string,
   size: WorkSize,
   skills: Set<string>,
+  customStages = false,
 ): UsageDraft | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -34,10 +35,11 @@ export function draftFrom(
   const frame = frames.find((f) => f.id === r.frame && f.size === size && !f.hidden);
   if (!frame) return null;
   const spec = frame.stages;
-  if (!Array.isArray(r.stages) || r.stages.length !== spec.length) return null;
-  const taskMax = frame.size === "small" ? KEYWORD_MAX : TASK_MAX;
+  if (!Array.isArray(r.stages) || !r.stages.length || (!customStages && r.stages.length !== spec.length)) return null;
+  const used = new Set<string>();
+  const taskMax = !customStages && frame.size === "small" ? KEYWORD_MAX : TASK_MAX;
   const stages: UsageDraft["stages"] = [];
-  for (let i = 0; i < spec.length; i++) {
+  for (let i = 0; i < r.stages.length; i++) {
     const s = r.stages[i];
     if (!s || typeof s !== "object") return null;
     const x = s as Record<string, unknown>;
@@ -46,7 +48,18 @@ export function draftFrom(
     const picked = Array.isArray(x.skills)
       ? x.skills.filter((k): k is string => typeof k === "string" && skills.has(k))
       : [];
-    const { key, title, access } = spec[i]!;
+    let stage = spec[i];
+    if (customStages && (x.title !== undefined || x.access !== undefined || r.stages.length !== spec.length)) {
+      if (typeof x.title !== "string" || !x.title.trim() || (x.access !== "read" && x.access !== "write")) return null;
+      const title = x.title.trim();
+      const template = spec.find((st) => st.title === title && !used.has(st.key));
+      let key = template?.key ?? `stage-${i + 1}`;
+      while (used.has(key) || (!template && spec.some((st) => st.key === key))) key += "-new";
+      stage = { key, title, access: x.access };
+    }
+    if (!stage || used.has(stage.key)) return null;
+    const { key, title, access } = stage;
+    used.add(key);
     stages.push({ key, title, access, tasks, skills: [...new Set(picked)].slice(0, SKILL_COUNT) });
   }
   const name = typeof r.name === "string" ? r.name.trim().slice(0, NAME_MAX).trim() : "";

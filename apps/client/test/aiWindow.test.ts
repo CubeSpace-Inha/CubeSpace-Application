@@ -354,3 +354,30 @@ describe("aiView small", () => {
     expect(aiView(d, B).small).toBe(false);
   });
 });
+
+it("간단 틀에서 단계를 추가하면 단계를 모두 펼치고 검토한 권한을 표시한다", () => {
+  const s = edit((state, b) => {
+    const u = state.usages.find((x) => x.id === "u1")!;
+    u.frame = "quick";
+    u.customStages = true;
+    u.stages = [
+      { ...u.stages[0]!, key: "do", access: "read" },
+      { ...u.stages[1]!, key: "final" },
+    ];
+    b.settings = [{ usage: u.id, stage: "all" }];
+  });
+  const view = aiView(s, B);
+  expect(view.small).toBe(false);
+  expect(view.input?.access).toBe("read");
+});
+
+it("작업 중 새 판에 단계가 추가돼도 전체 과정 표시와 이름은 실행을 시작한 판을 따른다", () => {
+  const s = edit((state, b) => {
+    b.settings = [{ usage: "u1", stage: "all" }];
+    run(state, b);
+    const u = state.usages.find((x) => x.id === "u1")!;
+    u.stages[0]!.title = "다른 이름";
+    u.stages.push({ ...u.stages[0]!, key: "append" });
+  });
+  expect(aiView(s, B).pipe.map((x) => x.title)).toEqual(["기획", "설계", "구현", "검토"]);
+});

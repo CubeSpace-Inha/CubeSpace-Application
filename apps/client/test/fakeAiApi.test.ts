@@ -112,16 +112,22 @@ it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 �
   const t = createFakeApi();
   const u = (await t.api.getSnapshot()).usages[0]!;
   const draft: UsageDraft = { ...u, name: "plan 시험", plan: undefined };
+  const save = async (d: UsageDraft, id?: string) => {
+    const version = (await t.api.getSnapshot()).usages.find((x) => x.id === id)?.version;
+    const result = await t.api.reviewUsage(d, id, version);
+    expect(result.errors).toEqual([]);
+    return t.api.saveUsage(d, id, result.token);
+  };
   const bad = { id: "p", promptVersion: 1 } as unknown as DraftPlan;
-  const id = await t.api.saveUsage({ ...draft, plan: bad });
+  const id = await save({ ...draft, plan: bad });
   expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)).not.toHaveProperty("plan");
   const plan = { id: "p", promptVersion: "v", hash: "h", extra: 1 } as DraftPlan;
-  await t.api.saveUsage({ ...draft, plan }, id);
+  await save({ ...draft, plan }, id);
   expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan).toEqual({
     id: "p",
     promptVersion: "v",
     hash: "h",
   });
-  await t.api.saveUsage({ ...draft, plan: bad }, id);
+  await save({ ...draft, plan: bad }, id);
   expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan?.hash).toBe("h");
 });

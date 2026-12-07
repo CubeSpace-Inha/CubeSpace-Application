@@ -250,3 +250,18 @@ describe("POST /drafts", () => {
     expect(s.asks).toHaveLength(0);
   });
 });
+
+it("새 앱은 서버에서 문장형 사용자 지정 단계를 받고 예전 앱은 기존 프롬프트를 쓴다", async () => {
+  const stages = [
+    { title: "근거 찾기", access: "read", tasks: ["주장의 근거가 되는 원본을 찾아 날짜를 확인한다."], skills: [] },
+  ];
+  const s = setup({ value: answer({ stages }) });
+  const key = await withKey(s);
+  const custom = await call(s.handler, "POST", "/drafts", { body: body({ customStages: true }), key });
+  expect(custom.status).toBe(200);
+  expect(custom.body as DraftRes).toMatchObject({
+    promptVersion: "draft-v2",
+    draft: { stages: [{ ...stages[0], key: "stage-1" }] },
+  });
+  expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(502);
+});

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  buildStages,
   checkFeedback,
   cleanPlan,
   checkPic,
@@ -12,11 +13,11 @@ import {
   NAME_MAX,
   selectCubePreset,
   setPresetInRotation,
+  setSkillBlocked,
   pruneSettings,
   answerAi,
   startAi,
-  stagesMatchFrame,
-  stagesOf,
+  presetWorkflow,
   stopAi,
   type BattLevel,
   type Cube,
@@ -35,7 +36,7 @@ import {
 } from "@cubespace/protocol";
 import { switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
-import { draftHash } from "./plan";
+import { draftEdited, draftHash } from "./plan";
 import { prune } from "./picker";
 import { relayout, type Store } from "./store";
 
@@ -50,6 +51,8 @@ function setPic<K extends string | number>(into: Record<K, LedPic>, key: K, pic:
 
 // 패드 · 창 프로그램에 시킬 일(연결이 없으면 아무 일도 하지 않는다)
 export type Side = {
+  listAiModels?: CubeSpaceApi["listAiModels"];
+  assistant?: import("@cubespace/protocol").PresetAssistant;
   padCubes(): PadCube[]; // 패드가 아는 큐브(등록 여부와 상관없이)
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
   find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
@@ -57,7 +60,7 @@ export type Side = {
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
-  cloud: Pick<Cloud, "on" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
+  cloud: Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
   library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
 };
 
@@ -90,7 +93,52 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
   };
 
+  const generateDraft: CubeSpaceApi["draftUsage"] = async (purpose, size) => {
+    const until = Date.now() + DRAFT_MS; // 이 호출 전체의 한도(client 한도 120초 안)
+    const p = purpose.trim().slice(0, PURPOSE_MAX);
+    // 추천해도 되는 라이브러리 스킬(숨김 · 철회 빼고). 받은 뒤 바뀔 수 있어 쓸 때마다 본다
+    const live = () =>
+      new Set(
+        side
+          .library()
+          .skills.filter((k) => k.state !== "hidden" && k.state !== "revoked")
+          .map((k) => k.id),
+      );
+    // 견본은 떨어지는 그 순간의 틀로 만들고, 견본에 적힌 스킬도 지금 추천할 수 있는 것만 남긴다
+    const sample = (why: SampleWhy): UsageDraft => {
+      const d = draftFromSample(store.get().frames, p, size);
+      const ok = live();
+      return {
+        ...d,
+        stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
+        from: "sample",
+        why,
+      };
+    };
+    if (!side.cloud.on) return sample("off");
+    const log = store.get().settings.prefs.usageLog;
+    let res: DraftRes;
+    try {
+      res = await side.cloud.draft(
+        { purpose: p, size, customStages: true, log, consent: log && side.cloud.share() },
+        until,
+      );
+    } catch (e) {
+      return sample(e instanceof CloudFail ? e.why : "down");
+    }
+    // 서버가 새 라이브러리로 만들었으면 먼저 받는다. 못 받아도 지금 것으로 검사한다
+    if (res.libraryVersion !== side.library().version) await side.cloud.syncLibrary(until);
+    const d = draftFrom(store.get().frames, res.draft, p, size, live(), true);
+    if (!d) return sample("bad");
+    return {
+      ...d,
+      from: "server",
+      plan: { id: res.planId, promptVersion: res.promptVersion, hash: draftHash(d) },
+    };
+  };
+
   return {
+    listAiModels: () => side.listAiModels?.() ?? Promise.reject(new Error("Codex 모델 목록을 불러올 수 없어요.")),
     getSnapshot: () => Promise.resolve(store.get()),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     // 패드의 두 번 두드림과 같은 규칙(bind.ts switchMode)
@@ -106,85 +154,44 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       if (c.link === "down" || !side.find(c.mac4)) return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    async draftUsage(purpose, size) {
-      const until = Date.now() + DRAFT_MS; // 이 호출 전체의 한도(client 한도 120초 안)
-      const p = purpose.trim().slice(0, PURPOSE_MAX);
-      // 추천해도 되는 라이브러리 스킬(숨김 · 철회 빼고). 받은 뒤 바뀔 수 있어 쓸 때마다 본다
-      const live = () =>
-        new Set(
-          side
-            .library()
-            .skills.filter((k) => k.state !== "hidden" && k.state !== "revoked")
-            .map((k) => k.id),
-        );
-      // 견본은 떨어지는 그 순간의 틀로 만들고, 견본에 적힌 스킬도 지금 추천할 수 있는 것만 남긴다
-      const sample = (why: SampleWhy): UsageDraft => {
-        const d = draftFromSample(store.get().frames, p, size);
-        const ok = live();
-        return {
-          ...d,
-          stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
-          from: "sample",
-          why,
-        };
-      };
-      if (!side.cloud.on) return sample("off");
-      const log = store.get().settings.prefs.usageLog;
-      let res: DraftRes;
-      try {
-        res = await side.cloud.draft({ purpose: p, size, log, consent: log && side.cloud.share() }, until);
-      } catch (e) {
-        return sample(e instanceof CloudFail ? e.why : "down");
-      }
-      // 서버가 새 라이브러리로 만들었으면 먼저 받는다. 못 받아도 지금 것으로 검사한다
-      if (res.libraryVersion !== side.library().version) await side.cloud.syncLibrary(until);
-      const d = draftFrom(store.get().frames, res.draft, p, size, live());
-      if (!d) return sample("bad");
-      return {
-        ...d,
-        from: "server",
-        plan: { id: res.planId, promptVersion: res.promptVersion, hash: draftHash(d) },
-      };
-    },
-    saveUsage(draft, id) {
-      if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
-      const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
-      const s0 = store.get();
-      if (id !== undefined && !s0.usages.some((u) => u.id === id))
-        return Promise.reject(new Error("없는 프리셋이에요"));
-      if (s0.usages.some((u) => u.name === name && u.id !== id))
-        return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
-      if (!s0.frames.some((f) => f.id === draft.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
-      if (!stagesMatchFrame(s0.frames, draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
-      const stages = stagesOf(s0.frames, draft);
-      let saved = id ?? "";
-      store.change((s) => {
-        const old = s.usages.find((u) => u.id === id);
-        seeIds(s.usages);
-        saved = old?.id ?? `u${++topId}`;
-        const plan = cleanPlan(draft.plan) ?? old?.plan;
-        const next: Usage & Pick<UsageDraft, "from" | "why"> = {
-          ...draft,
-          name,
-          stages,
-          listOrder: old?.listOrder,
-          inRotation: old ? inRotation(s, old) : true,
-          id: saved,
-          version: (old?.version ?? 0) + 1,
-          savedAt: Date.now(),
-        };
-        delete next.from; // 초안에만 있는 칸은 저장하지 않는다
-        delete next.why;
-        if (plan) next.plan = plan;
-        else delete next.plan;
-        if (old) s.usages[s.usages.indexOf(old)] = next;
-        else s.usages.push(next);
-        // 틀이 바뀌어 사라진 과정을 가리키는 줄을 뺀다
-        for (const c of s.cubes) pruneSettings(s.usages, c);
-        prune(s);
-      });
-      return Promise.resolve(saved);
-    },
+    ...presetWorkflow(
+      store.get,
+      side.assistant,
+      (draft, old, reviewed) => {
+        const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
+        if (store.get().usages.some((u) => u.name === name && u.id !== old?.id))
+          throw new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요");
+        if (!store.get().frames.some((f) => f.id === draft.frame)) throw new Error("틀을 찾을 수 없어요");
+        const stages = reviewed ? buildStages(draft) : old!.stages;
+        seeIds(store.get().usages);
+        const saved = old?.id ?? `u${++topId}`;
+        store.change((s) => {
+          const plan = cleanPlan(draft.plan) ?? old?.plan;
+          const next: Usage & Pick<UsageDraft, "from" | "why"> = {
+            ...draft,
+            name,
+            stages,
+            ...(reviewed || old?.customStages ? { customStages: true } : {}),
+            listOrder: old?.listOrder,
+            inRotation: old ? inRotation(s, old) : true,
+            id: saved,
+            version: (old?.version ?? 0) + 1,
+            savedAt: Date.now(),
+          };
+          delete next.from; // 초안에만 있는 칸은 저장하지 않는다
+          delete next.why;
+          if (plan) next.plan = plan;
+          else delete next.plan;
+          const index = s.usages.findIndex((u) => u.id === saved);
+          if (index >= 0) s.usages[index] = next;
+          else s.usages.push(next);
+          for (const c of s.cubes) pruneSettings(s.usages, c);
+          prune(s);
+        });
+        return saved;
+      },
+      generateDraft,
+    ),
     deleteUsage: (id) =>
       done(() =>
         store.change((s) => {
@@ -209,7 +216,22 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         filterSettings(c, (x) => x.usage !== usage);
         prune(s);
       }),
-    installSkill: (id) => side.skills.install(id),
+    async syncSkillLikes(ids) {
+      const s = store.get();
+      const publicSkills = new Set(
+        s.skills.filter((k) => k.source === "list" && k.state !== "revoked" && k.state !== "hidden").map((k) => k.id),
+      );
+      return side.cloud.syncSkillLikes(
+        ids.filter((id) => publicSkills.has(id) && !s.settings.prefs.blockedSkills.includes(id)),
+      );
+    },
+    async setSkillBlocked(id, blocked) {
+      store.change((s) => setSkillBlocked(s, id, blocked));
+    },
+    async installSkill(id) {
+      if (store.get().settings.prefs.blockedSkills.includes(id)) throw new Error("사용 안 함으로 표시한 스킬이에요.");
+      return side.skills.install(id);
+    },
     importLocalSkills: () => Promise.resolve(side.skills.importLocal()),
     setMonitor: (no) => done(() => store.change((s) => (s.monitor.no = no))),
     setRules: (patch) =>
@@ -257,15 +279,16 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
-    startAi: (slot, task) =>
+    startAi: (slot, task, options) =>
       change(slot, (s, c) => {
         if (!task.trim()) throw new Error("할 일을 적어 주세요");
         if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
         if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        const dir = s.settings.prefs.workDir;
+        const dir =
+          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
         if (!dir) throw new Error("작업 폴더를 골라 주세요");
         if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-        startAi(s, c, task);
+        startAi(s, c, task, options);
       }),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
     answerAi: (slot, yes) =>
@@ -302,7 +325,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
             version: ai.read.find((r) => r.id === it.skill)!.version,
           })),
           ...(u?.plan
-            ? { planId: u.plan.id, promptVersion: u.plan.promptVersion, edited: draftHash(u) !== u.plan.hash }
+            ? { planId: u.plan.id, promptVersion: u.plan.promptVersion, edited: draftEdited(u, u.plan.hash) }
             : {}),
         };
       });

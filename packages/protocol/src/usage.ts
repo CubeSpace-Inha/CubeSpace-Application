@@ -1,4 +1,7 @@
-import type { CubeSetting, FrameId, Prefs, Usage } from "./snapshot";
+import { validPresetSettings } from "./presetSettings";
+import type { UsageDraft } from "./api";
+import type { CubeSetting, FrameId, Prefs, Skill, Snapshot, Usage, UsageStage } from "./snapshot";
+import { stageAccess, stagesMatchFrame, type LibFrame, type FrameLike } from "./library";
 
 // 용도(Usage)의 견본 · 단계 파일 본문. 틀은 library.ts.
 
@@ -44,6 +47,46 @@ export const settingLabel = (u: Usage, stage: string) =>
       ? u.stages[0]!.title
       : "전체 과정"
     : `${u.stages.find((s) => s.key === stage)?.title ?? stage}만`;
+
+export function buildStages(draft: UsageDraft): UsageStage[] {
+  return draft.stages.map(({ key, title, access, tasks, skills }) => ({
+    key,
+    title,
+    access,
+    tasks,
+    skills,
+    provider: providerOf(access),
+  }));
+}
+
+export function usageStageAccess(u: Usage, stage: UsageStage, frames: FrameLike[]) {
+  return u.customStages ? stage.access : stageAccess(frames, u.frame, stage.key);
+}
+
+// 검토된 구조와 현재 라이브러리로만 본문을 만든다. 저장 파일의 임의 md는 실행하지 않는다.
+export function reviewedRunMd(frame: LibFrame, stage: UsageStage) {
+  const template = frame.stages.find(
+    (s) => s.key === stage.key && s.title === stage.title && s.access === stage.access,
+  );
+  const header = `---
+id: ${frame.id}.${stage.key}
+frame: ${frame.id}
+stage: ${stage.key}
+title: ${stage.title}
+provider: ${providerOf(stage.access)}
+access: ${stage.access}
+---`;
+  const sections = [header];
+  if (template) sections.push("## 역할\n" + template.role);
+  sections.push("## 할 일\n" + stage.tasks.map((task, i) => `${i + 1}. ${task}`).join("\n"));
+  if (stage.skills.length) sections.push("## 사용할 수 있는 스킬\n" + stage.skills.map((id) => "- " + id).join("\n"));
+  if (template)
+    sections.push(
+      "## 하지 말 것\n" + template.dont.map((t) => "- " + t).join("\n"),
+      "## 결과 형식\n" + template.result.map(([h, g]) => `### ${h}\n${g}`).join("\n"),
+    );
+  return sections.join("\n\n") + "\n";
+}
 
 export type PresetSample = {
   name: string;
@@ -141,9 +184,19 @@ export const PRESET_SAMPLES: PresetSample[] = [
 ];
 
 // 설정 값의 처음 값(시안과 같다)
+export function setSkillBlocked(s: Snapshot, id: string, blocked: boolean): void {
+  if (!s.skills.some((skill) => skill.id === id) || typeof blocked !== "boolean")
+    throw new Error("스킬을 확인해 주세요.");
+  const ids = new Set(s.settings.prefs.blockedSkills);
+  if (blocked) ids.add(id);
+  else ids.delete(id);
+  s.settings.prefs.blockedSkills = [...ids];
+}
+
 export const DEFAULT_PREFS: Prefs = {
   dropBind: true,
   askInstall: true,
+  blockedSkills: [],
   webTools: false,
   autoStart: true,
   tray: true,
@@ -168,4 +221,61 @@ export function pruneSettings(usages: Usage[], c: { settings: CubeSetting[]; cur
     const u = usages.find((y) => y.id === x.usage);
     return !!u && (x.stage === "all" || u.stages.some((y) => y.key === x.stage));
   });
+}
+
+function stageListIssues(stages: unknown, skills?: Skill[]): string[] {
+  if (!Array.isArray(stages) || stages.length === 0) return ["단계를 하나 이상 추가해 주세요."];
+  const issues: string[] = [];
+  const keys = new Set<string>();
+  for (const [index, value] of stages.entries()) {
+    const position = `${index + 1}번째 단계`;
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      issues.push(`${position}의 형식이 올바르지 않아요.`);
+      continue;
+    }
+    const { key, title, access, tasks, skills: ids } = value as Record<string, unknown>;
+    const label = typeof title === "string" && title.trim() ? `${position} ‘${title}’` : position;
+    if (
+      typeof key !== "string" ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(key) ||
+      key === "all" ||
+      Object.hasOwn(Object.prototype, key)
+    ) {
+      issues.push(`${label}의 단계 키를 사용할 수 없어요.`);
+    } else if (keys.has(key)) {
+      issues.push(`${label}의 단계 키가 다른 단계와 겹쳐요.`);
+    } else keys.add(key);
+    if (typeof title !== "string" || !title.trim()) issues.push(`${label}의 이름을 입력해 주세요.`);
+    if (access !== "read" && access !== "write") issues.push(`${label}의 권한을 선택해 주세요.`);
+    if (!Array.isArray(tasks) || !tasks.length || tasks.some((t) => typeof t !== "string" || !t.trim()))
+      issues.push(`${label}의 할 일에 빈 항목이 있어요. 수행할 내용을 적어 주세요.`);
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string" || !id.trim())) {
+      issues.push(`${label}의 스킬 목록을 확인해 주세요.`);
+    } else if (skills) {
+      for (const id of ids) {
+        const skill = skills.find((x) => x.id === id);
+        if (!skill) issues.push(`${label}의 스킬 ‘${id}’을 찾을 수 없어요.`);
+        else if (skill.state === "revoked") issues.push(`${label}의 스킬 ‘${skill.name}’은 철회됐어요.`);
+        else if (access === "read" && skill.access === "write")
+          issues.push(`${label}은 읽기 단계라 쓰기 스킬 ‘${skill.name}’을 사용할 수 없어요.`);
+      }
+    }
+  }
+  return issues;
+}
+
+export const validStageList = (stages: unknown): boolean => stageListIssues(stages).length === 0;
+
+export function hasRunnableStages(frames: FrameLike[], u: Usage): boolean {
+  if (!u.customStages) return stagesMatchFrame(frames, u);
+  return frames.some((frame) => frame.id === u.frame) && validStageList(u.stages);
+}
+
+export function stageIssues(draft: UsageDraft, skills: Skill[]): string[] {
+  if (!draft || typeof draft.frame !== "string" || !draft.frame.trim()) return ["작업 틀을 확인해 주세요."];
+  if (!validPresetSettings(draft.runSettings)) return ["작업 설정을 확인해 주세요."];
+  const issues = stageListIssues(draft.stages, skills);
+  if (draft.runSettings?.readOnly && Array.isArray(draft.stages) && draft.stages.some((st) => st?.access === "write"))
+    issues.push("읽기 전용 프리셋의 쓰기 단계를 읽기로 바꾸거나 파일 권한 설정을 바꿔 주세요.");
+  return issues;
 }

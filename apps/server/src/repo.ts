@@ -1,4 +1,4 @@
-import type { FeedbackLine, UsageDraft, WorkSize } from "@cubespace/protocol";
+import type { FeedbackLine, SkillLikeCounts, UsageDraft, WorkSize } from "@cubespace/protocol";
 
 export type Day = string;
 export type UsageKind = "installIp" | "draftKey" | "llm";
@@ -28,6 +28,7 @@ export type FeedbackRow = {
 export type Repo = {
   addInstall(id: string, keyHash: string, at: number): Promise<void>;
   installOf(keyHash: string): Promise<string | null>;
+  syncSkillLikes(installId: string, selection: string[], publicIds: string[]): Promise<SkillLikeCounts>;
   count(day: Day, kind: UsageKind, subject: string): Promise<{ n: number; tokens: number }>;
   take(day: Day, kind: UsageKind, subject: string, limit: number): Promise<boolean>;
   bump(day: Day, kind: UsageKind, subject: string, n: number, tokens: number): Promise<void>;
@@ -40,6 +41,7 @@ export type Repo = {
 export function memoryRepo(): Repo & { dump(): unknown } {
   const installs = new Map<string, { id: string; keyHash: string; at: number }>();
   const usage = new Map<string, { day: Day; kind: UsageKind; subject: string; n: number; tokens: number }>();
+  const likes = new Map<string, Set<string>>();
   const drafts = new Map<string, DraftRow>();
   const feedback = new Map<string, FeedbackRow>();
   const cell = (day: Day, kind: UsageKind, subject: string) => JSON.stringify([day, kind, subject]);
@@ -52,6 +54,17 @@ export function memoryRepo(): Repo & { dump(): unknown } {
     },
     async installOf(keyHash) {
       return installs.get(keyHash)?.id ?? null;
+    },
+    async syncSkillLikes(installId, selection, publicIds) {
+      likes.set(installId, new Set(selection));
+      const visible = new Set(publicIds);
+      const counts = new Map<string, number>();
+      for (const ids of likes.values()) {
+        for (const id of ids) {
+          if (visible.has(id)) counts.set(id, (counts.get(id) ?? 0) + 1);
+        }
+      }
+      return Object.fromEntries(counts);
     },
     async count(day, kind, subject) {
       const r = row(day, kind, subject);
