@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px 8px;
+  padding: 16px 20px 12px;
 }
 .ledTabs > [role="group"] {
   width: 240px;
@@ -63,13 +63,13 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 6px 20px 16px;
+  gap: 20px;
+  padding: 4px 20px 20px;
 }
 .ledList section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 .ledList h3 {
   display: flex;
@@ -90,7 +90,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   min-width: 0;
 }
 .ledTile:focus-visible,

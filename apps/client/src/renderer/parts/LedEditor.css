@@ -665,20 +665,26 @@
   border-bottom: 1px solid var(--line);
 }
 .ledEd[data-layout="screen"] .ledBench {
-  position: relative;
   flex: 1;
-  min-height: 0;
-  display: flex;
+  display: grid;
+  grid-template: "tools stage preview" auto "tools stage palette" auto / auto minmax(0, 400px) 168px;
   align-items: center;
-  justify-content: center;
-  gap: 20px;
-  padding: 16px 12px;
+  place-content: center;
+  gap: 16px 20px;
+  padding: 24px 20px;
   background: var(--side);
 }
+.ledEd[data-layout="screen"] .ledTools {
+  grid-area: tools;
+}
+.ledEd[data-layout="screen"] .ledPalette {
+  grid-area: palette;
+  align-self: start;
+}
 .ledEd[data-layout="screen"] .ledStage {
-  width: 400px;
+  grid-area: stage;
+  width: 100%;
   min-width: 0;
-  flex: 0 1 400px;
 }
 .ledEd[data-layout="screen"] .ledGrid {
   width: 100%;
@@ -702,14 +708,13 @@
   flex: none;
 }
 .ledPreviewCard {
-  position: absolute;
-  top: 16px;
-  right: 16px;
+  grid-area: preview;
+  align-self: end;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  width: 132px;
+  width: 100%;
   padding: 12px;
   border-radius: 12px;
   background: var(--raise);
@@ -812,15 +817,6 @@
 .ledEd[data-layout="compact"] .ledFrameStrip {
   flex: 1 1 220px;
 }
-@media (max-width: 1039px), (max-height: 735px) {
-  .ledEd[data-layout="screen"] .ledBench {
-    padding-top: 148px;
-    min-height: 610px;
-  }
-  .ledPreviewCard {
-    top: 8px;
-  }
-}
 @media (max-width: 680px) {
   .ledEd[data-layout="screen"] .ledActions {
     height: auto;
@@ -829,17 +825,14 @@
     padding: 8px 12px;
   }
   .ledEd[data-layout="screen"] .ledBench {
-    display: grid;
-    grid-template-columns: 42px minmax(0, 400px);
-    align-content: center;
-    padding: 145px 12px 24px;
+    grid-template: "tools stage stage" auto "preview preview palette" auto / 42px minmax(0, 216px) 168px;
+    gap: 16px;
+    padding: 20px 16px;
   }
-  .ledEd[data-layout="screen"] .ledPalette {
-    grid-column: 2;
-    justify-self: center;
-  }
-  .ledEd[data-layout="screen"] .ledStage {
-    width: 100%;
+  .ledPreviewCard {
+    align-self: start;
+    max-width: 168px;
+    justify-self: end;
   }
   .ledEd[data-layout="screen"] .ledFrames {
     height: auto;
