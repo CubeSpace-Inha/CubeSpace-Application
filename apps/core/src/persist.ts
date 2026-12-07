@@ -130,6 +130,7 @@ function clean(d: Persisted): Persisted {
     // 과정은 정한 칸만 남겨 옛 파일의 단계 파일 본문(md · sha256)을 버린다
     .map((u) => ({
       ...u,
+      flags: Array.isArray(u.flags) ? u.flags : [], // 켤 때 applyLibrary가 flags를 읽는다
       stages: u.stages.map(({ key, title, access, provider, tasks, skills }) => ({
         key,
         title,

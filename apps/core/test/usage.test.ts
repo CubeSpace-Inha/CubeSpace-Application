@@ -16,6 +16,7 @@ import {
 } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { applyFrames } from "../src/frames";
+import { createLibrary } from "../src/library";
 import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persist";
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore, emptySnapshot } from "../src/store";
@@ -504,6 +505,13 @@ describe("저장 파일", () => {
         "tasks",
         "title",
       ]);
+    });
+    it("flags가 없는 저장 프리셋도 켤 때 죽지 않고 flags는 []다", async () => {
+      await write((us) => delete (us[0] as Partial<Persisted["usages"][0]>).flags);
+      const store2 = createStore();
+      attachPersist(store2, dir);
+      createLibrary({ store: store2, url: null, log: () => {} }); // core index.ts처럼 라이브러리를 얹는다
+      expect(store2.get().usages.map((u) => u.flags)).toEqual([[], []]);
     });
     it("저장 파일의 모르는 틀 프리셋은 지우지 않는다", async () => {
       await write((us) => (us[0]!.frame = "gone"));
