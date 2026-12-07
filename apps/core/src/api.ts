@@ -3,7 +3,9 @@ import {
   checkFeedback,
   cleanPlan,
   checkPic,
+  draftFrom,
   draftFromSample,
+  PURPOSE_MAX,
   filterSettings,
   isStoredScene,
   NAME_MAX,
@@ -16,9 +18,12 @@ import {
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
+  type DraftRes,
   type FeedbackReq,
+  type Library,
   type LedPic,
   type PadCube,
+  type SampleWhy,
   type Slot,
   type Snapshot,
   type Usage,
@@ -26,6 +31,7 @@ import {
   type WindowCommand,
 } from "@cubespace/protocol";
 import { switchMode } from "./bind";
+import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
 import { draftHash } from "./plan";
 import { prune } from "./picker";
 import { relayout, type Store } from "./store";
@@ -48,7 +54,8 @@ export type Side = {
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
-  cloud: { on: boolean; feedback(req: FeedbackReq): void; setShare(on: boolean): void }; // 서버 쓰기. 꺼져 있으면 on이 false
+  cloud: Pick<Cloud, "on" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
+  library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -96,7 +103,39 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       if (c.link === "down" || !side.find(c.mac4)) return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(store.get().frames, purpose, size)),
+    async draftUsage(purpose, size) {
+      const until = Date.now() + DRAFT_MS; // 이 호출 전체의 한도(client 한도 120초 안)
+      const p = purpose.trim().slice(0, PURPOSE_MAX);
+      // 견본은 떨어지는 그 순간의 틀로 만든다
+      const sample = (why: SampleWhy): UsageDraft => ({
+        ...draftFromSample(store.get().frames, p, size),
+        from: "sample",
+        why,
+      });
+      if (!side.cloud.on) return sample("off");
+      const log = store.get().settings.prefs.usageLog;
+      let res: DraftRes;
+      try {
+        res = await side.cloud.draft({ purpose: p, size, log, consent: log && side.cloud.share() }, until);
+      } catch (e) {
+        return sample(e instanceof CloudFail ? e.why : "down");
+      }
+      // 서버가 새 라이브러리로 만들었으면 먼저 받는다. 못 받아도 지금 것으로 검사한다
+      if (res.libraryVersion !== side.library().version) await side.cloud.syncLibrary(until);
+      const live = new Set(
+        side
+          .library()
+          .skills.filter((k) => k.state !== "hidden" && k.state !== "revoked")
+          .map((k) => k.id),
+      );
+      const d = draftFrom(store.get().frames, res.draft, p, size, live);
+      if (!d) return sample("bad");
+      return {
+        ...d,
+        from: "server",
+        plan: { id: res.planId, promptVersion: res.promptVersion, hash: draftHash(d) },
+      };
+    },
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";

@@ -7,6 +7,7 @@ import { createAccount } from "./account";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, killAllCodex, openCodex } from "./codex";
+import { cloudUrl, createCloud } from "./cloud";
 import { createLibrary } from "./library";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
@@ -46,6 +47,14 @@ async function main() {
     seedUsages(store);
   }
   const library = createLibrary({ store, dataDir: data, log: console.log });
+  const cloud = createCloud({
+    url: cloudUrl(process.env.CUBESPACE_CLOUD_URL),
+    dataDir: data,
+    store,
+    library,
+    fetch,
+    log: console.log,
+  });
   // 스킬 받기 · 불러오기는 저장 폴더가 있을 때만 된다
   const skills = data
     ? createSkills({
@@ -105,7 +114,8 @@ async function main() {
         return false;
       }
     },
-    cloud: { on: false, feedback() {}, setShare() {} }, // 서버 연결은 뒤 작업에서 붙인다
+    cloud,
+    library: library.current,
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
@@ -118,6 +128,7 @@ async function main() {
   let children: { stop(): void }[] = [];
   const shutdown = () => {
     log("종료");
+    cloud.stop();
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
     exec?.stopAll();
@@ -137,6 +148,7 @@ async function main() {
   }
   // 하나만 도는 게 확인된 뒤에 Codex · 하위 프로그램을 띄운다(물러나는 core는 띄우지 않는다)
   void account?.refresh();
+  cloud.start();
   children = [
     supervise({
       name: "win",

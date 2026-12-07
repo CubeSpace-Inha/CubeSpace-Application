@@ -3,7 +3,7 @@ import { DEFAULT_FRAMES, type LedPic, type UsageDraft } from "@cubespace/protoco
 import { createApi, type Side } from "../src/api";
 import { seedDev } from "../src/seed";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, noCloud, noSkills } from "./rig";
+import { anyDir, noAccount, defaultLibrary, noCloud, noSkills } from "./rig";
 
 const side: Side = {
   padCubes: () => [],
@@ -14,6 +14,7 @@ const side: Side = {
   account: noAccount,
   isDir: anyDir,
   cloud: noCloud,
+  library: defaultLibrary,
 };
 
 const pic: LedPic = { loop: false, palette: ["#FF0000"], frames: [{ ms: 100, px: Array<number>(64).fill(1) }] };

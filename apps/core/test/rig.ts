@@ -3,6 +3,8 @@ import { createApi, type Side } from "../src/api";
 import { bindWindow } from "../src/bind";
 import type { AiExec } from "../src/aiExec";
 import { attachAiRun } from "../src/aiRun";
+import { CloudFail } from "../src/cloud";
+import { DEFAULT_LIBRARY } from "../src/library";
 import { attachNotices } from "../src/notice";
 import { createPadLink } from "../src/padLink";
 import { attachPicker } from "../src/picker";
@@ -13,13 +15,27 @@ import { fakeConn } from "./fakeConn";
 
 export const noSkills: Side["skills"] = { install: () => Promise.resolve(), importLocal: () => 0 };
 export const noAccount: Side["account"] = { connect: () => Promise.resolve(""), disconnect: () => Promise.resolve() };
-export const noCloud: Side["cloud"] = { on: false, feedback() {}, setShare() {} };
+export const noCloud: Side["cloud"] = {
+  on: false,
+  draft: () => Promise.reject(new CloudFail("off")),
+  feedback() {},
+  share: () => false,
+  setShare() {},
+  syncLibrary: () => Promise.resolve(),
+};
+export const defaultLibrary: Side["library"] = () => DEFAULT_LIBRARY;
 export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 것으로 본다
 
 // store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다.
 // exec를 주면 같은 store로 만든 AI 실행기를 붙이고, 없으면 견본 걸음이다
 export function setup(
-  o: { isDir?: Side["isDir"]; cloud?: Side["cloud"]; exec?: (store: Store) => AiExec; slowMs?: number } = {},
+  o: {
+    isDir?: Side["isDir"];
+    cloud?: Side["cloud"];
+    library?: Side["library"];
+    exec?: (store: Store) => AiExec;
+    slowMs?: number;
+  } = {},
 ) {
   const store = createStore();
   const exec = o.exec?.(store);
@@ -34,6 +50,7 @@ export function setup(
     account: noAccount,
     isDir: o.isDir ?? anyDir,
     cloud: o.cloud ?? noCloud,
+    library: o.library ?? defaultLibrary,
   });
   const pad = createPadLink(store, { command, geometry: () => win.geometry() });
   const win = createWinLink(store, undefined, { slowMs: o.slowMs });

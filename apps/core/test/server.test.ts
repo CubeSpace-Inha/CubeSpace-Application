@@ -5,7 +5,7 @@ import type { Snapshot } from "@cubespace/protocol";
 import { createApi } from "../src/api";
 import { serveClients } from "../src/server";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, noCloud, noSkills } from "./rig";
+import { anyDir, defaultLibrary, noAccount, noCloud, noSkills } from "./rig";
 
 let server: Server | undefined;
 let client: Conn | undefined;
@@ -25,6 +25,7 @@ it("client pipe: 붙으면 스냅샷을 받고, call로 화면 API를 부른다"
     account: noAccount,
     isDir: anyDir,
     cloud: noCloud,
+    library: defaultLibrary,
   });
   const path = pipePath("core", `srv${process.pid}`);
   let down = false;
@@ -59,6 +60,7 @@ it("client pipe: 화면 API가 바로 던져도 그 호출만 실패하고 core�
     account: noAccount,
     isDir: anyDir,
     cloud: noCloud,
+    library: defaultLibrary,
   });
   const path = pipePath("core", `srvthrow${process.pid}`);
   server = await serveClients(path, api, () => {});

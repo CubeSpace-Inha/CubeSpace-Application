@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FRAMES, type FeedbackReq, type UsageDraft } from "@cubespace/protocol";
 import type { Side } from "../src/api";
 import { draftHash } from "../src/plan";
-import { rig } from "./rig";
+import { noCloud, rig } from "./rig";
 
 // 요청을 모으는 가짜 cloud
 function fakeCloud(on = true) {
   const reqs: FeedbackReq[] = [];
   const shares: boolean[] = [];
   const cloud: Side["cloud"] = {
+    ...noCloud,
     on,
     feedback: (r) => void reqs.push(r),
     setShare: (v) => void shares.push(v),
