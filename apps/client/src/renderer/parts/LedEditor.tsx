@@ -1,12 +1,13 @@
+import { LedPalette } from "./LedPalette";
 import { emptyHistory, record, undo, redo, type History } from "../model/history";
 import { LedTools, type Tool } from "./LedTools";
 import { LedActions, onMac } from "./LedActions";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import {
-  addColor,
+  addPaletteColor,
   blankPic,
-  nextColor,
+  pushRecent,
   fill,
   mirrorOf,
   compactPic,
@@ -21,7 +22,6 @@ import { ImageImport } from "./ImageImport";
 export type EditorMemo = { onion: boolean; recent: string[]; importPrefs: ImportPrefs };
 export const DEFAULT_MEMO: EditorMemo = { onion: false, recent: [], importPrefs: DEFAULT_PREFS };
 import { LedFrames } from "./LedFrames";
-import { LedIcon } from "./LedIcon";
 import "./LedEditor.css";
 
 const TICK_MS = 40;
@@ -331,66 +331,32 @@ export function LedEditor({
           )}
         </div>
 
-        <section className="ledColors" aria-label="색">
-          <div className="ledHead">
-            <b>색</b>
-            <span>{pic.palette.length} / 15</span>
-          </div>
-          <div className="ledSwatches">
-            {pic.palette.map((c, i) => (
-              <button
-                key={i}
-                type="button"
-                className="ledSwatch"
-                aria-label={`색 ${i + 1}`}
-                aria-pressed={color === i + 1}
-                style={{ background: c }}
-                onClick={() => {
-                  setPicked(i + 1);
-                  setTool("pen");
-                }}
-              />
-            ))}
-            <button
-              type="button"
-              className="ledTool ledAdd"
-              aria-label="색 추가"
-              disabled={pic.palette.length >= 15}
-              onClick={() =>
-                update(
-                  (p) => addColor(p, nextColor(p.palette)),
-                  (n) => ({ color: n.palette.length }),
-                )
-              }
-            >
-              <LedIcon name="plus" size={14} />
-            </button>
-          </div>
-          {color > 0 && (
-            <div className="ledPicked">
-              <input
-                type="color"
-                aria-label="고른 색 바꾸기"
-                value={pic.palette[color - 1].toLowerCase()}
-                onFocus={() => (colorGroup.current = Symbol())}
-                onBlur={() => (colorGroup.current = null)}
-                onChange={(e) => {
-                  const hex = e.target.value;
-                  update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current);
-                }}
-              />
-              <span className="ledHex">{pic.palette[color - 1].toUpperCase()}</span>
-              <button
-                type="button"
-                className="ledLink"
-                disabled={pic.palette.length <= 1}
-                onClick={() => update((p) => removeColor(p, color - 1))}
-              >
-                이 색 빼기
-              </button>
-            </div>
-          )}
-        </section>
+        <LedPalette
+          pic={pic}
+          color={color}
+          erasing={activeTool === "erase"}
+          recent={memo.recent}
+          onPick={(n) => {
+            setPicked(n);
+            setTool("pen");
+          }}
+          onColorFocus={() => (colorGroup.current = Symbol())}
+          onColorBlur={() => (colorGroup.current = null)}
+          onChange={(hex) => update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current)}
+          onRemove={() => update((p) => removeColor(p, color - 1))}
+          onAdd={(hex) => {
+            const next = addPaletteColor(pic, hex);
+            if (next.index < 0) return;
+            if (next.pic === pic) setPicked(next.index);
+            else
+              update(
+                () => next.pic,
+                () => ({ color: next.index }),
+              );
+            setTool("pen");
+            setMemo({ ...memo, recent: pushRecent(memo.recent, hex) });
+          }}
+        />
       </div>
       <LedFrames
         pic={pic}

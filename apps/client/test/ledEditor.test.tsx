@@ -64,7 +64,8 @@ it("saveLabel을 주면 저장 단추가 그 이름이다", () => {
 it("장 추가 · 색 추가 단추가 한도에서 잠긴다", () => {
   let p = blankPic();
   for (let i = 0; i < 15; i++) p = addFrame(p);
-  for (let i = 0; i < 14; i++) p = addColor(p, "#123456");
+  for (let i = 0; i < 14; i++) p = addColor(p, "#" + (i + 1).toString(16).padStart(6, "0"));
+  for (let i = 0; i < 15; i++) p = paint(p, 0, i, i + 1);
   render(<LedEditor initial={p} onSave={() => {}} />);
   expect(btn("빈 장 추가").disabled).toBe(true);
   expect(btn("색 추가").disabled).toBe(true);
@@ -430,7 +431,8 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
   fireEvent.click(btn("색 추가"));
-  fireEvent.click(btn("색 2"));
+  fireEvent.click(btn("#FF3B30"));
+  fireEvent.click(btn("선택"));
   pick([file("red.png")]);
   await confirmImport();
   await screen.findByText("이미지 1장을 1장에 넣었어요.");
@@ -444,9 +446,13 @@ it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
   fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("#FF3B30"));
+  fireEvent.click(btn("선택"));
   fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("#FF9500"));
+  fireEvent.click(btn("선택"));
   fireEvent.click(btn("저장"));
-  expect(screen.getByRole("button", { name: "색 3" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "색 #FF9500" })).toBeTruthy();
   expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF"]);
 });
 

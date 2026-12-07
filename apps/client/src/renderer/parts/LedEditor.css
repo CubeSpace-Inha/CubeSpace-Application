@@ -59,7 +59,6 @@
   cursor: default;
 }
 /* 색 · 장 묶음은 카드 없이 머리 + 내용만 둔다 */
-.ledColors,
 .ledFrames {
   display: grid;
   gap: 10px;
@@ -113,76 +112,6 @@
   text-align: center;
   font-size: 12px;
   color: var(--muted);
-}
-.ledSwatches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.ledSwatch,
-.ledTool {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 8px;
-}
-.ledSwatch {
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-}
-.ledTool {
-  background: var(--raise);
-  box-shadow: var(--lift);
-  color: var(--muted);
-}
-.ledAdd {
-  border: 1px dashed var(--muted);
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-}
-.ledSwatch[aria-pressed="true"],
-.ledTool[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 2px var(--ring-gap, var(--side)),
-    0 0 0 4px var(--accent);
-}
-.ledPicked {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.ledPicked input[type="color"] {
-  appearance: none;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  cursor: pointer;
-}
-.ledPicked input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.ledPicked input[type="color"]::-webkit-color-swatch {
-  border: 0;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
-}
-.ledHex {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.ledLink {
-  margin-left: auto;
-  padding: 4px 2px;
-  color: var(--accent-ink);
-  font-size: 13px;
-  font-weight: 600;
 }
 .ledThumbs {
   display: flex;
@@ -369,7 +298,7 @@
   align-items: center;
   gap: 14px;
 }
-.ledBench > .ledColors {
+.ledEd[data-layout="compact"] .ledPalette {
   grid-column: 1/-1;
 }
 .ledTools {
@@ -472,4 +401,245 @@
   border-radius: 8px;
   color: var(--muted);
   background: none;
+}
+.ledPalette,
+.ledColorAdd {
+  display: flex;
+  flex-direction: column;
+  background: var(--raise);
+  border-radius: 12px;
+}
+.ledPalette {
+  position: relative;
+  width: 168px;
+  box-sizing: border-box;
+  padding: 12px;
+  gap: 12px;
+  box-shadow: var(--float);
+}
+.ledCurrent,
+.ledColorSection header,
+.ledColorAdd header,
+.ledColorAdd footer,
+.ledCustomColor {
+  display: flex;
+  align-items: center;
+}
+.ledCurrent {
+  gap: 8px;
+}
+.ledCurrent label {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 1px rgba(0, 0, 0, 0.14),
+    0 0 0 2px var(--raise),
+    0 0 0 4px var(--accent);
+}
+.ledCurrent label:focus-within,
+.ledSv:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ledCurrent input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.ledCurrent span {
+  flex: 1;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ledCurrent strong {
+  display: block;
+  margin-top: 1px;
+  font:
+    600 12.5px/1.25 ui-monospace,
+    monospace;
+  color: var(--ink);
+}
+.ledCurrent button,
+.ledColorAdd header button {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--muted);
+}
+.ledColorSection {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ledColorSection header {
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ledColorSection header span {
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.ledSamples {
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 6px;
+}
+.ledSamples button {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+.ledSamples button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--raise),
+    0 0 0 4px var(--accent);
+}
+.ledColorPlus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--sunk);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ledEd .ledColorPlus:disabled,
+.ledEd .ledCurrent button:disabled,
+.ledEd .ledColorAdd footer button:disabled {
+  opacity: 0.35;
+}
+.ledColorAdd {
+  position: absolute;
+  bottom: 50px;
+  left: -10px;
+  z-index: 3;
+  width: 188px;
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  gap: 10px;
+  backdrop-filter: blur(24px);
+  background: var(--mat);
+  box-shadow:
+    0 0 0 0.5px var(--mat-line),
+    0 14px 40px -10px rgba(0, 0, 0, 0.3);
+  font-size: 12px;
+}
+.ledColorAdd header {
+  justify-content: space-between;
+}
+.ledColorAdd header button {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.ledColorAdd .ledSamples {
+  justify-content: space-between;
+  row-gap: 7px;
+}
+.ledEd .ledColorAdd .ledSamples button:disabled {
+  opacity: 0.3;
+}
+.ledCustomColor {
+  height: 26px;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ledCustomColor i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(#ff3b30, #fc0, #34c759, #5ac8fa, #5856d6, #ff2d55, #ff3b30);
+}
+.ledCustomColor svg {
+  margin-left: auto;
+}
+.ledCustomColor[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.ledColorAdd footer {
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.ledColorAdd footer i {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+}
+.ledColorAdd footer span {
+  flex: 1;
+  color: var(--muted);
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.ledColorAdd footer button {
+  height: 26px;
+  padding: 0 12px;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+.ledHsv {
+  display: grid;
+  gap: 8px;
+}
+.ledSv {
+  position: relative;
+  height: 96px;
+  border-radius: 8px;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  touch-action: none;
+}
+.ledSv i {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+}
+.ledHue {
+  height: 14px;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+}
+.ledHue::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 8px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.ledHue::-webkit-slider-thumb {
+  appearance: none;
+  width: 4px;
+  height: 14px;
+  margin-top: -3px;
+  border-radius: 2px;
+  background: white;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.4),
+    0 1px 3px rgba(0, 0, 0, 0.3);
 }
