@@ -39,7 +39,7 @@ export class CloudFail extends Error {
 
 export type Cloud = {
   on: boolean;
-  start(): void; // 라이브러리 받기 + outbox 보내기를 바로 한 번, 그 뒤 LIBRARY_EVERY_MS마다
+  start(): void; // 주소가 바뀌어 비운 install · outbox를 쓰고, 라이브러리 받기 + outbox 보내기를 바로 한 번, 그 뒤 LIBRARY_EVERY_MS마다
   stop(): void;
   syncLibrary(until?: number): Promise<void>; // GET /library(키 없음) → library.offer. until(Date.now 기준 ms)이 있으면 그때까지만 기다린다. 실패해도 던지지 않는다
   draft(req: DraftReq, until: number): Promise<DraftRes>; // 키 받기 · 401 뒤 새 키 · 다시 보내기를 모두 until 안에서 한다(단계마다 남은 시간만 준다). 실패는 CloudFail
@@ -130,20 +130,21 @@ export function createCloud(o: {
   const read = (name: string): unknown => readIn(dir, name);
   const write = (name: string, v: unknown) => writeIn(dir, name, v, o.log);
 
-  // 다른 서버에서 받은 키 · 동의 · 평가는 이 서버로 가져가지 않는다
+  // 다른 서버에서 받은 키 · 동의 · 평가는 이 서버로 가져가지 않는다.
+  // 비운 내용은 start에서 쓴다: 하나만 도는지 보기 전에 물러날 core가 앞 core의 파일을 덮지 않게
   const saved = read(INSTALL_FILE) as Partial<Install> | null;
   let install: Install =
     saved?.url === url
       ? { url, key: typeof saved.key === "string" && saved.key ? saved.key : null, share: saved.share === true }
       : { url, key: null, share: false };
   const saveInstall = () => write(INSTALL_FILE, install);
-  if (saved?.url !== url) saveInstall();
+  let installStale = saved?.url !== url;
 
   const box = read(OUTBOX_FILE) as { url?: unknown; items?: unknown } | null;
   const outbox: FeedbackReq[] =
     box?.url === url && Array.isArray(box.items) ? (box.items as FeedbackReq[]).slice(-OUTBOX_MAX) : [];
   const saveOutbox = () => write(OUTBOX_FILE, { url, items: outbox });
-  if (box?.url !== url) saveOutbox();
+  let outboxStale = box?.url !== url;
 
   const showShare = () =>
     o.store.change((s) => {
@@ -263,6 +264,9 @@ export function createCloud(o: {
     on: true,
     start() {
       if (timer) return;
+      if (installStale) saveInstall();
+      if (outboxStale) saveOutbox();
+      installStale = outboxStale = false;
       const tick = () => {
         void syncLibrary();
         void flush();

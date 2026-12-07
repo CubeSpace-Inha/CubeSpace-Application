@@ -234,7 +234,7 @@ describe("설치 키", () => {
     const { cloud, calls } = setup({ replies: { installs: [{ status: 429, body: { code: "limit" } }] } });
     expect(await why(cloud.draft(REQ, soon()))).toBe("limit");
     expect(routes(calls)).toEqual(["installs"]);
-    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: null, share: false });
+    expect(existsSync(join(dir, INSTALL_FILE))).toBe(false);
   });
 
   it("주소가 바뀌면 키를 버리고 동의를 끈다", async () => {
@@ -242,12 +242,12 @@ describe("설치 키", () => {
     const { cloud, store, calls } = setup();
     expect(cloud.share()).toBe(false);
     expect(store.get().cloud).toEqual({ on: true, share: false });
-    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: null, share: false });
     await cloud.draft(REQ, soon());
     expect(calls.map((c) => [c.route, c.auth])).toEqual([
       ["installs", null],
       ["drafts", "Bearer install-key-1"],
     ]);
+    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: "install-key-1", share: false });
   });
 
   it("setShare는 install.json과 snapshot.cloud.share를 맞춘다", () => {
@@ -368,8 +368,10 @@ describe("평가 outbox", () => {
   it("주소가 바뀌면 옛 outbox를 버린다", async () => {
     writeJson(OUTBOX_FILE, { url: "https://old.test", items: [fb("old")] });
     const { cloud, calls } = setup();
+    cloud.start();
+    cloud.stop();
     await cloud.flush();
-    expect(calls).toEqual([]);
+    expect(sentIds(calls)).toEqual([]);
     expect(readJson(OUTBOX_FILE)).toEqual({ url: URL0, items: [] });
   });
 
@@ -449,6 +451,22 @@ describe("평가 outbox", () => {
 });
 
 describe("시작과 실패", () => {
+  it("주소가 바뀌어도 만들 때는 파일을 그대로 두고 start에서 비운다(물러나는 core가 덮지 않게)", async () => {
+    writeJson(INSTALL_FILE, { url: "https://old.test", key: "old-key", share: true });
+    writeJson(OUTBOX_FILE, { url: "https://old.test", items: [fb("old")] });
+    const files = () => [INSTALL_FILE, OUTBOX_FILE].map((n) => readFileSync(join(dir, n), "utf8"));
+    const before = files();
+    const { cloud, store } = setup();
+    expect(cloud.share()).toBe(false);
+    expect(store.get().cloud).toEqual({ on: true, share: false });
+    expect(files()).toEqual(before);
+    cloud.start();
+    cloud.stop();
+    await cloud.flush();
+    expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: null, share: false });
+    expect(readJson(OUTBOX_FILE)).toEqual({ url: URL0, items: [] });
+  });
+
   it("서버가 한 번도 닿지 않아도 start · syncLibrary · flush가 던지지 않는다", async () => {
     const fail = Array.from({ length: 10 }, (): Reply => "fail");
     const { cloud, offers } = setup({ replies: { installs: fail, library: fail, feedback: fail } });
