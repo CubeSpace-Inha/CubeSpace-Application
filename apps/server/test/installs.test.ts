@@ -2,6 +2,7 @@ import { parseLibrary, type InstallRes } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LIMITS, type Limits } from "../src/config";
 import { createHandler } from "../src/handler";
+import { createHmac } from "node:crypto";
 import { dayOf, installOf, keyHash } from "../src/http";
 import { loadLibrary } from "../src/library";
 import { DRAFT_V1 } from "../prompts/draftV1";
@@ -35,6 +36,7 @@ function setup(o: { repo?: Partial<Repo>; limits?: Partial<Limits> } = {}) {
     prompt: DRAFT_V1,
     newId: () => `install-${++ids}`,
     newKey: () => `test-key-${++keys}`,
+    ipSecret: "test-ip-secret",
   });
   return { repo, handler };
 }
@@ -50,7 +52,13 @@ describe("POST /installs", () => {
     expect(dump).toContain(keyHash(key));
     expect(dump).not.toContain("198.51.100.23");
     expect(await repo.installOf(keyHash(key))).toBe("install-1");
-    expect(await repo.count("2026-12-07", "installIp", keyHash("2026-12-07:198.51.100.23"))).toEqual({
+    expect(
+      await repo.count(
+        "2026-12-07",
+        "installIp",
+        createHmac("sha256", "test-ip-secret").update("2026-12-07:198.51.100.23").digest("hex"),
+      ),
+    ).toEqual({
       n: 1,
       tokens: 0,
     });

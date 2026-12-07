@@ -61,6 +61,7 @@ function setup(o: { value?: unknown; tokens?: number; limits?: Partial<Limits>; 
     prompt: DRAFT_V1,
     newId: () => `id-${++ids}`,
     newKey: () => "k",
+    ipSecret: "test-ip-secret",
   });
   return { repo, handler, asks };
 }

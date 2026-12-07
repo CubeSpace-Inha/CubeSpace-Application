@@ -33,7 +33,10 @@ const feedbackRow = (id: string, installId: string): FeedbackRow => ({
 
 // 저장소 구현이 지킬 규칙. 메모리 구현과 Postgres 구현(Task 9)이 같은 시험을 부른다.
 // Postgres의 drafts · feedback은 installs를 가리키므로 설치를 먼저 넣는다
-export function repoContract(make: () => Promise<Repo>): void {
+export function repoContract(
+  make: () => Promise<Repo>,
+  o: { feedbackRows?: (repo: Repo) => Promise<FeedbackRow[]> } = {},
+): void {
   describe("저장소 계약", () => {
     it("설치를 넣고 키 해시로 찾는다", async () => {
       const r = await make();
@@ -77,6 +80,8 @@ export function repoContract(make: () => Promise<Repo>): void {
       await r.addInstall("i1", "h1", AT);
       await r.addFeedback(feedbackRow("f1", "i1"));
       await expect(r.addFeedback({ ...feedbackRow("f1", "i1"), frameVersion: 2 })).resolves.toBeUndefined();
+      // 처음 행이 남아야 한다(on conflict do update면 여기서 깨진다)
+      if (o.feedbackRows) expect((await o.feedbackRows(r)).map((f) => f.frameVersion)).toEqual([1]);
     });
   });
 }

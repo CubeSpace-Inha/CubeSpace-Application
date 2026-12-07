@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { memoryRepo } from "../src/repo";
+import { memoryRepo, type FeedbackRow } from "../src/repo";
 import { repoContract } from "./repoContract";
 
 describe("memoryRepo", () => {
-  repoContract(async () => memoryRepo());
+  repoContract(async () => memoryRepo(), {
+    feedbackRows: (r) =>
+      Promise.resolve((r as ReturnType<typeof memoryRepo>).dump() as { feedback: FeedbackRow[] }).then(
+        (d) => d.feedback,
+      ),
+  });
 
   it("같은 id의 평가는 처음 것만 남는다", async () => {
     const r = memoryRepo();

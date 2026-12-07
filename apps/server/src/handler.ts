@@ -16,6 +16,7 @@ export type Deps = {
   prompt: DraftPrompt;
   newId(): string;
   newKey(): string;
+  ipSecret: string;
 };
 
 // name은 로그에 적는 길 이름이다(요청 경로 원문은 적지 않는다)

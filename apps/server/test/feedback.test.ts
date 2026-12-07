@@ -40,6 +40,7 @@ async function setup() {
     prompt: DRAFT_V1,
     newId: () => "x",
     newKey: () => "k",
+    ipSecret: "test-ip-secret",
   });
   await repo.addInstall("inst-1", keyHash("good-key"), NOW);
   const send = (b: unknown, key: string | null = "good-key") =>

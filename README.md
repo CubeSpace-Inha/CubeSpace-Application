@@ -28,6 +28,7 @@ CubeSpace-Application/
 ├── apps/
 │   ├── client/         화면(Electron · React). 지금 · 프리셋 · 설정, 고르기 바, AI 창, 트레이
 │   ├── core/           상태 · 판단 · 배치 · 저장, Codex 실행. 상태를 쓰는 유일한 곳
+│   ├── server/         클라우드 서버(Node · Postgres). 라이브러리 · 프리셋 초안 · 스킬 평가
 │   ├── pad-usb/        실물 패드 연결(USB 시리얼)과 큐브 빛 추적
 │   └── pad-sim/        시뮬레이터(가상 패드 · 큐브, 따로 켜는 프로그램)
 ├── drivers/
