@@ -1,5 +1,10 @@
 export type LedIconName =
   | "play"
+  | "close"
+  | "grid"
+  | "arrowRight"
+  | "chevronDown"
+  | "sourceImage"
   | "stop"
   | "onion"
   | "eraser"
@@ -15,6 +20,11 @@ export type LedIconName =
 
 // 아이콘마다 시안의 굵기 · 끝 모양을 그대로 쓴다. 재생 · 멈춤만 채우고 나머지는 선이다.
 const STROKE = {
+  close: { strokeWidth: 1.8, strokeLinecap: "round" },
+  grid: { strokeWidth: 1.6 },
+  arrowRight: { strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" },
+  chevronDown: { strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" },
+  sourceImage: { strokeWidth: 1.6, strokeLinejoin: "round" },
   onion: { strokeWidth: 1.6 },
   eraser: { strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" },
   plus: { strokeWidth: 1.8, strokeLinecap: "round" },
@@ -30,6 +40,27 @@ const STROKE = {
 
 function shape(name: LedIconName) {
   switch (name) {
+    case "close":
+      return <path d="M5 5l10 10M15 5L5 15" />;
+    case "grid":
+      return (
+        <>
+          <rect x="3" y="3" width="14" height="14" rx="2" />
+          <path d="M7.7 3v14M12.3 3v14M3 7.7h14M3 12.3h14" />
+        </>
+      );
+    case "arrowRight":
+      return <path d="M4 10h12M11 5l5 5-5 5" />;
+    case "chevronDown":
+      return <path d="M5 7.5l5 5 5-5" />;
+    case "sourceImage":
+      return (
+        <>
+          <rect x="3" y="4" width="14" height="12" rx="2" />
+          <circle cx="7.5" cy="8.5" r="1.5" />
+          <path d="M3 14l4-4 3 3 2-2 5 5" />
+        </>
+      );
     case "play":
       return <path d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L7.7 3.9a.8.8 0 0 0-1.2.7z" />;
     case "stop":

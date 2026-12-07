@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 import type { LayoutContext } from "../layout/AppLayout";
-import { LedEditor } from "../parts/LedEditor";
+import { LedEditor, DEFAULT_MEMO } from "../parts/LedEditor";
 import type { LedPick } from "../model/ledList";
 import { LedHead } from "./led/LedHead";
 import { LedList } from "./led/LedList";
@@ -11,7 +11,7 @@ import "./LedScreen.css";
 export function LedScreen() {
   const { snapshot: s, api } = useOutletContext<LayoutContext>();
   const [pick, setPick] = useState<LedPick>({ kind: "scene", scene: 1 });
-  const [onion, setOnion] = useState(false); // 항목을 바꿔도 앞 장 흐리게는 그대로
+  const [memo, setMemo] = useState(DEFAULT_MEMO); // 항목을 바꿔도 앞 장 흐리게는 그대로
   const resend = () => void api.resendScenes();
   // 편집기는 initial 참조가 바뀔 때만 새로 시작하므로 스냅샷의 값을 그대로 넘긴다
   const initial = (pick.kind === "scene" ? s.led.scenes[pick.scene] : s.led.apps[pick.app]) ?? null;
@@ -28,8 +28,8 @@ export function LedScreen() {
           initial={initial}
           onSave={save}
           onReset={() => save(null)}
-          onion={onion}
-          onOnionChange={setOnion}
+          memo={memo}
+          onMemo={setMemo}
         />
       </section>
     </div>
