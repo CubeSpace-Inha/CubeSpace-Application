@@ -60,7 +60,7 @@ export function LedFrames({
           aria-pressed={playing !== undefined}
           onClick={onPlay}
         >
-          <LedIcon name={playing === undefined ? "play" : "stop"} size={14} />
+          {playing === undefined ? <LedIcon name="play" size={18} /> : <LedIcon name="stop" size={14} />}
         </button>
         <div className="ledThumbs">
           {pic.frames.map((fr, i) => (

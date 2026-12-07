@@ -458,6 +458,9 @@ it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
 
 it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
+  const play = btn("재생").querySelector("svg");
+  expect(play?.getAttribute("width")).toBe("18");
+  expect(play?.querySelector("polygon")?.getAttribute("stroke-linejoin")).toBe("round");
   for (const n of ["재생", "앞 장 흐리게", "지우개", "색 추가"])
     expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
   expect(screen.getByText("#FFFFFF").tagName).not.toBe("CODE");

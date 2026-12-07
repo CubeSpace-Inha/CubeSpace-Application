@@ -92,7 +92,7 @@ function shape(name: LedIconName) {
         </>
       );
     case "play":
-      return <path d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L7.7 3.9a.8.8 0 0 0-1.2.7z" />;
+      return <polygon points="6,4 16,10 6,16" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" />;
     case "stop":
       return <rect x="5" y="5" width="10" height="10" rx="1.5" />;
     case "onion":
