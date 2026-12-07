@@ -1,4 +1,4 @@
-import { isSmall, type CubeSetting, type Slot, type Snapshot, type Usage } from "@cubespace/protocol";
+import { isSmall, type CubeSetting, type FrameInfo, type Slot, type Snapshot, type Usage } from "@cubespace/protocol";
 
 export type DropTarget = { cube: Slot } | "unused";
 
@@ -14,7 +14,7 @@ export function dropCalls(s: Snapshot, usage: string, to: DropTarget): { add?: [
 }
 
 // 담았어요 · 뺐어요 알림 글(프리셋 화면 Sheet의 글과 같다. 큐브에 놓으면 범위는 늘 전체 과정이다)
-export const addedText = (cube: string, u: Usage): string =>
-  `큐브 ${cube}에 ‘${u.name}’ 프리셋을 담았어요${isSmall(u.frame) ? "" : ". 범위는 전체 과정"}`;
+export const addedText = (frames: FrameInfo[], cube: string, u: Usage): string =>
+  `큐브 ${cube}에 ‘${u.name}’ 프리셋을 담았어요${isSmall(frames, u.frame) ? "" : ". 범위는 전체 과정"}`;
 export const removedText = (cubes: string[], u: Usage): string =>
   `큐브 ${cubes.join(", ")}에서 ‘${u.name}’ 프리셋을 뺐어요. 이제 쓰지 않는 프리셋이에요`;

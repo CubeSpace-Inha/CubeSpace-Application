@@ -72,7 +72,7 @@ export function PresetLib({
             type="button"
             className="pitem"
             aria-current={selected === "draft"}
-            aria-label={`${draft.name || "이름 없음"} 초안, ${frameLabel(draft.frame)}`}
+            aria-label={`${draft.name || "이름 없음"} 초안, ${frameLabel(s.frames, draft.frame)}`}
             onClick={() => onSelect("draft")}
           >
             <Face icon={frameIcon(draft.frame)} tiny />
@@ -81,7 +81,7 @@ export function PresetLib({
               {draft.loads.map((l) => (
                 <CubeTile key={l.slot} name={s.cubes.find((c) => c.slot === l.slot)?.name ?? "ABCDEF"[l.slot]!} />
               ))}
-              {frameLabel(draft.frame)}
+              {frameLabel(s.frames, draft.frame)}
             </small>
           </button>
         </>

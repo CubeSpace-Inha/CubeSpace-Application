@@ -1,20 +1,23 @@
 import {
-  buildStages,
+  checkFeedback,
+  cleanPlan,
   checkPic,
   cellOf,
   draftFromSample,
   filterSettings,
   isStoredScene,
   NAME_MAX,
+  PURPOSE_MAX,
   answerAi,
   pruneSettings,
   startAi,
   stagesMatchFrame,
+  stagesOf,
   stopAi,
   type CubeSpaceApi,
   type LedPic,
 } from "@cubespace/protocol";
-import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
+import type { Cube, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
 import { OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -85,7 +88,17 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
+    // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양(숨기거나 철회한 스킬은 뺀다)
+    draftUsage: async (purpose, size) => {
+      const d = draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size);
+      const ok = new Set(current.skills.filter((k) => k.state !== "hidden" && k.state !== "revoked").map((k) => k.id));
+      return {
+        ...d,
+        stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
+        from: "sample",
+        why: current.cloud.on ? "down" : "off",
+      };
+    },
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
@@ -93,13 +106,26 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("없는 프리셋이에요"));
       if (current.usages.some((u) => u.name === name && u.id !== id))
         return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
-      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
+      if (!current.frames.some((f) => f.id === draft.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(current.frames, draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
       const s = structuredClone(current);
       const old = s.usages.find((u) => u.id === id);
       seeIds(s.usages);
       const saved = old?.id ?? `u${++topId}`;
-      const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
-      const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+      const stages = stagesOf(current.frames, draft);
+      const plan = cleanPlan(draft.plan) ?? old?.plan;
+      const next: Usage & Pick<UsageDraft, "from" | "why"> = {
+        ...draft,
+        name,
+        stages,
+        id: saved,
+        version: (old?.version ?? 0) + 1,
+        savedAt: Date.now(),
+      };
+      delete next.from;
+      delete next.why;
+      if (plan) next.plan = plan;
+      else delete next.plan;
       if (old) s.usages[s.usages.indexOf(old)] = next;
       else s.usages.push(next);
       for (const c of s.cubes) pruneSettings(s.usages, c);
@@ -119,6 +145,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       const u = current.usages.find((x) => x.id === setting.usage);
       if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
         return Promise.reject(new Error("없는 용도나 단계예요"));
+      if (!current.frames.some((f) => f.id === u.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(current.frames, u)) return Promise.reject(new Error("프리셋의 과정이 틀과 달라요"));
       return change(slot, (_, c) => {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });
@@ -150,6 +178,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       push({
         ...current,
         settings: { ...current.settings, prefs: { ...current.settings.prefs, ...patch } },
+        // core처럼 사용 기록 모으기를 끄면 동의도 끈다
+        cloud: patch.usageLog === false ? { ...current.cloud, share: false } : current.cloud,
       });
       return Promise.resolve();
     },
@@ -203,6 +233,21 @@ export function createFakeApi(initial: Snapshot = OK) {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
       }),
+    // core와 같은 차례로 거절한다. 서버로 보내지는 않고 평가했다는 표시만 남긴다
+    sendFeedback(slot, items) {
+      if (!current.cloud.on) return Promise.reject(new Error("서버를 쓰지 않는 설정이에요"));
+      return change(slot, (_, c) => {
+        const why = checkFeedback(c.ai, items);
+        if (why) throw new Error(why);
+        c.ai!.rated = true;
+      });
+    },
+    setShare(on) {
+      if (on && !current.settings.prefs.usageLog) return Promise.reject(new Error("사용 기록 모으기를 먼저 켜 주세요"));
+      // core의 꺼진 cloud는 snapshot의 동의를 바꾸지 않는다(끄기만 install.json에 남긴다)
+      if (current.cloud.on) push({ ...current, cloud: { ...current.cloud, share: on } });
+      return Promise.resolve();
+    },
     // 계정: 브라우저 로그인 대신 2.4초 뒤 plus로 연결된다. 주소는 앱 main이 열므로 화면에는 ""을 준다
     connectAccount() {
       if (current.account.state === "none") return Promise.reject(new Error("이 PC에 Codex가 없어요"));

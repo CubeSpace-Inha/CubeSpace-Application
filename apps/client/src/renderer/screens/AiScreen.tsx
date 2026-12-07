@@ -10,6 +10,7 @@ import { AiFlowList } from "./ai/AiFlowList";
 import { AiHead } from "./ai/AiHead";
 import { AiInput } from "./ai/AiInput";
 import { AiPipe } from "./ai/AiPipe";
+import { AiRate } from "./ai/AiRate";
 import "./AiScreen.css";
 
 const NOTE = {
@@ -71,6 +72,16 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
             )}
           </>
         )}
+        {(state === "done" || state === "fail") &&
+          ai &&
+          snapshot.cloud.on &&
+          ai.read.length > 0 &&
+          // 서버로 보내는 평가라 클라우드가 꺼져 있으면 띄우지 않는다
+          (ai.rated ? (
+            <p className="note">평가를 보냈어요.</p>
+          ) : (
+            <AiRate api={api} slot={slot} ai={ai} skills={snapshot.skills} />
+          ))}
       </div>
       <AiInput
         api={api}

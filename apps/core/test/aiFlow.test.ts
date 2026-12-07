@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { flowOf, TEXT_MAX } from "../src/aiFlow";
+import { flowOf, skillReads, TEXT_MAX } from "../src/aiFlow";
 
 // Codex 항목(ThreadItem) → 흐름 한 줄
 
@@ -166,5 +166,23 @@ describe("flowOf", () => {
       expect(flowOf({ type, id: "x", text: "글" }, "completed", ctx)).toBeNull();
     for (const bad of [null, undefined, "agentMessage", 3, { type: "agentMessage", text: "id 없음" }])
       expect(flowOf(bad, "completed", ctx)).toBeNull();
+  });
+});
+
+describe("skillReads", () => {
+  it("skillReads는 한 명령이 읽은 스킬을 모두 돌려준다", () => {
+    const B = "/data/ai/run-1/k2/SKILL.md";
+    const files = new Map([
+      [SKILL, "k1"],
+      [B, "k2"],
+    ]);
+    const read = (path: string) => ({ type: "read", command: `cat ${path}`, name: "SKILL.md", path });
+    expect(skillReads(cmd([{ type: "listFiles", path: "." }, read(SKILL), read(B), read(SKILL)]), files)).toEqual([
+      "k1",
+      "k2",
+    ]);
+    expect(skillReads(cmd([read("/etc/hosts")]), files)).toEqual([]);
+    expect(skillReads(msg("글", "final_answer"), files)).toEqual([]);
+    expect(skillReads(null, files)).toEqual([]);
   });
 });

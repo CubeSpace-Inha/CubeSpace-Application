@@ -207,10 +207,13 @@ describe("scene0For", () => {
     usage: "u3",
     stage: "implement",
     name: "버그 고치기",
+    frame: "dev",
+    frameVersion: 1,
     stages: [],
     at: 0,
     flow: [],
     workDir: "/w",
+    read: [],
   });
   // A의 세팅은 u3 하나다(견본)
   const aiA = (fn: (s: Snapshot) => void = () => {}) =>

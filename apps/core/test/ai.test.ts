@@ -51,10 +51,13 @@ describe("견본 흐름", () => {
       usage: "u1",
       stage: "implement",
       name: "웹 앱 개발",
+      frame: "dev",
+      frameVersion: 1,
       stages: [{ key: "implement", title: "구현", access: "write", skills: ["anthropics-skills-frontend-design"] }],
       at: 0,
       flow: [],
       workDir: "/work",
+      read: [],
     });
     vi.advanceTimersByTime(AI_STEP_MS - 1);
     expect(a().ai!.step).toBe(0);
@@ -303,10 +306,13 @@ describe("저장", () => {
         usage: "u1",
         stage: "all",
         name: "웹 앱 개발",
+        frame: "dev",
+        frameVersion: 1,
         stages: [],
         at: 0,
         flow: [],
         workDir: "/w",
+        read: [],
       };
       s.cubes[0]!.effortEdit = true;
     });

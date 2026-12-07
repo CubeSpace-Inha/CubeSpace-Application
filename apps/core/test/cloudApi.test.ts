@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DEFAULT_FRAMES,
+  draftFromSample,
+  type DraftReq,
+  type DraftRes,
+  type FeedbackReq,
+  type Library,
+  type SampleWhy,
+  type UsageDraft,
+} from "@cubespace/protocol";
+import type { Side } from "../src/api";
+import { CloudFail, DRAFT_MS } from "../src/cloud";
+import { DEFAULT_LIBRARY } from "../src/library";
+import { draftHash } from "../src/plan";
+import { noCloud, rig } from "./rig";
+
+const NEW_SKILL = "new-live-skill";
+const newer: Library = {
+  ...DEFAULT_LIBRARY,
+  version: "v2",
+  skills: [...DEFAULT_LIBRARY.skills, { ...DEFAULT_LIBRARY.skills[0]!, id: NEW_SKILL }],
+};
+
+// 서버가 줄 초안: 견본 틀에 맞춰 첫 과정에 스킬 하나를 단다
+const serverDraft = (skill: string): UsageDraft => {
+  const d = draftFromSample(DEFAULT_FRAMES, "서버 초안", "big");
+  d.stages[0]!.skills = [skill];
+  return d;
+};
+
+type Calls = { draft: { req: DraftReq; until: number }[]; sync: (number | undefined)[]; fb: FeedbackReq[] };
+
+function fakeCloud(o: { on?: boolean; share?: boolean; res?: () => Promise<DraftRes>; swap?: () => void } = {}) {
+  const calls: Calls = { draft: [], sync: [], fb: [] };
+  const cloud: Side["cloud"] = {
+    ...noCloud,
+    on: o.on ?? true,
+    share: () => o.share ?? false,
+    draft: (req, until) => (calls.draft.push({ req, until }), o.res!()),
+    syncLibrary: (until) => (calls.sync.push(until), o.swap?.(), Promise.resolve()),
+    feedback: (r) => void calls.fb.push(r),
+  };
+  return { cloud, calls };
+}
+
+const res = (d: UsageDraft, libraryVersion = "default"): DraftRes => ({
+  planId: "plan1",
+  promptVersion: "pv1",
+  libraryVersion,
+  draft: d,
+});
+
+describe("초안과 클라우드", () => {
+  let lib: Library;
+  beforeEach(() => {
+    lib = DEFAULT_LIBRARY;
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const make = (c: Side["cloud"]) => rig({}, { cloud: c, library: () => lib });
+  const skillId = DEFAULT_LIBRARY.skills[0]!.id;
+
+  it("클라우드가 꺼져 있으면 견본 초안과 off", async () => {
+    const r = await make(fakeCloud({ on: false }).cloud);
+    const d = await r.api.draftUsage("무언가", "big");
+    expect(d.from).toBe("sample");
+    expect(d.why).toBe("off");
+  });
+
+  it("서버 초안은 from server와 plan(hash = draftHash)을 달고 온다", async () => {
+    const { cloud } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
+    const r = await make(cloud);
+    const d = await r.api.draftUsage("서버 초안", "big");
+    expect(d.from).toBe("server");
+    expect(d.plan).toEqual({ id: "plan1", promptVersion: "pv1", hash: draftHash(d) });
+    expect(d.stages[0]!.skills).toEqual([skillId]);
+  });
+
+  it.each<SampleWhy>(["down", "limit", "bad"])(
+    "서버가 %s로 실패하면 견본과 그 까닭이고 거절하지 않는다",
+    async (why) => {
+      const { cloud } = fakeCloud({ res: () => Promise.reject(new CloudFail(why)) });
+      const r = await make(cloud);
+      const d = await r.api.draftUsage("무언가", "big");
+      expect(d).toMatchObject({ from: "sample", why });
+    },
+  );
+
+  it.each(["hidden", "revoked"] as const)("서버가 실패해 견본으로 돌아가도 %s 스킬은 싣지 않는다", async (state) => {
+    const id = "anthropics-skills-frontend-design";
+    const purpose = "React와 TypeScript로 만드는 웹 앱 개발";
+    expect(draftFromSample(DEFAULT_FRAMES, purpose, "big").stages.flatMap((x) => x.skills)).toContain(id);
+    lib = { ...DEFAULT_LIBRARY, skills: DEFAULT_LIBRARY.skills.map((k) => (k.id === id ? { ...k, state } : k)) };
+    const { cloud } = fakeCloud({ res: () => Promise.reject(new CloudFail("down")) });
+    const d = await (await make(cloud)).api.draftUsage(purpose, "big");
+    expect(d).toMatchObject({ from: "sample", why: "down" });
+    expect(d.stages.flatMap((x) => x.skills)).not.toContain(id);
+  });
+
+  it("라이브러리 판이 다르면 먼저 받고 검사한다", async () => {
+    const { cloud, calls } = fakeCloud({
+      res: () => Promise.resolve(res(serverDraft(NEW_SKILL), "v2")),
+      swap: () => void (lib = newer),
+    });
+    const r = await make(cloud);
+    const d = await r.api.draftUsage("서버 초안", "big");
+    expect(calls.sync).toHaveLength(1);
+    expect(d.from).toBe("server");
+    expect(d.stages[0]!.skills).toEqual([NEW_SKILL]);
+  });
+
+  it("판이 같으면 라이브러리를 받지 않는다", async () => {
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
+    await (await make(cloud)).api.draftUsage("서버 초안", "big");
+    expect(calls.sync).toHaveLength(0);
+  });
+
+  it("draftUsage는 cloud.draft와 syncLibrary에 같은 until(시작 + 90초)을 넘긴다", async () => {
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId), "v2")) });
+    const r = await make(cloud);
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    await r.api.draftUsage("서버 초안", "big");
+    expect(calls.draft[0]!.until).toBe(1_000_000 + DRAFT_MS);
+    expect(calls.sync).toEqual([1_000_000 + DRAFT_MS]);
+  });
+
+  it("서버 초안이 틀과 맞지 않으면 견본(bad)", async () => {
+    const broken = { ...serverDraft(skillId), frame: "없는틀" } as UsageDraft;
+    const { cloud } = fakeCloud({ res: () => Promise.resolve(res(broken)) });
+    const d = await (await make(cloud)).api.draftUsage("서버 초안", "big");
+    expect(d).toMatchObject({ from: "sample", why: "bad" });
+  });
+
+  it("사용 기록 모으기가 꺼져 있으면 log · consent 모두 false, 켜고 share도 켜면 둘 다 true, share만 켜지면 consent false", async () => {
+    const sent = async (usageLog: boolean, share: boolean) => {
+      const { cloud, calls } = fakeCloud({ share, res: () => Promise.resolve(res(serverDraft(skillId))) });
+      const r = await make(cloud);
+      await r.api.setPrefs({ usageLog });
+      await r.api.draftUsage("서버 초안", "small");
+      return calls.draft[0]!.req;
+    };
+    expect(await sent(false, false)).toEqual({ purpose: "서버 초안", size: "small", log: false, consent: false });
+    expect(await sent(true, true)).toMatchObject({ log: true, consent: true });
+    expect(await sent(false, true)).toMatchObject({ log: false, consent: false });
+    expect(await sent(true, false)).toMatchObject({ log: true, consent: false });
+  });
+
+  it("sendFeedback는 cloud.feedback에 요청을 넘긴다", async () => {
+    const { cloud, calls } = fakeCloud({ res: () => Promise.reject(new CloudFail("down")) });
+    const r = await make(cloud);
+    r.store.change((s) => {
+      s.cubes[1]!.mode = "ai";
+      s.cubes[1]!.ai = {
+        phase: "done",
+        task: "일",
+        step: 6,
+        usage: "u1",
+        stage: "all",
+        name: "프리셋",
+        frame: "dev",
+        frameVersion: 1,
+        stages: [],
+        at: 0,
+        flow: [],
+        workDir: "/work",
+        read: [{ id: "s1", version: 2 }],
+      };
+    });
+    await r.api.sendFeedback(1, [{ skill: "s1", kind: "good" }]);
+    expect(calls.fb).toHaveLength(1);
+    expect(calls.fb[0]!.items).toEqual([{ skill: "s1", kind: "good", version: 2 }]);
+  });
+
+  it("서버 초안을 고치지 않고 저장하면 평가의 edited가 false다", async () => {
+    // 이름이 비어 용도 글 앞 18자로 짓고, 그 18번째 글자가 공백이다
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res({ ...serverDraft(skillId), name: "" })) });
+    const r = await make(cloud);
+    const d = await r.api.draftUsage(`${"가".repeat(17)} 나머지 용도`, "big");
+    expect(d.from).toBe("server");
+    const id = await r.api.saveUsage(d);
+    r.store.change((s) => {
+      s.cubes[1]!.mode = "ai";
+      s.cubes[1]!.ai = {
+        phase: "done",
+        task: "일",
+        step: 6,
+        usage: id,
+        stage: "all",
+        name: "프리셋",
+        frame: d.frame,
+        frameVersion: 1,
+        stages: [],
+        at: 0,
+        flow: [],
+        workDir: "/work",
+        read: [{ id: "s1", version: 2 }],
+      };
+    });
+    await r.api.sendFeedback(1, [{ skill: "s1", kind: "good" }]);
+    expect(calls.fb[0]).toMatchObject({ planId: "plan1", edited: false });
+  });
+});

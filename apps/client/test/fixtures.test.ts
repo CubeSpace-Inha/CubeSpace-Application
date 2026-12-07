@@ -49,7 +49,12 @@ test.each(Object.entries(FIXTURES))("견본 %s의 참조가 모두 있다", (_, 
       expect(c.ai.name).toBe(u.name);
       const range = c.ai.stage === "all" ? u.stages : u.stages.filter((y) => y.key === c.ai!.stage);
       expect(c.ai.stages).toEqual(
-        range.map((y) => ({ key: y.key, title: y.title, access: stageAccess(u.frame, y.key), skills: y.skills })),
+        range.map((y) => ({
+          key: y.key,
+          title: y.title,
+          access: stageAccess(s.frames, u.frame, y.key),
+          skills: y.skills,
+        })),
       );
       expect(c.ai.at).toBeLessThan(c.ai.stages.length);
       expect(c.ai.flow.filter((f) => f.kind === "prev").map((f) => f.text)).toEqual(

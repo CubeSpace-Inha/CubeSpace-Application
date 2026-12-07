@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  DEFAULT_FRAMES,
   DEFAULT_PREFS,
-  FRAMES,
   NAME_MAX,
   PAD_CHECK,
   PRESET_SAMPLES,
@@ -15,11 +15,13 @@ import {
   type UsageDraft,
 } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
+import { applyFrames } from "../src/frames";
+import { createLibrary } from "../src/library";
 import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persist";
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { anyDir, noAccount, noSkills, setup } from "./rig";
+import { A, anyDir, B, noAccount, defaultLibrary, noCloud, noSkills, rig, setup } from "./rig";
 
 const side: Side = {
   padCubes: () => [],
@@ -29,6 +31,8 @@ const side: Side = {
   skills: noSkills,
   account: noAccount,
   isDir: anyDir,
+  cloud: noCloud,
+  library: defaultLibrary,
 };
 
 function draft(name: string, frame: FrameId = "dev"): UsageDraft {
@@ -38,7 +42,7 @@ function draft(name: string, frame: FrameId = "dev"): UsageDraft {
     frame,
     priorities: ["꼼꼼함"],
     flags: [],
-    stages: FRAMES[frame].stages.map(([key, title, access]) => ({
+    stages: DEFAULT_FRAMES.find((f) => f.id === frame)!.stages.map(({ key, title, access }) => ({
       key,
       title,
       access,
@@ -85,6 +89,7 @@ function boot() {
     seedDev(st);
     seedUsages(st);
   }
+  st.change((s) => applyFrames(s, DEFAULT_FRAMES));
   return { st, api: createApi(st, side) };
 }
 
@@ -103,7 +108,9 @@ describe("용도 API", () => {
     const u = store.get().usages;
     expect(u).toHaveLength(1);
     expect(u[0]!.version).toBe(2);
-    expect(u[0]!.stages[0]!.sha256).toMatch(/^[0-9a-f]{64}$/);
+    // 단계 파일 본문은 저장하지 않고 실행할 때 만든다
+    expect(u[0]!.stages[0]).not.toHaveProperty("md");
+    expect(u[0]!.stages[0]).not.toHaveProperty("sha256");
   });
 
   it("새로 저장할 때 같은 이름이 있으면 거절한다", async () => {
@@ -148,8 +155,6 @@ describe("용도 API", () => {
     const u = store.get().usages.find((x) => x.id === id)!;
     expect(u.stages).toHaveLength(1);
     expect(u.stages[0]!.key).toBe("do");
-    expect(u.stages[0]!.md).toContain("frame: quick");
-    expect(u.stages[0]!.md).toContain("stage: do");
     await api.addCubeSetting(0, { usage: id, stage: "all" });
     expect(cube(0).settings).toEqual([{ usage: id, stage: "all" }]);
   });
@@ -160,7 +165,6 @@ describe("용도 API", () => {
     const id = await api.saveUsage(d);
     const u = store.get().usages.find((x) => x.id === id)!;
     expect(u.stages[0]!.access).toBe("read");
-    expect(u.stages[0]!.md).toContain("access: read");
   });
 
   it("draftUsage는 작은 작업이면 quick 초안을 돌려준다", async () => {
@@ -175,7 +179,7 @@ describe("용도 API", () => {
     ]);
   });
 
-  it("초안의 태도 · 할 일 · 스킬을 싣고, 맡는 AI와 md는 core가 채운다", async () => {
+  it("초안의 태도 · 할 일 · 스킬을 싣고, 맡는 AI는 core가 채운다", async () => {
     const d = draft("웹 앱 개발");
     d.stages[2]!.skills = ["anthropics-skills-frontend-design"];
     await api.saveUsage(d);
@@ -187,7 +191,6 @@ describe("용도 API", () => {
       tasks: ["구현 할 일"],
       skills: ["anthropics-skills-frontend-design"],
     });
-    expect(u.stages[2]!.md).toContain("## 할 일\n1. 구현 할 일");
   });
 
   it("이름은 20자에서 자르고 새 id는 지금 용도와 겹치지 않는다", async () => {
@@ -324,6 +327,24 @@ describe("용도 API", () => {
   });
 });
 
+describe("모르는 틀 · 틀과 다른 과정", () => {
+  it("모르는 틀 프리셋은 담거나 시킬 수 없다", async () => {
+    const r = await rig();
+    await expect(r.api.saveUsage({ ...draft("새 틀"), frame: "gone" })).rejects.toThrow("틀을 찾을 수 없어요");
+    r.store.change((s) => {
+      s.usages.push({ ...structuredClone(s.usages[0]!), id: "u9", frame: "gone" });
+      const a = s.cubes[0]!;
+      a.mode = "ai";
+      a.settings = [{ usage: "u9", stage: "all" }];
+      a.current = 0;
+    });
+    await expect(r.api.addCubeSetting(1, { usage: "u9", stage: "all" })).rejects.toThrow("틀을 찾을 수 없어요");
+    await expect(r.api.startAi(0, "일")).rejects.toThrow("틀을 찾을 수 없어요");
+    expect(r.cube(A).ai).toBeUndefined();
+    expect(r.cube(B).settings.map((x) => x.usage)).not.toContain("u9");
+  });
+});
+
 describe("저장 파일", () => {
   it("저장 파일은 2판이고 큐브 등록 · rules · prefs를 싣는다", async () => {
     attachPersist(store, dir);
@@ -391,6 +412,7 @@ describe("저장 파일", () => {
       installed: true,
       access: "read",
       license: null,
+      version: 0,
     });
     attachPersist(store, dir);
     store.change((s) => (s.skills = [skill("frontend-design", "list"), skill("my-notes", "pc")]));
@@ -463,19 +485,60 @@ describe("저장 파일", () => {
       const d = await write(() => {});
       expect(d.usages.map((u) => u.frame)).toEqual(["dev", "quick"]);
     });
-    it("plan 과정의 access가 write이거나 없어도 read로 되살린다", async () => {
-      const d = await write((us) => {
+    it("plan 과정의 access가 write이거나 없어도 틀을 맞추면 read다", async () => {
+      await write((us) => {
         us[0]!.stages[0]!.access = "write";
         delete (us[0]!.stages[1] as Partial<Persisted["usages"][0]["stages"][0]>).access;
       });
-      expect(d.usages[0]!.stages.map((x) => x.access)).toEqual(["read", "read", "write", "read"]);
+      const store2 = createStore();
+      attachPersist(store2, dir);
+      store2.change((s) => applyFrames(s, DEFAULT_FRAMES));
+      expect(store2.get().usages[0]!.stages.map((x) => x.access)).toEqual(["read", "read", "write", "read"]);
     });
-    it("과정 개수나 key가 틀과 다른 프리셋은 되살리지 않는다", async () => {
-      const d = await write((us) => {
-        us[0]!.stages.pop();
-        us[1]!.stages[0]!.key = "plan";
+    it("옛 파일의 과정 본문(md · sha256)은 버린다", async () => {
+      const d = await write((us) => Object.assign(us[0]!.stages[0]!, { md: "옛 본문", sha256: "0".repeat(64) }));
+      expect(Object.keys(d.usages[0]!.stages[0]!).sort()).toEqual([
+        "access",
+        "key",
+        "provider",
+        "skills",
+        "tasks",
+        "title",
+      ]);
+    });
+    it("flags가 없는 저장 프리셋도 켤 때 죽지 않고 flags는 []다", async () => {
+      await write((us) => delete (us[0] as Partial<Persisted["usages"][0]>).flags);
+      const store2 = createStore();
+      attachPersist(store2, dir);
+      createLibrary({ store: store2, url: null, log: () => {} }); // core index.ts처럼 라이브러리를 얹는다
+      expect(store2.get().usages.map((u) => u.flags)).toEqual([[], []]);
+    });
+    it("저장 파일의 모르는 틀 프리셋은 지우지 않는다", async () => {
+      await write((us) => (us[0]!.frame = "gone"));
+      const store2 = createStore();
+      attachPersist(store2, dir);
+      store2.change((s) => applyFrames(s, DEFAULT_FRAMES));
+      expect(store2.get().usages.map((u) => u.frame)).toEqual(["gone", "quick"]);
+    });
+    it("과정이 틀과 다른 저장 프리셋은 남기되 담거나 시킬 수 없다", async () => {
+      await write((us) => (us[0]!.stages = us[0]!.stages.filter((x) => x.key !== "design")));
+      const r = await rig();
+      attachPersist(r.store, dir);
+      r.store.change((s) => applyFrames(s, DEFAULT_FRAMES));
+      const u = r.store.get().usages[0]!;
+      expect(u.stages.map((x) => x.key)).toEqual(["plan", "implement", "review"]);
+      r.store.change((s) => {
+        s.settings.prefs.workDir = "/work"; // 읽은 파일의 설정이 작업 폴더를 비웠다
+        const a = s.cubes[0]!;
+        a.mode = "ai";
+        a.settings = [{ usage: u.id, stage: "implement" }];
+        a.current = 0;
       });
-      expect(d.usages).toEqual([]);
+      await expect(r.api.startAi(0, "일")).rejects.toThrow("프리셋의 과정이 틀과 달라요");
+      await expect(r.api.addCubeSetting(1, { usage: u.id, stage: "implement" })).rejects.toThrow(
+        "프리셋의 과정이 틀과 달라요",
+      );
+      expect(r.cube(A).ai).toBeUndefined();
     });
   });
 
@@ -489,6 +552,7 @@ describe("저장 파일", () => {
       installed: true,
       access: "write",
       license: null,
+      version: 0,
     };
     // 큐브 A에 [좋은/all, 나쁜/all], 내 PC 스킬 하나, lift: close를 저장한 파일을 bad로 망가뜨린다
     type Raw = Persisted & Record<string, unknown>;
@@ -725,7 +789,7 @@ describe("개발 견본", () => {
     expect(s.usages[2]!.priorities).toEqual(PRESET_SAMPLES[0]!.priorities);
     expect(s.usages[3]!.stages.map((x) => x.tasks)).toEqual(PRESET_SAMPLES[1]!.stages.map((x) => x.tasks));
     expect(s.usages[4]!.stages[2]!.skills).toEqual(["anthropics-skills-frontend-design"]);
-    expect(s.usages[1]!.stages[2]!.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(s.usages[1]!.stages[2]).toMatchObject({ key: "write", title: "작성", access: "write", provider: "codex" });
     expect(s.usages.every((u) => u.flags.length === 0)).toBe(true);
 
     expect(cube(1).settings).toEqual([

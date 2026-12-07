@@ -13,10 +13,13 @@ const job = (more: Partial<AiRun>): AiRun => ({
   usage: "u1",
   stage: "plan",
   name: "웹 앱 개발",
+  frame: "dev",
+  frameVersion: 1,
   stages: [],
   at: 0,
   flow: [],
   workDir: "/w",
+  read: [],
   ...more,
 });
 const scene = (fn: (s: Snapshot) => void) => {

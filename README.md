@@ -28,6 +28,7 @@ CubeSpace-Application/
 ├── apps/
 │   ├── client/         화면(Electron · React). 지금 · 프리셋 · 설정, 고르기 바, AI 창, 트레이
 │   ├── core/           상태 · 판단 · 배치 · 저장, Codex 실행. 상태를 쓰는 유일한 곳
+│   ├── server/         클라우드 서버(Node · Postgres). 라이브러리 · 프리셋 초안 · 스킬 평가
 │   ├── pad-usb/        실물 패드 연결(USB 시리얼)과 큐브 빛 추적
 │   └── pad-sim/        시뮬레이터(가상 패드 · 큐브, 따로 켜는 프로그램)
 ├── drivers/
@@ -73,6 +74,8 @@ macOS는 `drivers/mac-driver/bin/MacDriver --probe`로 앱 없이 창 인식을 
 | `pnpm pad`                                    | 실물 패드(USB 시리얼). 시뮬레이터 대신 켠다             |
 | `pnpm --filter @cubespace/client preview:web` | 화면만 브라우저에서(가짜 API, `http://127.0.0.1:5199/`) |
 | `pnpm check`                                  | 포맷 · lint · 타입 · 테스트                             |
+
+core를 로컬 서버(`apps/server`)에 붙이려면 트레이 "종료"로 core까지 끈 뒤 `CUBESPACE_CLOUD_URL=http://127.0.0.1:8787 pnpm dev`로 켠다. 주소는 https이거나 내 PC(127.0.0.1 · localhost · [::1])의 http만 받는다.
 
 ## ⚠️ 알아 둘 것
 

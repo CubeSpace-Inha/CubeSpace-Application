@@ -1,0 +1,28 @@
+{
+  "name": "@cubespace/server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CUBE SPACE 클라우드 서버. 라이브러리를 내려주고 프리셋 초안을 만들고 스킬 평가를 기록한다",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node22 --format=cjs --outfile=dist/server.cjs --external:pg-native",
+    "start": "node dist/server.cjs",
+    "migrate": "node dist/server.cjs migrate",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
+    "@cubespace/protocol": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.1",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3",
+    "vitest": "5.0.3"
+  }
+}

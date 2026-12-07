@@ -49,7 +49,7 @@ export function usePresetDrag(s: Snapshot, api: CubeSpaceApi, toast: (text: stri
       try {
         if (add) {
           await api.addCubeSetting(...add);
-          toast(addedText(s.cubes.find((c) => c.slot === add[0])!.name, u));
+          toast(addedText(s.frames, s.cubes.find((c) => c.slot === add[0])!.name, u));
         }
         if (remove.length) {
           for (const slot of remove) await api.removeCubeSetting(slot, usage);

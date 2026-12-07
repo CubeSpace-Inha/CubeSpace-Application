@@ -1,6 +1,8 @@
 import {
   cellOf,
+  DEFAULT_FRAMES,
   DEFAULT_PREFS,
+  frameInfos,
   linesFromRects,
   PAD_H,
   PAD_W,
@@ -23,6 +25,7 @@ export function emptySnapshot(): Snapshot {
     split: null,
     pushLimit: null,
     skills: [],
+    frames: frameInfos(DEFAULT_FRAMES),
     usages: [],
     settings: {
       rules: {
@@ -44,6 +47,7 @@ export function emptySnapshot(): Snapshot {
     picker: null,
     notice: null,
     account: { state: "off", plan: null },
+    cloud: { on: false, share: false },
     winIssue: null,
     led: { scenes: {}, apps: {} },
     ledSync: [],

@@ -151,7 +151,14 @@ export function StageDetail({
           return (
             <span key={id} className="chipx">
               {k?.name ?? id}
-              {k && (k.installed ? <small>{skillKind(k)}</small> : <small className="warn">설치 필요</small>)}
+              {k &&
+                (k.state === "revoked" ? (
+                  <small className="warn">철회됨</small>
+                ) : k.installed ? (
+                  <small>{skillKind(k)}</small>
+                ) : (
+                  <small className="warn">설치 필요</small>
+                ))}
               <button
                 type="button"
                 className="xb"
@@ -170,7 +177,7 @@ export function StageDetail({
       </div>
       {open && (
         <SkillPicker
-          skills={skills.filter((k) => !stage.skills.includes(k.id))}
+          skills={skills.filter((k) => !stage.skills.includes(k.id) && !k.state)}
           askInstall={askInstall}
           onPick={async (k, install) => {
             await onAddSkill(k, install);

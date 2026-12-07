@@ -103,7 +103,7 @@ export function PresetsScreen() {
     if (!t || isBuilding(get())) return;
     const base = u ? startEdit(u) : get(); // 저장한 프리셋에서 보내면 그 프리셋을 초안으로 불러와 고친다
     if (base.draft) {
-      const r = applyText(base.draft, t);
+      const r = applyText(s.frames, base.draft, t);
       set({
         draft: r.draft,
         msgs: [...base.msgs, { who: "u", text: t }, { who: "a", text: r.reply }],
@@ -198,6 +198,7 @@ export function PresetsScreen() {
       <div ref={root} className="aiv">
         <PresetLib s={s} draft={state.draft} selected={id ?? null} drag={drag} onSelect={setPicked} onNew={newDraft} />
         <Talk
+          frames={s.frames}
           state={state}
           saved={u}
           draftMode={isDraft}

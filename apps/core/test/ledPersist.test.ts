@@ -2,11 +2,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubespace/protocol";
+import { DEFAULT_FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { attachPersist, DATA_FILE, loadData } from "../src/persist";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, noSkills } from "./rig";
+import { anyDir, noAccount, defaultLibrary, noCloud, noSkills } from "./rig";
 
 const side: Side = {
   padCubes: () => [],
@@ -16,6 +16,8 @@ const side: Side = {
   skills: noSkills,
   account: noAccount,
   isDir: anyDir,
+  cloud: noCloud,
+  library: defaultLibrary,
 };
 
 const pic: LedPic = { loop: true, palette: ["#00FF00"], frames: [{ ms: 50, px: Array<number>(64).fill(1) }] };
@@ -27,7 +29,13 @@ const draft = (): UsageDraft => ({
   frame: "dev",
   priorities: ["꼼꼼함"],
   flags: [],
-  stages: FRAMES.dev.stages.map(([key, title, access]) => ({ key, title, access, tasks: ["할 일"], skills: [] })),
+  stages: DEFAULT_FRAMES[0]!.stages.map(({ key, title, access }) => ({
+    key,
+    title,
+    access,
+    tasks: ["할 일"],
+    skills: [],
+  })),
 });
 
 const cubeA = (): Cube => ({

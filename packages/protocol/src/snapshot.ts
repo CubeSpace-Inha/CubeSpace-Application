@@ -1,6 +1,8 @@
 // 화면이 받는 상태 한 장(스냅샷). core가 만들어 화면(client)에 보낸다.
 // "미정:" 주석은 팀이 정할 것.
 
+import type { DraftPlan } from "./api";
+import type { FrameInfo } from "./library";
 import type { LedPic } from "./pic";
 
 // ---- 패드
@@ -55,11 +57,15 @@ export type AiRun = {
   usage: string; // 시킬 때의 전환 목록 줄(프리셋 id와 범위)
   stage: string;
   name: string; // 시킬 때의 프리셋 이름
+  frame: string; // 시킬 때의 틀 id와 그 틀의 판(평가에 싣는다)
+  frameVersion: number;
   stages: AiStageRef[]; // 시킬 때의 범위에 든 과정(권한은 틀의 것). 도는 중에 프리셋이 바뀌어도 이것으로 간다
   at: number; // stages에서 지금 과정의 자리
   flow: AiFlow[];
   error?: string; // fail의 까닭
   workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
+  read: { id: string; version: number }[]; // 읽은 목록 스킬과 읽은 사본의 판(평가 대상)
+  rated?: true; // 평가를 보냈다. 한 작업에 한 번
 };
 
 export type Cube = {
@@ -87,7 +93,7 @@ export type Cube = {
 
 // ---- 용도
 
-export type FrameId = "dev" | "lecture" | "quick";
+export type FrameId = string; // 틀 id(library.ts). 정해진 값이 아니라 라이브러리가 정한다
 // 미검증 · 웹에 나감 · 설치 필요 · 업데이트 있음 · 보안 철회
 export type UsageFlag = "unverified" | "web" | "needsInstall" | "update" | "revoked";
 export type UsageStage = {
@@ -97,8 +103,6 @@ export type UsageStage = {
   provider: string; // 에이전트: claude-code · codex
   tasks: string[]; // 할 일
   skills: string[]; // 스킬 id
-  md: string; // 단계 파일 본문
-  sha256: string; // md의 SHA-256(16진수). core가 저장할 때 채운다
 };
 export type Usage = {
   id: string;
@@ -111,6 +115,7 @@ export type Usage = {
   savedAt: number; // ms
   flags: UsageFlag[];
   led?: LedPic; // 이 프리셋이 도는 동안 큐브 윗면에 보일 그림
+  plan?: DraftPlan; // 서버가 준 초안에서 저장했을 때의 출처. 평가에 싣는다
 };
 export type CubeSetting = { usage: string; stage: string }; // stage = UsageStage.key 또는 "all"
 
@@ -154,6 +159,8 @@ export type Skill = {
   installed: boolean; // 앱 데이터 폴더에 받아 두었다
   access: "read" | "write";
   license: string | null;
+  version: number; // 라이브러리의 판. 내 PC 스킬은 0
+  state?: "hidden" | "revoked"; // 라이브러리가 숨기거나 철회한 스킬
 };
 
 // ---- 알림
@@ -249,6 +256,7 @@ export type Snapshot = {
   split: SplitState | null; // 배치에 든 창이 있으면 선과 칸 주인(창 하나면 선 없음). 없으면 null
   pushLimit: { line: number } | null; // 선(split.lines 번호)이 밀 수 있는 끝에 걸려 큐브가 더 밀고 있을 때
   skills: Skill[];
+  frames: FrameInfo[]; // 쓸 수 있는 틀(숨긴 것 포함). 지시문 본문은 core에만 있다
   usages: Usage[];
   settings: Settings;
   notices: Notice[];
@@ -259,6 +267,7 @@ export type Snapshot = {
   notice: ReasonNotice | null; // 안 될 때 이유. 2.5초 뒤 core가 지운다
   picker: Picker | null; // 큐브를 돌려 고르는 중일 때만 값이 있다. 정하는 것은 core, 화면은 그리기만 한다
   account: Account; // ChatGPT 계정. core가 Codex에 물어 채운다
+  cloud: { on: boolean; share: boolean }; // 서버를 쓰는가 · 사용 기록 모으기 동의를 서버에 보냈는가
   winIssue: WinIssue | null; // 창 프로그램이 창을 못 읽는 까닭. 문제가 없으면 null
   led: LedCustom;
   ledSync: LedSync[];

@@ -4,4 +4,10 @@ import type { ApiMethod } from "@cubespace/protocol";
 // 계정 둘은 앞의 계정 일(시작 때 읽기)을 기다린 뒤 제 일을 해 Codex 요청이 넷까지 줄을 선다. 요청마다 15초 한도라
 // 15초 × 4에 여유를 더해 75초
 export const callTimeout = (method: ApiMethod): number =>
-  method === "installSkill" ? 60_000 : method === "connectAccount" || method === "disconnectAccount" ? 75_000 : 10_000;
+  method === "installSkill"
+    ? 60_000
+    : method === "connectAccount" || method === "disconnectAccount"
+      ? 75_000
+      : method === "draftUsage"
+        ? 120_000 // 서버가 AI로 초안을 만든다
+        : 10_000;

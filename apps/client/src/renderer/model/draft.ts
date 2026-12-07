@@ -1,8 +1,25 @@
-import { isSmall, KEYWORD_MAX, NAME_MAX, type Slot, type Usage, type UsageDraft } from "@cubespace/protocol";
+import {
+  isSmall,
+  KEYWORD_MAX,
+  NAME_MAX,
+  type FrameInfo,
+  type SampleWhy,
+  type Slot,
+  type Usage,
+  type UsageDraft,
+} from "@cubespace/protocol";
 
 export const LIMITS = { name: NAME_MAX, priority: 16, task: 60 };
 
 // loads = 새 초안에서 저장 뒤 담을 큐브(고른 때의 큐브를 mac4로 기억한다)
+// 견본 초안의 까닭 글. core는 까닭 이름만 주고 글은 화면이 붙인다
+export const SAMPLE_WHY: Record<SampleWhy, string> = {
+  off: "서버를 쓰지 않는 설정이에요",
+  down: "서버에 연결할 수 없어요",
+  limit: "요청이 많아요. 잠시 뒤 다시 만들어 보세요",
+  bad: "서버가 준 초안을 쓸 수 없었어요",
+};
+
 export type Draft = UsageDraft & { editId?: string; loads: { slot: Slot; mac4: string; stage: string }[] };
 
 export function toDraft(u: Usage): Draft {
@@ -14,6 +31,7 @@ export function toDraft(u: Usage): Draft {
     priorities: [...u.priorities],
     flags: [...u.flags],
     ...(u.led ? { led: structuredClone(u.led) } : {}),
+    ...(u.plan ? { plan: { ...u.plan } } : {}),
     stages: u.stages.map(({ key, title, access, tasks, skills }) => ({
       key,
       title,
@@ -79,10 +97,14 @@ export const stepsOf = (d: Draft | null): number => (d ? d.stages.length + 1 : 5
 export const isBuilding = (s: { draft: Draft | null; progress: number }): boolean => s.progress < stepsOf(s.draft);
 
 // 시안 send()의 초안 규칙: 작은 작업이면 글을 키워드로 넣는다. 큰 작업이면 글에 과정 이름이 있을 때 그 과정의 할 일로, 없으면 일하는 태도로 넣는다
-export function applyText(d: Draft, text: string): { draft: Draft; reply: string; stage: number | null } {
+export function applyText(
+  frames: FrameInfo[],
+  d: Draft,
+  text: string,
+): { draft: Draft; reply: string; stage: number | null } {
   const t = text.trim();
   if (!t) return { draft: d, reply: "", stage: null };
-  if (isSmall(d.frame)) {
+  if (isSmall(frames, d.frame)) {
     return { draft: addKeyword(d, t), reply: "할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.", stage: 0 };
   }
   const i = d.stages.findIndex((s) => t.includes(s.title));
@@ -101,11 +123,13 @@ export function applyText(d: Draft, text: string): { draft: Draft; reply: string
   };
 }
 
-// 저장하러 보낼 모양: 화면에서만 쓰는 칸(editId, loads)을 뺀다
+// 저장하러 보낼 모양: 화면에서만 쓰는 칸(editId, loads)과 견본 표시(from, why)를 뺀다. plan은 남긴다
 export function toUsageDraft(d: Draft): UsageDraft {
-  const { editId, loads, ...rest } = d;
+  const { editId, loads, from, why, ...rest } = d;
   void editId;
   void loads;
+  void from;
+  void why;
   return rest;
 }
 

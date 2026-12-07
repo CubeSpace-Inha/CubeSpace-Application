@@ -1,5 +1,6 @@
 import {
   settingLabel,
+  stagesMatchFrame,
   type Cube,
   type DialLevel,
   type PickerItem,
@@ -36,11 +37,13 @@ export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
 
-// 전환 목록의 줄마다 한 줄. 프리셋이 사라진 줄은 뺀다
+// 전환 목록의 줄마다 한 줄. 프리셋이 사라졌거나 틀을 모르거나 과정이 틀과 다른 줄(시킬 수 없는 줄)은 뺀다
 export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
   return c.settings.flatMap((x) => {
     const u = s.usages.find((y) => y.id === x.usage);
-    return u ? [{ id: settingId(x), title: u.name, sub: settingLabel(u, x.stage) }] : [];
+    return u && stagesMatchFrame(s.frames, u)
+      ? [{ id: settingId(x), title: u.name, sub: settingLabel(u, x.stage) }]
+      : [];
   });
 }
 

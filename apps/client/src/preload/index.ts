@@ -30,6 +30,8 @@ const METHODS: Record<ApiMethod, true> = {
   answerAi: true,
   connectAccount: true,
   disconnectAccount: true,
+  sendFeedback: true,
+  setShare: true,
 };
 
 const api = Object.fromEntries(

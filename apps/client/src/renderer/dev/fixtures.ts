@@ -1,9 +1,10 @@
 import {
   aiCell,
-  buildStages,
+  DEFAULT_FRAMES,
   DEFAULT_PREFS,
-  FRAMES,
+  frameInfos,
   PRESET_SAMPLES,
+  stagesOf,
   startAi,
   type AiFlow,
   type AppWindow,
@@ -17,7 +18,7 @@ import {
   type UsageDraft,
 } from "@cubespace/protocol";
 
-// 견본 프리셋: 시안 presets의 다섯(판 · 저장 날짜도 시안). sha256은 core가 채우므로 견본은 빈 값
+// 견본 프리셋: 시안 presets의 다섯(판 · 저장 날짜도 시안)
 function preset(id: string, name: string, k: number, version: number, day: number, purpose?: string): Usage {
   const smp = PRESET_SAMPLES[k]!;
   const d: UsageDraft = {
@@ -26,7 +27,7 @@ function preset(id: string, name: string, k: number, version: number, day: numbe
     frame: smp.frame,
     priorities: [...smp.priorities],
     flags: [],
-    stages: FRAMES[smp.frame].stages.map(([key, title, access], i) => ({
+    stages: DEFAULT_FRAMES.find((f) => f.id === smp.frame)!.stages.map(({ key, title, access }, i) => ({
       key,
       title,
       access,
@@ -34,8 +35,7 @@ function preset(id: string, name: string, k: number, version: number, day: numbe
       skills: [...smp.stages[i]!.skills],
     })),
   };
-  const stages = buildStages(d).map((x) => ({ ...x, sha256: "" }));
-  return { ...d, id, stages, version, savedAt: Date.UTC(2026, 10, day) };
+  return { ...d, id, stages: stagesOf(DEFAULT_FRAMES, d), version, savedAt: Date.UTC(2026, 10, day) };
 }
 
 const cube = (slot: Slot, mac4: string, icon: string, more: Partial<Cube>): Cube => ({
@@ -71,6 +71,7 @@ const skill = (id: string, name: string, source: Skill["source"], installed: boo
   installed,
   access: "write",
   license: source === "list" ? "Apache-2.0" : null,
+  version: source === "list" ? 1 : 0,
 });
 
 const win = (id: string, app: string, title: string, owner: string | null = null): AppWindow => ({
@@ -145,6 +146,7 @@ export const OK: Snapshot = {
     skill("anthropics-skills-brand-guidelines", "brand-guidelines", "list", false),
     skill("pc-my-notes", "my-notes", "pc", true),
   ],
+  frames: frameInfos(DEFAULT_FRAMES),
   usages: [
     preset("u1", "웹 앱 개발", 0, 2, 24),
     preset("u2", "강의 슬라이드", 1, 1, 22),
@@ -174,6 +176,7 @@ export const OK: Snapshot = {
   picker: null,
   notice: null,
   account: { state: "on", plan: "plus" },
+  cloud: { on: true, share: false },
 };
 
 // good을 복사해 한 가지 상황만 바꾼다
@@ -257,6 +260,7 @@ export const FIXTURES: Record<string, Snapshot> = {
     const b = aiJob(s, 1);
     b.phase = "done";
     b.asked = true;
+    b.read = [{ id: "anthropics-skills-frontend-design", version: 1 }];
     b.flow = [
       say("m1", "구현 과정을 다음 순서로 진행할게요.", [
         "작은 단위로 나눠 하나씩 구현한다",

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { DraftPlan, UsageDraft } from "@cubespace/protocol";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 
@@ -15,10 +16,13 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
     usage: "u1",
     stage: "plan",
     name: "웹 앱 개발",
+    frame: "dev",
+    frameVersion: 1,
     stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
     at: 0,
     flow: [],
     workDir: "/Users/me/cube-space",
+    read: [],
   });
   await expect(t.api.startAi(1, "또")).rejects.toThrow("이미 일하는 중이에요");
   await t.api.stopAi(1);
@@ -55,4 +59,69 @@ it("답은 묻는 중일 때만 받는다", async () => {
   t.push(structuredClone(FIXTURES.ask!));
   await t.api.answerAi(1, false);
   expect((await cubeB(t)).ai?.phase).toBe("halt");
+});
+
+it("평가는 core와 같은 까닭으로 거절하고 보내면 rated를 붙인다", async () => {
+  const skill = "anthropics-skills-frontend-design";
+  const t = createFakeApi(FIXTURES.aiDone);
+  await expect(t.api.sendFeedback(1, [])).rejects.toThrow("평가할 스킬을 골라 주세요");
+  await expect(t.api.sendFeedback(1, [{ skill: "other", kind: "good" }])).rejects.toThrow("평가가 잘못됐어요");
+  await t.api.sendFeedback(1, [{ skill, kind: "good" }]);
+  expect((await cubeB(t)).ai?.rated).toBe(true);
+  await expect(t.api.sendFeedback(1, [{ skill, kind: "good" }])).rejects.toThrow("이미 평가를 보냈어요");
+  await expect(createFakeApi().api.sendFeedback(1, [{ skill, kind: "good" }])).rejects.toThrow(
+    "끝난 작업에만 평가를 보낼 수 있어요",
+  );
+});
+
+it("서버를 쓰지 않으면 평가를 거절하고, 사용 기록이 꺼져 있으면 동의 켜기를 거절한다", async () => {
+  const off = createFakeApi({ ...FIXTURES.aiDone!, cloud: { on: false, share: false } });
+  await expect(off.api.sendFeedback(1, [{ skill: "x", kind: "good" }])).rejects.toThrow("서버를 쓰지 않는 설정이에요");
+  const t = createFakeApi();
+  await t.api.setPrefs({ usageLog: false });
+  await expect(t.api.setShare(true)).rejects.toThrow("사용 기록 모으기를 먼저 켜 주세요");
+  await t.api.setPrefs({ usageLog: true });
+  await t.api.setShare(true);
+  expect((await t.api.getSnapshot()).cloud.share).toBe(true);
+});
+
+it("사용 기록 모으기를 끄면 동의도 끄고, 다시 켜도 동의는 꺼진 채다(core와 같다)", async () => {
+  const t = createFakeApi();
+  await t.api.setPrefs({ usageLog: true });
+  await t.api.setShare(true);
+  await t.api.setPrefs({ usageLog: false });
+  expect((await t.api.getSnapshot()).cloud.share).toBe(false);
+  await t.api.setPrefs({ usageLog: true });
+  expect((await t.api.getSnapshot()).cloud.share).toBe(false);
+});
+
+it("서버를 쓰지 않으면 동의 켜기는 아무것도 바꾸지 않는다(core와 같다)", async () => {
+  const off = createFakeApi({ ...FIXTURES.aiDone!, cloud: { on: false, share: false } });
+  await off.api.setPrefs({ usageLog: true });
+  await off.api.setShare(true);
+  expect((await off.api.getSnapshot()).cloud.share).toBe(false);
+});
+
+it("초안 용도 글은 core처럼 앞뒤 공백을 떼고 500자에서 자른다", async () => {
+  const { api } = createFakeApi();
+  expect((await api.draftUsage("  블로그  ", "big")).purpose).toBe("블로그");
+  expect((await api.draftUsage("가".repeat(600), "big")).purpose).toHaveLength(500);
+});
+
+it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 같다)", async () => {
+  const t = createFakeApi();
+  const u = (await t.api.getSnapshot()).usages[0]!;
+  const draft: UsageDraft = { ...u, name: "plan 시험", plan: undefined };
+  const bad = { id: "p", promptVersion: 1 } as unknown as DraftPlan;
+  const id = await t.api.saveUsage({ ...draft, plan: bad });
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)).not.toHaveProperty("plan");
+  const plan = { id: "p", promptVersion: "v", hash: "h", extra: 1 } as DraftPlan;
+  await t.api.saveUsage({ ...draft, plan }, id);
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan).toEqual({
+    id: "p",
+    promptVersion: "v",
+    hash: "h",
+  });
+  await t.api.saveUsage({ ...draft, plan: bad }, id);
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan?.hash).toBe("h");
 });

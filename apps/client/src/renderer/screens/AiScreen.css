@@ -613,3 +613,23 @@ button.skr:focus-visible {
   padding: 0 10px;
   font-size: 12px;
 }
+.airate {
+  display: grid;
+  gap: 8px;
+}
+.airate small {
+  color: var(--muted);
+}
+.airate .rrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 12.5px;
+}
+.airate .rname {
+  font-weight: 600;
+}
+.airate button {
+  justify-self: start;
+}

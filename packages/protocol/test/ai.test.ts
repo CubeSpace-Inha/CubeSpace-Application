@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answerAi, AI_STEPS, clearAi, dialAi, failAi, startAi, stepAi, stopAi, tapAi } from "../src/ai";
+import { DEFAULT_FRAMES, frameInfos } from "../src/library";
 import type { Cube, Snapshot, Usage } from "../src/snapshot";
 
 // 개발 틀(dev)의 프리셋. 과정마다 [key, 적힌 권한, 스킬]. 적힌 권한은 일부러 틀과 다르게 둘 수 있다
@@ -13,11 +14,13 @@ const usage = (id: string, ...stages: [string, "read" | "write", string[]?][]) =
 const s = {
   pad: { session: "up", fw: "", badSensors: [] } as Snapshot["pad"],
   settings: { prefs: { workDir: "/w" } } as Snapshot["settings"],
+  frames: frameInfos(DEFAULT_FRAMES),
   usages: [
-    usage("u1", ["plan", "read"], ["implement", "write", ["k1"]]),
-    usage("u2", ["plan", "read"]),
+    usage("u1", ["plan", "read"], ["design", "read"], ["implement", "write", ["k1"]], ["review", "read"]),
+    usage("u2", ["plan", "read"], ["design", "read"], ["implement", "write"], ["review", "read"]),
     usage("u3", ["plan", "write"], ["design", "read"], ["implement", "write"], ["review", "read"]),
     usage("u4", ["plan", "read"], ["deploy", "write"]),
+    { ...usage("u5", ["do", "write"]), frame: "gone" },
   ],
 } as Snapshot;
 
@@ -54,10 +57,13 @@ describe("startAi", () => {
       usage: "u1",
       stage: "implement",
       name: "이름 u1",
+      frame: "dev",
+      frameVersion: 1,
       stages: [{ key: "implement", title: "제목 implement", access: "write", skills: ["k1"] }],
       at: 0,
       flow: [],
       workDir: "/w",
+      read: [],
     });
   });
 
@@ -78,7 +84,17 @@ describe("startAi", () => {
   it("담는 스킬 목록은 프리셋과 따로 쥔다", () => {
     const c = begun();
     c.ai!.stages[0]!.skills.push("k2");
-    expect(s.usages[0]!.stages[1]!.skills).toEqual(["k1"]);
+    expect(s.usages[0]!.stages[2]!.skills).toEqual(["k1"]);
+  });
+
+  it("startAi는 틀 id와 틀 판을 남긴다", () => {
+    const ai = begun({ settings: [{ usage: "u3", stage: "all" }] }).ai!;
+    expect(ai.frame).toBe("dev");
+    expect(ai.frameVersion).toBe(1);
+    const newer = { ...s, frames: s.frames.map((f) => (f.id === "dev" ? { ...f, version: 3 } : f)) };
+    const c = cube();
+    startAi(newer, c, "일");
+    expect(c.ai!.frameVersion).toBe(3);
   });
 
   it.each([
@@ -88,7 +104,13 @@ describe("startAi", () => {
     ["세팅이 없으면", { settings: [] }, "큐브에 담은 프리셋이 없어요"],
     ["없는 프리셋을 가리키면", { settings: [{ usage: "nope", stage: "all" }] }, "큐브에 담은 프리셋이 없어요"],
     ["과정이 틀에 없으면", { settings: [{ usage: "u4", stage: "all" }] }, "프리셋의 과정이 틀과 달라요"],
-    ["없는 과정을 가리키면", { settings: [{ usage: "u2", stage: "design" }] }, "프리셋의 과정이 틀과 달라요"],
+    [
+      "과정이 틀과 다른 프리셋의 맞는 과정이어도",
+      { settings: [{ usage: "u4", stage: "plan" }] },
+      "프리셋의 과정이 틀과 달라요",
+    ],
+    ["없는 과정을 가리키면", { settings: [{ usage: "u2", stage: "nope" }] }, "프리셋의 과정이 틀과 달라요"],
+    ["틀을 모르면", { settings: [{ usage: "u5", stage: "all" }] }, "틀을 찾을 수 없어요"],
   ])("%s 이유를 적어 거절한다", (_, more, why) => {
     const c = cube(more);
     expect(() => startAi(s, c, "일")).toThrow(why);

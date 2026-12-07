@@ -1,9 +1,18 @@
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { stopAi, type AiFlow, type AiRun, type AiStageRef, type Cube, type Slot } from "@cubespace/protocol";
-import { flowOf, TEXT_MAX } from "./aiFlow";
+import {
+  runMd,
+  safeId,
+  stopAi,
+  type AiFlow,
+  type AiRun,
+  type AiStageRef,
+  type Cube,
+  type LibFrame,
+  type Slot,
+} from "@cubespace/protocol";
+import { flowOf, skillReads, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
-import { safeId } from "./skills";
 import type { Store } from "./store";
 
 // 큐브의 AI 작업을 Codex 서버 프로세스로 돌린다.
@@ -43,6 +52,7 @@ type Job = {
   thread: string | null;
   turn: string | null;
   ctx: { skillFiles: Map<string, string>; called: Set<string> };
+  versions: Map<string, number>; // 이번 과정에 복사한 스킬의 복사할 때 판
   said?: string; // 이번 과정의 마지막 중간 말 · 마지막 답(화면용으로 자르지 않은 것)
   answer?: string;
   last: string; // 앞 과정의 마지막 답
@@ -89,7 +99,13 @@ function put(flow: AiFlow[], row: AiFlow) {
   }
 }
 
-export function createAiExec(o: { store: Store; dataDir: string; open: () => Promise<Codex> }): AiExec {
+export function createAiExec(o: {
+  store: Store;
+  dataDir: string;
+  open: () => Promise<Codex>;
+  frames: () => LibFrame[]; // 지금 틀(지시문 포함). 작업을 시작할 때 읽는다
+  skillVersion: (id: string) => number | null; // 설치된 스킬 사본의 판
+}): AiExec {
   const jobs = new Map<Slot, Job>(); // 슬롯마다 지금 도는 작업
   const live = new Set<Codex>(); // 아직 끝나지 않은 프로세스(닫은 뒤 끝나기를 기다리는 것 포함)
 
@@ -152,20 +168,24 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
 
   // 과정의 받은 스킬만 이 작업의 임시 폴더에 복사한다(앞 과정의 것은 비운다): 한 조각짜리 안전한 id · 스냅샷에 받음으로
   // 있음 · <데이터 폴더>/skills/<id>가 링크가 아닌 폴더이고 그 안의 SKILL.md가 보통 파일인 것. 복사한 id를 돌려준다
-  function copySkills(tmp: string, st: Stage): string[] {
+  function copySkills(job: Job, tmp: string, st: Stage): string[] {
     for (const name of readdirSync(tmp)) rmSync(join(tmp, name), { recursive: true, force: true });
     const installed = new Set(
       o.store
         .get()
-        .skills.filter((k) => k.installed)
+        .skills.filter((k) => k.installed && k.state !== "revoked")
         .map((k) => k.id),
     );
     const out: string[] = [];
+    job.versions = new Map();
     for (const id of new Set(st.skills)) {
       if (!safeId(id) || !installed.has(id)) continue;
       const src = join(o.dataDir, "skills", id);
       if (!lstat(src)?.isDirectory() || !lstat(join(src, "SKILL.md"))?.isFile()) continue;
       copyTree(src, join(tmp, id));
+      // 복사한 뒤 사본이 새 판이 돼도 Codex가 읽는 것은 이 복사본이라 지금 판을 잡아 둔다
+      const v = o.skillVersion(id);
+      if (v !== null) job.versions.set(id, v);
       out.push(id);
     }
     return out;
@@ -205,6 +225,17 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
       }
       const row = flowOf(it, done ? "completed" : "started", job.ctx);
       if (row) edit(job, (a) => put(a.flow, row));
+      // 흐름 줄은 잘리므로 평가할 스킬은 따로 모은다(목록 스킬만, 처음 읽은 차례로).
+      // 읽기 명령이 성공으로 끝났을 때만 센다: 시작만 했거나 실패한 읽기는 Codex가 내용을 보지 못했다
+      const ok = done && isObj(it) && it.status === "completed" && (it.exitCode ?? 0) === 0;
+      const read = ok ? skillReads(it, job.ctx.skillFiles).filter((id) => job.versions.has(id)) : [];
+      if (read.length)
+        edit(job, (a) => {
+          for (const id of read) {
+            const listed = o.store.get().skills.some((k) => k.id === id && k.source === "list");
+            if (listed && !a.read.some((x) => x.id === id)) a.read.push({ id, version: job.versions.get(id)! });
+          }
+        });
     } else if (method === "turn/completed") {
       const turn = isObj(params.turn) ? params.turn : {};
       if (job.turn !== null && turn.id !== job.turn) return;
@@ -281,7 +312,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
       }
       const codex = job.codex;
       const tmp = job.tmp!;
-      const copied = copySkills(tmp, st);
+      const copied = copySkills(job, tmp, st);
       await codex.call("skills/extraRoots/set", { extraRoots: [tmp] });
       if (gone()) return;
       const list = await codex.call("skills/list", { cwds: [job.workDir], forceReload: true });
@@ -323,7 +354,8 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
   }
 
   return {
-    // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도 · 과정 본문을 복사해 쥔다
+    // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도를 복사해 쥐고, 과정 본문은 지금 틀의 지시문으로 모두 만들어 둔다.
+    // 그래서 도는 중에 틀이 바뀌어도 이 작업의 다음 과정은 시작 때 지시문으로 간다
     start(slot) {
       const s = o.store.get();
       const c = s.cubes.find((x) => x.slot === slot);
@@ -335,17 +367,18 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         finish(old, "halt");
       }
       const u = s.usages.find((x) => x.id === a.usage);
+      const frame = o.frames().find((f) => f.id === a.frame);
+      const mds = a.stages.map((x) => {
+        const st = u?.stages.find((y) => y.key === x.key);
+        return frame && st ? runMd(frame, st) : null;
+      });
       const job: Job = {
         slot,
         mac4: c.mac4,
         task: a.task,
         workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],
-        stages: a.stages.map((x) => ({
-          ...x,
-          skills: [...x.skills],
-          md: u?.stages.find((y) => y.key === x.key)?.md ?? "",
-        })),
+        stages: a.stages.map((x, i) => ({ ...x, skills: [...x.skills], md: mds[i] ?? "" })),
         tmp: null,
         at: 0,
         over: false,
@@ -353,9 +386,11 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         thread: null,
         turn: null,
         ctx: { skillFiles: new Map(), called: new Set() },
+        versions: new Map(),
         last: "",
       };
       jobs.set(slot, job);
+      if (mds.includes(null)) return finish(job, "fail", "틀을 찾을 수 없어요");
       void stage(job);
     },
     answered(slot, yes) {

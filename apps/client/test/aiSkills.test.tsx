@@ -95,6 +95,18 @@ it("단추로 목록을 열고 받은 스킬을 누르면 글 끝에 $이름 이
   expect(t.selectionStart).toBe(t.value.length);
 });
 
+it("철회된 스킬은 철회됨으로 보이고 받기 단추가 없다", async () => {
+  const s = scene([FD, TF]);
+  s.skills.find((k) => k.id === TF)!.state = "revoked";
+  mount(s);
+  await box();
+  fireEvent.click(screen.getByRole("button", { name: /^스킬/ }));
+  const row = screen.getByRole("group", { name: "theme-factory" });
+  expect(within(row).getByText("철회됨")).toBeTruthy();
+  expect(within(row).queryByText("아직 받지 않음")).toBeNull();
+  expect(within(row).queryByRole("button", { name: "받기" })).toBeNull();
+});
+
 it("못 받은 스킬은 아직 받지 않음과 받기, 누르면 $가 들어가지 않는다", async () => {
   const { install } = mount(scene([FD, TF], false));
   const t = await box();

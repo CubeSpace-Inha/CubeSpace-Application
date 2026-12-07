@@ -1,5 +1,5 @@
 import type { AiStageRef, Cube, Snapshot } from "./snapshot";
-import { stageAccess } from "./usage";
+import { stageAccess, stagesMatchFrame } from "./library";
 
 // 큐브의 AI 작업 규칙. 스냅샷 초안(store.change 안)의 큐브를 고친다. 화면 가짜 API와 core가 같이 쓴다.
 // stepAi는 실행기가 없을 때의 견본 걸음이다(core에 데이터 폴더가 있으면 Codex 실행기가 대신한다).
@@ -21,7 +21,8 @@ function writes(s: Snapshot, c: Cube): boolean {
 // 패드 위 · 연결된 AI 모드 큐브인가(윗면 조작이 듣는 조건)
 const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
 
-// 지금 줄의 프리셋 이름과 범위의 과정, 작업 폴더를 함께 담는다. 과정의 권한은 저장된 값이 아니라 틀의 것이다(stageAccess)
+// 지금 줄의 프리셋 이름 · 틀 판과 범위의 과정, 작업 폴더를 함께 담는다. 과정의 권한은 저장된 값이 아니라 틀의 것이다(stageAccess).
+// 저장 파일의 프리셋은 틀과 맞지 않아도 남겨 두므로 여기서 막는다
 export function startAi(s: Snapshot, c: Cube, task: string): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
   // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
@@ -32,13 +33,16 @@ export function startAi(s: Snapshot, c: Cube, task: string): void {
   const set = c.settings[c.current];
   const u = s.usages.find((x) => x.id === set?.usage);
   if (!set || !u) throw new Error("큐브에 담은 프리셋이 없어요");
+  const frame = s.frames.find((f) => f.id === u.frame);
+  if (!frame) throw new Error("틀을 찾을 수 없어요");
+  if (!stagesMatchFrame(s.frames, u)) throw new Error("프리셋의 과정이 틀과 달라요");
   const range = set.stage === "all" ? u.stages : u.stages.filter((x) => x.key === set.stage);
-  const stages: AiStageRef[] = [];
-  for (const x of range) {
-    const access = stageAccess(u.frame, x.key);
-    if (!access) throw new Error("프리셋의 과정이 틀과 달라요");
-    stages.push({ key: x.key, title: x.title, access, skills: [...x.skills] });
-  }
+  const stages: AiStageRef[] = range.map((x) => ({
+    key: x.key,
+    title: x.title,
+    access: stageAccess(s.frames, u.frame, x.key)!,
+    skills: [...x.skills],
+  }));
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");
   c.ai = {
     phase: "run",
@@ -47,10 +51,13 @@ export function startAi(s: Snapshot, c: Cube, task: string): void {
     usage: set.usage,
     stage: set.stage,
     name: u.name,
+    frame: frame.id,
+    frameVersion: frame.version,
     stages,
     at: 0,
     flow: [],
     workDir: s.settings.prefs.workDir,
+    read: [],
   };
 }
 

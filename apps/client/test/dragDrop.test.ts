@@ -29,7 +29,9 @@ it("쓰지 않는 프리셋을 쓰지 않는 쪽에 놓으면 뺄 것이 없다"
 });
 
 it("알림 글은 프리셋 화면의 글과 같다", () => {
-  expect(addedText("B", usage("u1"))).toBe("큐브 B에 ‘웹 앱 개발’ 프리셋을 담았어요. 범위는 전체 과정");
+  expect(addedText(FIXTURES.good!.frames, "B", usage("u1"))).toBe(
+    "큐브 B에 ‘웹 앱 개발’ 프리셋을 담았어요. 범위는 전체 과정",
+  );
   expect(removedText(["A", "C"], usage("u1"))).toBe(
     "큐브 A, C에서 ‘웹 앱 개발’ 프리셋을 뺐어요. 이제 쓰지 않는 프리셋이에요",
   );

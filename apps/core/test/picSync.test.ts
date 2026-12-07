@@ -242,10 +242,13 @@ describe("padLink", () => {
     usage: "u3",
     stage: "implement",
     name: "버그 고치기",
+    frame: "dev",
+    frameVersion: 1,
     stages: [],
     at: 0,
     flow: [],
     workDir: "/w",
+    read: [],
   });
 
   beforeEach(async () => {

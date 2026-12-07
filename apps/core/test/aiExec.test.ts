@@ -12,7 +12,15 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { draftFromSample, type AiFlow, type AiRun, type Skill } from "@cubespace/protocol";
+import {
+  DEFAULT_FRAMES,
+  draftFromSample,
+  runMd,
+  type AiFlow,
+  type AiRun,
+  type LibFrame,
+  type Skill,
+} from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAiExec, FLOW_MAX, HANDOFF_MAX, STAGE_LIMIT_MS, type AiExec } from "../src/aiExec";
 import { CodexMissing, findCodex, openCodex, type Codex } from "../src/codex";
@@ -201,6 +209,12 @@ const readOf = (id: string, path: string) => ({
   commandActions: [{ type: "read", command: `cat ${path}`, name: "SKILL.md", path }],
   status: "inProgress",
 });
+// 끝난 읽기 명령(종료 코드 0이면 completed, 아니면 failed)
+const doneOf = (id: string, path: string, exitCode = 0) => ({
+  ...readOf(id, path),
+  status: exitCode === 0 ? "completed" : "failed",
+  exitCode,
+});
 
 describe("실행기(대역 · 가짜 시계)", () => {
   let r: Awaited<ReturnType<typeof rig>>;
@@ -211,16 +225,32 @@ describe("실행기(대역 · 가짜 시계)", () => {
   let opened: Double[];
   let make: () => Promise<Codex>;
   let phases: (string | undefined)[];
+  let frames: LibFrame[]; // 실행기가 작업을 시작할 때 읽는 지금 틀
+  let ver: (id: string) => number | null; // 설치된 스킬 사본의 판
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    frames = DEFAULT_FRAMES;
+    ver = () => 2;
     base = freshDir("base");
     data = join(base, "data");
     mkdirSync(data);
     work = freshDir("work");
     opened = [];
     make = () => Promise.resolve(remember(server()));
-    r = await rig({}, { exec: (store: Store) => (exec = createAiExec({ store, dataDir: data, open: () => make() })) });
+    r = await rig(
+      {},
+      {
+        exec: (store: Store) =>
+          (exec = createAiExec({
+            store,
+            dataDir: data,
+            open: () => make(),
+            frames: () => frames,
+            skillVersion: (id) => ver(id),
+          })),
+      },
+    );
     r.store.change((s) => {
       s.settings.prefs.workDir = work;
       const a = s.cubes[0]!;
@@ -260,11 +290,19 @@ describe("실행기(대역 · 가짜 시계)", () => {
       s.cubes[0]!.settings = [{ usage, stage }];
       s.cubes[0]!.current = 0;
     });
-  const md = (usage: string, key: string) =>
-    r.store
-      .get()
-      .usages.find((u) => u.id === usage)!
-      .stages.find((x) => x.key === key)!.md;
+  // 기본 틀의 지시문과 그 프리셋 과정의 할 일로 만든 단계 파일 본문
+  const md = (usage: string, key: string) => {
+    const u = r.store.get().usages.find((x) => x.id === usage)!;
+    return runMd(
+      DEFAULT_FRAMES.find((f) => f.id === u.frame)!,
+      u.stages.find((x) => x.key === key)!,
+    )!;
+  };
+  // 개발 틀의 그 과정 역할만 바꾼 틀
+  const withRole = (key: string, role: string): LibFrame[] =>
+    DEFAULT_FRAMES.map((f) =>
+      f.id === "dev" ? { ...f, stages: f.stages.map((x) => (x.key === key ? { ...x, role } : x)) } : f,
+    );
   // n번째 프로세스(작업마다 하나)에 준 스킬 임시 폴더
   const tmpOf = (n: number) =>
     (calls("skills/extraRoots/set", opened[n - 1]!)[0] as { extraRoots: string[] }).extraRoots[0]!;
@@ -422,7 +460,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     ["작은 작업 · 두 번 두드림", "tap"],
   ])("쓰기 과정 하나(%s): 시작하자마자 묻고 아니오면 halt, 프로세스를 열지 않았다", async (name, how) => {
     if (name.startsWith("구현만")) setting("u1", "implement");
-    else setting(await r.api.saveUsage(draftFromSample("README의 오타 고치기", "small")), "all");
+    else setting(await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "README의 오타 고치기", "small")), "all");
     await r.api.startAi(0, "오타 고치기");
     expect(ai()).toMatchObject({
       phase: "ask",
@@ -433,6 +471,33 @@ describe("실행기(대역 · 가짜 시계)", () => {
     await flush();
     expect(ai().phase).toBe("halt");
     expect(a().mode).toBe("ai");
+    expect(opened).toEqual([]);
+  });
+
+  it("작업을 시작할 때 지금 틀의 지시문으로 md를 만든다", async () => {
+    const id = await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "블로그 만들기", "big"));
+    setting(id, "implement");
+    frames = withRole("implement", "새 역할");
+    await r.api.startAi(0, "일");
+    await r.api.answerAi(0, true);
+    await flush();
+    expect(threads()[0]!.developerInstructions).toContain("## 역할\n새 역할");
+    expect(threads()[0]!.developerInstructions).toContain("1. 작은 단위로 나눠 하나씩 구현한다");
+  });
+
+  it("도는 중에 틀이 바뀌어도 이번 작업의 다음 과정은 시작 때 지시문으로 간다", async () => {
+    setting("u1", "all");
+    await start();
+    frames = withRole("design", "새 역할");
+    await finishTurn(1, "기획 끝");
+    expect(threads()[1]!.developerInstructions).toContain(md("u1", "design"));
+    expect(threads()[1]!.developerInstructions).not.toContain("새 역할");
+  });
+
+  it("지금 틀에 그 틀이 없으면 Codex를 열지 않고 실패한다", async () => {
+    frames = DEFAULT_FRAMES.filter((f) => f.id !== "dev");
+    await start();
+    expect(ai()).toMatchObject({ phase: "fail", error: "틀을 찾을 수 없어요" });
     expect(opened).toEqual([]);
   });
 
@@ -460,6 +525,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
       installed,
       access: "read",
       license: null,
+      version: 0,
     });
     const put = (dir: string, name: string) => {
       mkdirSync(dir, { recursive: true });
@@ -481,6 +547,12 @@ describe("실행기(대역 · 가짜 시계)", () => {
       prepare(["k-good", "k-not"], [skill("k-good", true), skill("k-not", false)]);
     });
     const skillFile = () => realpathSync(join(tmpOf(1), "k-good", "SKILL.md"));
+
+    it("철회된 스킬은 과정 임시 폴더에 복사하지 않는다", async () => {
+      prepare(["k-good"], [{ ...skill("k-good", true), state: "revoked" }]);
+      await start("그냥 고쳐 줘");
+      expect(readdirSync(tmpOf(1))).toEqual([]);
+    });
 
     it.each([
       ["$good-skill 써서 고쳐 줘", "user"],
@@ -522,6 +594,97 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(readFileSync(join(base, "x", "SKILL.md"), "utf8")).toBe(before);
       expect(readdirSync(base).sort()).toEqual(["data", "outside.txt", "x"]);
       expect(readdirSync(join(data, "ai"))).toEqual([basename(tmpOf(1))]);
+    });
+  });
+
+  describe("읽은 스킬 모으기", () => {
+    const sk = (id: string, source: Skill["source"]): Skill => ({
+      id,
+      name: id,
+      desc: "",
+      source,
+      url: null,
+      installed: true,
+      access: "read",
+      license: null,
+      version: 0,
+    });
+    const setup = () => {
+      for (const id of ["k-a", "k-b", "k-pc"]) {
+        mkdirSync(join(data, "skills", id), { recursive: true });
+        writeFileSync(join(data, "skills", id, "SKILL.md"), `---\nname: ${id}\ndescription: 견본\n---\n본문\n`);
+      }
+      r.store.change((s) => {
+        s.usages.find((u) => u.id === "u1")!.stages[0]!.skills = ["k-a", "k-b", "k-pc"];
+        s.skills = [sk("k-a", "list"), sk("k-b", "list"), sk("k-pc", "pc")];
+      });
+    };
+    const file = (id: string) => realpathSync(join(tmpOf(1), id, "SKILL.md"));
+    const read = () => ai().read;
+
+    it("Codex가 읽은 목록 스킬만 판과 함께 read에 한 번씩 남는다", async () => {
+      setup();
+      await start();
+      item(1, "started", readOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c2", file("k-a")));
+      item(1, "completed", doneOf("c3", file("k-pc")));
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
+    });
+
+    it("읽기 명령이 시작만 했거나 실패로 끝난 스킬은 read에 남기지 않는다", async () => {
+      setup();
+      await start();
+      item(1, "started", readOf("c1", file("k-a")));
+      item(1, "started", readOf("c2", file("k-b")));
+      expect(read()).toEqual([]);
+      item(1, "completed", doneOf("c1", file("k-a"), 1));
+      item(1, "completed", doneOf("c2", file("k-b")));
+      expect(read()).toEqual([{ id: "k-b", version: 2 }]);
+    });
+
+    it("한 명령이 스킬 둘을 읽으면 둘 다 읽은 차례대로 남는다", async () => {
+      setup();
+      await start();
+      item(1, "completed", {
+        ...doneOf("c1", file("k-b")),
+        commandActions: [file("k-b"), file("k-a")].map((path) => ({
+          type: "read",
+          command: "cat",
+          name: "SKILL.md",
+          path,
+        })),
+      });
+      expect(read()).toEqual([
+        { id: "k-b", version: 2 },
+        { id: "k-a", version: 2 },
+      ]);
+    });
+
+    it("복사한 뒤 판이 올라도 복사할 때의 판이 남는다", async () => {
+      setup();
+      await start();
+      ver = () => 3;
+      item(1, "completed", doneOf("c1", file("k-a")));
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
+    });
+
+    it("복사할 때 판이 없는 스킬은 read에 남기지 않는다", async () => {
+      setup();
+      ver = (id) => (id === "k-a" ? null : 2);
+      await start();
+      item(1, "completed", doneOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c2", file("k-b")));
+      expect(read()).toEqual([{ id: "k-b", version: 2 }]);
+    });
+
+    it("흐름이 FLOW_MAX를 넘어 잘려도 read는 남는다", async () => {
+      setup();
+      await start();
+      item(1, "completed", doneOf("c-skill", file("k-a")));
+      for (let i = 0; i < FLOW_MAX + 5; i++) item(1, "completed", ls(`c${i}`));
+      expect(flow().some((f) => f.id === "c-skill")).toBe(false);
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
     });
   });
 
@@ -567,6 +730,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
             installed: true,
             access: "read",
             license: null,
+            version: 0,
           },
         ];
       });
@@ -1075,7 +1239,16 @@ describe("실행기(가짜 서버 자식)", () => {
   const ready = async (scns: (object | (() => object))[]) => {
     const r = await rig(
       {},
-      { exec: (store) => (exec = createAiExec({ store, dataDir: data, open: () => open(scns) })) },
+      {
+        exec: (store) =>
+          (exec = createAiExec({
+            store,
+            dataDir: data,
+            open: () => open(scns),
+            frames: () => DEFAULT_FRAMES,
+            skillVersion: () => 1,
+          })),
+      },
     );
     r.store.change((s) => {
       s.settings.prefs.workDir = work;
@@ -1125,6 +1298,7 @@ describe("실행기(가짜 서버 자식)", () => {
           installed: true,
           access: "read",
           license: null,
+          version: 0,
         },
       ];
     });

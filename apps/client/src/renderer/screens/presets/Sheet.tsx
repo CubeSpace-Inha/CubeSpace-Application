@@ -104,7 +104,7 @@ export function Sheet({
   const d = draft?.draft;
   const src = (d ?? preset)!;
   const busy = !!draft && isBuilding({ draft: draft.draft, progress: draft.progress });
-  const small = isSmall(src.frame); // 작은 작업: 과정이 하나라 할 일은 키워드 칩이고 담을 범위를 고르지 않는다
+  const small = isSmall(s.frames, src.frame); // 작은 작업: 과정이 하나라 할 일은 키워드 칩이고 담을 범위를 고르지 않는다
   // 저장을 기다리는 동안은 초안을 고칠 수 없다(저장이 끝나면 초안을 비우므로 그사이 고친 것이 버려진다)
   const locked = !!draft?.saving;
   const built = draft ? Math.max(0, draft.progress - 1) : src.stages.length;
@@ -262,7 +262,7 @@ export function Sheet({
           )}
           <small>
             {preset && (isUsed(s, preset.id) ? <i className="tag use">사용 중</i> : <i className="tag">쓰지 않음</i>)}
-            {frameLabel(src.frame)}
+            {frameLabel(s.frames, src.frame)}
             {preset && (
               <span>
                 {preset.version}판, {day(preset.savedAt)} 저장

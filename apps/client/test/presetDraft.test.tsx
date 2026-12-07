@@ -73,6 +73,20 @@ it("[새 프리셋] 바로 뒤에는 첫 말과 견본 용도와 글 상자가 �
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "용도" }));
 });
 
+it("숨겼거나 모르는 틀의 견본 용도 단추는 없다", async () => {
+  const hidden = structuredClone(FIXTURES.good!);
+  hidden.frames = hidden.frames.map((f) => (f.id === "lecture" ? { ...f, hidden: true } : f));
+  const gone = structuredClone(FIXTURES.good!);
+  gone.frames = gone.frames.filter((f) => f.id !== "lecture");
+  for (const s of [hidden, gone]) {
+    await renderPresets(s);
+    press("새 프리셋");
+    expect(screen.getByRole("button", { name: "React와 TypeScript로 만드는 웹 앱 개발" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "대학 강의에 쓸 슬라이드 자료 만들기" })).toBeNull();
+    cleanup();
+  }
+});
+
 it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async () => {
   await renderPresets();
   press("새 프리셋");
@@ -297,6 +311,33 @@ it("넣을 목록은 그 과정에 없는 스킬 전부이고 표지가 있다",
   expect(by("my-notes").textContent).toContain("내 PC");
   expect(by("my-notes").textContent).toContain("검증 안 됨");
   expect(by("frontend-design").textContent).not.toContain("설치 필요");
+});
+
+const withState = (state: Record<string, "hidden" | "revoked">): Snapshot => ({
+  ...FIXTURES.good!,
+  skills: FIXTURES.good!.skills.map((k) => (state[k.name] ? { ...k, state: state[k.name] } : k)),
+});
+
+it("스킬 넣기 목록에 숨긴 · 철회된 스킬이 없다", async () => {
+  await renderPresets(withState({ "theme-factory": "hidden", "brand-guidelines": "revoked" }), "/presets?open=u4");
+  press("스킬 넣기");
+  const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button");
+  expect(rows).toHaveLength(2);
+  expect(
+    rows.some((r) => r.textContent!.includes("theme-factory") || r.textContent!.includes("brand-guidelines")),
+  ).toBe(false);
+});
+
+it("철회된 스킬 칩에 철회됨이 보인다", async () => {
+  const snap = withState({ "frontend-design": "revoked" });
+  snap.usages = snap.usages.map((u) =>
+    u.id === "u4"
+      ? { ...u, stages: u.stages.map((x, i) => (i ? x : { ...x, skills: ["anthropics-skills-frontend-design"] })) }
+      : u,
+  );
+  await renderPresets(snap, "/presets?open=u4");
+  const chip = within(sheet()).getByText("frontend-design");
+  expect(chip.querySelector("small")!.textContent).toBe("철회됨");
 });
 
 it("설치 필요인 스킬을 고르면 확인을 묻고 받는다", async () => {
@@ -844,4 +885,38 @@ it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 �
   expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
   expect(within(sheet()).getByText("간단")).toBeTruthy();
   expect(within(lib()).getByRole("button", { name: /^오타 고치기 프리셋, 간단 1판/ })).toBeTruthy();
+});
+
+it("견본 초안이면 서버 없이 만든 초안이라는 말과 까닭이 보인다", async () => {
+  await finished();
+  expect(screen.getByText("서버 없이 만든 초안이에요. 서버에 연결할 수 없어요")).toBeTruthy();
+});
+
+it("서버 초안이면 그 말이 없다", async () => {
+  const fake = await renderPresets();
+  const real = fake.api.draftUsage;
+  fake.api.draftUsage = vi.fn(async (p, size) => {
+    const { why, ...d } = await real(p, size);
+    void why;
+    return { ...d, from: "server" as const };
+  });
+  press("새 프리셋");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  await lines(5);
+  expect(screen.queryByText(/서버 없이 만든 초안이에요/)).toBeNull();
+});
+
+it("저장한 프리셋을 고쳐 다시 저장해도 plan이 넘어간다", async () => {
+  const plan = { id: "p1", promptVersion: "v1", hash: "h1" };
+  const snap = structuredClone(FIXTURES.good!);
+  snap.usages.find((u) => u.id === "u4")!.plan = plan;
+  const fake = await renderPresets(snap, "/presets?open=u4");
+  const save = vi.spyOn(fake.api, "saveUsage");
+  press("고치기");
+  press("고친 판 저장");
+  await settle();
+  expect(save.mock.calls[0]![0].plan).toEqual(plan);
+  expect(save.mock.calls[0]![0]).not.toHaveProperty("from");
 });

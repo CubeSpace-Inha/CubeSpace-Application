@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isSmall, PRESET_SAMPLES, type Usage, type WorkSize } from "@cubespace/protocol";
+import { isSmall, PRESET_SAMPLES, type FrameInfo, type Usage, type WorkSize } from "@cubespace/protocol";
 import { useArrive } from "../../hooks/useArrive";
 import { usePull } from "../../hooks/usePull";
 import type { DraftState } from "../../layout/DraftContext";
@@ -12,6 +12,7 @@ import { SizePick } from "./SizePick";
 // 글 상자의 글은 이 칸이 쥐고 스냅샷과 상관없이 그대로다. 스크롤도 대화가 바뀔 때만 움직인다.
 // 글 상자 아래 줄에는 작업 크기 고르기와 보내기가 있다. 크기는 초안이 생기거나 저장한 프리셋을 열면 잠긴다.
 export function Talk({
+  frames,
   state,
   saved,
   draftMode,
@@ -20,6 +21,7 @@ export function Talk({
   onSize,
   onStage,
 }: {
+  frames: FrameInfo[];
   state: DraftState;
   saved: Usage | null;
   draftMode: boolean;
@@ -37,7 +39,7 @@ export function Talk({
   const refining = !!saved || !!draft || busy;
   // 작은 작업인지: 저장한 프리셋이나 초안이 있으면 그 틀, 없으면 고른 크기
   const frame = saved?.frame ?? draft?.frame;
-  const small = frame ? isSmall(frame) : state.size === "small";
+  const small = frame ? isSmall(frames, frame) : state.size === "small";
   const locked = !!frame || busy;
   useArrive(box, ":scope > *", scope);
   useEffect(() => {
@@ -69,7 +71,7 @@ export function Talk({
           msgs.map((m, i) =>
             "kind" in m ? (
               <div key={i} className="live" data-k={i}>
-                <DraftMsg draft={draft} purpose={purpose} progress={progress} onStage={onStage} />
+                <DraftMsg frames={frames} draft={draft} purpose={purpose} progress={progress} onStage={onStage} />
               </div>
             ) : m.who === "a" ? (
               <div key={i} className="a" data-k={i}>
@@ -84,7 +86,11 @@ export function Talk({
         )}
         {draftMode && !saved && !draft && msgs.length === 1 && (
           <div className="exs" data-k="exs">
-            {PRESET_SAMPLES.filter((x) => isSmall(x.frame) === small).map((x) => (
+            {/* 숨겼거나 모르는 틀의 견본은 누르면 다른 틀의 초안이 오므로 내지 않는다 */}
+            {PRESET_SAMPLES.filter((x) => {
+              const f = frames.find((y) => y.id === x.frame);
+              return !!f && !f.hidden && (f.size === "small") === small;
+            }).map((x) => (
               <button key={x.purpose} type="button" className="btn sm" onClick={() => onSend(x.purpose)}>
                 {x.purpose}
               </button>

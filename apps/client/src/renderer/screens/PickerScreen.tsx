@@ -10,13 +10,14 @@ import { CONFIRM_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";
 
 const NONE = "none"; // core의 묶지 않음 줄
-const FRAME_ICON = { dev: "code", lecture: "doc", quick: "doc" } as const;
+const FRAME_ICON: Partial<Record<string, keyof typeof ICON_ROWS>> = { dev: "code", lecture: "doc", quick: "doc" };
 
+// 아이콘을 모르는 틀(라이브러리에서 새로 온 틀)과 사라진 프리셋은 기본 틀 아이콘
 function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
   if (i.id === NONE) return null;
   if (kind === "window") return appIcon(i.app ?? "");
   const frame = s.usages.find((u) => u.id === i.id.split("|")[0])?.frame;
-  return toPixels(ICON_ROWS[frame ? FRAME_ICON[frame] : "frame"]);
+  return toPixels(ICON_ROWS[FRAME_ICON[frame ?? ""] ?? "frame"]);
 }
 
 // 큐브를 돌려 고르는 중에 모니터 가운데 뜨는 목록. 보기만 하고 클릭·키 입력은 받지 않는다.

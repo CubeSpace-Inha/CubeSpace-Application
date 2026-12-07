@@ -1,0 +1,166 @@
+{
+  "frames": [
+    {
+      "id": "dev",
+      "size": "big",
+      "stages": [
+        ["plan", "read"],
+        ["design", "read"],
+        ["implement", "write"],
+        ["review", "read"]
+      ],
+      "history": [
+        {
+          "version": 1,
+          "hash": "4c859bec4aa18b2cb5e037e540ac58e84be37b81c926c7829c401637de479b86"
+        }
+      ]
+    },
+    {
+      "id": "lecture",
+      "size": "big",
+      "stages": [
+        ["plan", "read"],
+        ["research", "read"],
+        ["write", "write"],
+        ["review", "read"]
+      ],
+      "history": [
+        {
+          "version": 1,
+          "hash": "2fe1345d8ef3f17c30be216c512881392be71e49c2aa50a5ae85a6a9ef724815"
+        }
+      ]
+    },
+    {
+      "id": "quick",
+      "size": "small",
+      "stages": [["do", "write"]],
+      "history": [
+        {
+          "version": 1,
+          "hash": "6683f87cded29b97e7f1044c781aae626a6f42ffba1ae93eb874badb1417eecb"
+        }
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "id": "anthropics-claude-plugins-official-claude-code-setup-claude-automation-recommender",
+      "history": [
+        {
+          "version": 1,
+          "hash": "a6e73866ff2e2dccd1b086d4811dfc60956c28af159a08df5f9010871942c965"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-claude-md-management-claude-md-improver",
+      "history": [
+        {
+          "version": 1,
+          "hash": "697cb4a809fcb52cb4c71a19d6921699395ce6dbc5337b41646913ba8c314bac"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-frontend-design-frontend-design",
+      "history": [
+        {
+          "version": 1,
+          "hash": "96d694f8e1224d6cea6881ff6e3776a4b617b8b7c684c19c8d63a2a52d45fbd6"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcp-server",
+      "history": [
+        {
+          "version": 1,
+          "hash": "0e2c9918cf47a68ad302f3a3c57d7deae25aad0cb72db7fc774032cb642d9177"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcpb",
+      "history": [
+        {
+          "version": 1,
+          "hash": "ab4d3e05c60e384a14a1aafc18c3b04dd8d77aafd3d25b5db01619b08c1beccc"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-plugin-dev-mcp-integration",
+      "history": [
+        {
+          "version": 1,
+          "hash": "0d190814e7cb765ae440889ac047253ba9b72bcc225a1456ef25a3c3b1b65b6a"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-claude-plugins-official-plugin-dev-skill-development",
+      "history": [
+        {
+          "version": 1,
+          "hash": "b4e24f13eba1b51bb3517ae75afb4ff1842bc76d4469d56563751d250d6e5721"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-academy-guide",
+      "history": [
+        {
+          "version": 1,
+          "hash": "dc2cc4088b05cd888b4e9a9fc3e69508e4fcf447ed8709e0d6f69f8ac57ab308"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-brand-guidelines",
+      "history": [
+        {
+          "version": 1,
+          "hash": "126597b943bce87663510e93575632affd96ed886ff038ab9028f0b78f4ca75c"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-discernment-nudge",
+      "history": [
+        {
+          "version": 1,
+          "hash": "6398b7e1877627a403962d8164075ea43b52a3d681b16ab796248a474eb2d82b"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-frontend-design",
+      "history": [
+        {
+          "version": 1,
+          "hash": "f04eb7adffadeff4145225917dfc532665461d65365cbf19e68f28ff0a958aa7"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-internal-comms",
+      "history": [
+        {
+          "version": 1,
+          "hash": "09e2df5c5db8d69457e7d57604c0faaf5ad92b0a3c70e0da9a18e29477a1d8b2"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-skills-theme-factory",
+      "history": [
+        {
+          "version": 1,
+          "hash": "50fdd8914bea3146594f8eed76d9429f3babc95f24a983b781b55456cea11fd6"
+        }
+      ]
+    }
+  ]
+}
