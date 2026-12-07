@@ -57,12 +57,12 @@ it("그림 없는 장면은 '바꾸지 않았어요' 안내, 그림이 있으면
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
-it("'기본으로 되돌리기'면 led.scenes[6]이 사라진다", async () => {
+it("'기본으로'면 led.scenes[6]이 사라진다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
   const fake = renderLed(snap);
   await pickItem("미지정");
-  click("기본으로 되돌리기");
+  click("기본으로");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]).toBeUndefined());
 });
 

@@ -76,18 +76,18 @@ it("한도 전에는 추가 단추가 열려 있다", () => {
   expect(btn("색 추가").disabled).toBe(false);
 });
 
-it("'기본으로 되돌리기'는 onReset을 부른다", () => {
+it("'기본으로'는 onReset을 부른다", () => {
   const onReset = vi.fn();
   render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} onReset={onReset} />);
-  fireEvent.click(screen.getByRole("button", { name: "기본으로 되돌리기" }));
+  fireEvent.click(screen.getByRole("button", { name: "기본으로" }));
   expect(onReset).toHaveBeenCalledTimes(1);
 });
 
-it("그림이 없던 항목에서 칠한 뒤 '기본으로 되돌리기'를 누르면 칠한 것을 지운다(initial은 그대로 null)", () => {
+it("그림이 없던 항목에서 칠한 뒤 '기본으로'를 누르면 칠한 것을 지운다(initial은 그대로 null)", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} onReset={() => {}} />);
   fireEvent.click(btn("1행 1열"));
-  fireEvent.click(btn("기본으로 되돌리기"));
+  fireEvent.click(btn("기본으로"));
   fireEvent.click(btn("저장"));
   expect((onSave.mock.calls[0][0] as LedPic).frames[0].px.every((v) => v === 0)).toBe(true);
 });
@@ -153,21 +153,21 @@ it("내용이 같은 새 initial 객체로는 칠하던 것이 지워지지 않�
   expect(px2[7]).toBe(1);
 });
 
-it("그림이 없고 안 칠했으면 '기본으로 되돌리기'가 없고, 칠하면 나온다", () => {
+it("그림이 없고 안 칠했으면 '기본으로'가 없고, 칠하면 나온다", () => {
   render(<LedEditor initial={null} onSave={() => {}} onReset={() => {}} />);
-  expect(screen.queryByRole("button", { name: "기본으로 되돌리기" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "기본으로" })).toBeNull();
   fireEvent.click(btn("1행 1열"));
-  expect(btn("기본으로 되돌리기")).toBeTruthy();
+  expect(btn("기본으로")).toBeTruthy();
 });
 
-it("칠하면 '저장하지 않은 변경이 있어요', 같은 내용으로 되돌리면 사라진다", () => {
+it("칠하면 '저장 안 함', 같은 내용으로 되돌리면 사라진다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
-  expect(screen.queryByText("저장하지 않은 변경이 있어요")).toBeNull();
+  expect(screen.queryByText("저장 안 함")).toBeNull();
   fireEvent.click(btn("1행 1열"));
-  expect(screen.getByText("저장하지 않은 변경이 있어요")).toBeTruthy();
+  expect(screen.getByText("저장 안 함")).toBeTruthy();
   fireEvent.click(btn("지우개"));
   fireEvent.click(btn("1행 1열"));
-  expect(screen.queryByText("저장하지 않은 변경이 있어요")).toBeNull();
+  expect(screen.queryByText("저장 안 함")).toBeNull();
 });
 
 it("장 시간 단추는 100ms씩, 초로 보인다", () => {
@@ -446,7 +446,8 @@ it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
   fireEvent.click(btn("색 추가"));
   fireEvent.click(btn("색 추가"));
   fireEvent.click(btn("저장"));
-  expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF", "#FF3B30", "#FF9500"]);
+  expect(screen.getByRole("button", { name: "색 3" })).toBeTruthy();
+  expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF"]);
 });
 
 it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {

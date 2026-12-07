@@ -363,3 +363,113 @@
   opacity: 0.4;
   cursor: default;
 }
+.ledBench {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.ledBench > .ledColors {
+  grid-column: 1/-1;
+}
+.ledTools {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  background: var(--raise);
+  border-radius: 12px;
+  box-shadow: var(--float);
+}
+.ledTools button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: var(--ink2);
+}
+.ledTools button:hover,
+.ledActions button:not(.ledSave):hover {
+  background: var(--sunk);
+}
+.ledTools button[aria-pressed="true"],
+.ledOnion[aria-pressed="true"] {
+  background: var(--accent-t);
+  color: var(--accent-ink);
+}
+.ledTools hr {
+  align-self: stretch;
+  height: 1px;
+  margin: 4px 6px;
+  border: 0;
+  background: var(--line);
+}
+.ledActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.ledEd[data-layout="compact"] .ledActions {
+  order: 3;
+}
+.ledActions > div[role="group"] {
+  display: flex;
+  gap: 4px;
+}
+.ledActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 8px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.ledActions > i {
+  height: 18px;
+  width: 1px;
+  background: var(--line);
+}
+.ledEd .ledActions button:disabled {
+  opacity: 0.35;
+}
+.ledActions .ledDirty {
+  margin: 0;
+  gap: 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.ledDirty::before {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+}
+.ledActions .ledSave {
+  padding: 0 14px;
+  font-weight: 600;
+}
+.ledActions .ledReset {
+  padding: 0 10px;
+  font-weight: 600;
+}
+.ledPlayback,
+.ledOnion {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--bg);
+}
+.ledOnion {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: none;
+}

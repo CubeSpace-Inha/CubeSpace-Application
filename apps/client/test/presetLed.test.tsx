@@ -87,7 +87,7 @@ it("저장한 프리셋의 LED를 고치면 saveUsage로 저장되고 판이 오
   expect(after.led?.frames[0]?.px[0]).toBe(1);
 });
 
-it("'기본으로 되돌리기'면 led가 사라진다", async () => {
+it("'기본으로'면 led가 사라진다", async () => {
   const fake = await open("/presets?open=u1");
   const before = await usage(fake, "u1");
   press("프리셋 LED 고치기");
@@ -95,7 +95,7 @@ it("'기본으로 되돌리기'면 led가 사라진다", async () => {
   applyLed();
   await settle();
   expect((await usage(fake, "u1")).led).toBeTruthy();
-  press("기본으로 되돌리기");
+  press("기본으로");
   await settle();
   const after = await usage(fake, "u1");
   expect(after.led).toBeUndefined();
@@ -112,7 +112,7 @@ it("저장한 프리셋의 LED를 저장하는 동안은 단추가 잠기고 두
   expect(hold.calls).toBe(1);
   const b = within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" });
   expect(b.disabled).toBe(true);
-  expect(within(sheet()).queryByRole("button", { name: "기본으로 되돌리기" })).toBeNull();
+  expect(within(sheet()).queryByRole("button", { name: "기본으로" })).toBeNull();
   await act(async () => hold.release!());
   await settle();
   expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" }).disabled).toBe(false);

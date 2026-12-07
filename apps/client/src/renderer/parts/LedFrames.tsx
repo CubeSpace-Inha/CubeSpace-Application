@@ -15,7 +15,10 @@ export function LedFrames({
   playing,
   onPick,
   onEdit,
-  note,
+  onPlay,
+  canPlay,
+  onion,
+  onOnion,
   onAddImage,
 }: {
   pic: LedPic;
@@ -23,7 +26,10 @@ export function LedFrames({
   playing?: number; // 재생 중인 장
   onPick: (i: number) => void;
   onEdit: (fn: (p: LedPic) => LedPic, frame?: number) => void; // frame을 주면 편집 뒤 그 장을 고른다
-  note?: string; // 이미지 넣기 결과. 있는 동안 안내 줄 자리에 보인다
+  onPlay: () => void;
+  canPlay: boolean;
+  onion: boolean;
+  onOnion: (on: boolean) => void;
   onAddImage: () => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
@@ -45,6 +51,16 @@ export function LedFrames({
           {n} / {MAX_FRAMES}
         </span>
       </div>
+      <button
+        className="ledPlayback"
+        title="재생"
+        aria-label={playing === undefined ? "재생" : "멈춤"}
+        disabled={!canPlay}
+        aria-pressed={playing !== undefined}
+        onClick={onPlay}
+      >
+        <LedIcon name={playing === undefined ? "play" : "stop"} size={14} />
+      </button>
       <div className="ledThumbs">
         {pic.frames.map((fr, i) => (
           <button
@@ -107,16 +123,16 @@ export function LedFrames({
           <span className="ledThumbNum">이미지</span>
         </button>
       </div>
-      {note ? (
-        <p className="ledNote" data-result role="status">
-          {note}
-        </p>
-      ) : (
-        <p className="ledNote">
-          이미지는 여러 장을 한 번에 넣을 수 있어요. 파일 이름 순서대로 장이 되고, 장은 끌어서 순서를 바꿔요.
-        </p>
-      )}
       <div className="ledRow">
+        <button
+          className="ledOnion"
+          aria-label="앞 장 흐리게"
+          title="앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요."
+          aria-pressed={onion}
+          onClick={() => onOnion(!onion)}
+        >
+          <LedIcon name="onion" size={17} />
+        </button>
         <div className="ledStepper">
           <button
             type="button"

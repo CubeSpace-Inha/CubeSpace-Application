@@ -1,6 +1,21 @@
-import { useEffect, useState } from "react";
+import { emptyHistory, record, undo, redo, type History } from "../model/history";
+import { LedTools, type Tool } from "./LedTools";
+import { LedActions, onMac } from "./LedActions";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
-import { addColor, blankPic, nextColor, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
+import {
+  addColor,
+  blankPic,
+  nextColor,
+  fill,
+  mirrorOf,
+  compactPic,
+  usedColors,
+  paintCells,
+  prevFrameIndex,
+  removeColor,
+  setColor,
+} from "../model/picEdit";
 import { importNote, insertConverted, type ImportPrefs, DEFAULT_PREFS, sortImageFiles } from "../model/imageToPic";
 import { ImageImport } from "./ImageImport";
 export type EditorMemo = { onion: boolean; recent: string[]; importPrefs: ImportPrefs };
@@ -11,11 +26,19 @@ import "./LedEditor.css";
 
 const TICK_MS = 40;
 const GHOST_ALPHA = "4D"; // 30% 불투명
-const ONION_TITLE = "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.";
+
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
-type State = { pic: LedPic; frame: number; color: number; note: string }; // color 0 = 지우개, note = 이미지 넣기 결과 글
-const fresh = (initial: LedPic | null): State => ({ pic: initial ?? blankPic(), frame: 0, color: 1, note: "" });
+type Position = { pic: LedPic; frame: number };
+type State = Position & { color: number; note: string; hist: History<Position>; group: symbol | null };
+const fresh = (initial: LedPic | null): State => ({
+  pic: initial ?? blankPic(),
+  frame: 0,
+  color: 1,
+  note: "",
+  hist: emptyHistory(),
+  group: null,
+});
 const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
 
 export function LedEditor({
@@ -25,8 +48,14 @@ export function LedEditor({
   onReset,
   memo: outerMemo,
   onMemo,
+  layout = "compact",
+  head,
+  status,
 }: {
   initial: LedPic | null;
+  layout?: "compact" | "screen";
+  head?: ReactNode;
+  status?: ReactNode;
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void;
   onReset?: () => void;
@@ -34,6 +63,13 @@ export function LedEditor({
   onMemo?: (m: EditorMemo) => void;
 }) {
   const [st, setSt] = useState(() => fresh(initial));
+  const [tool, setTool] = useState<Tool>("pen"),
+    [mirror, setMirror] = useState(false),
+    [alt, setAlt] = useState(false);
+  const stroke = useRef<symbol | null>(null),
+    colorGroup = useRef<symbol | null>(null),
+    root = useRef<HTMLDivElement>(null);
+  const activeTool = alt ? "pick" : tool;
   const key = JSON.stringify(initial);
   const [seen, setSeen] = useState(key);
   const [files, setFiles] = useState<File[] | null>(null);
@@ -48,6 +84,8 @@ export function LedEditor({
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
   if (key !== seen) {
     setSeen(key);
+    setTool("pen");
+    setAlt(false);
     setFiles(null);
     setSt(fresh(initial));
     setPlay(null);
@@ -73,16 +111,23 @@ export function LedEditor({
   }, [playing, pic]);
 
   // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
-  const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) => {
+  const update = (
+    fn: (p: LedPic) => LedPic,
+    pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color" | "note">>,
+    group: symbol | null = null,
+  ) => {
     setPlay(null); // 편집하면 재생을 멈춘다(칠하기는 재생 중 막혀 여기 오지 않는다)
     setSt((s) => {
       const next = fn(s.pic);
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
+      if (next === s.pic) return s;
       return {
+        hist: group && group === s.group ? s.hist : record(s.hist, { pic: s.pic, frame: s.frame }),
+        group,
         pic: next,
         frame: Math.min(sel.frame, next.frames.length - 1),
         color: Math.min(sel.color, next.palette.length),
-        note: "",
+        note: sel.note ?? "",
       };
     });
   };
@@ -91,9 +136,92 @@ export function LedEditor({
     setSt((s) => ({ ...s, frame: i }));
   };
   const setPicked = (c: number) => setSt((s) => ({ ...s, color: c }));
-  const dirty = JSON.stringify(pic) !== JSON.stringify(fresh(initial).pic);
-  const paintCell = (i: number) => !playing && update((p) => paint(p, frame, i, color));
-
+  const dirty = JSON.stringify(compactPic(pic)) !== JSON.stringify(compactPic(fresh(initial).pic));
+  const travel = (forward: boolean) => {
+    setPlay(null);
+    setSt((s) => {
+      const step = (forward ? redo : undo)(s.hist, { pic: s.pic, frame: s.frame });
+      return step
+        ? {
+            ...s,
+            ...step.value,
+            hist: step.h,
+            color: Math.min(s.color, step.value.pic.palette.length),
+            note: "",
+            group: null,
+          }
+        : s;
+    });
+  };
+  const draw = (i: number, group: symbol | null) => {
+    if (playing) return;
+    if (activeTool === "pick") {
+      const v = f.px[i];
+      if (v) setPicked(v);
+      if (!alt) setTool(v ? "pen" : "erase");
+      return;
+    }
+    if (activeTool === "fill") {
+      update((p) => fill(p, frame, i, color));
+      return;
+    }
+    update(
+      (p) => paintCells(p, frame, mirror ? [i, mirrorOf(i)] : [i], activeTool === "erase" ? 0 : color),
+      undefined,
+      group,
+    );
+  };
+  useEffect(() => {
+    const release = () => {
+      stroke.current = null;
+    };
+    const blur = () => {
+      release();
+      setAlt(false);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key === "Alt") setAlt(false);
+    };
+    window.addEventListener("mouseup", release);
+    window.addEventListener("blur", blur);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("mouseup", release);
+      window.removeEventListener("blur", blur);
+      window.removeEventListener("keyup", up);
+    };
+  }, []);
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || files || root.current?.querySelector('[role="dialog"],dialog[open]'))
+        return;
+      if (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && (onMac() ? e.metaKey : e.ctrlKey) && !e.altKey) {
+        e.preventDefault();
+        travel(e.shiftKey);
+        return;
+      }
+      if (k === "alt") {
+        setAlt(true);
+        return;
+      }
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const keys: Record<string, Tool> = { b: "pen", e: "erase", g: "fill", i: "pick" };
+      if (keys[k]) setTool(keys[k]);
+      else if (k === "m") {
+        if (!e.repeat) setMirror((m) => !m);
+      } else if (/^[1-9]$/.test(k)) {
+        const number = usedColors(pic)[Number(k) - 1];
+        if (!number) return;
+        setPicked(number);
+        if (tool === "erase" || tool === "pick") setTool("pen");
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, [pic, tool, files]);
   const openImport = (files: File[]) => {
     setPlay(null);
     setSt((s) => ({ ...s, note: "" }));
@@ -115,6 +243,8 @@ export function LedEditor({
   return (
     <div
       className="ledEd"
+      ref={root}
+      data-layout={layout}
       onDragEnter={(e) => hasFiles(e) && setDragging(true)}
       onDragOver={(e) => {
         if (!hasFiles(e)) return;
@@ -129,131 +259,149 @@ export function LedEditor({
           <p>놓으면 이미지가 파일 이름 순서대로 장이 돼요</p>
         </div>
       )}
-      <div className="ledStage">
-        <div className="ledGrid" data-playing={playing ? "" : undefined}>
-          {f.px.map((v, i) => (
-            <button
-              key={i}
-              type="button"
-              className="ledCell"
-              aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
-              data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
-              style={{
-                boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
-                background:
-                  v !== 0
-                    ? pic.palette[v - 1]
-                    : ghost && ghost[i] > 0
-                      ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
-                      : undefined,
-              }}
-              onMouseDown={() => paintCell(i)}
-              onMouseEnter={(e) => e.buttons === 1 && paintCell(i)}
-              onClick={() => paintCell(i)}
-            />
-          ))}
-        </div>
-        <div className="ledPlay">
-          <button
-            type="button"
-            className="ledPill"
-            aria-pressed={playing}
-            disabled={!playing && pic.frames.length < 2}
-            onClick={() => setPlay(playing ? null : 0)}
-          >
-            <LedIcon name={playing ? "stop" : "play"} size={14} />
-            {playing ? "멈춤" : "재생"}
-          </button>
-          <button
-            type="button"
-            className="ledPill"
-            aria-pressed={onion}
-            title={ONION_TITLE}
-            onClick={() => setOnion(!onion)}
-          >
-            <LedIcon name="onion" size={15} />앞 장 흐리게
-          </button>
-        </div>
-        <span className="ledCaption">
-          {playing && (
-            <span>
-              재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
-            </span>
+      <LedActions
+        head={head}
+        canUndo={!!st.hist.past.length}
+        canRedo={!!st.hist.future.length}
+        onUndo={() => travel(false)}
+        onRedo={() => travel(true)}
+        dirty={dirty}
+        canReset={!!onReset && (initial !== null || dirty)}
+        onReset={() => {
+          setPlay(null);
+          setSt(fresh(null));
+          onReset?.();
+        }}
+        saveLabel={saveLabel}
+        onSave={() => {
+          setPlay(null);
+          setSt((s) => ({ ...s, hist: emptyHistory(), group: null }));
+          onSave(compactPic(pic));
+        }}
+      />
+      <div className="ledBench">
+        {status}
+        <LedTools tool={activeTool} mirror={mirror} onTool={setTool} onMirror={() => setMirror(!mirror)} />
+        <div className="ledStage">
+          <div className="ledGrid" data-playing={playing ? "" : undefined}>
+            {f.px.map((v, i) => (
+              <button
+                key={i}
+                type="button"
+                className="ledCell"
+                aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
+                data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
+                style={{
+                  boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
+                  background:
+                    v !== 0
+                      ? pic.palette[v - 1]
+                      : ghost && ghost[i] > 0
+                        ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
+                        : undefined,
+                }}
+                onMouseDown={(e) => {
+                  if (e.button !== 0) return;
+                  stroke.current = Symbol();
+                  draw(i, stroke.current);
+                }}
+                onMouseEnter={(e) => {
+                  if (e.buttons === 1 && stroke.current && (activeTool === "pen" || activeTool === "erase"))
+                    draw(i, stroke.current);
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) draw(i, null);
+                }}
+              />
+            ))}
+          </div>
+          <span className="ledCaption">
+            {playing && (
+              <span>
+                재생 중 · {play + 1} / {pic.frames.length}장 ·{" "}
+              </span>
+            )}
+            {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
+            <span>{DARK_NOTE}</span>
+          </span>
+          {st.note && (
+            <p className="ledNote" data-result role="status">
+              {st.note}
+            </p>
           )}
-          {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
-          <span>{DARK_NOTE}</span>
-        </span>
-      </div>
+        </div>
 
-      <section className="ledColors" aria-label="색">
-        <div className="ledHead">
-          <b>색</b>
-          <span>{pic.palette.length} / 15</span>
-        </div>
-        <div className="ledSwatches">
-          <button
-            type="button"
-            className="ledTool"
-            aria-label="지우개"
-            aria-pressed={color === 0}
-            onClick={() => setPicked(0)}
-          >
-            <LedIcon name="eraser" size={15} />
-          </button>
-          {pic.palette.map((c, i) => (
-            <button
-              key={i}
-              type="button"
-              className="ledSwatch"
-              aria-label={`색 ${i + 1}`}
-              aria-pressed={color === i + 1}
-              style={{ background: c }}
-              onClick={() => setPicked(i + 1)}
-            />
-          ))}
-          <button
-            type="button"
-            className="ledTool ledAdd"
-            aria-label="색 추가"
-            disabled={pic.palette.length >= 15}
-            onClick={() =>
-              update(
-                (p) => addColor(p, nextColor(p.palette)),
-                (n) => ({ color: n.palette.length }),
-              )
-            }
-          >
-            <LedIcon name="plus" size={14} />
-          </button>
-        </div>
-        {color > 0 && (
-          <div className="ledPicked">
-            <input
-              type="color"
-              aria-label="고른 색 바꾸기"
-              value={pic.palette[color - 1].toLowerCase()}
-              onChange={(e) => update((p) => setColor(p, color - 1, e.target.value))}
-            />
-            <span className="ledHex">{pic.palette[color - 1].toUpperCase()}</span>
+        <section className="ledColors" aria-label="색">
+          <div className="ledHead">
+            <b>색</b>
+            <span>{pic.palette.length} / 15</span>
+          </div>
+          <div className="ledSwatches">
+            {pic.palette.map((c, i) => (
+              <button
+                key={i}
+                type="button"
+                className="ledSwatch"
+                aria-label={`색 ${i + 1}`}
+                aria-pressed={color === i + 1}
+                style={{ background: c }}
+                onClick={() => {
+                  setPicked(i + 1);
+                  setTool("pen");
+                }}
+              />
+            ))}
             <button
               type="button"
-              className="ledLink"
-              disabled={pic.palette.length <= 1}
-              onClick={() => update((p) => removeColor(p, color - 1))}
+              className="ledTool ledAdd"
+              aria-label="색 추가"
+              disabled={pic.palette.length >= 15}
+              onClick={() =>
+                update(
+                  (p) => addColor(p, nextColor(p.palette)),
+                  (n) => ({ color: n.palette.length }),
+                )
+              }
             >
-              이 색 빼기
+              <LedIcon name="plus" size={14} />
             </button>
           </div>
-        )}
-      </section>
-
+          {color > 0 && (
+            <div className="ledPicked">
+              <input
+                type="color"
+                aria-label="고른 색 바꾸기"
+                value={pic.palette[color - 1].toLowerCase()}
+                onFocus={() => (colorGroup.current = Symbol())}
+                onBlur={() => (colorGroup.current = null)}
+                onChange={(e) => {
+                  const hex = e.target.value;
+                  update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current);
+                }}
+              />
+              <span className="ledHex">{pic.palette[color - 1].toUpperCase()}</span>
+              <button
+                type="button"
+                className="ledLink"
+                disabled={pic.palette.length <= 1}
+                onClick={() => update((p) => removeColor(p, color - 1))}
+              >
+                이 색 빼기
+              </button>
+            </div>
+          )}
+        </section>
+      </div>
       <LedFrames
         pic={pic}
         frame={frame}
         playing={play ?? undefined}
         onPick={setFrame}
         onEdit={(fn, to) => update(fn, to === undefined ? undefined : () => ({ frame: to }))}
-        note={st.note}
+        onPlay={() => setPlay(playing ? null : 0)}
+        canPlay={pic.frames.length > 1}
+        onion={onion}
+        onOnion={setOnion}
         onAddImage={() => openImport([])}
       />
       {files && (
@@ -266,44 +414,15 @@ export function LedEditor({
           onClose={() => setFiles(null)}
           onInsert={({ c, cut, ms, failed }) => {
             const r = insertConverted(pic, frame, c, ms, cut);
-            setSt({
-              ...st,
-              pic: r.pic,
-              frame: r.added ? r.first : frame,
-              color: Math.min(color, r.pic.palette.length),
-              note: importNote(r, failed),
-            });
+            update(
+              () => r.pic,
+              () => ({ frame: r.added ? r.first : frame, note: importNote(r, failed) }),
+            );
+            if (!r.added) setSt((s) => ({ ...s, note: importNote(r, failed) }));
             setFiles(null);
           }}
         />
       )}
-      <div className="ledBottom">
-        {dirty && <span className="ledDirty">저장하지 않은 변경이 있어요</span>}
-        {onReset && (initial !== null || dirty) && (
-          <button
-            type="button"
-            className="ledReset"
-            onClick={() => {
-              // 그림이 없던 항목은 initial이 null 그대로라 새로 시작되지 않는다: 칠하던 것을 직접 지운다
-              setPlay(null);
-              setSt(fresh(null));
-              onReset();
-            }}
-          >
-            기본으로 되돌리기
-          </button>
-        )}
-        <button
-          type="button"
-          className="ledSave"
-          onClick={() => {
-            setPlay(null);
-            onSave(pic);
-          }}
-        >
-          {saveLabel}
-        </button>
-      </div>
     </div>
   );
 }
