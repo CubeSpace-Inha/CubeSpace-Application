@@ -22,6 +22,8 @@ export type CloudErrorCode = "bad" | "auth" | "notFound" | "limit" | "llm" | "se
 export type SampleWhy = "off" | "down" | "limit" | "bad"; // 견본 초안의 까닭. 글은 화면이 붙인다
 
 // 평가를 보낼 수 없는 까닭(없으면 null). 화면 가짜 API와 core가 같이 쓴다. 평가할 수 있는 스킬은 작업이 읽은 것뿐이다
+const KINDS: readonly FeedbackKind[] = ["good", "bad", "bug", "conflict"];
+
 export function checkFeedback(ai: AiRun | undefined, items: FeedbackItem[]): string | null {
   if (ai?.phase !== "done" && ai?.phase !== "fail") return "끝난 작업에만 평가를 보낼 수 있어요";
   if (ai.rated) return "이미 평가를 보냈어요";
@@ -30,6 +32,7 @@ export function checkFeedback(ai: AiRun | undefined, items: FeedbackItem[]): str
   const seen = new Set<string>();
   for (const it of items) {
     const ok =
+      KINDS.includes(it.kind) &&
       read.has(it.skill) &&
       !seen.has(it.skill) &&
       (it.kind === "conflict"

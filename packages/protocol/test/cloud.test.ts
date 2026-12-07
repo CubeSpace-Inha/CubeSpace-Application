@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFeedback } from "../src/cloud";
+import { checkFeedback, type FeedbackKind } from "../src/cloud";
 import type { AiRun } from "../src/snapshot";
 
 const ai = (o: Partial<AiRun> = {}): AiRun => ({
@@ -53,5 +53,6 @@ describe("checkFeedback", () => {
     expect(checkFeedback(ai(), [{ skill: "s1", kind: "conflict", with: "s1" }])).toBe(bad);
     expect(checkFeedback(ai(), [{ skill: "s1", kind: "conflict", with: "zz" }])).toBe(bad);
     expect(checkFeedback(ai(), [{ skill: "s1", kind: "good", with: "s2" }])).toBe(bad);
+    expect(checkFeedback(ai(), [{ skill: "s1", kind: "weird" as FeedbackKind }])).toBe(bad);
   });
 });

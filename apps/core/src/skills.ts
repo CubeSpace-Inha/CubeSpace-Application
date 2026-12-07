@@ -138,6 +138,7 @@ export function createSkills(o: {
     const dest = join(root, item.id);
     const old = join(root, `.old-${item.id}`);
     let moved = false;
+    let placed = false;
     try {
       rmSync(old, { recursive: true, force: true });
       if (existsSync(dest)) {
@@ -145,9 +146,11 @@ export function createSkills(o: {
         moved = true;
       }
       renameSync(tmp, dest);
+      placed = true;
       writeVersions({ ...readVersions(), [item.id]: item.version });
     } catch {
-      rmSync(dest, { recursive: true, force: true });
+      // 새 사본이 자리를 잡았을 때만 지운다: 옛 사본을 비키지 못했으면 dest는 아직 쓰던 사본이다
+      if (placed) rmSync(dest, { recursive: true, force: true });
       if (moved) renameSync(old, dest);
       rmSync(tmp, { recursive: true, force: true });
       throw new Error(CANT);
