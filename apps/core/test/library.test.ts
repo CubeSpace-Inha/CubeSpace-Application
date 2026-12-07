@@ -13,15 +13,16 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
+const SERVER = "https://cloud.example";
 const file = () => join(dir, LIBRARY_FILE);
 const clone = (): Library => structuredClone(DEFAULT_LIBRARY);
-const setup = () => {
+const setup = (url: string | null = SERVER) => {
   const store = createStore();
   const lines: string[] = [];
-  const lib = createLibrary({ store, dataDir: dir, log: (m) => lines.push(m) });
+  const lib = createLibrary({ store, dataDir: dir, url, log: (m) => lines.push(m) });
   return { store, lib, lines };
 };
-const save = (l: unknown) => writeFileSync(file(), JSON.stringify(l));
+const save = (l: unknown, url: string | null = SERVER) => writeFileSync(file(), JSON.stringify({ url, library: l }));
 const withVersion = (l: Library, v: string): Library => ({ ...l, version: v });
 
 const devUsage = (skills: string[] = []): Usage => ({
@@ -65,7 +66,7 @@ describe("저장본", () => {
   });
 
   it("dataDir가 없으면 파일 없이 기본본으로 돈다", () => {
-    const lib = createLibrary({ store: createStore(), log: () => {} });
+    const lib = createLibrary({ store: createStore(), url: SERVER, log: () => {} });
     expect(lib.current()).toEqual(DEFAULT_LIBRARY);
     expect(lib.offer(withVersion(clone(), "v2"))).toBe(true);
     expect(existsSync(file())).toBe(false);
@@ -80,6 +81,24 @@ describe("저장본", () => {
     expect(store.get().frames[0]!.name).toBe("개발 새 이름");
   });
 
+  it("같은 서버 주소의 저장본은 쓰고, 다른 주소의 저장본은 버린다", () => {
+    const saved = withVersion(clone(), "v2");
+    save(saved, "http://127.0.0.1:8787");
+    expect(setup("http://127.0.0.1:8787").lib.current()).toEqual(saved);
+    const other = setup(SERVER);
+    expect(other.lib.current()).toEqual(DEFAULT_LIBRARY);
+    expect(other.lines).toEqual(["[core] 라이브러리 저장본 버림"]);
+    expect(setup(null).lib.current()).toEqual(DEFAULT_LIBRARY);
+  });
+
+  const expectDropped = () => {
+    const before = readFileSync(file(), "utf8");
+    const { lib, lines } = setup();
+    expect(lib.current()).toEqual(DEFAULT_LIBRARY);
+    expect(lines).toEqual(["[core] 라이브러리 저장본 버림"]);
+    expect(readFileSync(file(), "utf8")).toBe(before); // 지우지 않는다
+  };
+
   it.each([
     ["모양이 틀린", { version: "v2", frames: "x", skills: [] }],
     [
@@ -92,11 +111,12 @@ describe("저장본", () => {
     ],
   ])("%s 저장본은 버리고 기본본을 쓴다", (_n, bad) => {
     save(bad);
-    const before = readFileSync(file(), "utf8");
-    const { lib, lines } = setup();
-    expect(lib.current()).toEqual(DEFAULT_LIBRARY);
-    expect(lines).toEqual(["[core] 라이브러리 저장본 버림"]);
-    expect(readFileSync(file(), "utf8")).toBe(before); // 지우지 않는다
+    expectDropped();
+  });
+
+  it("주소 없는 옛 모양(라이브러리만) 저장본은 버리고 기본본을 쓴다", () => {
+    writeFileSync(file(), JSON.stringify(withVersion(clone(), "v2")));
+    expectDropped();
   });
 
   it("깨진 JSON 저장본도 버리고 기본본을 쓴다", () => {
@@ -158,7 +178,7 @@ describe("offer", () => {
     expect(lib.offer(next)).toBe(true);
     expect(lib.current()).toEqual(next);
     expect(heard).toHaveBeenCalledWith(next);
-    expect(JSON.parse(readFileSync(file(), "utf8"))).toEqual(next);
+    expect(JSON.parse(readFileSync(file(), "utf8"))).toEqual({ url: SERVER, library: next });
     if (process.platform !== "win32") expect(statSync(file()).mode & 0o777).toBe(0o600);
     expect(store.get().usages[0]!.stages[0]!.title).toBe("계획 세우기");
   });
@@ -217,7 +237,7 @@ describe("철회", () => {
     save(revoke(withVersion(clone(), "v2")));
     const store = createStore();
     store.change((s) => void (s.usages = [devUsage([DEFAULT_LIBRARY.skills[0]!.id])]));
-    createLibrary({ store, dataDir: dir, log: () => {} });
+    createLibrary({ store, dataDir: dir, url: SERVER, log: () => {} });
     expect(store.get().usages[0]!.flags).toEqual(["revoked"]);
   });
 });

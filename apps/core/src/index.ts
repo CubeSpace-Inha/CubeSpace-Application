@@ -46,9 +46,11 @@ async function main() {
     seedDev(store);
     seedUsages(store);
   }
-  const library = createLibrary({ store, dataDir: data, log: console.log });
+  const url = cloudUrl(process.env.CUBESPACE_CLOUD_URL);
+  if (process.env.CUBESPACE_CLOUD_URL && !url) log("클라우드 주소가 규칙에 맞지 않아 꺼짐"); // 주소는 적지 않는다
+  const library = createLibrary({ store, dataDir: data, url, log: console.log });
   const cloud = createCloud({
-    url: cloudUrl(process.env.CUBESPACE_CLOUD_URL),
+    url,
     dataDir: data,
     store,
     library,

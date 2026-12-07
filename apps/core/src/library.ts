@@ -15,7 +15,7 @@ import type { Store } from "./store";
 // 라이브러리(틀 · 스킬 목록): 앱 기본본 < 저장본(library.json). 서버에서 받은 새 판은 offer로 들어온다.
 // 이미 낸 틀 · 스킬에서 바꾸면 안 되는 것을 어긴 판은 받지 않는다(compatible).
 
-export const LIBRARY_FILE = "library.json";
+export const LIBRARY_FILE = "library.json"; // { url: string | null; library: Library }
 
 export const DEFAULT_LIBRARY: Library = {
   version: "default",
@@ -39,11 +39,13 @@ function applyLibrary(s: Snapshot, lib: Library): void {
   }
 }
 
-function load(dir: string, log: (m: string) => void): Library {
+function load(dir: string, url: string | null, log: (m: string) => void): Library {
   const file = join(dir, LIBRARY_FILE);
   if (!existsSync(file)) return DEFAULT_LIBRARY;
   try {
-    const saved = parseLibrary(JSON.parse(readFileSync(file, "utf8")));
+    // 다른 서버(로컬 → 운영 등)에서 받은 판은 판 번호가 이어지지 않으니 쓰지 않는다
+    const raw = JSON.parse(readFileSync(file, "utf8")) as { url?: unknown; library?: unknown } | null;
+    const saved = raw?.url === url ? parseLibrary(raw.library) : null;
     if (saved && compatible(DEFAULT_LIBRARY, saved)) return saved;
   } catch {
     // 못 읽는 파일도 아래에서 같이 버린다
@@ -53,8 +55,14 @@ function load(dir: string, log: (m: string) => void): Library {
   return DEFAULT_LIBRARY;
 }
 
-export function createLibrary(o: { store: Store; dataDir?: string; log: (m: string) => void }): LibraryLink {
-  let cur = o.dataDir ? load(o.dataDir, o.log) : DEFAULT_LIBRARY;
+// url은 cloudUrl()이 돌려준 서버 주소(꺼져 있으면 null). 저장본은 이 주소에 묶인다
+export function createLibrary(o: {
+  store: Store;
+  dataDir?: string;
+  url: string | null;
+  log: (m: string) => void;
+}): LibraryLink {
+  let cur = o.dataDir ? load(o.dataDir, o.url, o.log) : DEFAULT_LIBRARY;
   const listeners = new Set<(lib: Library) => void>();
   o.store.change((s) => applyLibrary(s, cur));
 
@@ -71,7 +79,7 @@ export function createLibrary(o: { store: Store; dataDir?: string; log: (m: stri
         try {
           mkdirSync(o.dataDir, { recursive: true });
           const file = join(o.dataDir, LIBRARY_FILE);
-          writeFileSync(file + ".tmp", JSON.stringify(next), { mode: 0o600 });
+          writeFileSync(file + ".tmp", JSON.stringify({ url: o.url, library: next }), { mode: 0o600 });
           renameSync(file + ".tmp", file);
         } catch (e) {
           o.log(`[core] 라이브러리 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
