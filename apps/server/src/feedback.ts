@@ -41,7 +41,7 @@ function parseReq(body: unknown, d: Deps): FeedbackReq | null {
     r.planId = b.planId;
   }
   if (b.promptVersion !== undefined) {
-    if (typeof b.promptVersion !== "string" || b.promptVersion !== d.prompt.version) return null;
+    if (typeof b.promptVersion !== "string" || !d.promptVersions.includes(b.promptVersion)) return null;
     r.promptVersion = b.promptVersion;
   }
   if (b.edited !== undefined) {

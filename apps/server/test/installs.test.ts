@@ -34,6 +34,7 @@ function setup(o: { repo?: Partial<Repo>; limits?: Partial<Limits> } = {}) {
     limits: { ...DEFAULT_LIMITS, ...o.limits },
     llm: { ask: () => Promise.reject(new Error("unused")) },
     prompt: DRAFT_V1,
+    promptVersions: [DRAFT_V1.version],
     newId: () => `install-${++ids}`,
     newKey: () => `test-key-${++keys}`,
     ipSecret: "test-ip-secret",

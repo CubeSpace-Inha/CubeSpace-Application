@@ -59,6 +59,7 @@ function setup(o: { value?: unknown; tokens?: number; limits?: Partial<Limits>; 
     limits: { ...DEFAULT_LIMITS, ...o.limits },
     llm,
     prompt: DRAFT_V1,
+    promptVersions: [DRAFT_V1.version],
     newId: () => `id-${++ids}`,
     newKey: () => "k",
     ipSecret: "test-ip-secret",

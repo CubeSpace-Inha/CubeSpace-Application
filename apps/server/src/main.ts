@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
 import { DRAFT_V1 } from "../prompts/draftV1";
+import { PROMPT_VERSIONS } from "../prompts/index";
 import { claudeLlm } from "./claude";
 import { readConfig } from "./config";
 import { createHandler } from "./handler";
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
     limits: cfg.limits,
     llm: claudeLlm({ apiKey: cfg.anthropicKey, model: cfg.model }),
     prompt: DRAFT_V1,
+    promptVersions: PROMPT_VERSIONS,
     newId: randomUUID,
     newKey: () => randomBytes(32).toString("base64url"),
     ipSecret: cfg.ipSecret,

@@ -14,6 +14,7 @@ export type Deps = {
   limits: Limits;
   llm: Llm;
   prompt: DraftPrompt;
+  promptVersions: string[]; // 평가가 실어 올 수 있는 프롬프트 판(prompts/index.ts)
   newId(): string;
   newKey(): string;
   ipSecret: string;

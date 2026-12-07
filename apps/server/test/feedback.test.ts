@@ -5,6 +5,7 @@ import { DEFAULT_LIMITS } from "../src/config";
 import { createHandler } from "../src/handler";
 import { keyHash } from "../src/http";
 import { loadLibrary } from "../src/library";
+import type { DraftPrompt } from "../src/llm";
 import { memoryRepo } from "../src/repo";
 import { call, NOW, readLibraryFile } from "./helpers";
 
@@ -30,14 +31,15 @@ const body = (o: Record<string, unknown> = {}) => ({
   ...o,
 });
 
-async function setup() {
+async function setup(o: { prompt?: DraftPrompt; promptVersions?: string[] } = {}) {
   const repo = memoryRepo();
   const handler = createHandler({
     repo,
     library,
     limits: DEFAULT_LIMITS,
     llm: { ask: () => Promise.reject(new Error("no")) },
-    prompt: DRAFT_V1,
+    prompt: o.prompt ?? DRAFT_V1,
+    promptVersions: o.promptVersions ?? [DRAFT_V1.version],
     newId: () => "x",
     newKey: () => "k",
     ipSecret: "test-ip-secret",
@@ -176,6 +178,14 @@ describe("POST /feedback", () => {
     const all = JSON.stringify(s.repo.dump());
     expect(all).not.toContain("비밀");
     expect(all).not.toContain("workDir");
+  });
+
+  it("지금 판이 아니어도 낸 적 있는 프롬프트 판의 평가는 받는다", async () => {
+    const s = await setup({ prompt: { ...DRAFT_V1, version: "draft-v2" }, promptVersions: ["draft-v1", "draft-v2"] });
+    expect((await s.send(body({ promptVersion: "draft-v1" }))).status).toBe(204);
+    const other = "33333333-3333-4333-8333-333333333333";
+    expect((await s.send(body({ id: other, promptVersion: "draft-v9" }))).status).toBe(400);
+    expect(s.rows().map((r) => r.promptVersion)).toEqual(["draft-v1"]);
   });
 
   it("모르는 프롬프트 판 · uuid가 아닌 planId · id는 400", async () => {
