@@ -119,9 +119,9 @@
   align-items: flex-start;
   gap: inherit;
   min-width: 0;
-  transform: translateY(4px);
 }
 .ledThumbs {
+  transform: translateY(4px);
   flex: 1;
   display: flex;
   align-items: flex-start;
@@ -395,19 +395,14 @@
   padding: 0 10px;
   font-weight: 600;
 }
-.ledPlayback,
+.ledPlayback {
+  align-self: center;
+  color: var(--ink);
+  background: transparent;
+}
 .ledOnion {
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
-}
-.ledPlayback {
-  /* 장 번호가 있는 썸네일도 그림의 윗변을 기준으로 맞춘다. */
-  margin-top: 4px;
-}
-.ledOnion {
   width: 32px;
   height: 32px;
   border-radius: 8px;
