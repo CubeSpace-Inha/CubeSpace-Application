@@ -69,23 +69,28 @@
 .ledList section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
 }
 .ledList h3 {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
   font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
+.ledList h3::after {
+  content: "";
+  flex: 1;
+  align-self: center;
+  height: 1px;
+  background: var(--line);
+}
 .ledList h3 span {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--sunk);
+  order: 1;
   color: var(--ink2);
-  font-size: 12px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
