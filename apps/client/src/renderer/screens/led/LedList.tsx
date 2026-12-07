@@ -59,7 +59,7 @@ export function LedList({
             <section key={g} aria-label={g}>
               <h3>
                 {g}
-                <span>{sceneOf(g).length}</span>
+                <span>{sceneOf(g).length}개</span>
               </h3>
               <div className="ledTiles">
                 {sceneOf(g).map((x) => (
@@ -80,13 +80,13 @@ export function LedList({
           <>
             <section aria-label="기본 아이콘 있음">
               <h3>
-                기본 아이콘 있음<span>{withIcon.length}</span>
+                기본 아이콘 있음<span>{withIcon.length}개</span>
               </h3>
               <div className="ledTiles">{withIcon.map(appTile)}</div>
             </section>
             <section aria-label="그 밖의 앱">
               <h3>
-                그 밖의 앱<span>{others.length}</span>
+                그 밖의 앱<span>{others.length}개</span>
               </h3>
               <div className="ledTiles">{others.map(appTile)}</div>
             </section>

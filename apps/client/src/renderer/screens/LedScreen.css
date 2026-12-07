@@ -73,16 +73,21 @@
 }
 .ledList h3 {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
 .ledList h3 span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--ink2);
   font-size: 12px;
-  font-weight: 500;
-  color: var(--muted);
+  font-weight: 650;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 .ledTiles {
   display: grid;

@@ -139,10 +139,14 @@ it("탭을 바꾸면 그 탭의 칸이 보이고 첫 항목을 고른다", async
   expect(screen.getByRole("button", { name: "카카오톡, 기본 아이콘 없음" })).toBeTruthy();
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
   expect(screen.queryByRole("button", { name: "모든 큐브에 다시 올리기" })).toBeNull();
+  for (const group of (await list()).getAllByRole("region")) {
+    const items = within(group).queryAllByRole("button").length;
+    expect(within(group).getByRole("heading", { name: `${group.getAttribute("aria-label")} ${items}개` })).toBeTruthy();
+  }
   tab("상호작용");
   expect(screen.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
   const groups = (await list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-  expect(groups).toEqual(["연결8", "움직임7", "두드림6", "배터리5", "그 밖3"]);
+  expect(groups).toEqual(["연결8개", "움직임7개", "두드림6개", "배터리5개", "그 밖3개"]);
 });
 
 it("칸 이름에 상태가 붙고 요약이 바꾼 수를 센다", async () => {
