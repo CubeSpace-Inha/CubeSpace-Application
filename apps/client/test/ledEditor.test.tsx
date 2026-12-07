@@ -213,6 +213,7 @@ it("'이 장을 뒤로 옮기기'로 장 순서가 바뀌고 옮긴 장을 계�
 
 it("고른 색이 없으면 삭제 단추 공간을 색 선택 안내에 쓴다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
+  expect(screen.queryByText("고른 색")).toBeNull();
   expect(screen.getByText("색을 선택하세요")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "이 색 빼기" })).toBeNull();
   expect(screen.getByLabelText("칠할 색 고르기")).toBeTruthy();

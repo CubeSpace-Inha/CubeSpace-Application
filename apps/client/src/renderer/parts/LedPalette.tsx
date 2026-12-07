@@ -35,9 +35,7 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         >
           {hex ? null : "+"}
         </button>
-        <span>
-          고른 색<strong>{hex ?? "색을 선택하세요"}</strong>
-        </span>
+        <strong>{hex ?? "색을 선택하세요"}</strong>
         {hex && (
           <button aria-label="이 색 빼기" onClick={onRemove}>
             <LedIcon name="trash" size={14} />

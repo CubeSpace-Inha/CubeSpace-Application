@@ -462,20 +462,14 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-.ledCurrent span {
-  flex: 1;
-  font-size: 11px;
-  color: var(--muted);
-}
 .ledCurrent strong {
-  display: block;
-  margin-top: 1px;
+  flex: 1;
   font:
     600 12.5px/1.25 ui-monospace,
     monospace;
   color: var(--ink);
 }
-.ledSwatch[data-empty] + span strong {
+.ledSwatch[data-empty] + strong {
   font-family: inherit;
   white-space: nowrap;
 }
