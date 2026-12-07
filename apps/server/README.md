@@ -17,6 +17,8 @@
 | `DRAFTS_PER_KEY_DAY`  | 아니오 | `30`        | 키 하나의 하루 초안 수                                     |
 | `LLM_TOKENS_PER_DAY`  | 아니오 | `2000000`   | 서버 전체의 하루 LLM 토큰                                  |
 
+리버스 프록시(HTTPS) 뒤에 두면 `TRUST_PROXY=1`이 꼭 있어야 한다. 없으면 모든 요청이 프록시의 IP로 보여 `INSTALLS_PER_IP_DAY`가 모든 설치를 합친 한도가 된다. `X-Forwarded-For`는 맨 오른쪽 값 하나만 믿으므로 프록시는 꼭 하나만 둔다.
+
 ## 로컬 실행
 
 1. Postgres에 빈 DB를 만든다.

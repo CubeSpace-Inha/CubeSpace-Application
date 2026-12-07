@@ -75,6 +75,8 @@ macOS는 `drivers/mac-driver/bin/MacDriver --probe`로 앱 없이 창 인식을 
 | `pnpm --filter @cubespace/client preview:web` | 화면만 브라우저에서(가짜 API, `http://127.0.0.1:5199/`) |
 | `pnpm check`                                  | 포맷 · lint · 타입 · 테스트                             |
 
+core를 로컬 서버(`apps/server`)에 붙이려면 트레이 "종료"로 core까지 끈 뒤 `CUBESPACE_CLOUD_URL=http://127.0.0.1:8787 pnpm dev`로 켠다. 주소는 https이거나 내 PC(127.0.0.1 · localhost · [::1])의 http만 받는다.
+
 ## ⚠️ 알아 둘 것
 
 ### 화면과 core
