@@ -1,0 +1,294 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { DraftReq, DraftRes, FeedbackReq, InstallRes, SampleWhy } from "@cubespace/protocol";
+import type { LibraryLink } from "./library";
+import type { Store } from "./store";
+
+// 서버(apps/server)와 HTTPS로 말하는 core의 유일한 모듈. 설치 키는 install.json에만 두고
+// snapshot · 로그에는 키 · 서버 주소 · 본문을 싣지 않는다.
+
+export const LIBRARY_EVERY_MS = 3_600_000;
+export const DRAFT_MS = 90_000; // client의 draftUsage 한도(120초) 안에서 견본으로 돌아갈 여유
+export const CALL_MS = 15_000; // 라이브러리 · 키 · 평가
+export const INSTALL_FILE = "install.json"; // { url: string; key: string | null; share: boolean }
+export const OUTBOX_FILE = "outbox.json"; // { url: string; items: FeedbackReq[] }, 200개를 넘으면 오래된 것부터 버린다
+export const OUTBOX_MAX = 200;
+
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+// https만. http는 호스트가 127.0.0.1 · localhost · [::1]일 때만. 계정 정보 · 물음 · # 이 있으면 null. 끝의 /를 뗀다
+export function cloudUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  let u: URL;
+  try {
+    u = new URL(raw);
+  } catch {
+    return null;
+  }
+  const scheme = u.protocol === "https:" || (u.protocol === "http:" && LOOPBACK.has(u.hostname));
+  // 빈 물음(?) · #은 URL이 지워 버리므로 원문에서 본다
+  if (!scheme || u.username || u.password || /[?#]/.test(raw)) return null;
+  return u.href.replace(/\/+$/, "");
+}
+
+export class CloudFail extends Error {
+  constructor(readonly why: SampleWhy) {
+    super(why);
+  }
+}
+
+export type Cloud = {
+  on: boolean;
+  start(): void; // 라이브러리 받기 + outbox 보내기를 바로 한 번, 그 뒤 LIBRARY_EVERY_MS마다
+  stop(): void;
+  syncLibrary(until?: number): Promise<void>; // GET /library(키 없음) → library.offer. until(Date.now 기준 ms)이 있으면 그때까지만 기다린다. 실패해도 던지지 않는다
+  draft(req: DraftReq, until: number): Promise<DraftRes>; // 키 받기 · 401 뒤 새 키 · 다시 보내기를 모두 until 안에서 한다(단계마다 남은 시간만 준다). 실패는 CloudFail
+  feedback(req: FeedbackReq): void; // outbox에 넣고 flush
+  flush(): Promise<void>; // 실패해도 던지지 않는다
+  share(): boolean;
+  setShare(on: boolean): void; // install.json에 쓰고 snapshot.cloud.share를 맞춘다
+};
+
+type Route = "installs" | "library" | "drafts" | "feedback";
+type Install = { url: string; key: string | null; share: boolean };
+
+const whyOf = (status: number): SampleWhy =>
+  status === 429 ? "limit" : status === 400 || status === 404 ? "bad" : "down";
+
+// 초안 내용은 부르는 쪽(draftFrom)이 라이브러리와 대조해 따로 검사한다. 여기서는 겉모양만 본다
+function isDraftRes(x: unknown): x is DraftRes {
+  const r = x as Partial<Record<keyof DraftRes, unknown>> | null;
+  return (
+    typeof r?.planId === "string" &&
+    typeof r.promptVersion === "string" &&
+    typeof r.libraryVersion === "string" &&
+    typeof r.draft === "object" &&
+    r.draft !== null
+  );
+}
+
+// 함께 쓰는 키 요청을 기다릴 때도 자기 마감은 지킨다
+function within<T>(p: Promise<T>, until: number): Promise<T> {
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => no(new CloudFail("down")), Math.max(0, until - Date.now()));
+    void p.then(ok, no).finally(() => clearTimeout(t));
+  });
+}
+
+export function createCloud(o: {
+  url: string | null;
+  dataDir?: string;
+  store: Store;
+  library: Pick<LibraryLink, "offer">;
+  fetch: typeof fetch;
+  log: (m: string) => void;
+  ms?: { draft: number; call: number };
+}): Cloud {
+  const { url, dataDir: dir } = o;
+  if (url === null || !dir) {
+    o.store.change((s) => {
+      s.cloud = { on: false, share: false };
+    });
+    return {
+      on: false,
+      start() {},
+      stop() {},
+      syncLibrary: async () => {},
+      draft: () => Promise.reject(new CloudFail("off")),
+      feedback() {},
+      flush: async () => {},
+      share: () => false,
+      setShare() {},
+    };
+  }
+  const ms = o.ms ?? { draft: DRAFT_MS, call: CALL_MS };
+
+  const read = (name: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(join(dir, name), "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  const write = (name: string, v: unknown) => {
+    try {
+      mkdirSync(dir, { recursive: true });
+      const file = join(dir, name);
+      writeFileSync(file + ".tmp", JSON.stringify(v), { mode: 0o600 });
+      renameSync(file + ".tmp", file);
+    } catch (e) {
+      o.log(`[core] 클라우드 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
+    }
+  };
+
+  // 다른 서버에서 받은 키 · 동의 · 평가는 이 서버로 가져가지 않는다
+  const saved = read(INSTALL_FILE) as Partial<Install> | null;
+  let install: Install =
+    saved?.url === url
+      ? { url, key: typeof saved.key === "string" && saved.key ? saved.key : null, share: saved.share === true }
+      : { url, key: null, share: false };
+  const saveInstall = () => write(INSTALL_FILE, install);
+  if (saved?.url !== url) saveInstall();
+
+  const box = read(OUTBOX_FILE) as { url?: unknown; items?: unknown } | null;
+  const outbox: FeedbackReq[] =
+    box?.url === url && Array.isArray(box.items) ? (box.items as FeedbackReq[]).slice(-OUTBOX_MAX) : [];
+  const saveOutbox = () => write(OUTBOX_FILE, { url, items: outbox });
+  if (box?.url !== url) saveOutbox();
+
+  const showShare = () =>
+    o.store.change((s) => {
+      s.cloud = { on: true, share: install.share };
+    });
+  showShare();
+
+  const fail = (route: Route, why: SampleWhy) => {
+    o.log(`[core] 클라우드 ${route} ${why}`);
+    return new CloudFail(why);
+  };
+
+  // 한 번의 요청. 마감까지 남은 시간만 기다리고 리디렉션은 따라가지 않는다
+  async function call(route: Route, until: number, body?: unknown, key?: string): Promise<Response> {
+    const left = until - Date.now();
+    if (left <= 0) throw fail(route, "down");
+    let res: Response;
+    try {
+      res = await o.fetch(`${url}/${route}`, {
+        method: route === "library" ? "GET" : "POST",
+        redirect: "error",
+        signal: AbortSignal.timeout(left),
+        headers: {
+          ...(key ? { Authorization: `Bearer ${key}` } : {}),
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    } catch {
+      throw fail(route, "down");
+    }
+    o.log(`[core] 클라우드 ${route} ${res.status}`);
+    return res;
+  }
+
+  // 본문 읽기도 같은 signal에 묶여 있어 시간이 넘으면 down이다
+  async function json(route: Route, res: Response): Promise<unknown> {
+    try {
+      return await res.json();
+    } catch (e) {
+      throw fail(route, e instanceof SyntaxError ? "bad" : "down");
+    }
+  }
+
+  let keyReq: Promise<string> | null = null;
+  async function newKey(until: number): Promise<string> {
+    const res = await call("installs", until);
+    if (!res.ok) throw new CloudFail(whyOf(res.status));
+    const key = ((await json("installs", res)) as Partial<InstallRes> | null)?.key;
+    if (typeof key !== "string" || !key) throw fail("installs", "bad");
+    install = { ...install, key };
+    saveInstall();
+    return key;
+  }
+  // 키가 없으면 받는다. 동시에 여럿이 필요해도 요청은 하나다
+  function getKey(until: number): Promise<string> {
+    if (install.key) return Promise.resolve(install.key);
+    keyReq ??= newKey(until).finally(() => {
+      keyReq = null;
+    });
+    return within(keyReq, until);
+  }
+  function dropKey(key: string) {
+    if (install.key !== key) return; // 다른 요청이 이미 버렸거나 새 키를 받았다
+    install = { ...install, key: null };
+    saveInstall();
+  }
+
+  // 키를 붙여 보낸다. 401이면 키를 버리고 새 키로 한 번만 다시 보낸다(서버 DB 초기화 등)
+  async function authed(route: "drafts" | "feedback", body: unknown, until: () => number): Promise<Response> {
+    for (let again = false; ; again = true) {
+      const key = await getKey(until());
+      const res = await call(route, until(), body, key);
+      if (res.status !== 401 || again) return res;
+      dropKey(key);
+    }
+  }
+
+  async function syncLibrary(until?: number): Promise<void> {
+    try {
+      const res = await call("library", until ?? Date.now() + ms.call);
+      if (res.ok) o.library.offer(await json("library", res));
+    } catch {
+      // 저장본 · 기본본으로 버틴다
+    }
+  }
+
+  // 앞에서부터 보낸다. 성공 · 400 · 404면 빼고, 그 밖이면 거기서 멈추고 남긴다
+  async function drain(): Promise<void> {
+    while (outbox.length) {
+      const item = outbox[0]!;
+      let res: Response;
+      try {
+        // 평가 쪽은 키 받기 · 보내기마다 CALL_MS를 새로 준다
+        res = await authed("feedback", item, () => Date.now() + ms.call);
+      } catch {
+        return;
+      }
+      if (!res.ok && res.status !== 400 && res.status !== 404) return;
+      // 보내는 사이 OUTBOX_MAX를 넘어 이미 빠졌을 수 있다
+      const i = outbox.indexOf(item);
+      if (i >= 0) outbox.splice(i, 1);
+      saveOutbox();
+    }
+  }
+  let flushing: Promise<void> | null = null;
+  function flush(): Promise<void> {
+    flushing ??= drain().finally(() => {
+      flushing = null;
+    });
+    return flushing;
+  }
+
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  return {
+    on: true,
+    start() {
+      if (timer) return;
+      const tick = () => {
+        void syncLibrary();
+        void flush();
+      };
+      tick();
+      timer = setInterval(tick, LIBRARY_EVERY_MS);
+      timer.unref?.(); // 이 타이머 때문에 core가 끝나지 못하면 안 된다
+    },
+    stop() {
+      if (timer) clearInterval(timer);
+      timer = null;
+    },
+    syncLibrary,
+    async draft(req, until) {
+      const end = Math.min(until, Date.now() + ms.draft);
+      // 화면이 더 실어 보내도 서버로는 이 네 칸만 간다
+      const body: DraftReq = { purpose: req.purpose, size: req.size, log: req.log, consent: req.consent };
+      const res = await authed("drafts", body, () => end);
+      if (!res.ok) throw new CloudFail(whyOf(res.status));
+      const data = await json("drafts", res);
+      if (!isDraftRes(data)) throw fail("drafts", "bad");
+      return data;
+    },
+    feedback(req) {
+      outbox.push(req);
+      if (outbox.length > OUTBOX_MAX) outbox.splice(0, outbox.length - OUTBOX_MAX);
+      saveOutbox();
+      void flush();
+    },
+    flush,
+    share: () => install.share,
+    setShare(on) {
+      install = { ...install, share: on };
+      saveInstall();
+      showShare();
+    },
+  };
+}
