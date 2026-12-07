@@ -15,6 +15,8 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
     usage: "u1",
     stage: "plan",
     name: "웹 앱 개발",
+    frame: "dev",
+    frameVersion: 1,
     stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
     at: 0,
     flow: [],

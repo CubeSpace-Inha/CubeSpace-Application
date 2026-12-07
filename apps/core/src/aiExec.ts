@@ -1,6 +1,15 @@
 import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { stopAi, type AiFlow, type AiRun, type AiStageRef, type Cube, type Slot } from "@cubespace/protocol";
+import {
+  runMd,
+  stopAi,
+  type AiFlow,
+  type AiRun,
+  type AiStageRef,
+  type Cube,
+  type LibFrame,
+  type Slot,
+} from "@cubespace/protocol";
 import { flowOf, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
 import { safeId } from "./skills";
@@ -89,7 +98,12 @@ function put(flow: AiFlow[], row: AiFlow) {
   }
 }
 
-export function createAiExec(o: { store: Store; dataDir: string; open: () => Promise<Codex> }): AiExec {
+export function createAiExec(o: {
+  store: Store;
+  dataDir: string;
+  open: () => Promise<Codex>;
+  frames: () => LibFrame[]; // 지금 틀(지시문 포함). 작업을 시작할 때 읽는다
+}): AiExec {
   const jobs = new Map<Slot, Job>(); // 슬롯마다 지금 도는 작업
   const live = new Set<Codex>(); // 아직 끝나지 않은 프로세스(닫은 뒤 끝나기를 기다리는 것 포함)
 
@@ -323,7 +337,8 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
   }
 
   return {
-    // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도 · 과정 본문을 복사해 쥔다
+    // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도를 복사해 쥐고, 과정 본문은 지금 틀의 지시문으로 모두 만들어 둔다.
+    // 그래서 도는 중에 틀이 바뀌어도 이 작업의 다음 과정은 시작 때 지시문으로 간다
     start(slot) {
       const s = o.store.get();
       const c = s.cubes.find((x) => x.slot === slot);
@@ -335,17 +350,18 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         finish(old, "halt");
       }
       const u = s.usages.find((x) => x.id === a.usage);
+      const frame = o.frames().find((f) => f.id === a.frame);
+      const mds = a.stages.map((x) => {
+        const st = u?.stages.find((y) => y.key === x.key);
+        return frame && st ? runMd(frame, st) : null;
+      });
       const job: Job = {
         slot,
         mac4: c.mac4,
         task: a.task,
         workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],
-        stages: a.stages.map((x) => ({
-          ...x,
-          skills: [...x.skills],
-          md: u?.stages.find((y) => y.key === x.key)?.md ?? "",
-        })),
+        stages: a.stages.map((x, i) => ({ ...x, skills: [...x.skills], md: mds[i] ?? "" })),
         tmp: null,
         at: 0,
         over: false,
@@ -356,6 +372,7 @@ export function createAiExec(o: { store: Store; dataDir: string; open: () => Pro
         last: "",
       };
       jobs.set(slot, job);
+      if (mds.includes(null)) return finish(job, "fail", "틀을 찾을 수 없어요");
       void stage(job);
     },
     answered(slot, yes) {

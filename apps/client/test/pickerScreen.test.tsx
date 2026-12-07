@@ -76,3 +76,25 @@ test("목록이 떠 있는 중에 온 알림은 목록 아래에 함께 보인�
   expect((await screen.findByRole("status")).textContent).toBe("큐브 A · 옮길 수 없는 창이에요");
   expect(screen.getByRole("listbox")).toBeTruthy();
 });
+
+test("모르는 틀의 프리셋도 기본 아이콘으로 그린다", async () => {
+  const s: Snapshot = {
+    ...OK,
+    usages: [...OK.usages, { ...OK.usages[0]!, id: "u9", name: "작은 틀", frame: "tiny" }],
+    picker: {
+      slot: 1,
+      kind: "usage",
+      index: 0,
+      level: 1,
+      until: Date.now() + 1000,
+      items: [
+        { id: "u9|all", title: "작은 틀", sub: "전체 과정" },
+        { id: "u1|all", title: "웹 앱 개발", sub: "전체 과정" },
+      ],
+    },
+  };
+  render(<PickerScreen api={createFakeApi(s).api} />);
+  const tile = await screen.findByRole("option", { name: "작은 틀 · 전체 과정" });
+  expect(tile.classList.contains("none")).toBe(false);
+  expect(screen.getAllByRole("option")).toHaveLength(2);
+});

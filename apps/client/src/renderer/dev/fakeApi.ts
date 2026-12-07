@@ -1,5 +1,4 @@
 import {
-  buildStages,
   checkPic,
   cellOf,
   draftFromSample,
@@ -10,6 +9,7 @@ import {
   pruneSettings,
   startAi,
   stagesMatchFrame,
+  stagesOf,
   stopAi,
   type CubeSpaceApi,
   type LedPic,
@@ -85,7 +85,7 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
+    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(current.frames, purpose, size)),
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
@@ -93,12 +93,13 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("없는 프리셋이에요"));
       if (current.usages.some((u) => u.name === name && u.id !== id))
         return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
-      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
+      if (!current.frames.some((f) => f.id === draft.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(current.frames, draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
       const s = structuredClone(current);
       const old = s.usages.find((u) => u.id === id);
       seeIds(s.usages);
       const saved = old?.id ?? `u${++topId}`;
-      const stages = buildStages(draft).map((x) => ({ ...x, sha256: "test" }));
+      const stages = stagesOf(current.frames, draft);
       const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
       if (old) s.usages[s.usages.indexOf(old)] = next;
       else s.usages.push(next);
@@ -119,6 +120,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       const u = current.usages.find((x) => x.id === setting.usage);
       if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
         return Promise.reject(new Error("없는 용도나 단계예요"));
+      if (!current.frames.some((f) => f.id === u.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(current.frames, u)) return Promise.reject(new Error("프리셋의 과정이 틀과 달라요"));
       return change(slot, (_, c) => {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });

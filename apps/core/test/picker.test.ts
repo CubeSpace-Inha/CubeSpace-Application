@@ -429,6 +429,19 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
     expect(cube(A).window).toBe("w1"); // 창은 그대로
   });
 
+  it("모르는 틀이나 과정이 틀과 다른 프리셋은 고르기 목록에 없다", () => {
+    store.change((s) => {
+      const u1 = s.usages.find((u) => u.id === "u1")!;
+      s.usages.push(
+        { ...structuredClone(u1), id: "u8", frame: "gone" },
+        { ...structuredClone(u1), id: "u9", stages: u1.stages.filter((x) => x.key !== "design") },
+      );
+    });
+    aiCube([...THREE, { usage: "u8", stage: "all" }, { usage: "u9", stage: "plan" }]);
+    dial(A, 1);
+    expect(store.get().picker!.items.map((i) => i.id)).toEqual(["u1|all", "u1|plan", "u2|all"]);
+  });
+
   it("AI 모드에서 세팅이 하나 이하면 목록을 열지 않는다", () => {
     aiCube([{ usage: "u1", stage: "all" }]);
     dial(A, 1);

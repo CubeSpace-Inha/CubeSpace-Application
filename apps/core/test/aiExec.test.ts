@@ -12,7 +12,15 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { draftFromSample, type AiFlow, type AiRun, type Skill } from "@cubespace/protocol";
+import {
+  DEFAULT_FRAMES,
+  draftFromSample,
+  runMd,
+  type AiFlow,
+  type AiRun,
+  type LibFrame,
+  type Skill,
+} from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAiExec, FLOW_MAX, HANDOFF_MAX, STAGE_LIMIT_MS, type AiExec } from "../src/aiExec";
 import { CodexMissing, findCodex, openCodex, type Codex } from "../src/codex";
@@ -211,16 +219,24 @@ describe("실행기(대역 · 가짜 시계)", () => {
   let opened: Double[];
   let make: () => Promise<Codex>;
   let phases: (string | undefined)[];
+  let frames: LibFrame[]; // 실행기가 작업을 시작할 때 읽는 지금 틀
 
   beforeEach(async () => {
     vi.useFakeTimers();
+    frames = DEFAULT_FRAMES;
     base = freshDir("base");
     data = join(base, "data");
     mkdirSync(data);
     work = freshDir("work");
     opened = [];
     make = () => Promise.resolve(remember(server()));
-    r = await rig({}, { exec: (store: Store) => (exec = createAiExec({ store, dataDir: data, open: () => make() })) });
+    r = await rig(
+      {},
+      {
+        exec: (store: Store) =>
+          (exec = createAiExec({ store, dataDir: data, open: () => make(), frames: () => frames })),
+      },
+    );
     r.store.change((s) => {
       s.settings.prefs.workDir = work;
       const a = s.cubes[0]!;
@@ -260,11 +276,19 @@ describe("실행기(대역 · 가짜 시계)", () => {
       s.cubes[0]!.settings = [{ usage, stage }];
       s.cubes[0]!.current = 0;
     });
-  const md = (usage: string, key: string) =>
-    r.store
-      .get()
-      .usages.find((u) => u.id === usage)!
-      .stages.find((x) => x.key === key)!.md;
+  // 기본 틀의 지시문과 그 프리셋 과정의 할 일로 만든 단계 파일 본문
+  const md = (usage: string, key: string) => {
+    const u = r.store.get().usages.find((x) => x.id === usage)!;
+    return runMd(
+      DEFAULT_FRAMES.find((f) => f.id === u.frame)!,
+      u.stages.find((x) => x.key === key)!,
+    )!;
+  };
+  // 개발 틀의 그 과정 역할만 바꾼 틀
+  const withRole = (key: string, role: string): LibFrame[] =>
+    DEFAULT_FRAMES.map((f) =>
+      f.id === "dev" ? { ...f, stages: f.stages.map((x) => (x.key === key ? { ...x, role } : x)) } : f,
+    );
   // n번째 프로세스(작업마다 하나)에 준 스킬 임시 폴더
   const tmpOf = (n: number) =>
     (calls("skills/extraRoots/set", opened[n - 1]!)[0] as { extraRoots: string[] }).extraRoots[0]!;
@@ -422,7 +446,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     ["작은 작업 · 두 번 두드림", "tap"],
   ])("쓰기 과정 하나(%s): 시작하자마자 묻고 아니오면 halt, 프로세스를 열지 않았다", async (name, how) => {
     if (name.startsWith("구현만")) setting("u1", "implement");
-    else setting(await r.api.saveUsage(draftFromSample("README의 오타 고치기", "small")), "all");
+    else setting(await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "README의 오타 고치기", "small")), "all");
     await r.api.startAi(0, "오타 고치기");
     expect(ai()).toMatchObject({
       phase: "ask",
@@ -433,6 +457,33 @@ describe("실행기(대역 · 가짜 시계)", () => {
     await flush();
     expect(ai().phase).toBe("halt");
     expect(a().mode).toBe("ai");
+    expect(opened).toEqual([]);
+  });
+
+  it("작업을 시작할 때 지금 틀의 지시문으로 md를 만든다", async () => {
+    const id = await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "블로그 만들기", "big"));
+    setting(id, "implement");
+    frames = withRole("implement", "새 역할");
+    await r.api.startAi(0, "일");
+    await r.api.answerAi(0, true);
+    await flush();
+    expect(threads()[0]!.developerInstructions).toContain("## 역할\n새 역할");
+    expect(threads()[0]!.developerInstructions).toContain("1. 작은 단위로 나눠 하나씩 구현한다");
+  });
+
+  it("도는 중에 틀이 바뀌어도 이번 작업의 다음 과정은 시작 때 지시문으로 간다", async () => {
+    setting("u1", "all");
+    await start();
+    frames = withRole("design", "새 역할");
+    await finishTurn(1, "기획 끝");
+    expect(threads()[1]!.developerInstructions).toContain(md("u1", "design"));
+    expect(threads()[1]!.developerInstructions).not.toContain("새 역할");
+  });
+
+  it("지금 틀에 그 틀이 없으면 Codex를 열지 않고 실패한다", async () => {
+    frames = DEFAULT_FRAMES.filter((f) => f.id !== "dev");
+    await start();
+    expect(ai()).toMatchObject({ phase: "fail", error: "틀을 찾을 수 없어요" });
     expect(opened).toEqual([]);
   });
 
@@ -1075,7 +1126,10 @@ describe("실행기(가짜 서버 자식)", () => {
   const ready = async (scns: (object | (() => object))[]) => {
     const r = await rig(
       {},
-      { exec: (store) => (exec = createAiExec({ store, dataDir: data, open: () => open(scns) })) },
+      {
+        exec: (store) =>
+          (exec = createAiExec({ store, dataDir: data, open: () => open(scns), frames: () => DEFAULT_FRAMES })),
+      },
     );
     r.store.change((s) => {
       s.settings.prefs.workDir = work;

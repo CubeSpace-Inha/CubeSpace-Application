@@ -1,6 +1,5 @@
 import {
   aiCell,
-  FRAMES,
   isSmall,
   settingLabel,
   stageAccess,
@@ -74,7 +73,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       ? {
           key: first.key,
           title: first.title,
-          access: stageAccess(nu.frame, first.key) ?? first.access,
+          access: stageAccess(s.frames, nu.frame, first.key) ?? first.access,
           skills: [...first.skills],
         }
       : null;
@@ -140,11 +139,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     pipe,
     stage,
     tasks,
-    small: ai
-      ? u
-        ? isSmall(u.frame)
-        : ai.stages.length === 1 && ai.stages[0]!.key === FRAMES.quick.stages[0]![0]
-      : !!cur && isSmall(cur.frame),
+    small: ai ? isSmall(s.frames, ai.frame) : !!cur && isSmall(s.frames, cur.frame),
     ai,
     cell: place ? cellName(place.rect) : "",
     input,

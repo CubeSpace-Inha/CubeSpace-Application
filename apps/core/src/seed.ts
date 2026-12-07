@@ -1,13 +1,13 @@
 import {
-  buildStages,
-  FRAMES,
+  DEFAULT_FRAMES,
   PRESET_SAMPLES,
+  stagesOf,
   type CubeSetting,
   type Slot,
   type Usage,
   type UsageDraft,
 } from "@cubespace/protocol";
-import { battLevel, sha256 } from "./api";
+import { battLevel } from "./api";
 import type { Store } from "./store";
 
 // 개발 견본: 큐브 6개(A–F)가 이미 페어링됐다고 보고 시작한다(--dev-seed).
@@ -69,7 +69,7 @@ export function seedUsages(store: Store) {
         frame: smp.frame,
         priorities: [...smp.priorities],
         flags: [],
-        stages: FRAMES[smp.frame].stages.map(([key, title, access], j) => ({
+        stages: DEFAULT_FRAMES.find((f) => f.id === smp.frame)!.stages.map(({ key, title, access }, j) => ({
           key,
           title,
           access,
@@ -77,8 +77,7 @@ export function seedUsages(store: Store) {
           skills: [...smp.stages[j]!.skills],
         })),
       };
-      const stages = buildStages(d).map((x) => ({ ...x, sha256: sha256(x.md) }));
-      return { ...d, id: `u${i + 1}`, stages, version: 1, savedAt: Date.now() };
+      return { ...d, id: `u${i + 1}`, stages: stagesOf(DEFAULT_FRAMES, d), version: 1, savedAt: Date.now() };
     });
     for (const c of s.cubes) c.settings = structuredClone(SAMPLE_LISTS[c.name] ?? []);
   });

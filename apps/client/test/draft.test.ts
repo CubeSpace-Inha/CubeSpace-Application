@@ -30,7 +30,7 @@ it("고치기 초안은 원래 프리셋과 배열을 나눠 쓰지 않는다", 
 });
 
 it("과정 이름이 들어 있으면 그 과정의 할 일로 넣는다", () => {
-  const r = applyText(d, "검토에서 성능도 봐 줘");
+  const r = applyText(FIXTURES.good!.frames, d, "검토에서 성능도 봐 줘");
   expect(r.draft.stages[3]!.tasks.at(-1)).toBe("검토에서 성능도 봐 줘");
   expect(r.stage).toBe(3);
   expect(r.reply).toBe("검토 과정에 한 줄로 넣었어요. 오른쪽에서 문장을 다듬거나 지울 수 있어요.");
@@ -38,7 +38,7 @@ it("과정 이름이 들어 있으면 그 과정의 할 일로 넣는다", () =>
 });
 
 it("과정 이름이 없으면 일하는 태도로 넣는다", () => {
-  const r = applyText(d, "말은 짧게");
+  const r = applyText(FIXTURES.good!.frames, d, "말은 짧게");
   expect(r.draft.priorities.at(-1)).toBe("말은 짧게");
   expect(r.stage).toBeNull();
   expect(r.reply).toBe(
@@ -47,7 +47,7 @@ it("과정 이름이 없으면 일하는 태도로 넣는다", () => {
 });
 
 it("빈 글은 그대로 둔다", () => {
-  const r = applyText(d, "   ");
+  const r = applyText(FIXTURES.good!.frames, d, "   ");
   expect(r.draft).toBe(d);
   expect(r.reply).toBe("");
   expect(r.stage).toBeNull();
@@ -55,9 +55,9 @@ it("빈 글은 그대로 둔다", () => {
 
 it("할 일은 60자, 태도는 16자에서 자른다", () => {
   const long = "검토 " + "가".repeat(100);
-  expect(applyText(d, long).draft.stages[3]!.tasks.at(-1)).toBe(long.slice(0, 60));
+  expect(applyText(FIXTURES.good!.frames, d, long).draft.stages[3]!.tasks.at(-1)).toBe(long.slice(0, 60));
   expect(addTask(d, 0, "나".repeat(100)).stages[0]!.tasks.at(-1)).toBe("나".repeat(60));
-  expect(applyText(d, "다".repeat(40)).draft.priorities.at(-1)).toBe("다".repeat(16));
+  expect(applyText(FIXTURES.good!.frames, d, "다".repeat(40)).draft.priorities.at(-1)).toBe("다".repeat(16));
 });
 
 it("같은 태도는 한 번만 들어간다", () => {

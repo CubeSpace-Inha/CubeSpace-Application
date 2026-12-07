@@ -1,10 +1,13 @@
-import { FRAMES, isSmall, settingLabel, type Cube, type FrameId, type Snapshot, type Usage } from "@cubespace/protocol";
+import { settingLabel, type Cube, type FrameInfo, type Snapshot, type Usage } from "@cubespace/protocol";
 
 export type Holder = { cube: Cube; label: string; now: boolean }; // label = 범위 글, now = 그 큐브의 지금 줄
 export type PresetRow = { u: Usage; frame: string; holders: Holder[] }; // frame = 틀 글: "개발 틀" · "강의자료 틀" · "간단"
 
-// 틀 글(시안 frm()): 작은 작업의 틀은 "간단"만, 나머지는 "○○ 틀"
-export const frameLabel = (f: FrameId): string => (isSmall(f) ? FRAMES[f].name : `${FRAMES[f].name} 틀`);
+// 틀 글(시안 frm()): 작은 작업의 틀은 "간단"만, 나머지는 "○○ 틀". 스냅샷에 없는 틀이면 "없는 틀"
+export const frameLabel = (frames: FrameInfo[], id: string): string => {
+  const f = frames.find((x) => x.id === id);
+  return !f ? "없는 틀" : f.size === "small" ? f.name : `${f.name} 틀`;
+};
 
 // 등록한 큐브의 전환 목록에 하나라도 든 프리셋이 사용할 프리셋이다. 묶음 안은 최근 저장이 먼저다
 export function presetGroups(s: Snapshot): { used: PresetRow[]; unused: PresetRow[] } {
@@ -17,7 +20,7 @@ export function presetGroups(s: Snapshot): { used: PresetRow[]; unused: PresetRo
         if (x.usage === u.id) holders.push({ cube, label: settingLabel(u, x.stage), now: i === cube.current });
       });
     }
-    (holders.length ? used : unused).push({ u, frame: frameLabel(u.frame), holders });
+    (holders.length ? used : unused).push({ u, frame: frameLabel(s.frames, u.frame), holders });
   }
   return { used, unused };
 }

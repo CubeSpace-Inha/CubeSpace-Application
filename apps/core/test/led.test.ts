@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { FRAMES, type LedPic, type UsageDraft } from "@cubespace/protocol";
+import { DEFAULT_FRAMES, type LedPic, type UsageDraft } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { seedDev } from "../src/seed";
 import { createStore } from "../src/store";
@@ -24,7 +24,13 @@ const draft = (led?: LedPic): UsageDraft => ({
   frame: "dev",
   priorities: ["꼼꼼함"],
   flags: [],
-  stages: FRAMES.dev.stages.map(([key, title, access]) => ({ key, title, access, tasks: ["할 일"], skills: [] })),
+  stages: DEFAULT_FRAMES[0]!.stages.map(({ key, title, access }) => ({
+    key,
+    title,
+    access,
+    tasks: ["할 일"],
+    skills: [],
+  })),
   ...(led ? { led } : {}),
 });
 

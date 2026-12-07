@@ -2,12 +2,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import {
   checkPic,
-  FRAMES,
   isStoredScene,
   filterSettings,
   pruneSettings,
-  stageAccess,
-  stagesMatchFrame,
   type CubeMode,
   type CubeSetting,
   type LedCustom,
@@ -18,7 +15,6 @@ import {
   type Slot,
   type Snapshot,
   type Usage,
-  type UsageDraft,
   type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
@@ -118,14 +114,31 @@ const cleanSent = (saved: unknown): Record<number, number> | undefined => {
 function clean(d: Persisted): Persisted {
   const base = emptySnapshot().settings;
   const usages = d.usages
-    .filter((u) => u.stages.every((x: unknown) => isObj(x) && Array.isArray(x.tasks) && Array.isArray(x.skills)))
-    // 틀과 과정이 다른 프리셋은 버리고, 과정의 권한은 틀이 정한 값으로 맞춘다
     .filter(
       (u) =>
-        Object.hasOwn(FRAMES, u.frame) &&
-        stagesMatchFrame({ frame: u.frame, stages: u.stages } as unknown as UsageDraft),
+        typeof u.frame === "string" &&
+        u.stages.every(
+          (x: unknown) =>
+            isObj(x) &&
+            typeof x.key === "string" &&
+            typeof x.title === "string" &&
+            Array.isArray(x.tasks) &&
+            Array.isArray(x.skills),
+        ),
     )
-    .map((u) => ({ ...u, stages: u.stages.map((x) => ({ ...x, access: stageAccess(u.frame, x.key)! })) }))
+    // 틀을 모르거나 과정이 틀과 달라도 남긴다(틀 맞추기 · 담기 · 시키기는 applyFrames · api가 한다).
+    // 과정은 정한 칸만 남겨 옛 파일의 단계 파일 본문(md · sha256)을 버린다
+    .map((u) => ({
+      ...u,
+      stages: u.stages.map(({ key, title, access, provider, tasks, skills }) => ({
+        key,
+        title,
+        access,
+        provider,
+        tasks,
+        skills,
+      })),
+    }))
     // 틀린 그림은 버리고 프리셋은 남긴다
     .map((u) => {
       if (u.led === undefined || checkPic(u.led)) return u;

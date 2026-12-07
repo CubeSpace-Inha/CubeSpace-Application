@@ -1,6 +1,4 @@
-import { createHash } from "node:crypto";
 import {
-  buildStages,
   checkPic,
   draftFromSample,
   filterSettings,
@@ -10,6 +8,7 @@ import {
   answerAi,
   startAi,
   stagesMatchFrame,
+  stagesOf,
   stopAi,
   type BattLevel,
   type Cube,
@@ -47,8 +46,6 @@ export type Side = {
 
 export const battLevel = (pct: number | null): BattLevel =>
   pct === null || pct > 30 ? "ok" : pct > 10 ? "low30" : "low10";
-
-export const sha256 = (md: string) => createHash("sha256").update(md).digest("hex");
 
 export function createApi(store: Store, side: Side): CubeSpaceApi {
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
@@ -92,7 +89,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       if (c.link === "down" || !side.find(c.mac4)) return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(purpose, size)),
+    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(store.get().frames, purpose, size)),
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
@@ -101,8 +98,9 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         return Promise.reject(new Error("없는 프리셋이에요"));
       if (s0.usages.some((u) => u.name === name && u.id !== id))
         return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
-      if (!stagesMatchFrame(draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
-      const stages = buildStages(draft).map((x) => ({ ...x, sha256: sha256(x.md) }));
+      if (!s0.frames.some((f) => f.id === draft.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(s0.frames, draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
+      const stages = stagesOf(s0.frames, draft);
       let saved = id ?? "";
       store.change((s) => {
         const old = s.usages.find((u) => u.id === id);
@@ -135,9 +133,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         }),
       ),
     addCubeSetting(slot, setting) {
-      const u = store.get().usages.find((x) => x.id === setting.usage);
+      const s0 = store.get();
+      const u = s0.usages.find((x) => x.id === setting.usage);
       if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
         return Promise.reject(new Error("없는 용도나 단계예요"));
+      // 저장 파일의 프리셋은 틀을 모르거나 과정이 틀과 달라도 남겨 두므로 담기에서 막는다
+      if (!s0.frames.some((f) => f.id === u.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
+      if (!stagesMatchFrame(s0.frames, u)) return Promise.reject(new Error("프리셋의 과정이 틀과 달라요"));
       return change(slot, (s, c) => {
         if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
           c.settings.push({ ...setting });

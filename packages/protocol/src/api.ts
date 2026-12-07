@@ -41,7 +41,7 @@ export type CubeSpaceApi = {
   disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다
 };
 
-// 화면이 보내는 프리셋 초안. 맡는 AI(provider) · md · sha256 · 판 · 저장 시각은 core가 채운다
+// 화면이 보내는 프리셋 초안. 맡는 AI(provider) · 판 · 저장 시각은 core가 채운다(단계 파일 본문은 실행할 때 만든다)
 export type UsageDraft = {
   name: string;
   purpose: string;

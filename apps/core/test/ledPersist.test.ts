@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubespace/protocol";
+import { DEFAULT_FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { attachPersist, DATA_FILE, loadData } from "../src/persist";
 import { createStore } from "../src/store";
@@ -27,7 +27,13 @@ const draft = (): UsageDraft => ({
   frame: "dev",
   priorities: ["꼼꼼함"],
   flags: [],
-  stages: FRAMES.dev.stages.map(([key, title, access]) => ({ key, title, access, tasks: ["할 일"], skills: [] })),
+  stages: DEFAULT_FRAMES[0]!.stages.map(({ key, title, access }) => ({
+    key,
+    title,
+    access,
+    tasks: ["할 일"],
+    skills: [],
+  })),
 });
 
 const cubeA = (): Cube => ({
