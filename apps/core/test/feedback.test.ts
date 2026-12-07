@@ -121,6 +121,15 @@ describe("스킬 평가와 동의", () => {
     expect(c.shares).toEqual([false, true]);
   });
 
+  it("사용 기록 모으기를 끄면 동의도 끄고, 다시 켜도 동의는 꺼진 채다", async () => {
+    await r.api.setPrefs({ usageLog: true });
+    await r.api.setShare(true);
+    await r.api.setPrefs({ usageLog: false });
+    expect(c.shares).toEqual([true, false]);
+    await r.api.setPrefs({ usageLog: true });
+    expect(c.shares).toEqual([true, false]);
+  });
+
   it("plan은 다시 저장해도 남는다", async () => {
     const d = draft();
     const plan = { id: "plan1", promptVersion: "pv1", hash: draftHash(d) };

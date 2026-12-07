@@ -347,3 +347,31 @@ it("받는 중에 철회되면 바꿔 넣지 않는다", async () => {
   expect(existsSync(join(dir, "skills", item.id))).toBe(false);
   expect(readdirSync(join(dir, "skills"))).toEqual([]);
 });
+
+it("다른 스킬을 다시 받는 중에도 철회는 바로 실행에서 빠진다", async () => {
+  const other: LibSkill = { ...item, id: "t-other", dir: "skills/other" };
+  lib = { ...lib, skills: [item, other] };
+  const { skills, st } = make();
+  await skills.install(item.id);
+  await skills.install(other.id);
+  let release: (t: string) => void = () => {};
+  fetched = [];
+  fetchText = () => new Promise<string>((r) => (release = r));
+  lib = {
+    ...lib,
+    skills: [
+      { ...item, version: 2 },
+      { ...other, state: "revoked" },
+    ],
+  };
+  const p = skills.update();
+  expect(skill(st, other.id)).toMatchObject({ installed: false, state: "revoked" });
+  expect(existsSync(join(dir, "skills", other.id))).toBe(false);
+  for (const f of FILES) {
+    await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(FILES.indexOf(f)));
+    release(f.text);
+  }
+  await p;
+  expect(skills.installedVersion(item.id)).toBe(2);
+  expect(versions()).toEqual({ [item.id]: 2 });
+});

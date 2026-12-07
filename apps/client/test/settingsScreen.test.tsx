@@ -333,3 +333,18 @@ it("사용 기록 모으기를 켠 뒤 동의 스위치를 켜면 setShare(true)
   expect((await t.now()).cloud.share).toBe(true);
   expect(sw.getAttribute("aria-checked")).toBe("true");
 });
+
+it("사용 기록 모으기를 껐다 다시 켜도 동의 스위치는 꺼진 채다", async () => {
+  const on = structuredClone(FIXTURES.good!);
+  on.settings.prefs.usageLog = true;
+  on.cloud.share = true;
+  renderSettings(on, "/settings?group=app");
+  const log = await screen.findByRole("switch", { name: "사용 기록 모으기" });
+  const sw = screen.getByRole("switch", { name: consentTitle }) as HTMLButtonElement;
+  expect(sw.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(log);
+  await waitFor(() => expect(sw.disabled).toBe(true));
+  fireEvent.click(log);
+  await waitFor(() => expect(sw.disabled).toBe(false));
+  expect(sw.getAttribute("aria-checked")).toBe("false");
+});

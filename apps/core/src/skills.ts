@@ -179,18 +179,25 @@ export function createSkills(o: {
 
   // 철회된 사본은 지우고 판이 오른 사본은 다시 받는다. 받아 둔 것만 건드리고, 하나가 실패해도 나머지를 한다
   async function update(): Promise<void> {
+    // 철회는 다른 스킬을 받기 전에 끝낸다: 받는 동안에도 실행 복사에서 바로 빠진다
+    refresh();
+    const items = o.library().skills.filter((item) => safeId(item.id) && has(item.id));
+    for (const item of items.filter((x) => x.state === "revoked")) {
+      try {
+        rmSync(join(root, item.id), { recursive: true, force: true });
+        const v = readVersions();
+        delete v[item.id];
+        writeVersions(v);
+      } catch {
+        // 지우지 못해도 스냅샷은 철회로 보여 실행에서 빠진다
+      }
+    }
     try {
-      for (const item of o.library().skills) {
-        if (!safeId(item.id) || !has(item.id)) continue;
+      for (const item of items) {
+        if (item.state === "revoked" || !item.files.every(safePath)) continue;
+        if ((installedVersion(item.id) ?? 0) >= item.version) continue;
         try {
-          if (item.state === "revoked") {
-            rmSync(join(root, item.id), { recursive: true, force: true });
-            const v = readVersions();
-            delete v[item.id];
-            writeVersions(v);
-          } else if (item.files.every(safePath) && (installedVersion(item.id) ?? 0) < item.version) {
-            await start(item);
-          }
+          await start(item);
         } catch {
           // 이 스킬은 옛 사본이 그대로 남는다
         }

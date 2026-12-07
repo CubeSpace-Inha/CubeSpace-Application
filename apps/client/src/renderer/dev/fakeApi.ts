@@ -172,6 +172,8 @@ export function createFakeApi(initial: Snapshot = OK) {
       push({
         ...current,
         settings: { ...current.settings, prefs: { ...current.settings.prefs, ...patch } },
+        // core처럼 사용 기록 모으기를 끄면 동의도 끈다
+        cloud: patch.usageLog === false ? { ...current.cloud, share: false } : current.cloud,
       });
       return Promise.resolve();
     },

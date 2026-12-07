@@ -85,6 +85,16 @@ it("서버를 쓰지 않으면 평가를 거절하고, 사용 기록이 꺼져 �
   expect((await t.api.getSnapshot()).cloud.share).toBe(true);
 });
 
+it("사용 기록 모으기를 끄면 동의도 끄고, 다시 켜도 동의는 꺼진 채다(core와 같다)", async () => {
+  const t = createFakeApi();
+  await t.api.setPrefs({ usageLog: true });
+  await t.api.setShare(true);
+  await t.api.setPrefs({ usageLog: false });
+  expect((await t.api.getSnapshot()).cloud.share).toBe(false);
+  await t.api.setPrefs({ usageLog: true });
+  expect((await t.api.getSnapshot()).cloud.share).toBe(false);
+});
+
 it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 같다)", async () => {
   const t = createFakeApi();
   const u = (await t.api.getSnapshot()).usages[0]!;

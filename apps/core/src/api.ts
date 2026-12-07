@@ -213,7 +213,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           prune(s); // 묶지 않을 앱 · 항상 위 규칙이 바뀌면 고르기 후보도 바뀐다
         }),
       ),
-    setPrefs: (patch) => done(() => store.change((s) => Object.assign(s.settings.prefs, patch))),
+    setPrefs: (patch) =>
+      done(() => {
+        store.change((s) => Object.assign(s.settings.prefs, patch));
+        // 동의는 사용 기록 모으기를 다시 켜도 저절로 살아나지 않게 함께 끈다
+        if (patch.usageLog === false) side.cloud.setShare(false);
+      }),
     setScenePic(scene, pic) {
       if (!isStoredScene(scene)) return Promise.reject(new Error("없는 장면"));
       if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
