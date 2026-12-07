@@ -84,6 +84,59 @@ it("아주 어두운 칸은 불투명해도 꺼짐", () => {
   expect(q.frames[0].px.slice(0, 8)).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
 });
 
+// docs/LED아이콘_8x8_RGB.json의 chrome. "."은 꺼짐
+const CHROME = ["..RRRR..", ".RRRRRR.", "GGRWWRRY", "GGWBBWYY", "GGWBBWYY", "GGGWWYYY", ".GGGYYY.", "..GGYY.."];
+const CHROME_RGB: Record<string, [number, number, number]> = {
+  ".": [0, 0, 0],
+  R: [234, 67, 53],
+  G: [52, 168, 83],
+  Y: [251, 188, 5],
+  B: [66, 133, 244],
+  W: [245, 246, 248],
+};
+const CHROME_HEX: Record<string, string> = { R: "#EA4335", G: "#34A853", Y: "#FBBC05", B: "#4285F4", W: "#F5F6F8" };
+
+// 8 × 8 아이콘을 side 크기로 그린다. 칸 한 변 scale 픽셀, 왼쪽 위로 off만큼 밀고, 칸 왼쪽 · 위에 gap 픽셀 검은 틈
+const drawIcon = (side: number, scale: number, off: number, gap = 0) =>
+  img(side, side, (x, y) => {
+    const fx = (x - off) / scale;
+    const fy = (y - off) / scale;
+    const cx = Math.floor(fx);
+    const cy = Math.floor(fy);
+    const inside = cx >= 0 && cy >= 0 && cx < 8 && cy < 8 && fx - cx >= gap / scale && fy - cy >= gap / scale;
+    return [...(inside ? CHROME_RGB[CHROME[cy][cx]] : CHROME_RGB["."]), 255] as Px;
+  });
+
+it.each([
+  ["격자와 어긋난 64px", drawIcon(64, 7.5, 2)],
+  ["칸 사이 틈이 있는 64px", drawIcon(64, 8, 0, 1)],
+  ["격자와 어긋난 256px", drawIcon(256, 30, 8)],
+])("%s 아이콘은 섞인 색 없이 원래 색으로 돌아온다", (_, f) => {
+  const p = imageToPic([f], true);
+  expect([...p.palette].sort()).toEqual(Object.values(CHROME_HEX).sort());
+  const got = p.frames[0].px.map((v) => (v === 0 ? "." : p.palette[v - 1]));
+  const want = CHROME.join("")
+    .split("")
+    .map((ch) => (ch === "." ? "." : CHROME_HEX[ch]));
+  expect(got).toEqual(want);
+});
+
+it("보이는 픽셀이 더 많으면 색이 여러 무리로 흩어져도 켠다", () => {
+  // 칸마다 투명 2열 + 서로 다른 회색 6열
+  const f = img(64, 64, (x) =>
+    x % 8 < 2 ? [0, 0, 0, 0] : [16 + 32 * (x % 8), 16 + 32 * (x % 8), 16 + 32 * (x % 8), 255],
+  );
+  expect(imageToPic([f], true).frames[0].px.every((v) => v > 0)).toBe(true);
+});
+
+it("반투명 픽셀은 알파만큼 세고, 투명과 보이는 픽셀이 반반이면 켠다", () => {
+  const half = img(64, 64, (x) => (x % 8 < 5 ? [255, 255, 255, 127] : [255, 255, 255, 255]));
+  expect(imageToPic([half], true).frames[0].px.every((v) => v > 0)).toBe(true);
+  const even = imageToPic([img(64, 64, (x) => (x % 8 < 4 ? [0, 0, 0, 0] : [255, 0, 0, 255]))], true);
+  expect(even.palette).toEqual(["#FF0000"]);
+  expect(even.frames[0].px.every((v) => v === 1)).toBe(true);
+});
+
 const solid = (c: Px, ms = 0) => img(8, 8, () => c, ms);
 const RED: Px = [255, 0, 0, 255],
   BLUE: Px = [0, 0, 255, 255],

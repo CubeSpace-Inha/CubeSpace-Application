@@ -6,10 +6,12 @@ export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: numbe
 type Rgb = [number, number, number];
 const MAX_FRAMES = 16;
 const MAX_COLORS = 15;
-// 평균색의 가장 밝은 채널이 이 값(0~255) 이하면 아주 어두운 칸으로 보고 끈다. 큐브는 화면보다 어둡게 내 거의 보이지 않는다
+// 픽셀의 가장 밝은 채널이 이 값(0~255) 이하면 꺼진 픽셀로 센다. 큐브는 화면보다 어둡게 내 거의 보이지 않는다
 const DARK = 16;
 
-// 칸 영역의 알파 가중 평균. 평균 알파가 0.5 미만이거나 아주 어두우면 꺼짐(null)
+// 칸 안에서 가장 많은 색. 평균을 내면 경계에 걸친 칸마다 원본에 없는 섞인 색이 생겨 15색 자리를 차지한다.
+// 픽셀은 알파만큼 센다. 투명 · 아주 어두운 몫이 보이는 몫 전체보다 크면 꺼짐(null).
+// 아니면 채널마다 16단계로 묶은 무리 중 가장 큰 무리에서 가장 많은 정확한 색을 쓴다
 function cellColors(f: ImageFrame): (Rgb | null)[] {
   const out: (Rgb | null)[] = [];
   for (let cy = 0; cy < 8; cy++) {
@@ -18,23 +20,41 @@ function cellColors(f: ImageFrame): (Rgb | null)[] {
     for (let cx = 0; cx < 8; cx++) {
       const x0 = Math.floor((cx * f.width) / 8);
       const x1 = Math.max(x0 + 1, Math.floor(((cx + 1) * f.width) / 8));
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let a = 0;
-      let n = 0;
+      const groups = new Map<number, Map<number, number>>();
+      let off = 0;
+      let seen = 0;
       for (let y = y0; y < Math.min(y1, f.height); y++)
         for (let x = x0; x < Math.min(x1, f.width); x++) {
           const i = (y * f.width + x) * 4;
-          const al = f.rgba[i + 3];
-          r += f.rgba[i] * al;
-          g += f.rgba[i + 1] * al;
-          b += f.rgba[i + 2] * al;
-          a += al;
-          n++;
+          const c: Rgb = [f.rgba[i], f.rgba[i + 1], f.rgba[i + 2]];
+          const w = f.rgba[i + 3] / 255;
+          off += 1 - w;
+          if (Math.max(...c) <= DARK) {
+            off += w;
+            continue;
+          }
+          if (w === 0) continue;
+          seen += w;
+          const group = ((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4);
+          let exact = groups.get(group);
+          if (!exact) groups.set(group, (exact = new Map()));
+          exact.set(key(c), (exact.get(key(c)) ?? 0) + w);
         }
-      const c: Rgb | null = n === 0 || a / n < 127.5 ? null : [Math.round(r / a), Math.round(g / a), Math.round(b / a)];
-      out.push(c && Math.max(...c) > DARK ? c : null);
+      let best: Map<number, number> | null = null;
+      let bestN = 0;
+      for (const exact of groups.values()) {
+        const n = [...exact.values()].reduce((s, v) => s + v, 0);
+        if (n > bestN) {
+          best = exact;
+          bestN = n;
+        }
+      }
+      if (!best || off > seen) {
+        out.push(null);
+        continue;
+      }
+      const [k] = [...best].reduce((a, b) => (b[1] > a[1] ? b : a));
+      out.push([(k >> 16) & 255, (k >> 8) & 255, k & 255]);
     }
   }
   return out;
