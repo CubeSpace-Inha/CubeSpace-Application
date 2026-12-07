@@ -225,8 +225,10 @@ export function createAiExec(o: {
       }
       const row = flowOf(it, done ? "completed" : "started", job.ctx);
       if (row) edit(job, (a) => put(a.flow, row));
-      // 흐름 줄은 잘리므로 평가할 스킬은 따로 모은다(목록 스킬만, 처음 읽은 차례로)
-      const read = skillReads(it, job.ctx.skillFiles).filter((id) => job.versions.has(id));
+      // 흐름 줄은 잘리므로 평가할 스킬은 따로 모은다(목록 스킬만, 처음 읽은 차례로).
+      // 읽기 명령이 성공으로 끝났을 때만 센다: 시작만 했거나 실패한 읽기는 Codex가 내용을 보지 못했다
+      const ok = done && isObj(it) && it.status === "completed" && (it.exitCode ?? 0) === 0;
+      const read = ok ? skillReads(it, job.ctx.skillFiles).filter((id) => job.versions.has(id)) : [];
       if (read.length)
         edit(job, (a) => {
           for (const id of read) {

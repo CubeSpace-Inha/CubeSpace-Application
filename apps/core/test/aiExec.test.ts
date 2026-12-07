@@ -209,6 +209,12 @@ const readOf = (id: string, path: string) => ({
   commandActions: [{ type: "read", command: `cat ${path}`, name: "SKILL.md", path }],
   status: "inProgress",
 });
+// 끝난 읽기 명령(종료 코드 0이면 completed, 아니면 failed)
+const doneOf = (id: string, path: string, exitCode = 0) => ({
+  ...readOf(id, path),
+  status: exitCode === 0 ? "completed" : "failed",
+  exitCode,
+});
 
 describe("실행기(대역 · 가짜 시계)", () => {
   let r: Awaited<ReturnType<typeof rig>>;
@@ -620,17 +626,28 @@ describe("실행기(대역 · 가짜 시계)", () => {
       setup();
       await start();
       item(1, "started", readOf("c1", file("k-a")));
-      item(1, "completed", readOf("c1", file("k-a")));
-      item(1, "completed", readOf("c2", file("k-a")));
-      item(1, "completed", readOf("c3", file("k-pc")));
+      item(1, "completed", doneOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c2", file("k-a")));
+      item(1, "completed", doneOf("c3", file("k-pc")));
       expect(read()).toEqual([{ id: "k-a", version: 2 }]);
+    });
+
+    it("읽기 명령이 시작만 했거나 실패로 끝난 스킬은 read에 남기지 않는다", async () => {
+      setup();
+      await start();
+      item(1, "started", readOf("c1", file("k-a")));
+      item(1, "started", readOf("c2", file("k-b")));
+      expect(read()).toEqual([]);
+      item(1, "completed", doneOf("c1", file("k-a"), 1));
+      item(1, "completed", doneOf("c2", file("k-b")));
+      expect(read()).toEqual([{ id: "k-b", version: 2 }]);
     });
 
     it("한 명령이 스킬 둘을 읽으면 둘 다 읽은 차례대로 남는다", async () => {
       setup();
       await start();
       item(1, "completed", {
-        ...readOf("c1", file("k-b")),
+        ...doneOf("c1", file("k-b")),
         commandActions: [file("k-b"), file("k-a")].map((path) => ({
           type: "read",
           command: "cat",
@@ -648,7 +665,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
       setup();
       await start();
       ver = () => 3;
-      item(1, "completed", readOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c1", file("k-a")));
       expect(read()).toEqual([{ id: "k-a", version: 2 }]);
     });
 
@@ -656,15 +673,15 @@ describe("실행기(대역 · 가짜 시계)", () => {
       setup();
       ver = (id) => (id === "k-a" ? null : 2);
       await start();
-      item(1, "completed", readOf("c1", file("k-a")));
-      item(1, "completed", readOf("c2", file("k-b")));
+      item(1, "completed", doneOf("c1", file("k-a")));
+      item(1, "completed", doneOf("c2", file("k-b")));
       expect(read()).toEqual([{ id: "k-b", version: 2 }]);
     });
 
     it("흐름이 FLOW_MAX를 넘어 잘려도 read는 남는다", async () => {
       setup();
       await start();
-      item(1, "completed", readOf("c-skill", file("k-a")));
+      item(1, "completed", doneOf("c-skill", file("k-a")));
       for (let i = 0; i < FLOW_MAX + 5; i++) item(1, "completed", ls(`c${i}`));
       expect(flow().some((f) => f.id === "c-skill")).toBe(false);
       expect(read()).toEqual([{ id: "k-a", version: 2 }]);
