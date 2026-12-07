@@ -4,6 +4,7 @@ import type { LayoutContext } from "../layout/AppLayout";
 import { LedEditor, DEFAULT_MEMO } from "../parts/LedEditor";
 import type { LedPick } from "../model/ledList";
 import { LedHead } from "./led/LedHead";
+import { LedStatus } from "./led/LedStatus";
 import { LedList } from "./led/LedList";
 import "./LedScreen.css";
 
@@ -22,8 +23,10 @@ export function LedScreen() {
     <div className="led">
       <LedList s={s} pick={pick} onPick={setPick} onResend={resend} />
       <section className="ledMain" aria-label="편집">
-        <LedHead s={s} pick={pick} onRetry={resend} />
         <LedEditor
+          layout="screen"
+          head={<LedHead s={s} pick={pick} />}
+          status={<LedStatus s={s} pick={pick} onRetry={resend} />}
           key={pick.kind === "scene" ? `s${pick.scene}` : `a${pick.app}`} // 그림 없는 두 항목(null)을 오가도 새로 시작하게
           initial={initial}
           onSave={save}

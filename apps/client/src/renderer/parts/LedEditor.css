@@ -643,3 +643,211 @@
     0 0 0 0.5px rgba(0, 0, 0, 0.4),
     0 1px 3px rgba(0, 0, 0, 0.3);
 }
+.ledEd[data-layout="screen"] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.ledEd[data-layout="screen"] .ledActions {
+  height: 52px;
+  flex: none;
+  flex-wrap: nowrap;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.ledEd[data-layout="screen"] .ledBench {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 16px 12px;
+  background: var(--side);
+}
+.ledEd[data-layout="screen"] .ledStage {
+  width: 400px;
+  min-width: 0;
+  flex: 0 1 400px;
+}
+.ledEd[data-layout="screen"] .ledGrid {
+  width: 100%;
+  max-width: 400px;
+  gap: 5px;
+  padding: 18px;
+  border-radius: 32px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 22px 44px -22px rgba(20, 22, 36, 0.55);
+}
+.ledEd[data-layout="screen"] .ledCell {
+  border-radius: 5px;
+}
+.ledGrid:not([data-playing]) .ledCell:hover {
+  outline: 1px solid rgba(255, 255, 255, 0.55);
+  outline-offset: -1px;
+}
+.ledTools,
+.ledPalette {
+  flex: none;
+}
+.ledPreviewCard {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 132px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: var(--float);
+}
+.ledPreviewCube {
+  width: 68px;
+  height: 68px;
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--hw2), var(--hw));
+  filter: brightness(0.82);
+}
+.ledFrames {
+  min-width: 0;
+}
+.ledEd[data-layout="screen"] .ledFrames {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 92px;
+  padding: 0 20px;
+  border-top: 1px solid var(--line);
+}
+.ledEd[data-layout="screen"] .ledFrames > .ledHead,
+.ledEd[data-layout="screen"] .ledAddTile > .ledThumbNum {
+  display: none;
+}
+.ledEd[data-layout="screen"] .ledThumbs {
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px;
+}
+.ledPlayback,
+.ledRow,
+.ledFrameTools {
+  flex: none;
+}
+.ledEd[data-layout="screen"] .ledAddTile {
+  margin-bottom: 17px;
+}
+.ledEd[data-layout="screen"] .ledThumbBox,
+.ledEd[data-layout="screen"] .ledAddBox {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 9px;
+}
+.ledEd[data-layout="screen"] .ledThumb {
+  gap: 3px;
+}
+.ledEd[data-layout="screen"] .ledThumbNum {
+  font:
+    10.5px/1.4 ui-monospace,
+    monospace;
+}
+.ledEd[data-layout="screen"] .ledThumb[data-shown]:not([aria-pressed="true"]) .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3px var(--faint);
+}
+.ledEd[data-layout="screen"] .ledThumb[aria-pressed="true"] .ledThumbBox {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--accent);
+}
+.ledEd[data-layout="screen"] .ledFrameTools {
+  padding-right: 12px;
+  border-right: 1px solid var(--line);
+}
+.ledEd[data-layout="screen"] .ledRow {
+  gap: 14px;
+}
+.ledEd[data-layout="screen"] .ledStepper {
+  height: 30px;
+  background: var(--sunk);
+  box-shadow: none;
+}
+.ledEd[data-layout="screen"] .ledStepper button {
+  width: 28px;
+  height: 30px;
+}
+.ledEd[data-layout="screen"] .ledMs {
+  min-width: 40px;
+  font:
+    600 12.5px ui-monospace,
+    monospace;
+}
+.ledEd[data-layout="screen"] .ledLoop {
+  font-size: 12.5px;
+}
+.ledEd[data-layout="compact"] .ledPalette {
+  justify-self: center;
+}
+.ledEd[data-layout="compact"] .ledFrames {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ledEd[data-layout="compact"] .ledFrames > .ledHead {
+  width: 100%;
+}
+.ledEd[data-layout="compact"] .ledThumbs {
+  flex: 1 1 170px;
+}
+@media (max-width: 1039px), (max-height: 735px) {
+  .ledEd[data-layout="screen"] .ledBench {
+    padding-top: 148px;
+    min-height: 610px;
+  }
+  .ledPreviewCard {
+    top: 8px;
+  }
+}
+@media (max-width: 680px) {
+  .ledEd[data-layout="screen"] .ledActions {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+  }
+  .ledEd[data-layout="screen"] .ledBench {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 400px);
+    align-content: center;
+    padding: 145px 12px 24px;
+  }
+  .ledEd[data-layout="screen"] .ledPalette {
+    grid-column: 2;
+    justify-self: center;
+  }
+  .ledEd[data-layout="screen"] .ledStage {
+    width: 100%;
+  }
+  .ledEd[data-layout="screen"] .ledFrames {
+    height: auto;
+    min-height: 92px;
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+  }
+  .ledEd[data-layout="screen"] .ledThumbs {
+    flex-basis: 60%;
+  }
+}

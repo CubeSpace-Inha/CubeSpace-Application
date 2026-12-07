@@ -93,7 +93,7 @@ export function LedFrames({
             }}
           >
             <span className="ledThumbBox">
-              <PicView pic={{ ...pic, frames: [fr] }} size={38} look="thumb" label={`${i + 1}장 그림`} />
+              <PicView pic={{ ...pic, frames: [fr] }} size={36} look="thumb" label={`${i + 1}장 그림`} />
             </span>
             <span className="ledThumbNum">{i + 1}</span>
           </button>
@@ -121,6 +121,44 @@ export function LedFrames({
             <LedIcon name="image" size={18} />
           </span>
           <span className="ledThumbNum">이미지</span>
+        </button>
+      </div>
+      <div className="ledFrameTools" role="group" aria-label="고른 장">
+        <button
+          type="button"
+          aria-label="이 장을 앞으로 옮기기"
+          title="앞으로 옮기기"
+          disabled={frame <= 0}
+          onClick={() => move(frame, frame - 1)}
+        >
+          <LedIcon name="left" />
+        </button>
+        <button
+          type="button"
+          aria-label="이 장을 뒤로 옮기기"
+          title="뒤로 옮기기"
+          disabled={frame >= n - 1}
+          onClick={() => move(frame, frame + 1)}
+        >
+          <LedIcon name="right" />
+        </button>
+        <button
+          type="button"
+          aria-label="이 장 복제"
+          title="복제"
+          disabled={n >= MAX_FRAMES}
+          onClick={() => onEdit((p) => dupFrame(p, frame), frame + 1)}
+        >
+          <LedIcon name="copy" />
+        </button>
+        <button
+          type="button"
+          aria-label="이 장 빼기"
+          title="빼기"
+          disabled={n <= 1}
+          onClick={() => onEdit((p) => removeFrame(p, frame))}
+        >
+          <LedIcon name="trash" />
         </button>
       </div>
       <div className="ledRow">
@@ -154,45 +192,6 @@ export function LedFrames({
           <Switch label="반복" checked={pic.loop} onChange={(loop) => onEdit((p) => ({ ...p, loop }))} />
           반복
         </span>
-        <span className="ledGrow" />
-        <div className="ledFrameTools">
-          <button
-            type="button"
-            aria-label="이 장을 앞으로 옮기기"
-            title="앞으로 옮기기"
-            disabled={frame <= 0}
-            onClick={() => move(frame, frame - 1)}
-          >
-            <LedIcon name="left" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장을 뒤로 옮기기"
-            title="뒤로 옮기기"
-            disabled={frame >= n - 1}
-            onClick={() => move(frame, frame + 1)}
-          >
-            <LedIcon name="right" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장 복제"
-            title="복제"
-            disabled={n >= MAX_FRAMES}
-            onClick={() => onEdit((p) => dupFrame(p, frame), frame + 1)}
-          >
-            <LedIcon name="copy" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장 빼기"
-            title="빼기"
-            disabled={n <= 1}
-            onClick={() => onEdit((p) => removeFrame(p, frame))}
-          >
-            <LedIcon name="trash" />
-          </button>
-        </div>
       </div>
     </section>
   );

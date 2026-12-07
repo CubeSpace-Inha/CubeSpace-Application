@@ -155,7 +155,7 @@ it("칸 이름에 상태가 붙고 요약이 바꾼 수를 센다", async () => 
   expect(l.getByRole("button", { name: "미지정, 바꾼 그림" })).toBeTruthy();
   expect(l.getByRole("button", { name: "흔들기, 큐브에 못 올림" })).toBeTruthy();
   expect(l.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByText("29개 중 2개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.")).toBeTruthy();
+  expect(screen.getByText("29개 중 2개를 바꿨어요.")).toBeTruthy();
 });
 
 it("실패 줄의 '다시 올리기'는 모든 큐브에 다시 올리기와 같다", async () => {
@@ -267,4 +267,29 @@ it("그림이 없는 장면은 data-kind가 plain", async () => {
   renderLed();
   await list();
   expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("plain");
+});
+
+it("머리 동작 줄, 그리기 작업대, 큐브 상태와 타임라인이 한 편집기에 있다", async () => {
+  renderLed(structuredClone(FIXTURES.led!));
+  await pickItem("미지정");
+  const actions = screen.getByRole("heading", { name: "미지정" }).closest(".ledActions");
+  expect(actions).toBeTruthy();
+  for (const n of ["되돌리기", "다시 하기", "기본으로", "저장"])
+    expect(within(actions as HTMLElement).getByRole("button", { name: n })).toBeTruthy();
+  const card = screen.getByLabelText("큐브 미리보기");
+  expect(within(card).getByRole("status")).toBeTruthy();
+  expect(within(card).getByRole("img", { name: "큐브에 보이는 모습" })).toBeTruthy();
+  expect(screen.getByRole("toolbar", { name: "그리기 도구" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "팔레트" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "장" })).getByRole("group", { name: "고른 장" })).toBeTruthy();
+});
+it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다", async () => {
+  renderLed();
+  await pickItem("미지정");
+  click("색 추가");
+  click("#AF52DE");
+  click("선택");
+  await pickItem("찾는 중");
+  click("최근 색 #AF52DE 쓰기");
+  expect(screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기").value).toBe("#af52de");
 });

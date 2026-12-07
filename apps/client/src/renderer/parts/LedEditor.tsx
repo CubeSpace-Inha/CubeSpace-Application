@@ -1,3 +1,4 @@
+import { PicView } from "./PicView";
 import { LedPalette } from "./LedPalette";
 import { emptyHistory, record, undo, redo, type History } from "../model/history";
 import { LedTools, type Tool } from "./LedTools";
@@ -280,10 +281,17 @@ export function LedEditor({
         }}
       />
       <div className="ledBench">
-        {status}
+        {status && (
+          <aside className="ledPreviewCard" aria-label="큐브 미리보기">
+            <div className="ledPreviewCube">
+              <PicView pic={{ ...pic, frames: [f] }} size={52} look="tile" glow={4} label="큐브에 보이는 모습" />
+            </div>
+            {status}
+          </aside>
+        )}
         <LedTools tool={activeTool} mirror={mirror} onTool={setTool} onMirror={() => setMirror(!mirror)} />
         <div className="ledStage">
-          <div className="ledGrid" data-playing={playing ? "" : undefined}>
+          <div className="ledGrid" role="group" aria-label="8 × 8 칠하는 판" data-playing={playing ? "" : undefined}>
             {f.px.map((v, i) => (
               <button
                 key={i}
@@ -292,7 +300,7 @@ export function LedEditor({
                 aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
                 data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
                 style={{
-                  boxShadow: v !== 0 ? `0 0 8px ${pic.palette[v - 1]}` : undefined,
+                  boxShadow: v !== 0 ? `0 0 ${layout === "screen" ? 9 : 8}px ${pic.palette[v - 1]}` : undefined,
                   background:
                     v !== 0
                       ? pic.palette[v - 1]

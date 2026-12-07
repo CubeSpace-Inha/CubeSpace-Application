@@ -37,7 +37,7 @@ export function LedTile({
       onClick={onClick}
     >
       <span className="ledCube" aria-hidden="true">
-        <PicView pic={pic ?? OFF} size={52} look="tile" glow={4} label={`${name} 그림`} />
+        <PicView pic={pic ?? OFF} size={36} look="thumb" label={`${name} 그림`} />
         {state === "failed" ? <i className="ledBang">!</i> : hasPic && <i className="ledDot" />}
       </span>
       <span className="ledName" aria-hidden="true">
