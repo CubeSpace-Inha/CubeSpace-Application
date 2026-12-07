@@ -72,9 +72,8 @@ async function main() {
       })
     : null;
   skills?.refresh();
-  // 시작할 때와 새 판이 올 때: 철회된 사본을 지우고 판이 오른 사본을 다시 받는다
+  // 새 판이 올 때: 철회된 사본을 지우고 판이 오른 사본을 다시 받는다(시작할 때는 아래, 하나만 도는 게 확인된 뒤)
   if (skills) {
-    void skills.update();
     library.onChange(() => void skills.update());
   }
   // 계정 · AI 실행도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
@@ -150,6 +149,7 @@ async function main() {
   }
   // 하나만 도는 게 확인된 뒤에 Codex · 하위 프로그램을 띄운다(물러나는 core는 띄우지 않는다)
   void account?.refresh();
+  void skills?.update(); // 공유 저장 폴더의 스킬 사본도 물러나는 core는 건드리지 않는다
   cloud.start();
   children = [
     supervise({
