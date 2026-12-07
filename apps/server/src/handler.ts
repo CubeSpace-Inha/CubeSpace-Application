@@ -1,5 +1,6 @@
 import type { Limits } from "./config";
 import { postDraft } from "./drafts";
+import { postFeedback } from "./feedback";
 import { codeOf, fail } from "./http";
 import { postInstall } from "./installs";
 import type { ServerLibrary } from "./library";
@@ -37,6 +38,7 @@ export function createHandler(d: Deps): (req: Request, ctx: Ctx) => Promise<Resp
   const routes = new Map<string, Route>([
     ["POST /installs", { name: "installs", run: (_body, _req, ctx) => postInstall(d, ctx) }],
     ["POST /drafts", { name: "drafts", run: (body, req, ctx) => postDraft(d, body, req, ctx) }],
+    ["POST /feedback", { name: "feedback", run: (body, req, ctx) => postFeedback(d, body, req, ctx) }],
     [
       "GET /library",
       {
