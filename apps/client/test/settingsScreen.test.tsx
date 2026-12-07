@@ -297,3 +297,39 @@ it("계정 none: Codex 없음 글만 있고 단추가 없다", async () => {
   ).toBeTruthy();
   expect(within(r).queryByRole("button")).toBeNull();
 });
+
+const consentTitle = "초안 개선에 내 용도 글과 초안 보내기";
+it("클라우드가 켜져 있을 때만 동의 줄과 고지 문구가 보인다", async () => {
+  renderSettings("good", "/settings?group=app");
+  expect(await row(consentTitle)).toBeTruthy();
+  expect(screen.getByText(/초안을 만들 때 용도 글은 AI 회사\(Anthropic\)로 보내져요/)).toBeTruthy();
+  cleanup();
+  const off = structuredClone(FIXTURES.good!);
+  off.cloud.on = false;
+  renderSettings(off, "/settings?group=app");
+  await screen.findByText("사용 기록 모으기", { selector: ".row b" });
+  expect(screen.queryByText(consentTitle)).toBeNull();
+  expect(screen.queryByText(/초안을 만들 때 용도 글은 AI 회사/)).toBeNull();
+});
+
+it("사용 기록 모으기가 꺼져 있으면 동의 스위치가 꺼져 있고 누를 수 없다", async () => {
+  const t = renderSettings("good", "/settings?group=app");
+  const sw = (await screen.findByRole("switch", { name: consentTitle })) as HTMLButtonElement;
+  expect(sw.getAttribute("aria-checked")).toBe("false");
+  expect(sw.disabled).toBe(true);
+  expect((await row(consentTitle)).textContent).toContain("사용 기록 모으기를 켜야 고를 수 있어요");
+  fireEvent.click(sw);
+  expect((await t.now()).cloud.share).toBe(false);
+});
+
+it("사용 기록 모으기를 켠 뒤 동의 스위치를 켜면 setShare(true)를 부른다", async () => {
+  const t = renderSettings("good", "/settings?group=app");
+  const spy = vi.spyOn(t.api, "setShare");
+  fireEvent.click(await screen.findByRole("switch", { name: "사용 기록 모으기" }));
+  const sw = screen.getByRole("switch", { name: consentTitle }) as HTMLButtonElement;
+  await waitFor(() => expect(sw.disabled).toBe(false));
+  fireEvent.click(sw);
+  expect(spy).toHaveBeenCalledWith(true);
+  expect((await t.now()).cloud.share).toBe(true);
+  expect(sw.getAttribute("aria-checked")).toBe("true");
+});

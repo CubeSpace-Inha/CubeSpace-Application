@@ -5,10 +5,12 @@ export function Switch({
   label,
   checked,
   onChange,
+  disabled,
 }: {
   label: string;
   checked: boolean;
   onChange: (next: boolean) => void;
+  disabled?: boolean;
 }) {
   const [on, setOn] = useEcho(checked);
   return (
@@ -18,6 +20,7 @@ export function Switch({
       role="switch"
       aria-checked={on}
       aria-label={label}
+      disabled={disabled}
       onClick={() => {
         setOn(!on);
         onChange(!on);
