@@ -4,7 +4,6 @@ import type { CubeSpaceApi } from "@cubespace/protocol";
 import type { ShellApi } from "../shell";
 import { AppLayout } from "./layout/AppLayout";
 import { NowScreen } from "./screens/NowScreen";
-import { LedScreen } from "./screens/LedScreen";
 import { PresetsScreen } from "./screens/PresetsScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 
@@ -22,7 +21,7 @@ export function App({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi }) {
       <Route element={<AppLayout api={api} shell={shell} />}>
         <Route path="/home" element={<NowScreen />} />
         <Route path="/presets" element={<PresetsScreen />} />
-        <Route path="/led" element={<LedScreen />} />
+        <Route path="/led" element={null} />
         <Route path="/settings" element={<SettingsScreen />} />
       </Route>
       <Route path="*" element={<Navigate to="/home" replace />} />

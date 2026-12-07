@@ -12,7 +12,7 @@ export const blankPic = (): LedPic => ({
 
 const upper = (hex: string) => hex.toUpperCase();
 
-const NEXT_COLORS = [
+export const NEXT_COLORS = [
   "#FF3B30",
   "#FF9500",
   "#FFCC00",
@@ -101,11 +101,61 @@ export function setColor(p: LedPic, index: number, hex: string): LedPic {
 
 // 칸 번호는 1부터라, 지운 색 뒤의 번호를 하나씩 당긴다
 export function removeColor(p: LedPic, index: number): LedPic {
-  if (p.palette.length <= 1 || index < 0 || index >= p.palette.length) return p;
+  if (index < 0 || index >= p.palette.length) return p;
   const gone = index + 1;
   return {
     ...p,
-    palette: p.palette.filter((_, i) => i !== index),
+    // 저장 형식은 꺼진 그림에도 팔레트 한 칸이 필요하다.
+    palette: p.palette.length === 1 ? blankPic().palette : p.palette.filter((_, i) => i !== index),
     frames: p.frames.map((f) => ({ ...f, px: f.px.map((v) => (v === gone ? 0 : v > gone ? v - 1 : v)) })),
   };
+}
+
+export const mirrorOf = (cell: number) => Math.floor(cell / 8) * 8 + 7 - (cell % 8);
+export function paintCells(p: LedPic, frame: number, cells: number[], color: number) {
+  const src = p.frames[frame];
+  if (!src || !cells.some((c) => src.px[c] !== color)) return p;
+  const px = [...src.px];
+  for (const i of cells) px[i] = color;
+  return { ...p, frames: p.frames.map((f, i) => (i === frame ? { ...f, px } : f)) };
+}
+export function fill(p: LedPic, frame: number, cell: number, color: number) {
+  const px = p.frames[frame]?.px;
+  if (!px || px[cell] === undefined || px[cell] === color) return p;
+  const region = new Set([cell]);
+  for (const i of region) {
+    const neighbors = [i - 8, i + 8];
+    if (i % 8) neighbors.push(i - 1);
+    if (i % 8 < 7) neighbors.push(i + 1);
+    for (const j of neighbors) if (px[j] === px[cell]) region.add(j);
+  }
+  return paintCells(p, frame, [...region], color);
+}
+export function usedColors(p: LedPic) {
+  const used = new Set(p.frames.flatMap((f) => f.px));
+  return p.palette.map((_, i) => i + 1).filter((n) => used.has(n));
+}
+export function compactPic(p: LedPic): LedPic {
+  const used = usedColors(p);
+  if (!used.length) used.push(1);
+  if (used.length === p.palette.length) return p;
+  return {
+    ...p,
+    palette: used.map((i) => p.palette[i - 1]),
+    frames: p.frames.map((f) => ({ ...f, px: f.px.map((v) => used.indexOf(v) + 1) })),
+  };
+}
+export function addPaletteColor(p: LedPic, hex: string) {
+  const found = p.palette.findIndex((c) => upper(c) === upper(hex));
+  if (found >= 0) return { pic: p, index: found + 1 };
+  const base = p.palette.length >= MAX_COLORS ? compactPic(p) : p;
+  if (base.palette.length >= MAX_COLORS) return { pic: p, index: -1 };
+  return { pic: addColor(base, hex), index: base.palette.length + 1 };
+}
+export function pushRecent(recent: readonly string[], hex: string) {
+  return [...new Set([hex, ...recent].map(upper))].slice(0, 10);
+}
+export function recentColors(p: LedPic, recent: readonly string[]) {
+  const palette = p.palette.map(upper);
+  return [...new Set(recent.map(upper))].slice(0, 10).map((hex) => ({ hex, index: palette.indexOf(hex) + 1 }));
 }

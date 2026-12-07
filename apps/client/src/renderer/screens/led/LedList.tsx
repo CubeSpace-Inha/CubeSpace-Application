@@ -46,64 +46,55 @@ export function LedList({
     <nav className="ledList" aria-label="LED 목록">
       <div className="ledTabs">
         <Seg label="LED 종류" options={tabs} value={pick.kind} onChange={changeTab} />
-      </div>
-      <div className="ledLine">
-        <p className="ledSummary">
+
+        <p className="ledSummary" title={pick.kind === "scene" ? "나머지는 펌웨어 기본 눈을 써요." : undefined}>
           {pick.kind === "scene"
-            ? `${SCENES.length}개 중 ${changed}개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.`
-            : `기본 아이콘이 있는 앱은 ${withIcon.length}개예요. 눌러서 바꿀 수 있어요.`}
-        </p>
-        <p className="ledLegend" aria-hidden="true">
-          <span>
-            <i className="ledDot" />
-            바꾼 그림
-          </span>
-          <span>
-            <i className="ledBang">!</i>못 올림
-          </span>
+            ? `${SCENES.length}개 중 ${changed}개를 바꿨어요.`
+            : `기본 아이콘이 있는 앱은 ${withIcon.length}개예요.`}
         </p>
       </div>
-      {pick.kind === "scene" ? (
-        GROUPS.map((g) => (
-          <section key={g} aria-label={g}>
-            <h3>
-              {g}
-              <span>{sceneOf(g).length}</span>
-            </h3>
-            <div className="ledTiles">
-              {sceneOf(g).map((x) => (
-                <LedTile
-                  key={x.scene}
-                  name={x.name}
-                  pic={s.led.scenes[x.scene] ?? null}
-                  hasPic={!!s.led.scenes[x.scene]}
-                  state={itemState(s, { kind: "scene", scene: x.scene })}
-                  selected={pick.scene === x.scene}
-                  onClick={() => onPick({ kind: "scene", scene: x.scene })}
-                />
-              ))}
-            </div>
-          </section>
-        ))
-      ) : (
-        <>
-          <section aria-label="기본 아이콘 있음">
-            <h3>
-              기본 아이콘 있음<span>{withIcon.length}</span>
-            </h3>
-            <div className="ledTiles">{withIcon.map(appTile)}</div>
-          </section>
-          <section aria-label="그 밖의 앱">
-            <h3>
-              그 밖의 앱<span>{others.length}</span>
-            </h3>
-            <div className="ledTiles">{others.map(appTile)}</div>
-          </section>
-        </>
-      )}
+      <div className="ledGroups">
+        {pick.kind === "scene" ? (
+          GROUPS.map((g) => (
+            <section key={g} aria-label={g}>
+              <h3>
+                {g}
+                <span>{sceneOf(g).length}개</span>
+              </h3>
+              <div className="ledTiles">
+                {sceneOf(g).map((x) => (
+                  <LedTile
+                    key={x.scene}
+                    name={x.name}
+                    pic={s.led.scenes[x.scene] ?? null}
+                    hasPic={!!s.led.scenes[x.scene]}
+                    state={itemState(s, { kind: "scene", scene: x.scene })}
+                    selected={pick.scene === x.scene}
+                    onClick={() => onPick({ kind: "scene", scene: x.scene })}
+                  />
+                ))}
+              </div>
+            </section>
+          ))
+        ) : (
+          <>
+            <section aria-label="기본 아이콘 있음">
+              <h3>
+                기본 아이콘 있음<span>{withIcon.length}개</span>
+              </h3>
+              <div className="ledTiles">{withIcon.map(appTile)}</div>
+            </section>
+            <section aria-label="그 밖의 앱">
+              <h3>
+                그 밖의 앱<span>{others.length}개</span>
+              </h3>
+              <div className="ledTiles">{others.map(appTile)}</div>
+            </section>
+          </>
+        )}
+      </div>
       {pick.kind === "scene" && (
         <footer className="ledResend">
-          <p>큐브에 보이는 그림이 이 화면과 다르면 모든 장면을 다시 올려요.</p>
           <button type="button" className="ledResendBtn" onClick={onResend}>
             모든 큐브에 다시 올리기
           </button>
