@@ -24,7 +24,12 @@ async function main(): Promise<void> {
     console.error(`[server] ${(e as Error).message}`);
     process.exit(1);
   }
-  const pool = new pg.Pool({ connectionString: cfg.databaseUrl });
+  // DB가 닿지 않거나 느려도 요청이 끝없이 매달리지 않게 연결 5초 · 문장 10초로 끊는다
+  const pool = new pg.Pool({
+    connectionString: cfg.databaseUrl,
+    connectionTimeoutMillis: 5_000,
+    statement_timeout: 10_000,
+  });
   // 놀고 있던 연결이 끊겨도(DB 재시작 등) 프로세스는 계속 돈다. 다음 요청이 새 연결을 연다
   pool.on("error", (e) => console.error(`[server] db 연결 오류${codeOf(e)}`));
   if (process.argv[2] === "migrate") {

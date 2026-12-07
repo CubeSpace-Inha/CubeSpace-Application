@@ -41,18 +41,22 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   const planId = d.newId();
   // log가 꺼지면 행 자체를 만들지 않는다. 글과 초안 본문은 동의했을 때만 남긴다
   if (r.log) {
-    await d.repo.addDraft({
-      planId,
-      installId,
-      promptVersion: d.prompt.version,
-      libraryVersion: d.library.version,
-      size: r.size,
-      frame: draft.frame,
-      skills: [...new Set(draft.stages.flatMap((s) => s.skills))],
-      purpose: r.consent ? r.purpose : null,
-      draft: r.consent ? draft : null,
-      at: ctx.now,
-    });
+    try {
+      await d.repo.addDraft({
+        planId,
+        installId,
+        promptVersion: d.prompt.version,
+        libraryVersion: d.library.version,
+        size: r.size,
+        frame: draft.frame,
+        skills: [...new Set(draft.stages.flatMap((s) => s.skills))],
+        purpose: r.consent ? r.purpose : null,
+        draft: r.consent ? draft : null,
+        at: ctx.now,
+      });
+    } catch {
+      // 기록은 덤이다: 토큰을 쓴 초안은 그래도 돌려준다. 오류 글에는 용도 글이 섞일 수 있어 적지 않는다
+    }
   }
   return json(200, {
     planId,

@@ -174,6 +174,17 @@ describe("POST /drafts", () => {
     expect(logs).toContain("[server] POST drafts 502 llm");
   });
 
+  it("초안 기록을 남기지 못해도 200으로 초안을 주고 로그에 원본 오류가 없다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    s.repo.addDraft = () => Promise.reject(new Error("원본-저장-오류"));
+    const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+    expect(res.status).toBe(200);
+    expect((res.body as DraftRes).draft).toMatchObject({ frame: "dev", name: "블로그 만들기" });
+    expect(logs.join("\n")).not.toContain("원본-저장-오류");
+    expect(logs).toContain("[server] POST drafts 200 -");
+  });
+
   it("LLM 답이 틀과 맞지 않으면 502", async () => {
     for (const value of [null, answer({ frame: "nope" }), answer({ frame: "lecture" }), answer({ frame: "quick" })]) {
       const s = setup({ value });

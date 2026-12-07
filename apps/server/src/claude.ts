@@ -6,8 +6,9 @@ import { LlmError, type Llm } from "./llm";
 const count = (n: unknown): number => (typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
 
 export function claudeLlm(o: { apiKey: string; model: string }): Llm {
-  // 타임아웃은 core의 90초 안에 끝나게 80초, 재시도는 하지 않는다
-  const client = new Anthropic({ apiKey: o.apiKey, timeout: 80_000, maxRetries: 0 });
+  // 타임아웃은 core의 90초 안에 끝나게 80초, 재시도는 하지 않는다.
+  // 로그는 끈다: ANTHROPIC_LOG=debug면 SDK가 요청 본문(용도 글)을 찍는다
+  const client = new Anthropic({ apiKey: o.apiKey, timeout: 80_000, maxRetries: 0, logLevel: "off" });
   return {
     async ask(a) {
       try {

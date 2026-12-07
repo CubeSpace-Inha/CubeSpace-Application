@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const parse = vi.fn();
+const made: unknown[] = [];
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
     messages = { parse };
+    constructor(o: unknown) {
+      made.push(o);
+    }
   },
 }));
 
@@ -14,6 +18,11 @@ const ask = () => claudeLlm({ apiKey: "k", model: "m" }).ask({ system: "s", user
 beforeEach(() => parse.mockReset());
 
 describe("claudeLlm", () => {
+  it("ANTHROPIC_LOG가 있어도 요청 글이 찍히지 않게 SDK 로그를 끈다", () => {
+    claudeLlm({ apiKey: "k", model: "m" });
+    expect(made.at(-1)).toMatchObject({ logLevel: "off" });
+  });
+
   it("parsed_output과 토큰 합계를 돌려준다", async () => {
     parse.mockResolvedValue({ parsed_output: { a: 1 }, usage: { input_tokens: 10, output_tokens: 5 } });
     expect(await ask()).toEqual({ value: { a: 1 }, tokens: 15 });
