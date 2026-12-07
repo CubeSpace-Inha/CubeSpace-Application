@@ -26,7 +26,7 @@ export type LedIconName =
   | "check"
   | "alert";
 
-// 아이콘마다 시안의 굵기 · 끝 모양을 그대로 쓴다. 재생 · 멈춤만 채우고 나머지는 선이다.
+// 아이콘마다 시안의 굵기 · 끝 모양을 그대로 쓴다.
 const STROKE = {
   pen: toolStroke,
   erase: toolStroke,
@@ -62,7 +62,13 @@ function shape(name: LedIconName) {
     case "fill":
       return <path d="M4 10l6-6 6 6-6 6zM16 13.5c0 1 .7 2 1.5 2s1.5-1 1.5-2-1.5-2.5-1.5-2.5S16 12.5 16 13.5z" />;
     case "pick":
-      return <path d="M13 3.5l3.5 3.5-2 2-3.5-3.5zM11.5 5.5l-7 7V16h3.5l7-7" />;
+      return (
+        <>
+          <path d="m10.6 7.4-6.8 6.8-.8 2.8 2.8-.8 6.8-6.8" />
+          <path d="m9.3 5.9 4.8 4.8" />
+          <path fill="currentColor" d="m11 7.5 1.5-3.3a2.9 2.9 0 1 1 3.3 3.3L12.5 9z" />
+        </>
+      );
     case "mirror":
       return <path d="M10 3v14M7.5 6L3 10l4.5 4M12.5 6L17 10l-4.5 4" />;
     case "undo":

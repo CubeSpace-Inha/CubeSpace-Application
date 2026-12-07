@@ -157,6 +157,59 @@ export function LedEditor({
     },
     [pic.palette, rememberColor],
   );
+  const screenPick = useRef<AbortController | null>(null);
+  useEffect(() => () => screenPick.current?.abort(), [key, pic]);
+  const pickColor = (hex: string) => {
+    const next = addPaletteColor(pic, hex);
+    if (next.index < 0) {
+      setSt((s) => ({ ...s, note: "15색을 모두 사용 중이에요. 새 색을 쓰려면 기존 색을 하나 빼세요." }));
+      return;
+    }
+    if (next.pic === pic) setPicked(next.index);
+    else {
+      update(
+        () => next.pic,
+        () => ({ color: next.index }),
+      );
+      rememberColor(hex);
+    }
+    setTool("pen");
+  };
+  const chooseTool = async (next: Tool) => {
+    screenPick.current?.abort();
+    if (next !== "pick") {
+      setTool(next);
+      return;
+    }
+    const { EyeDropper } = window as Window & {
+      EyeDropper?: new () => { open: (options: { signal: AbortSignal }) => Promise<{ sRGBHex: string }> };
+    };
+    const gridPicker = () => {
+      setTool("pick");
+      setSt((s) => ({ ...s, note: "화면 색 선택기를 사용할 수 없어요. 편집판에서 색을 고르세요." }));
+    };
+    if (!EyeDropper) {
+      gridPicker();
+      return;
+    }
+    const request = new AbortController();
+    screenPick.current = request;
+    setPlay(null);
+    setTool("pick");
+    try {
+      const { sRGBHex } = await new EyeDropper().open({ signal: request.signal });
+      if (!request.signal.aborted) {
+        setTool(tool);
+        pickColor(sRGBHex.toUpperCase());
+      }
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if (error instanceof DOMException && error.name === "AbortError") setTool(tool);
+      else gridPicker();
+    } finally {
+      if (screenPick.current === request) screenPick.current = null;
+    }
+  };
   const value = st.reset ? null : compactPic(pic);
   const dirty = st.reset ? initial !== null : JSON.stringify(value) !== JSON.stringify(compactPic(fresh(initial).pic));
   useImperativeHandle(draftRef, () => ({ dirty, value }), [dirty, value]);
@@ -240,8 +293,9 @@ export function LedEditor({
       }
       if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
       const keys: Record<string, Tool> = { b: "pen", e: "erase", g: "fill", i: "pick" };
-      if (keys[k]) setTool(keys[k]);
-      else if (k === "m") {
+      if (keys[k]) {
+        if (!e.repeat) void chooseTool(keys[k]);
+      } else if (k === "m") {
         if (!e.repeat) setMirror((m) => !m);
       } else if (/^[1-9]$/.test(k)) {
         const number = usedColors(pic)[Number(k) - 1];
@@ -253,7 +307,7 @@ export function LedEditor({
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [pic, tool, files, setPicked]);
+  });
   const openImport = (files: File[]) => {
     setPlay(null);
     setSt((s) => ({ ...s, note: "" }));
@@ -324,7 +378,12 @@ export function LedEditor({
             {status}
           </aside>
         )}
-        <LedTools tool={activeTool} mirror={mirror} onTool={setTool} onMirror={() => setMirror(!mirror)} />
+        <LedTools
+          tool={activeTool}
+          mirror={mirror}
+          onTool={(next) => void chooseTool(next)}
+          onMirror={() => setMirror(!mirror)}
+        />
         <div className="ledStage">
           <div className="ledGrid" role="group" aria-label="8 × 8 칠하는 판" data-playing={playing ? "" : undefined}>
             {f.px.map((v, i) => (
@@ -418,19 +477,7 @@ export function LedEditor({
               (next) => ({ color: usedColors(next)[0] ?? 0 }),
             )
           }
-          onAdd={(hex) => {
-            const next = addPaletteColor(pic, hex);
-            if (next.index < 0) return;
-            if (next.pic === pic) setPicked(next.index);
-            else {
-              update(
-                () => next.pic,
-                () => ({ color: next.index }),
-              );
-              rememberColor(hex);
-            }
-            setTool("pen");
-          }}
+          onAdd={pickColor}
         />
       </div>
       <LedFrames
