@@ -94,3 +94,19 @@ it("고른 색을 바꾸면 확정한 색만 최근에 남는다", () => {
   expect(btn("색 #007AFF")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "최근 색 #FF9500 쓰기" })).toBeNull();
 });
+it("교체 창에서 펜과 다른 기존 색을 골라 그 색만 교체한다", () => {
+  const pic = paint(paint(addColor(blankPic(), "#123456"), 0, 0, 1), 0, 1, 2);
+  render(<LedEditor initial={pic} onSave={() => {}} />);
+  click("기존 색 교체");
+  click("#007AFF");
+  click("기존 색 고르기");
+  click("기존 색 2, #123456");
+  expect(screen.getByRole("img", { name: "기존 색 #123456" })).toBeTruthy();
+  expect(screen.getByRole("img", { name: "새 색 #007AFF" })).toBeTruthy();
+  expect(btn("1행 2열").style.background).toBe("rgb(18, 52, 86)");
+  click("교체");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 255, 255)");
+  expect(btn("1행 2열").style.background).toBe("rgb(0, 122, 255)");
+  click("되돌리기");
+  expect(btn("1행 2열").style.background).toBe("rgb(18, 52, 86)");
+});

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { NEXT_COLORS } from "../model/picEdit";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { HsvPicker } from "./HsvPicker";
@@ -25,21 +25,83 @@ function toHsv(hex: string) {
   return { h: (h * 60 + 360) % 360, sv: [v ? delta / v : 0, v] as [number, number] };
 }
 export function ColorAdd({
-  initial,
+  source,
   unavailable,
   onPick,
   onClose,
 }: {
-  initial?: string;
+  source?: { palette: string[]; index: number; choose: (index: number) => void };
   unavailable: string[];
   onPick: (hex: string) => void;
   onClose: () => void;
 }) {
+  const initial = source?.palette[source.index - 1]?.toUpperCase();
+  const [choosingSource, setChoosingSource] = useState(false);
+  const target = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const popup = ref.current;
+    const palette = popup?.parentElement;
+    const anchor = palette?.querySelector<HTMLElement>('button[aria-haspopup="dialog"][aria-expanded="true"]');
+    if (!popup || !palette || !anchor) return;
+    const containers: HTMLElement[] = [];
+    for (let el = palette.parentElement; el; el = el.parentElement) {
+      containers.push(el);
+    }
+    const place = () => {
+      const bounds = palette.getBoundingClientRect();
+      const button = anchor.getBoundingClientRect();
+      let left = 0,
+        right = window.innerWidth,
+        upper = 0,
+        lower = window.innerHeight;
+      for (const el of containers) {
+        const style = getComputedStyle(el);
+        if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+        const box = el.getBoundingClientRect();
+        if (style.overflowX !== "visible") {
+          left = Math.max(left, box.left + el.clientLeft);
+          right = Math.min(right, box.left + el.clientLeft + el.clientWidth);
+        }
+        if (style.overflowY !== "visible") {
+          upper = Math.max(upper, box.top + el.clientTop);
+          lower = Math.min(lower, box.top + el.clientTop + el.clientHeight);
+        }
+      }
+      const width = 188,
+        gap = 12,
+        edge = 4;
+      const side =
+        bounds.left - left >= width + gap + edge
+          ? "left"
+          : right - bounds.right >= width + gap + edge
+            ? "right"
+            : "below";
+      popup.dataset.side = side;
+      const mid = button.top + button.height / 2;
+      const top = Math.max(upper + edge, Math.min(mid - popup.offsetHeight / 2, lower - popup.offsetHeight - edge));
+      popup.style.setProperty("--popup-top", top - bounds.top + "px");
+      popup.style.setProperty("--tail-y", mid - top + "px");
+      popup.style.setProperty("--tail-x", button.left + button.width / 2 - bounds.left + "px");
+    };
+    place();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    observer?.observe(popup);
+    observer?.observe(palette);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, []);
   useDialogFocus(ref, onClose);
   useEffect(() => {
     const outside = (e: PointerEvent) => {
-      if (e.target instanceof Node && !ref.current?.parentElement?.contains(e.target)) onClose();
+      if (!(e.target instanceof Element) || ref.current?.contains(e.target)) return;
+      const trigger = e.target.closest('button[aria-haspopup="dialog"]');
+      if (!trigger || !ref.current?.parentElement?.contains(trigger)) onClose();
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
@@ -58,13 +120,24 @@ export function ColorAdd({
       </header>
       {initial && (
         <div className="ledReplacePreview">
-          <div>
+          <button
+            type="button"
+            aria-label="기존 색 고르기"
+            aria-pressed={choosingSource}
+            onClick={() => setChoosingSource(true)}
+          >
             <span>기존 색</span>
             <i role="img" aria-label={`기존 색 ${initial}`} style={{ backgroundColor: initial }} />
             <code>{initial}</code>
-          </div>
+          </button>
           <LedIcon name="arrowRight" size={16} />
-          <div>
+          <button
+            ref={target}
+            type="button"
+            aria-label="새 색 고르기"
+            aria-pressed={!choosingSource}
+            onClick={() => setChoosingSource(false)}
+          >
             <span>새 색</span>
             <i
               role="img"
@@ -73,38 +146,59 @@ export function ColorAdd({
               data-empty={!pending || undefined}
             />
             <code>{pending ?? "미선택"}</code>
-          </div>
+          </button>
         </div>
       )}
-      <div className="ledSamples">
-        {NEXT_COLORS.map((hex) => (
-          <button
-            key={hex}
-            aria-label={hex}
-            style={{ background: hex }}
-            aria-pressed={pending === hex}
-            disabled={unavailable.some((c) => c.toUpperCase() === hex)}
-            onClick={() => {
-              setPending(hex);
-              setPicker(toHsv(hex));
-            }}
-          />
-        ))}
-      </div>
-      <button className="ledCustomColor" aria-expanded={custom} onClick={() => setCustom(!custom)}>
-        <i />
-        직접 고르기
-        <LedIcon name="chevronDown" size={11} />
-      </button>
-      {custom && (
-        <HsvPicker
-          hue={picker.h}
-          sv={picker.sv}
-          onChange={(h, v) => {
-            setPicker({ h, sv: v });
-            setPending(hsv(h, v));
-          }}
-        />
+      {choosingSource && source ? (
+        <div className="ledSamples" role="group" aria-label="그림의 팔레트">
+          {source.palette.map((hex, i) => (
+            <button
+              key={i}
+              aria-label={`기존 색 ${i + 1}, ${hex.toUpperCase()}`}
+              aria-pressed={source.index === i + 1}
+              style={{ background: hex }}
+              onClick={() => {
+                source.choose(i + 1);
+                if (!pending) setPicker(toHsv(hex));
+                setChoosingSource(false);
+                target.current?.focus();
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="ledSamples">
+            {NEXT_COLORS.map((hex) => (
+              <button
+                key={hex}
+                aria-label={hex}
+                style={{ background: hex }}
+                aria-pressed={pending === hex}
+                disabled={unavailable.some((c) => c.toUpperCase() === hex)}
+                onClick={() => {
+                  setPending(hex);
+                  setPicker(toHsv(hex));
+                }}
+              />
+            ))}
+          </div>
+          <button className="ledCustomColor" aria-expanded={custom} onClick={() => setCustom(!custom)}>
+            <i />
+            직접 고르기
+            <LedIcon name="chevronDown" size={11} />
+          </button>
+          {custom && (
+            <HsvPicker
+              hue={picker.h}
+              sv={picker.sv}
+              onChange={(h, v) => {
+                setPicker({ h, sv: v });
+                setPending(hsv(h, v));
+              }}
+            />
+          )}
+        </>
       )}
       <footer>
         {!initial && (
@@ -114,7 +208,7 @@ export function ColorAdd({
           </>
         )}
         <button
-          disabled={!pending || pending === initial}
+          disabled={choosingSource || !pending || pending === initial}
           onClick={() => {
             if (pending) onPick(pending);
           }}

@@ -402,9 +402,9 @@ export function LedEditor({
             setPicked(n);
             setTool("pen");
           }}
-          onChange={(hex) => {
-            if (hex.toUpperCase() === pic.palette[color - 1].toUpperCase()) return;
-            update((p) => setColor(p, color - 1, hex));
+          onChange={(index, hex) => {
+            if (hex.toUpperCase() === pic.palette[index - 1].toUpperCase()) return;
+            update((p) => setColor(p, index - 1, hex));
             rememberColor(hex);
           }}
           onRemove={() => update((p) => removeColor(p, color - 1))}

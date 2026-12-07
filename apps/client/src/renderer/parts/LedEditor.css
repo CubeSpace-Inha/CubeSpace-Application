@@ -523,8 +523,9 @@
 }
 .ledColorAdd {
   position: absolute;
-  bottom: 50px;
-  left: -10px;
+  top: var(--popup-top, 0);
+  right: calc(100% + 12px);
+  isolation: isolate;
   z-index: 3;
   width: 188px;
   box-sizing: border-box;
@@ -536,6 +537,42 @@
     0 0 0 0.5px var(--mat-line),
     0 14px 40px -10px rgba(0, 0, 0, 0.3);
   font-size: 12px;
+}
+.ledColorAdd::before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  top: clamp(12px, calc(var(--tail-y, 24px) - 5px), calc(100% - 22px));
+  right: -5px;
+  background: var(--mat);
+  border-top: 1px solid var(--mat-line);
+  border-right: 1px solid var(--mat-line);
+}
+.ledColorAdd[data-side="right"] {
+  right: auto;
+  left: calc(100% + 12px);
+}
+.ledColorAdd[data-side="right"]::before {
+  right: auto;
+  left: -5px;
+  transform: rotate(225deg);
+}
+.ledColorAdd[data-side="below"] {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  margin-top: 4px;
+}
+.ledColorAdd[data-side="below"]::before {
+  top: -5px;
+  right: auto;
+  left: clamp(8px, calc(var(--tail-x) - 17px), calc(100% - 18px));
+  transform: rotate(-45deg);
+}
+.ledColorAdd[data-side="below"] .ledSamples {
+  grid-template-columns: repeat(auto-fit, 24px);
 }
 .ledColorAdd header {
   justify-content: space-between;
@@ -549,10 +586,15 @@
   border-bottom: 1px solid var(--line);
   color: var(--ink2);
 }
-.ledReplacePreview > div {
+.ledReplacePreview > button {
+  border-radius: 7px;
+  padding-block: 4px;
   display: grid;
   justify-items: center;
   gap: 4px;
+}
+.ledReplacePreview > button[aria-pressed="true"] {
+  background: var(--accent-t);
 }
 .ledReplacePreview i {
   width: 32px;

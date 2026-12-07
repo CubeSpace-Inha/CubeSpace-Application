@@ -9,12 +9,13 @@ type Props = {
   erasing: boolean;
   recent: string[];
   onPick: (n: number) => void;
-  onChange: (hex: string) => void;
+  onChange: (index: number, hex: string) => void;
   onRemove: () => void;
   onAdd: (hex: string) => void;
 };
 export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
-  const [open, setOpen] = useState<"edit" | "add" | null>(null);
+  const [open, setOpen] = useState<number | "add" | null>(null);
+  const editing = typeof open === "number";
   const hex = pic.palette[color - 1].toUpperCase(),
     used = usedColors(pic),
     extras = recentColors(pic, recent);
@@ -73,18 +74,18 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
       <button
         className="ledReplaceColor"
         aria-haspopup="dialog"
-        aria-expanded={open === "edit"}
-        onClick={() => setOpen(open === "edit" ? null : "edit")}
+        aria-expanded={editing}
+        onClick={() => setOpen(editing ? null : color)}
       >
         <LedIcon name="pen" size={14} />
         기존 색 교체
       </button>
       {open && (
         <ColorAdd
-          key={open}
-          initial={open === "edit" ? hex : undefined}
+          key={editing ? "edit" : "add"}
+          source={editing ? { palette: pic.palette, index: open, choose: setOpen } : undefined}
           unavailable={
-            open === "edit"
+            editing
               ? []
               : pic.palette.filter(
                   (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),
@@ -92,7 +93,7 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
           }
           onClose={() => setOpen(null)}
           onPick={(hex) => {
-            if (open === "edit") onChange(hex);
+            if (editing) onChange(open, hex);
             else onAdd(hex);
             setOpen(null);
           }}
