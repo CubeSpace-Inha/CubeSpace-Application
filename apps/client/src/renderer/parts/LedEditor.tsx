@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import { addColor, blankPic, nextColor, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
-import { importNote, insertImages, sortImageFiles } from "../model/imageToPic";
+import { importNote, insertConverted, convertFrames, DEFAULT_PREFS, sortImageFiles } from "../model/imageToPic";
 import { readImageFrames } from "./readImage";
 import { LedFrames } from "./LedFrames";
 import { LedIcon } from "./LedIcon";
@@ -111,7 +111,14 @@ export function LedEditor({
       if (!frames.length) return setErr("이미지를 읽지 못했어요");
       setPlay(null);
       setSt((s) => {
-        const r = insertImages(s.pic, Math.min(at, s.pic.frames.length - 1), frames);
+        const c = convertFrames(frames, DEFAULT_PREFS, {}, s.pic);
+        const r = insertConverted(
+          s.pic,
+          Math.min(at, s.pic.frames.length - 1),
+          c,
+          frames.map((f) => f.ms),
+          frames.length - c.px.length,
+        );
         return {
           ...s,
           pic: r.pic,

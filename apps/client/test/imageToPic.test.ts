@@ -1,3 +1,4 @@
+import icons from "../../../docs/LED아이콘_8x8_RGB.json";
 import { checkPic } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import {
@@ -5,13 +6,28 @@ import {
   fitFrame,
   removeBackground,
   type FrameAdjust,
-  imageToPic,
+  convertFrames,
+  DEFAULT_PREFS,
   importNote,
-  insertImages,
+  insertConverted,
   sortImageFiles,
   type ImageFrame,
 } from "../src/renderer/model/imageToPic";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
+
+function insertImages(p: ReturnType<typeof blankPic>, at: number, frames: ImageFrame[]) {
+  const c = convertFrames(frames, { ...DEFAULT_PREFS, removeBg: false }, {}, p);
+  return insertConverted(
+    p,
+    at,
+    c,
+    frames.map((f) => f.ms),
+    frames.length - c.px.length,
+  );
+}
+function imageToPic(frames: ImageFrame[], loop: boolean) {
+  return insertImages({ ...blankPic(), loop }, 0, frames).pic;
+}
 
 type Px = [number, number, number, number];
 
@@ -88,41 +104,39 @@ it("아주 어두운 칸은 불투명해도 꺼짐", () => {
   expect(q.frames[0].px.slice(0, 8)).toEqual([0, 0, 0, 0, 1, 1, 1, 1]);
 });
 
-// docs/LED아이콘_8x8_RGB.json의 chrome. "."은 꺼짐
-const CHROME = ["..RRRR..", ".RRRRRR.", "GGRWWRRY", "GGWBBWYY", "GGWBBWYY", "GGGWWYYY", ".GGGYYY.", "..GGYY.."];
-const CHROME_RGB: Record<string, [number, number, number]> = {
-  ".": [0, 0, 0],
-  R: [234, 67, 53],
-  G: [52, 168, 83],
-  Y: [251, 188, 5],
-  B: [66, 133, 244],
-  W: [245, 246, 248],
-};
-const CHROME_HEX: Record<string, string> = { R: "#EA4335", G: "#34A853", Y: "#FBBC05", B: "#4285F4", W: "#F5F6F8" };
-
-// 8 × 8 아이콘을 side 크기로 그린다. 칸 한 변 scale 픽셀, 왼쪽 위로 off만큼 밀고, 칸 왼쪽 · 위에 gap 픽셀 검은 틈
-const drawIcon = (side: number, scale: number, off: number, gap = 0) =>
-  img(side, side, (x, y) => {
-    const fx = (x - off) / scale;
-    const fy = (y - off) / scale;
-    const cx = Math.floor(fx);
-    const cy = Math.floor(fy);
-    const inside = cx >= 0 && cy >= 0 && cx < 8 && cy < 8 && fx - cx >= gap / scale && fy - cy >= gap / scale;
-    return [...(inside ? CHROME_RGB[CHROME[cy][cx]] : CHROME_RGB["."]), 255] as Px;
+it.each(
+  Object.entries(icons.patterns).flatMap(([name, rows]) =>
+    [
+      [64, 7.5, 2, 0],
+      [64, 8, 0, 1],
+      [256, 30, 8, 0],
+    ].map(([side, scale, off, gap]) => ({ name, rows, side, scale, off, gap })),
+  ),
+)("$name 아이콘 $side px · 틈 $gap 의 팔레트와 64칸을 복원한다", ({ rows, side, scale, off, gap }) => {
+  const palette: Record<string, number[]> = icons.palette;
+  const f = img(side, side, (x, y) => {
+    const fx = (x - off) / scale,
+      fy = (y - off) / scale;
+    const cx = Math.floor(fx),
+      cy = Math.floor(fy);
+    const ch = fx - cx >= gap / scale && fy - cy >= gap / scale ? rows[cy]?.[cx] : undefined;
+    return [...palette[ch ?? "."], 255] as Px;
   });
-
-it.each([
-  ["격자와 어긋난 64px", drawIcon(64, 7.5, 2)],
-  ["칸 사이 틈이 있는 64px", drawIcon(64, 8, 0, 1)],
-  ["격자와 어긋난 256px", drawIcon(256, 30, 8)],
-])("%s 아이콘은 섞인 색 없이 원래 색으로 돌아온다", (_, f) => {
   const p = imageToPic([f], true);
-  expect([...p.palette].sort()).toEqual(Object.values(CHROME_HEX).sort());
-  const got = p.frames[0].px.map((v) => (v === 0 ? "." : p.palette[v - 1]));
-  const want = CHROME.join("")
+  const expected = rows
+    .join("")
     .split("")
-    .map((ch) => (ch === "." ? "." : CHROME_HEX[ch]));
-  expect(got).toEqual(want);
+    .map((ch) =>
+      ch === "."
+        ? null
+        : "#" +
+          palette[ch]
+            .map((v) => v.toString(16).padStart(2, "0"))
+            .join("")
+            .toUpperCase(),
+    );
+  expect(new Set(p.palette)).toEqual(new Set(expected.filter(Boolean)));
+  expect(p.frames[0].px.map((v) => p.palette[v - 1] ?? null)).toEqual(expected);
 });
 
 it("보이는 픽셀이 더 많으면 색이 여러 무리로 흩어져도 켠다", () => {
@@ -261,4 +275,104 @@ it("adjustFrame: 0이면 그대로, 밝기 · 대비 · 채도가 시안 필터 
   expect(px({ bright: 50 })).toEqual([200, 255, 255]);
   expect(px({ contrast: -50 })).toEqual([128, 128, 128]);
   expect(px({ sat: -50 })).toEqual(Array(3).fill(Math.round(0.299 * 100 + 0.587 * 150 + 0.114 * 200)));
+});
+
+const gradientIcon = () =>
+  // 64 × 64, 둘레 4px 투명, 대각선 5색 그라데이션(#6a4fd0 → #a23aa8 → #e0457a → #f7984f → #f9c55e), 가운데 반지름 12 흰 원
+  img(64, 64, (x, y) => {
+    if (Math.min(x, y, 63 - x, 63 - y) < 4) return [0, 0, 0, 0];
+    if (Math.hypot(x - 31.5, y - 31.5) <= 12) return [255, 255, 255, 255];
+    const stops = [
+      [106, 79, 208],
+      [162, 58, 168],
+      [224, 69, 122],
+      [247, 152, 79],
+      [249, 197, 94],
+    ];
+    const t = ((x + y) * 4) / 126,
+      n = Math.floor(t);
+    return [...stops[n].map((v, i) => Math.round(v + (stops[n + 1][i] - v) * (t - n))), 255] as Px;
+  });
+
+it("자동 색 수: 그라데이션 아이콘은 4~6색이고 가운데 흰 원이 흰색으로 남는다", () => {
+  const c = convertFrames([gradientIcon()], { ...DEFAULT_PREFS, removeBg: false }, {}, blankPic());
+  expect(c.palette.length).toBeGreaterThanOrEqual(4);
+  expect(c.palette.length).toBeLessThanOrEqual(6);
+  const white = c.px[0][3 * 8 + 3];
+  expect(c.palette[white - 1]).toMatch(/^#F[0-9A-F]F[0-9A-F]F[0-9A-F]$/);
+  expect([c.px[0][3 * 8 + 4], c.px[0][4 * 8 + 3], c.px[0][4 * 8 + 4]]).toEqual([white, white, white]);
+  expect(c.auto).toBe(c.palette.length);
+});
+
+it("색 수를 고르면 그 수, 끼울 때는 남은 자리까지만", () => {
+  const g = [gradientIcon()];
+  expect(convertFrames(g, { ...DEFAULT_PREFS, count: 3 }, {}, blankPic()).palette).toHaveLength(3);
+  const base = {
+    ...blankPic(),
+    palette: Array.from({ length: 13 }, (_, i) => `#0000${(i + 16).toString(16)}`.toUpperCase()),
+  };
+  const based = paint(base, 0, 0, 1);
+  const c = convertFrames(g, { ...DEFAULT_PREFS, count: 5 }, {}, based);
+  expect(c.added).toBeLessThanOrEqual(2);
+  expect(c.palette.slice(0, 13)).toEqual(based.palette);
+});
+
+it("지금 색만: 새 색 없이 지금 팔레트 중 가까운 색으로", () => {
+  const base = paint({ ...blankPic(), palette: ["#FFFFFF", "#FF0000"] }, 0, 0, 1);
+  const c = convertFrames(
+    [img(64, 64, () => [250, 10, 10, 255])],
+    { ...DEFAULT_PREFS, keepColors: true, removeBg: false },
+    {},
+    base,
+  );
+  expect(c.palette).toEqual(["#FFFFFF", "#FF0000"]);
+  expect(c.added).toBe(0);
+  expect(c.px[0].every((v) => v === 2)).toBe(true);
+});
+
+it("남은 색 자리가 0이면 색 수와 상관없이 지금 색으로만", () => {
+  const full = paint(
+    {
+      ...blankPic(),
+      palette: Array.from({ length: 15 }, (_, i) =>
+        i === 0 ? "#FF0000" : `#00${(i * 16).toString(16).padStart(2, "0")}00`.toUpperCase(),
+      ),
+    },
+    0,
+    0,
+    1,
+  );
+  const c = convertFrames(
+    [img(64, 64, () => [0, 0, 255, 255])],
+    { ...DEFAULT_PREFS, count: 4, removeBg: false },
+    {},
+    full,
+  );
+  expect(c.palette).toEqual(full.palette);
+  expect(c.added).toBe(0);
+});
+
+it("장마다 고친 값은 그 장에만 적용된다", () => {
+  const red = img(64, 64, () => [200, 0, 0, 255]);
+  const c = convertFrames([red, red], { ...DEFAULT_PREFS, removeBg: false }, { 1: { bright: -25 } }, blankPic());
+  expect(c.px[0][0]).not.toBe(0);
+  expect(c.palette[c.px[0][0] - 1]).not.toBe(c.palette[c.px[1][0] - 1]);
+});
+
+it("끼울 때 이미 칠한 칸의 번호와 색이 바뀌지 않는다", () => {
+  const p = paint(paint({ ...blankPic(), palette: ["#FFFFFF", "#00FF00"] }, 0, 5, 2), 0, 6, 1);
+  const c = convertFrames([gradientIcon()], DEFAULT_PREFS, {}, p);
+  const r = insertConverted(p, 0, c, [0], 0);
+  expect(r.pic.frames[0]).toEqual(p.frames[0]);
+  expect(r.pic.palette.slice(0, 2)).toEqual(p.palette);
+  expect(r.first).toBe(1);
+});
+
+it("배경 지우기가 켜지면 흰 바탕 아이콘의 바탕 칸이 꺼진다", () => {
+  const f = img(64, 64, (x, y) => (x >= 16 && x < 48 && y >= 16 && y < 48 ? [255, 0, 0, 255] : [255, 255, 255, 255]));
+  const on = convertFrames([f], DEFAULT_PREFS, {}, blankPic());
+  expect(on.px[0][0]).toBe(0);
+  expect(on.palette).toEqual(["#FF0000"]);
+  const off = convertFrames([f], { ...DEFAULT_PREFS, removeBg: false }, {}, blankPic());
+  expect(off.px[0][0]).not.toBe(0);
 });
