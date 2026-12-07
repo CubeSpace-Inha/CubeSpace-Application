@@ -1,0 +1,261 @@
+.importWrap {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(780px, calc(100vw - 24px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100vh - 24px);
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: var(--ink);
+  background: none;
+}
+.importWrap::backdrop {
+  background: transparent;
+}
+.importWrap button:focus-visible,
+.importPan:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.importWrap button:disabled {
+  opacity: 0.4;
+}
+.importCard {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px 16px;
+  border-radius: 14px;
+  background: var(--mat);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    0 0 0 0.5px var(--mat-line),
+    var(--pop-shadow);
+}
+.importCard header,
+.importPair,
+.importInfo,
+.importSwitches,
+.importSwitches label,
+.importAdjust footer {
+  display: flex;
+  align-items: center;
+}
+.importCard header {
+  justify-content: space-between;
+}
+.importCard h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.importCard header button,
+.importGridBtn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+}
+.importBody {
+  display: flex;
+  gap: 16px;
+}
+.importPreview {
+  flex: 0 0 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.importPair {
+  gap: 8px;
+  color: var(--faint);
+}
+.importSource,
+.importResult {
+  width: 150px;
+  height: 150px;
+  box-sizing: border-box;
+  flex: none;
+}
+.importSource {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--raise);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.importSource[data-empty="true"] {
+  background: transparent;
+  border: 1.5px dashed var(--line2);
+  box-shadow: none;
+}
+.importPick,
+.importAdjust footer button:last-child {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+.importPick {
+  height: 26px;
+  border-radius: 7px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.importPan {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+.importPan[data-dragging="true"] {
+  cursor: grabbing;
+}
+.importPan canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.importPan[data-grid="true"]:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.45) 1px, transparent 1px);
+  background-size: 18.75px 18.75px;
+  pointer-events: none;
+}
+.importGridBtn {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--thumb);
+  color: var(--ink2);
+  box-shadow: var(--thumb-shadow);
+}
+.importGridBtn[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}
+.importResult {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 2.5px;
+  padding: 10px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, var(--hw2), var(--hw));
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 12px 24px -14px rgba(20, 22, 36, 0.6);
+}
+.importResult i {
+  border-radius: 2.5px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.importInfo {
+  height: 28px;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.importInfo span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.importInfo b {
+  font-weight: 600;
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+.importAdjust {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.importSliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 22px;
+}
+.importSwitches {
+  gap: 22px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--ink2);
+}
+.importSliders[data-empty="true"],
+.importSwitches[data-empty="true"] {
+  opacity: 0.4;
+}
+.importSwitches label {
+  gap: 10px;
+}
+.importAdjust footer {
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+.importAdjust footer button {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--sunk);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.importAdjust footer button:first-child {
+  margin-right: auto;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 0 2px;
+}
+.importAdjust footer button:last-child {
+  padding: 0 16px;
+  color: white;
+  background: var(--accent);
+}
+.importCard button:active {
+  opacity: 0.75;
+}
+@media (max-width: 650px) {
+  .importWrap {
+    overflow: auto;
+  }
+  .importBody {
+    flex-direction: column;
+  }
+  .importPreview {
+    flex-basis: auto;
+  }
+  .importAdjust {
+    padding-left: 0;
+    border-left: 0;
+  }
+}

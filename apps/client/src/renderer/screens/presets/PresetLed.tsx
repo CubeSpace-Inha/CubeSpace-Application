@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FrameId, LedPic } from "@cubespace/protocol";
 import { frameIcon } from "../../model/held";
 import { Face } from "../../parts/Face";
-import { LedEditor } from "../../parts/LedEditor";
+import { LedEditor, DEFAULT_MEMO } from "../../parts/LedEditor";
 import { PicView } from "../../parts/PicView";
 
 // 프리셋 머리의 아이콘 자리. 그림이 있으면 그 그림을, 없으면 틀 아이콘을 보이고, 누르면 머리 아래에 편집기가 펼쳐진다.
@@ -20,6 +20,7 @@ export function PresetLed({
   disabled?: boolean; // 저장하는 동안은 잠근다
   onSave: (p: LedPic | null) => void;
 }) {
+  const [memo, setMemo] = useState(DEFAULT_MEMO);
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -41,7 +42,14 @@ export function PresetLed({
       {open && !disabled && (
         <div className="ledOpen">
           {/* 칸 머리의 '저장'(프리셋 저장)과 헷갈려 칠한 것을 잃지 않게 이름을 달리한다 */}
-          <LedEditor initial={pic ?? null} saveLabel="LED 적용" onSave={onSave} onReset={() => onSave(null)} />
+          <LedEditor
+            memo={memo}
+            onMemo={setMemo}
+            initial={pic ?? null}
+            saveLabel="LED 적용"
+            onSave={onSave}
+            onReset={() => onSave(null)}
+          />
         </div>
       )}
     </>

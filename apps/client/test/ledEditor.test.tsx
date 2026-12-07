@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { LedPic } from "@cubespace/protocol";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readImageFrames } from "../src/renderer/parts/readImage";
-import { LedEditor } from "../src/renderer/parts/LedEditor";
+import { LedEditor, DEFAULT_MEMO } from "../src/renderer/parts/LedEditor";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
 
 afterEach(() => {
@@ -32,7 +32,14 @@ beforeEach(() => {
   vi.mocked(readImageFrames).mockImplementation(fakeRead);
 });
 const file = (name: string, type = "image/png") => new File(["x"], name, { type });
-const pick = (files: File[]) => fireEvent.change(screen.getByTestId("led-file"), { target: { files } });
+const pick = (files: File[]) => {
+  fireEvent.click(btn("이미지 넣기"));
+  fireEvent.change(screen.getByTestId("led-file"), { target: { files } });
+};
+const confirmImport = async () => {
+  await screen.findByLabelText("담을 위치");
+  fireEvent.click(btn("넣기"));
+};
 
 const btn = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 
@@ -116,6 +123,12 @@ it("'이미지 넣기'는 키보드로 닿는 단추다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   const b = btn("이미지 넣기");
   b.focus();
+  expect(document.activeElement).toBe(b);
+  fireEvent.click(b);
+  expect(document.activeElement).toBe(btn("닫기"));
+  fireEvent.keyDown(btn("닫기"), { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(btn("취소"));
+  fireEvent.keyDown(btn("취소"), { key: "Escape" });
   expect(document.activeElement).toBe(b);
 });
 
@@ -205,25 +218,29 @@ it("앞 장 흐리게: 2장에서 1장의 칸이 흐리게 보이고 저장 그�
 });
 
 it("앞 장 흐리게: 1장에서는 반복이면 마지막 장, 반복이 꺼지면 없음", () => {
-  const { rerender } = render(<LedEditor initial={twoFrames()} onion onSave={() => {}} />);
+  const { rerender } = render(
+    <LedEditor initial={twoFrames()} memo={{ ...DEFAULT_MEMO, onion: true }} onSave={() => {}} />,
+  );
   expect(btn("1행 2열").hasAttribute("data-ghost")).toBe(true);
-  rerender(<LedEditor initial={{ ...twoFrames(), loop: false }} onion onSave={() => {}} />);
+  rerender(
+    <LedEditor initial={{ ...twoFrames(), loop: false }} memo={{ ...DEFAULT_MEMO, onion: true }} onSave={() => {}} />,
+  );
   expect(btn("1행 2열").hasAttribute("data-ghost")).toBe(false);
 });
 
 it("앞 장 흐리게: 흐리게 그릴 칸이 하나도 없으면 '흐린 칸은' 안내가 없다", () => {
   const same = paint(addFrame(paint(blankPic(), 0, 0, 1)), 1, 0, 1); // 두 장 모두 1행1열만 켜짐
-  render(<LedEditor initial={same} onion onSave={() => {}} />);
+  render(<LedEditor initial={same} memo={{ ...DEFAULT_MEMO, onion: true }} onSave={() => {}} />);
   expect(screen.queryByText("흐린 칸은", { exact: false })).toBeNull();
   expect(document.querySelector("[data-ghost]")).toBeNull();
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
-it("onion prop을 주면 누를 때 onOnionChange를 부른다", () => {
+it("memo를 주면 앞 장 흐리게를 누를 때 onMemo를 부른다", () => {
   const onOnionChange = vi.fn();
-  render(<LedEditor initial={twoFrames()} onion={false} onOnionChange={onOnionChange} onSave={() => {}} />);
+  render(<LedEditor initial={twoFrames()} memo={DEFAULT_MEMO} onMemo={onOnionChange} onSave={() => {}} />);
   fireEvent.click(btn("앞 장 흐리게"));
-  expect(onOnionChange).toHaveBeenCalledWith(true);
+  expect(onOnionChange).toHaveBeenCalledWith({ ...DEFAULT_MEMO, onion: true });
 });
 
 it("재생: 장 시간대로 판이 넘어가고, 재생 중 칠하기는 막힌다", async () => {
@@ -275,6 +292,7 @@ it("여러 이미지는 파일 이름 순서(숫자는 크기대로)로 장이 �
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
   pick([file("10-blue.png"), file("2-red.png")]);
+  await confirmImport();
   expect(await screen.findByText("이미지 2장을 1~2장에 넣었어요.")).toBeTruthy();
   fireEvent.click(btn("저장"));
   const p = onSave.mock.calls[0][0] as LedPic;
@@ -286,6 +304,7 @@ it("그림이 있으면 지금 장 뒤에 끼우고, GIF의 장은 그 파일 �
   const onSave = vi.fn();
   render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
   pick([file("2-anim.gif", "image/gif"), file("1-red.png")]);
+  await confirmImport();
   expect(await screen.findByText("이미지 3장을 2~4장에 넣었어요.")).toBeTruthy();
   expect(btn("2장, 0.1초").getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(btn("저장"));
@@ -298,9 +317,11 @@ it("그림이 있으면 지금 장 뒤에 끼우고, GIF의 장은 그 파일 �
 it("못 읽은 파일은 세어 알리고, 하나도 못 읽으면 실패 문구", async () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   pick([file("bad.png"), file("red.png")]);
+  await confirmImport();
   expect(await screen.findByText("이미지 1장을 1장에 넣었어요. 1장은 읽지 못했어요.")).toBeTruthy();
   pick([file("bad.png")]);
   expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
+  fireEvent.click(btn("닫기"));
   expect(btn("1장, 0.1초")).toBeTruthy(); // 앞에 넣은 한 장 그대로, 늘지 않음
   expect(screen.queryByRole("button", { name: /^2장/ })).toBeNull();
 });
@@ -321,6 +342,7 @@ it("이미지가 아닌 파일을 끌어 놓으면 아무것도 바뀌지 않는
 it("이미지 파일을 끌어 놓으면 고른 것과 같이 들어간다", async () => {
   const { container } = render(<LedEditor initial={null} onSave={() => {}} />);
   fireEvent.drop(container.firstElementChild!, { dataTransfer: { types: ["Files"], files: [file("red.png")] } });
+  await confirmImport();
   expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
 });
 
@@ -354,6 +376,7 @@ it("읽는 동안 initial이 바뀌면 읽은 결과를 버린다", async () => 
   const { rerender } = render(<LedEditor initial={null} onSave={onSave} />);
   pick([file("red.png")]);
   rerender(<LedEditor initial={next} onSave={onSave} />);
+  expect(screen.queryByRole("dialog")).toBeNull();
   await act(async () => release([px(RED, 0)]));
   expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(btn("저장"));
@@ -364,6 +387,7 @@ it("GIF가 먼저 오는 파일 순서에서도 GIF의 장은 그 파일 자리�
   const onSave = vi.fn();
   render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
   pick([file("3-blue.png"), file("1-anim.gif", "image/gif"), file("2-red.png")]);
+  await confirmImport();
   expect(await screen.findByText("이미지 4장을 2~5장에 넣었어요.")).toBeTruthy();
   fireEvent.click(btn("저장"));
   const p = onSave.mock.calls[0][0] as LedPic;
@@ -384,10 +408,12 @@ it("재생 중 장을 옮기면 재생이 멈춘다", async () => {
 it("모두 못 읽으면 앞의 성공 줄은 사라지고, 편집하면 알림도 사라진다", async () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   pick([file("red.png")]);
+  await confirmImport();
   expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
   pick([file("bad.png")]);
   expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
   expect(screen.queryByRole("status")).toBeNull();
+  fireEvent.click(btn("취소"));
   fireEvent.click(btn("1행 1열"));
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -406,6 +432,7 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
   fireEvent.click(btn("색 추가"));
   fireEvent.click(btn("색 2"));
   pick([file("red.png")]);
+  await confirmImport();
   await screen.findByText("이미지 1장을 1장에 넣었어요.");
   const input = screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기");
   expect(input.value).toMatch(/^#[0-9a-f]{6}$/);

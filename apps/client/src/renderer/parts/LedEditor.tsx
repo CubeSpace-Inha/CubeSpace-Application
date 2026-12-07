@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import { addColor, blankPic, nextColor, paint, prevFrameIndex, removeColor, setColor } from "../model/picEdit";
-import { importNote, insertConverted, convertFrames, DEFAULT_PREFS, sortImageFiles } from "../model/imageToPic";
-import { readImageFrames } from "./readImage";
+import { importNote, insertConverted, type ImportPrefs, DEFAULT_PREFS, sortImageFiles } from "../model/imageToPic";
+import { ImageImport } from "./ImageImport";
+export type EditorMemo = { onion: boolean; recent: string[]; importPrefs: ImportPrefs };
+export const DEFAULT_MEMO: EditorMemo = { onion: false, recent: [], importPrefs: DEFAULT_PREFS };
 import { LedFrames } from "./LedFrames";
 import { LedIcon } from "./LedIcon";
 import "./LedEditor.css";
@@ -21,36 +23,32 @@ export function LedEditor({
   saveLabel = "저장",
   onSave,
   onReset,
-  onion: onionProp,
-  onOnionChange,
+  memo: outerMemo,
+  onMemo,
 }: {
   initial: LedPic | null;
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void;
   onReset?: () => void;
-  onion?: boolean; // 주면 부르는 쪽이 값을 쥔다(항목을 바꿔도 유지). 안 주면 편집기 안 상태
-  onOnionChange?: (on: boolean) => void;
+  memo?: EditorMemo;
+  onMemo?: (m: EditorMemo) => void;
 }) {
   const [st, setSt] = useState(() => fresh(initial));
   const key = JSON.stringify(initial);
   const [seen, setSeen] = useState(key);
-  const [err, setErr] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[] | null>(null);
   const [play, setPlay] = useState<number | null>(null); // 재생 중인 장. null이면 재생 아님
-  const [onionOwn, setOnionOwn] = useState(false);
-  const onion = onionProp ?? onionOwn;
+  const [localMemo, setLocalMemo] = useState(DEFAULT_MEMO);
+  const memo = outerMemo ?? localMemo;
+  const setMemo = onMemo ?? setLocalMemo;
+  const onion = memo.onion;
   const playing = play !== null;
   const [dragging, setDragging] = useState(false);
-  const gen = useRef(0); // 편집기가 새로 시작할 때마다 올린다. 읽는 사이 바뀌었으면 결과를 버린다
-  useEffect(() => {
-    gen.current++;
-  }, [key]);
-
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
   if (key !== seen) {
     setSeen(key);
-    setErr("");
+    setFiles(null);
     setSt(fresh(initial));
     setPlay(null);
   }
@@ -77,7 +75,6 @@ export function LedEditor({
   // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
   const update = (fn: (p: LedPic) => LedPic, pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color">>) => {
     setPlay(null); // 편집하면 재생을 멈춘다(칠하기는 재생 중 막혀 여기 오지 않는다)
-    setErr("");
     setSt((s) => {
       const next = fn(s.pic);
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
@@ -97,46 +94,20 @@ export function LedEditor({
   const dirty = JSON.stringify(pic) !== JSON.stringify(fresh(initial).pic);
   const paintCell = (i: number) => !playing && update((p) => paint(p, frame, i, color));
 
-  const importFiles = (list: File[]) => {
-    const files = sortImageFiles(list);
-    if (!files.length) return;
-    const at = frame;
-    const g = gen.current;
-    setErr("");
-    setSt((s) => ({ ...s, note: "" })); // 새 결과가 나오기 전에 앞의 성공 줄을 치운다
-    void Promise.allSettled(files.map((file) => readImageFrames(file))).then((rs) => {
-      if (gen.current !== g) return;
-      const read = rs.flatMap((r) => (r.status === "fulfilled" && r.value.length ? [r.value] : []));
-      const frames = read.flat();
-      if (!frames.length) return setErr("이미지를 읽지 못했어요");
-      setPlay(null);
-      setSt((s) => {
-        const c = convertFrames(frames, DEFAULT_PREFS, {}, s.pic);
-        const r = insertConverted(
-          s.pic,
-          Math.min(at, s.pic.frames.length - 1),
-          c,
-          frames.map((f) => f.ms),
-          frames.length - c.px.length,
-        );
-        return {
-          ...s,
-          pic: r.pic,
-          frame: r.added > 0 ? r.first : s.frame,
-          color: Math.min(s.color, r.pic.palette.length), // 빈 그림을 바꾸면 팔레트가 줄 수 있다
-          note: importNote(r, rs.length - read.length),
-        };
-      });
-    });
+  const openImport = (files: File[]) => {
+    setPlay(null);
+    setSt((s) => ({ ...s, note: "" }));
+    setFiles(files);
   };
   const dropFiles = (e: React.DragEvent) => {
     if (!hasFiles(e)) return;
     e.preventDefault();
     setDragging(false);
-    importFiles(Array.from(e.dataTransfer.files));
+    const dropped = sortImageFiles(Array.from(e.dataTransfer.files));
+    if (dropped.length) openImport(dropped);
   };
 
-  const setOnion = (on: boolean) => (onOnionChange ? onOnionChange(on) : setOnionOwn(on));
+  const setOnion = (on: boolean) => setMemo({ ...memo, onion: on });
   const ghostFrom = onion && !playing ? prevFrameIndex(pic, frame) : -1;
   const ghost = ghostFrom >= 0 ? pic.frames[ghostFrom].px : null;
   const ghostDrawn = !!ghost && ghost.some((g, i) => g > 0 && f.px[i] === 0);
@@ -283,23 +254,28 @@ export function LedEditor({
         onPick={setFrame}
         onEdit={(fn, to) => update(fn, to === undefined ? undefined : () => ({ frame: to }))}
         note={st.note}
-        onAddImage={() => fileRef.current?.click()}
+        onAddImage={() => openImport([])}
       />
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        data-testid="led-file"
-        onChange={(e) => {
-          const files = Array.from(e.target.files ?? []);
-          e.target.value = "";
-          importFiles(files);
-        }}
-      />
-      {err && <p role="alert">{err}</p>}
-
+      {files && (
+        <ImageImport
+          files={files}
+          base={pic}
+          prefs={memo.importPrefs}
+          onPrefs={(importPrefs) => setMemo({ ...memo, importPrefs })}
+          onClose={() => setFiles(null)}
+          onInsert={({ c, cut, ms, failed }) => {
+            const r = insertConverted(pic, frame, c, ms, cut);
+            setSt({
+              ...st,
+              pic: r.pic,
+              frame: r.added ? r.first : frame,
+              color: Math.min(color, r.pic.palette.length),
+              note: importNote(r, failed),
+            });
+            setFiles(null);
+          }}
+        />
+      )}
       <div className="ledBottom">
         {dirty && <span className="ledDirty">저장하지 않은 변경이 있어요</span>}
         {onReset && (initial !== null || dirty) && (

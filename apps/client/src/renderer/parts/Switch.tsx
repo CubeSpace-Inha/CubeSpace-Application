@@ -4,10 +4,12 @@ import { useEcho } from "../hooks/useEcho";
 export function Switch({
   label,
   checked,
+  disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (next: boolean) => void;
 }) {
   const [on, setOn] = useEcho(checked);
@@ -15,6 +17,7 @@ export function Switch({
     <button
       type="button"
       className="sw"
+      disabled={disabled}
       role="switch"
       aria-checked={on}
       aria-label={label}
