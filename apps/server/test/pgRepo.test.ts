@@ -15,6 +15,9 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
 
   beforeAll(async () => {
     await admin.query(`create schema ${schema}`);
+    // 접속 주소의 options가 search_path를 덮어쓰면 실제 표를 건드리므로, 확인되기 전에는 아무것도 하지 않는다
+    const cur = await pool.query<{ s: string }>("select current_schema() as s");
+    if (cur.rows[0]?.s !== schema) throw new Error("시험 스키마로 연결되지 않았어요");
     await migrate(pool);
     await migrate(pool);
   });
