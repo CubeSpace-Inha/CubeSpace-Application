@@ -43,9 +43,10 @@ function load(dir: string, url: string | null, log: (m: string) => void): Librar
   const file = join(dir, LIBRARY_FILE);
   if (!existsSync(file)) return DEFAULT_LIBRARY;
   try {
-    // 다른 서버(로컬 → 운영 등)에서 받은 판은 판 번호가 이어지지 않으니 쓰지 않는다
+    // 다른 서버(로컬 → 운영 등)에서 받은 판은 판 번호가 이어지지 않으니 쓰지 않는다.
+    // 클라우드가 꺼져 있으면 받을 판도 없으니 어느 서버의 것이든 마지막 저장본을 쓴다
     const raw = JSON.parse(readFileSync(file, "utf8")) as { url?: unknown; library?: unknown } | null;
-    const saved = raw?.url === url ? parseLibrary(raw.library) : null;
+    const saved = url === null || raw?.url === url ? parseLibrary(raw?.library) : null;
     if (saved && compatible(DEFAULT_LIBRARY, saved)) return saved;
   } catch {
     // 못 읽는 파일도 아래에서 같이 버린다
@@ -55,7 +56,7 @@ function load(dir: string, url: string | null, log: (m: string) => void): Librar
   return DEFAULT_LIBRARY;
 }
 
-// url은 cloudUrl()이 돌려준 서버 주소(꺼져 있으면 null). 저장본은 이 주소에 묶인다
+// url은 cloudUrl()이 돌려준 서버 주소(꺼져 있으면 null). 저장본은 이 주소에 묶인다(꺼져 있을 때는 묶지 않는다)
 export function createLibrary(o: {
   store: Store;
   dataDir?: string;

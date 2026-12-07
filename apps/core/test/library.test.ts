@@ -81,14 +81,16 @@ describe("저장본", () => {
     expect(store.get().frames[0]!.name).toBe("개발 새 이름");
   });
 
-  it("같은 서버 주소의 저장본은 쓰고, 다른 주소의 저장본은 버린다", () => {
+  it("같은 서버 주소의 저장본은 쓰고, 다른 주소의 저장본은 버리고, 클라우드가 꺼져 있으면 주소와 상관없이 쓴다", () => {
     const saved = withVersion(clone(), "v2");
     save(saved, "http://127.0.0.1:8787");
     expect(setup("http://127.0.0.1:8787").lib.current()).toEqual(saved);
     const other = setup(SERVER);
     expect(other.lib.current()).toEqual(DEFAULT_LIBRARY);
     expect(other.lines).toEqual(["[core] 라이브러리 저장본 버림"]);
-    expect(setup(null).lib.current()).toEqual(DEFAULT_LIBRARY);
+    const off = setup(null);
+    expect(off.lib.current()).toEqual(saved);
+    expect(off.lines).toEqual([]);
   });
 
   const expectDropped = () => {
@@ -96,6 +98,7 @@ describe("저장본", () => {
     const { lib, lines } = setup();
     expect(lib.current()).toEqual(DEFAULT_LIBRARY);
     expect(lines).toEqual(["[core] 라이브러리 저장본 버림"]);
+    expect(setup(null).lib.current()).toEqual(DEFAULT_LIBRARY); // 꺼져 있어도 검사는 같다
     expect(readFileSync(file(), "utf8")).toBe(before); // 지우지 않는다
   };
 
