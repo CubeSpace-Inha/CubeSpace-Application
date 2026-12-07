@@ -258,6 +258,7 @@ export function LedEditor({
       />
       {files && (
         <ImageImport
+          after={frame}
           files={files}
           base={pic}
           prefs={memo.importPrefs}

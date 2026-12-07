@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ImageImport } from "../src/renderer/parts/ImageImport";
@@ -11,12 +11,22 @@ const file = new File(["x"], "red.png", { type: "image/png" });
 const frame = { width: 1, height: 1, rgba: new Uint8ClampedArray([255, 0, 0, 255]), ms: 100 };
 const btn = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
 const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { name });
-function setup(base = blankPic(), files: File[] = []) {
+function setup(base = blankPic(), files: File[] = [], after = 0) {
   const insert = vi.fn(),
     close = vi.fn();
   function Host() {
     const [prefs, set] = useState(DEFAULT_PREFS);
-    return <ImageImport base={base} files={files} prefs={prefs} onPrefs={set} onInsert={insert} onClose={close} />;
+    return (
+      <ImageImport
+        after={after}
+        base={base}
+        files={files}
+        prefs={prefs}
+        onPrefs={set}
+        onInsert={insert}
+        onClose={close}
+      />
+    );
   }
   render(<Host />);
   return { insert, close };
@@ -73,4 +83,66 @@ it("지금 색만 켜면 막대가 잠기고 미리보기와 끼운 장의 색�
       return style.background;
     }),
   );
+});
+const blue = { ...frame, rgba: new Uint8ClampedArray([0, 0, 255, 255]), ms: 300 };
+it("서랍에서 한 장만 고치고 모든 장으로 돌아가거나 처음대로 돌린다", async () => {
+  vi.mocked(readImageFrames).mockResolvedValue([frame, blue]);
+  setup(blankPic(), [file]);
+  await screen.findByLabelText("담을 위치");
+  const drawer = btn("장 목록");
+  expect(drawer.getAttribute("aria-expanded")).toBe("false");
+  fireEvent.click(drawer);
+  expect(drawer.getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(btn("2장"));
+  expect(slider("색 수").disabled).toBe(true);
+  fireEvent.change(slider("밝기"), { target: { value: "-25" } });
+  expect(btn("2장").getAttribute("data-edited")).toBe("true");
+  fireEvent.click(btn("모든 장"));
+  expect(slider("밝기").value).toBe("0");
+  fireEvent.click(btn("2장"));
+  expect(slider("밝기").value).toBe("-25");
+  fireEvent.click(btn("처음대로"));
+  expect(slider("밝기").value).toBe("0");
+  expect(btn("2장").hasAttribute("data-edited")).toBe(false);
+});
+it.each([false, true])("장 시간대로 재생하고 움직임 줄이기를 따른다 (%s)", async (reduced) => {
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia", () => ({ matches: reduced, addEventListener: () => {}, removeEventListener: () => {} }));
+  try {
+    vi.mocked(readImageFrames).mockResolvedValue([frame, blue]);
+    setup(blankPic(), [file]);
+    await act(async () => {});
+    const pixel = screen.getByRole("img", { name: "8 × 8 결과" }).firstElementChild as HTMLElement;
+    expect(pixel.style.background).toBe("rgb(255, 0, 0)");
+    await act(() => vi.advanceTimersByTimeAsync(120));
+    expect(pixel.style.background).toBe(reduced ? "rgb(255, 0, 0)" : "rgb(0, 0, 255)");
+    await act(() => vi.advanceTimersByTimeAsync(300));
+    expect(pixel.style.background).toBe("rgb(255, 0, 0)");
+  } finally {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+it("한 장이면 장 목록이 없다", async () => {
+  vi.mocked(readImageFrames).mockResolvedValue([frame]);
+  setup(blankPic(), [file]);
+  await screen.findByLabelText("담을 위치");
+  expect(screen.queryByRole("button", { name: "장 목록" })).toBeNull();
+});
+it("끼울 때 정지 이미지 미리보기는 선택한 장의 시간을 쓴다", async () => {
+  vi.useFakeTimers();
+  try {
+    const p = paint(blankPic(), 0, 0, 1);
+    p.frames.push({ ...p.frames[0], ms: 400 });
+    vi.mocked(readImageFrames).mockResolvedValue([{ ...frame, ms: 0 }, blue]);
+    setup(p, [file], 1);
+    await act(async () => {});
+    await act(() => vi.advanceTimersByTimeAsync(150));
+    const pixel = screen.getByRole("img", { name: "8 × 8 결과" }).firstElementChild as HTMLElement;
+    expect(pixel.style.background).toBe("rgb(255, 0, 0)");
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
 });

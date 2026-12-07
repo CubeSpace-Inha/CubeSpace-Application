@@ -259,3 +259,98 @@
     border-left: 0;
   }
 }
+.importDrawer {
+  position: relative;
+  z-index: 1;
+  margin: -12px 18px 0;
+  padding-top: 12px;
+  border-radius: 0 0 12px 12px;
+  background: var(--drawer);
+  backdrop-filter: blur(30px);
+  box-shadow:
+    0 0 0 0.5px var(--mat-line),
+    0 10px 24px -12px rgba(0, 0, 0, 0.35);
+}
+.importThumbs:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 10px 14px 2px;
+}
+.importThumbs button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: none;
+}
+.importThumbs button[data-shown="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.importThumb {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  gap: 1px;
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 7px;
+  background: var(--hw);
+}
+.importThumb i {
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.importThumbs button[data-shown="true"] .importThumb {
+  box-shadow:
+    0 0 0 2px var(--raise),
+    0 0 0 3px var(--faint);
+}
+.importThumbs button[aria-pressed="true"] .importThumb {
+  box-shadow:
+    0 0 0 2px var(--raise),
+    0 0 0 4px var(--accent);
+}
+.importThumbs button[data-edited]:after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--raise);
+}
+.importThumbs .importAll {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 20px;
+  background: var(--sunk);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.importToggle {
+  width: 100%;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--muted);
+}
+.importToggle svg {
+  transition: transform 0.15s ease;
+}
+.importToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}

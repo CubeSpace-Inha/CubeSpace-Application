@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import type { LedPic } from "@cubespace/protocol";
+import { frameAt, type LedPic } from "@cubespace/protocol";
 import {
   BASE_ADJUST,
   DEFAULT_PREFS,
@@ -16,12 +16,13 @@ import { useDialogFocus } from "../hooks/useDialogFocus";
 import { readImageFrames } from "./readImage";
 import { LedIcon } from "./LedIcon";
 import { ThinSlider } from "./ThinSlider";
+import { ImportDrawer } from "./ImportDrawer";
 import { Switch } from "./Switch";
 import "./ImageImport.css";
 
 type Batch = { frames: ImageFrame[]; failed: number; names: string[] };
 const EMPTY: Batch = { frames: [], failed: 0, names: [] };
-const EMPTY_OWN = {};
+
 const emptyCells = Array<number>(64).fill(0);
 const limit = (v: number) => Math.min(1, Math.max(-1, v));
 const settings = [
@@ -32,6 +33,7 @@ const settings = [
 ] as const;
 type Props = {
   base: LedPic;
+  after: number;
   prefs: ImportPrefs;
   onPrefs: (p: ImportPrefs) => void;
   files: File[];
@@ -39,7 +41,7 @@ type Props = {
   onInsert: (r: { c: Converted; ms: number[]; cut: number; failed: number }) => void;
 };
 
-export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: Props) {
+export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onInsert }: Props) {
   const dialog = useRef<HTMLDialogElement>(null),
     fileInput = useRef<HTMLInputElement>(null),
     canvas = useRef<HTMLCanvasElement>(null);
@@ -75,20 +77,56 @@ export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: 
       active = false;
     };
   }, [selection]);
+  const [scope, setScope] = useState<number | "all">("all"),
+    [own, setOwn] = useState<Record<number, Partial<FrameAdjust>>>({});
+  const [open, setOpen] = useState(false),
+    [play, setPlay] = useState(0);
   const select = (list: File[]) => {
     const next = sortImageFiles(list);
     if (next.length) {
       setBatch(EMPTY);
+      setOwn({});
+      setScope("all");
+      setOpen(false);
+      setPlay(0);
       setSelection(next);
     }
   };
-  const c = useMemo(() => convertFrames(batch.frames, prefs, EMPTY_OWN, base), [batch, prefs, base]);
-  const source = batch.frames[0],
+  const c = useMemo(() => convertFrames(batch.frames, prefs, own, base), [batch, prefs, own, base]);
+  useEffect(() => {
+    if (scope !== "all" || c.px.length < 2) return;
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const timeline = {
+      loop: true,
+      palette: c.palette,
+      frames: c.px.map((px, i) => ({ px, ms: batch.frames[i].ms || (isBlankPic(base) ? 100 : base.frames[after].ms) })),
+    };
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const start = () => {
+      clearInterval(timer);
+      setPlay(0);
+      if (!motion?.matches) {
+        const begin = Date.now();
+        timer = setInterval(() => setPlay(frameAt(timeline, Date.now() - begin)), 16);
+      }
+    };
+    start();
+    motion?.addEventListener?.("change", start);
+    return () => {
+      clearInterval(timer);
+      motion?.removeEventListener?.("change", start);
+    };
+  }, [scope, c, batch, base, after]);
+  const shown = scope === "all" ? Math.min(play, Math.max(0, c.px.length - 1)) : scope;
+  const source = batch.frames[scope === "all" ? 0 : scope],
     has = !!source,
     max = maxNewColors(base),
     blank = isBlankPic(base);
-  const adjust = prefs.all;
-  const change = (patch: Partial<FrameAdjust>) => onPrefs({ ...prefs, all: { ...adjust, ...patch } });
+  const adjust = scope === "all" ? prefs.all : { ...prefs.all, ...own[scope] };
+  const change = (patch: Partial<FrameAdjust>) => {
+    if (scope === "all") onPrefs({ ...prefs, all: { ...prefs.all, ...patch } });
+    else setOwn((last) => ({ ...last, [scope]: { ...last[scope], ...patch } }));
+  };
   useEffect(() => {
     const el = canvas.current;
     if (!source || !el || typeof CanvasRenderingContext2D === "undefined") return;
@@ -212,7 +250,7 @@ export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: 
               </div>
               <LedIcon name="arrowRight" size={14} />
               <div className="importResult" role="img" aria-label="8 × 8 결과">
-                {(c.px[0] ?? emptyCells).map((v, i) => (
+                {(c.px[shown] ?? emptyCells).map((v, i) => (
                   <i
                     key={i}
                     style={v ? { background: c.palette[v - 1], boxShadow: `0 0 5px ${c.palette[v - 1]}` } : undefined}
@@ -242,7 +280,7 @@ export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: 
                 value={Math.max(1, count)}
                 display={prefs.count === null ? "자동" : String(count)}
                 changed={prefs.count !== null}
-                disabled={!has || (!blank && prefs.keepColors) || !max}
+                disabled={!has || scope !== "all" || (!blank && prefs.keepColors) || !max}
                 onChange={(count) => onPrefs({ ...prefs, count })}
                 onReset={() => onPrefs({ ...prefs, count: null })}
               />
@@ -286,7 +324,13 @@ export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: 
               ))}
             </div>
             <footer>
-              <button disabled={!has} onClick={() => onPrefs(DEFAULT_PREFS)}>
+              <button
+                disabled={!has}
+                onClick={() => {
+                  onPrefs(DEFAULT_PREFS);
+                  setOwn({});
+                }}
+              >
                 처음대로
               </button>
               <button onClick={onClose}>취소</button>
@@ -307,6 +351,21 @@ export function ImageImport({ base, prefs, onPrefs, files, onClose, onInsert }: 
           </section>
         </div>
       </div>
+      {c.px.length > 1 && (
+        <ImportDrawer
+          c={c}
+          scope={scope}
+          shown={shown}
+          own={own}
+          open={open}
+          onToggle={() => setOpen(!open)}
+          onPick={setScope}
+          onAll={() => {
+            setPlay(0);
+            setScope("all");
+          }}
+        />
+      )}
     </dialog>
   );
 }
