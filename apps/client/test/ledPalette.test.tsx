@@ -8,7 +8,7 @@ const click = (n: string) => fireEvent.click(btn(n));
 it("추천 색을 선택하면 펜과 고른 색 변경, 칠해야 사용 중 증가", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   click("지우개");
-  click("색 추가");
+  click("칠할 색 고르기");
   expect(btn("#FFFFFF").disabled).toBe(true);
   click("#FF3B30");
   click("선택");
@@ -19,9 +19,13 @@ it("추천 색을 선택하면 펜과 고른 색 변경, 칠해야 사용 중 �
   expect(screen.getByText("1 / 15")).toBeTruthy();
   expect(btn("색 2").getAttribute("title")).toBe("색 2 (1)");
   expect(btn("색 #FF3B30").getAttribute("aria-pressed")).toBe("true");
-  click("색 추가");
+  click("칠할 색 고르기");
   expect(btn("#FFFFFF").disabled).toBe(false);
-  click("닫기");
+  click("#FFFFFF");
+  click("선택");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 59, 48)");
+  click("1행 2열");
+  expect(btn("1행 2열").style.background).toBe("rgb(255, 255, 255)");
   click("되돌리기");
   expect(btn("색 #FF3B30")).toBeTruthy();
 });
@@ -40,14 +44,14 @@ it("원래 그림의 색도 칠하면 최근에 남고 다시 고르면 맨 앞�
 it("Esc와 닫기는 취소하고 직접 고르기에서 조절한 색을 선택한다", () => {
   const memo = vi.fn();
   render(<LedEditor initial={null} memo={DEFAULT_MEMO} onMemo={memo} onSave={() => {}} />);
-  click("색 추가");
+  click("칠할 색 고르기");
   click("#FF3B30");
   fireEvent.keyDown(btn("닫기"), { key: "Escape" });
   expect(memo).not.toHaveBeenCalled();
-  click("색 추가");
+  click("칠할 색 고르기");
   expect(btn("선택").disabled).toBe(true);
   click("닫기");
-  click("색 추가");
+  click("칠할 색 고르기");
   click("직접 고르기");
   fireEvent.change(screen.getByRole("slider", { name: "색상" }), { target: { value: "120" } });
   fireEvent.keyDown(screen.getByLabelText("채도와 밝기"), { key: "ArrowUp" });
@@ -58,14 +62,14 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
   const p = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
   render(<LedEditor initial={p} memo={{ ...DEFAULT_MEMO, recent: ["#112233"] }} onSave={() => {}} />);
   click("색 2");
-  click("고른 색 바꾸기");
-  expect(screen.getByRole("dialog", { name: "고른 색 바꾸기" }).tagName).toBe("DIV");
+  click("기존 색 교체");
+  expect(screen.getByRole("dialog", { name: "기존 색 교체" }).tagName).toBe("DIV");
   click("#FF9500");
   click("닫기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
-  click("고른 색 바꾸기");
+  click("기존 색 교체");
   click("#007AFF");
-  click("선택");
+  click("교체");
   expect(btn("1행 1열").style.background).toBe("rgb(0, 122, 255)");
   click("되돌리기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
@@ -78,10 +82,10 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
 });
 it("고른 색을 바꾸면 확정한 색만 최근에 남는다", () => {
   render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} />);
-  click("고른 색 바꾸기");
+  click("기존 색 교체");
   click("#FF9500");
   click("#007AFF");
-  click("선택");
+  click("교체");
   expect(btn("색 #007AFF")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "최근 색 #FF9500 쓰기" })).toBeNull();
 });

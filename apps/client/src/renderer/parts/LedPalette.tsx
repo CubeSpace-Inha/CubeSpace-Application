@@ -24,10 +24,12 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         <button
           className="ledSwatch"
           style={{ background: hex }}
-          aria-label="고른 색 바꾸기"
+          aria-label="칠할 색 고르기"
+          title="칠할 색 고르기"
+          disabled={used.length === 15}
           aria-haspopup="dialog"
-          aria-expanded={open === "edit"}
-          onClick={() => setOpen(open === "edit" ? null : "edit")}
+          aria-expanded={open === "add"}
+          onClick={() => setOpen(open === "add" ? null : "add")}
         />
         <span>
           고른 색<strong>{hex}</strong>
@@ -69,13 +71,13 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         </div>
       </div>
       <button
-        className="ledColorPlus"
+        className="ledReplaceColor"
         aria-haspopup="dialog"
-        aria-expanded={open === "add"}
-        disabled={used.length === 15}
-        onClick={() => setOpen(open === "add" ? null : "add")}
+        aria-expanded={open === "edit"}
+        onClick={() => setOpen(open === "edit" ? null : "edit")}
       >
-        <LedIcon name="plus" size={12} />색 추가
+        <LedIcon name="pen" size={14} />
+        기존 색 교체
       </button>
       {open && (
         <ColorAdd

@@ -22,7 +22,7 @@ it("도구 이름·단축키·선택 상태, 입력과 창 안에서는 도구 �
     expect(selected(n)).toBe(true);
     expect(btn(n).title).toContain(k.toUpperCase());
   }
-  click("고른 색 바꾸기");
+  click("기존 색 교체");
   fireEvent.keyDown(btn("닫기"), { key: "e" });
   click("닫기");
   expect(selected("펜")).toBe(true);

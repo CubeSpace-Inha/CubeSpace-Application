@@ -506,7 +506,7 @@
     0 0 0 2px var(--raise),
     0 0 0 4px var(--accent);
 }
-.ledColorPlus {
+.ledReplaceColor {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -517,7 +517,6 @@
   font-size: 12px;
   font-weight: 600;
 }
-.ledEd .ledColorPlus:disabled,
 .ledEd .ledCurrent button:disabled,
 .ledEd .ledColorAdd footer button:disabled {
   opacity: 0.35;

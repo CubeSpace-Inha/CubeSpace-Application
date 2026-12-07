@@ -292,7 +292,7 @@ it("머리 동작 줄, 그리기 작업대, 큐브 상태와 타임라인이 한
 it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다", async () => {
   renderLed();
   await pickItem("미지정");
-  click("색 추가");
+  click("칠할 색 고르기");
   click("#AF52DE");
   click("선택");
   await pickItem("찾는 중");

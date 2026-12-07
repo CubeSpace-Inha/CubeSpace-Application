@@ -44,7 +44,7 @@ export function ColorAdd({
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [onClose]);
-  const title = initial ? "고른 색 바꾸기" : "색 추가";
+  const title = initial ? "기존 색 교체" : "칠할 색 고르기";
   const [custom, setCustom] = useState(false),
     [pending, setPending] = useState<string | null>(initial ?? null),
     [picker, setPicker] = useState(() => (initial ? toHsv(initial) : { h: 210, sv: [0.8, 0.9] as [number, number] }));
@@ -95,7 +95,7 @@ export function ColorAdd({
             if (pending) onPick(pending);
           }}
         >
-          선택
+          {initial ? "교체" : "선택"}
         </button>
       </footer>
     </div>

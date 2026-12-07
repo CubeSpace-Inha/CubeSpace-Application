@@ -68,13 +68,14 @@ it("장 추가 · 색 추가 단추가 한도에서 잠긴다", () => {
   for (let i = 0; i < 15; i++) p = paint(p, 0, i, i + 1);
   render(<LedEditor initial={p} onSave={() => {}} />);
   expect(btn("빈 장 추가").disabled).toBe(true);
-  expect(btn("색 추가").disabled).toBe(true);
+  expect(btn("칠할 색 고르기").disabled).toBe(true);
+  expect(btn("기존 색 교체").disabled).toBe(false);
 });
 
 it("한도 전에는 추가 단추가 열려 있다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(btn("빈 장 추가").disabled).toBe(false);
-  expect(btn("색 추가").disabled).toBe(false);
+  expect(btn("칠할 색 고르기").disabled).toBe(false);
 });
 
 it("기본 복원은 되돌릴 수 있고 저장할 때 onReset을 부른다", () => {
@@ -204,7 +205,7 @@ it("고른 색 줄: 색 값이 보이고 한 색이면 '이 색 빼기'가 잠�
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(screen.getByText("#FFFFFF")).toBeTruthy();
   expect(btn("이 색 빼기").disabled).toBe(true);
-  expect(screen.getByLabelText("고른 색 바꾸기")).toBeTruthy();
+  expect(screen.getByLabelText("칠할 색 고르기")).toBeTruthy();
 });
 
 const twoFrames = () => paint(paint(addFrame(blankPic()), 0, 0, 1), 1, 1, 1); // 1장 1행1열, 2장 1행2열, 100ms씩
@@ -435,7 +436,7 @@ it("읽지 못했다는 알림은 다른 그림으로 새로 시작하면 사라
 it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집기가 멀쩡하다", async () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
-  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("칠할 색 고르기"));
   fireEvent.click(btn("#FF3B30"));
   fireEvent.click(btn("선택"));
   pick([file("red.png")]);
@@ -449,10 +450,10 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
 it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
-  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("칠할 색 고르기"));
   fireEvent.click(btn("#FF3B30"));
   fireEvent.click(btn("선택"));
-  fireEvent.click(btn("색 추가"));
+  fireEvent.click(btn("칠할 색 고르기"));
   fireEvent.click(btn("#FF9500"));
   fireEvent.click(btn("선택"));
   fireEvent.click(btn("저장"));
@@ -460,12 +461,12 @@ it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
   expect((onSave.mock.calls[0][0] as LedPic).palette).toEqual(["#FFFFFF"]);
 });
 
-it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {
+it("재생 · 앞 장 흐리게 · 지우개 · 기존 색 교체는 아이콘을 품고, 색 값은 code가 아니다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   const play = btn("재생").querySelector("svg");
   expect(play?.getAttribute("width")).toBe("22");
   expect(play?.querySelector("polygon")?.getAttribute("stroke-linejoin")).toBe("round");
-  for (const n of ["재생", "앞 장 흐리게", "지우개", "색 추가"])
+  for (const n of ["재생", "앞 장 흐리게", "지우개", "기존 색 교체"])
     expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
   expect(screen.getByText("#FFFFFF").tagName).not.toBe("CODE");
   expect(btn("앞 장 흐리게").getAttribute("title")).toBe(
