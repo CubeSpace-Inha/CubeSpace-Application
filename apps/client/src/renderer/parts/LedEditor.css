@@ -136,7 +136,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 .ledThumb {
   cursor: grab;
@@ -760,9 +760,6 @@
 .ledEd[data-layout="screen"] .ledAddBox {
   padding: 4px;
   border-radius: 9px;
-}
-.ledEd[data-layout="screen"] .ledThumb {
-  gap: 3px;
 }
 .ledEd[data-layout="screen"] .ledThumbNum {
   font:
