@@ -2,6 +2,7 @@ import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathS
 import { join, resolve } from "node:path";
 import {
   runMd,
+  safeId,
   stopAi,
   type AiFlow,
   type AiRun,
@@ -12,7 +13,6 @@ import {
 } from "@cubespace/protocol";
 import { flowOf, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
-import { safeId } from "./skills";
 import type { Store } from "./store";
 
 // 큐브의 AI 작업을 Codex 서버 프로세스로 돌린다.

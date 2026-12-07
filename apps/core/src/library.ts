@@ -1,0 +1,84 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Snapshot } from "@cubespace/protocol";
+import { applyFrames } from "./frames";
+import { LIST } from "./skills";
+import type { Store } from "./store";
+
+// 라이브러리(틀 · 스킬 목록): 앱 기본본 < 저장본(library.json). 서버에서 받은 새 판은 offer로 들어온다.
+// 이미 낸 틀 · 스킬에서 바꾸면 안 되는 것을 어긴 판은 받지 않는다(compatible).
+
+export const LIBRARY_FILE = "library.json";
+
+export const DEFAULT_LIBRARY: Library = {
+  version: "default",
+  frames: DEFAULT_FRAMES,
+  skills: LIST.map((x) => ({ ...x, version: 1 })),
+};
+
+export type LibraryLink = {
+  current(): Library;
+  offer(raw: unknown): boolean;
+  onChange(fn: (lib: Library) => void): () => void;
+};
+
+// 철회된 스킬을 단 프리셋에 revoked 표시를 붙인다(이미 있으면 그대로)
+function applyLibrary(s: Snapshot, lib: Library): void {
+  applyFrames(s, lib.frames);
+  const revoked = new Set(lib.skills.filter((k) => k.state === "revoked").map((k) => k.id));
+  for (const u of s.usages) {
+    if (u.flags.includes("revoked") || !u.stages.some((x) => x.skills.some((id) => revoked.has(id)))) continue;
+    u.flags = [...u.flags, "revoked"];
+  }
+}
+
+function load(dir: string, log: (m: string) => void): Library {
+  const file = join(dir, LIBRARY_FILE);
+  if (!existsSync(file)) return DEFAULT_LIBRARY;
+  try {
+    const saved = parseLibrary(JSON.parse(readFileSync(file, "utf8")));
+    if (saved && compatible(DEFAULT_LIBRARY, saved)) return saved;
+  } catch {
+    // 못 읽는 파일도 아래에서 같이 버린다
+  }
+  // 파일은 지우지 않는다: 내용은 로그에 남기지 않는다
+  log("[core] 라이브러리 저장본 버림");
+  return DEFAULT_LIBRARY;
+}
+
+export function createLibrary(o: { store: Store; dataDir?: string; log: (m: string) => void }): LibraryLink {
+  let cur = o.dataDir ? load(o.dataDir, o.log) : DEFAULT_LIBRARY;
+  const listeners = new Set<(lib: Library) => void>();
+  o.store.change((s) => applyLibrary(s, cur));
+
+  return {
+    current: () => cur,
+    offer(raw) {
+      const next = parseLibrary(raw);
+      if (!next || next.version === cur.version) return false;
+      if (!compatible(cur, next)) {
+        o.log("[core] 라이브러리 버림: 맞지 않음");
+        return false;
+      }
+      if (o.dataDir) {
+        try {
+          mkdirSync(o.dataDir, { recursive: true });
+          const file = join(o.dataDir, LIBRARY_FILE);
+          writeFileSync(file + ".tmp", JSON.stringify(next), { mode: 0o600 });
+          renameSync(file + ".tmp", file);
+        } catch (e) {
+          o.log(`[core] 라이브러리 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
+          return false;
+        }
+      }
+      cur = next;
+      o.store.change((s) => applyLibrary(s, next));
+      for (const fn of listeners) fn(next);
+      return true;
+    },
+    onChange(fn) {
+      listeners.add(fn);
+      return () => void listeners.delete(fn);
+    },
+  };
+}

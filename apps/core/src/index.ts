@@ -1,13 +1,13 @@
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
-import { DEFAULT_FRAMES, type WindowCommand } from "@cubespace/protocol";
+import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, killAllCodex, openCodex } from "./codex";
-import { applyFrames } from "./frames";
+import { createLibrary } from "./library";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { attachPersist } from "./persist";
@@ -45,7 +45,7 @@ async function main() {
     seedDev(store);
     seedUsages(store);
   }
-  store.change((s) => applyFrames(s, DEFAULT_FRAMES));
+  const library = createLibrary({ store, dataDir: data, log: console.log });
   // 스킬 받기 · 불러오기는 저장 폴더가 있을 때만 된다
   const skills = data
     ? createSkills({
@@ -69,7 +69,7 @@ async function main() {
   };
   const account = data ? createAccount({ store, open }) : null;
   // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
-  const exec = data ? createAiExec({ store, dataDir: data, open, frames: () => DEFAULT_FRAMES }) : undefined;
+  const exec = data ? createAiExec({ store, dataDir: data, open, frames: () => library.current().frames }) : undefined;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),

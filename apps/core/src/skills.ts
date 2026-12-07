@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Skill } from "@cubespace/protocol";
+import { safeId, safePath, type Skill } from "@cubespace/protocol";
 import list from "./skills/list.json";
 import type { Store } from "./store";
 
@@ -34,10 +34,6 @@ export const skillHash = (files: { path: string; text: string }[]) =>
 
 export const rawUrl = (item: ListItem, path: string) =>
   `https://raw.githubusercontent.com/${item.repo}/${item.commit}/${[...item.dir.split("/"), ...path.split("/")].map(encodeURIComponent).join("/")}`;
-
-// 목록이 나중에 서버에서 오더라도 주소를 만들거나 쓰기 전에 스킬 폴더 밖을 가리키는 id · 파일 경로를 막는다
-export const safeId = (id: string) => /^[A-Za-z0-9._-]+$/.test(id) && id !== "." && id !== "..";
-const safePath = (p: string) => p !== "" && !p.startsWith("/") && !p.includes("\\") && !p.split("/").includes("..");
 
 const sourceUrl = (item: ListItem) => `https://github.com/${item.repo}/tree/${item.commit}/${item.dir}`;
 

@@ -9,7 +9,11 @@ import {
   stageAccess,
   stagesMatchFrame,
   stagesOf,
+  compatible,
+  parseLibrary,
   type LibFrame,
+  type LibSkill,
+  type Library,
 } from "../src/library";
 import type { Usage } from "../src/snapshot";
 import { settingLabel } from "../src/usage";
@@ -180,5 +184,88 @@ describe("draftFromSample 작은 작업", () => {
     const u: Usage = { ...d, id: "u1", version: 1, savedAt: 0, stages: st };
     expect(settingLabel(u, "all")).toBe("바로 하기");
     expect(settingLabel(u, "do")).toBe("바로 하기만");
+  });
+});
+
+const skill: LibSkill = {
+  id: "t-good",
+  name: "good",
+  desc: "설명",
+  repo: "o/r",
+  commit: "a".repeat(40),
+  dir: "skills/good",
+  files: ["SKILL.md"],
+  sha256: "b".repeat(64),
+  access: "read",
+  license: "MIT",
+  version: 1,
+};
+const lib = (over: object = {}, sk: object = {}): unknown => ({
+  version: "v1",
+  frames: structuredClone(DEFAULT_FRAMES),
+  skills: [{ ...skill, ...sk }],
+  ...over,
+});
+const withQuickHidden = () =>
+  structuredClone(DEFAULT_FRAMES).map((f) => (f.id === "quick" ? { ...f, hidden: true } : f));
+const twoSmall = () => {
+  const q = structuredClone(DEFAULT_FRAMES[2]!);
+  return [...structuredClone(DEFAULT_FRAMES), { ...q, id: "q2", stages: [...q.stages, { ...q.stages[0]!, key: "x" }] }];
+};
+const dupKey = () => {
+  const fs = structuredClone(DEFAULT_FRAMES);
+  fs[0]!.stages[1]!.key = fs[0]!.stages[0]!.key;
+  return fs;
+};
+
+describe("parseLibrary", () => {
+  it("올바른 라이브러리는 통과한다", () => {
+    expect(parseLibrary(lib())).toEqual(lib());
+  });
+  it.each([
+    ["스킬 id ../x", lib({}, { id: "../x" })],
+    ["스킬 id pc-x", lib({}, { id: "pc-x" })],
+    ["스킬 id .tmp-x", lib({}, { id: ".tmp-x" })],
+    ["파일 ../a", lib({}, { files: ["../a"] })],
+    ["repo a/b/c", lib({}, { repo: "a/b/c" })],
+    ["commit main", lib({}, { commit: "main" })],
+    ["sha256 abc", lib({}, { sha256: "abc" })],
+    ["access admin", lib({}, { access: "admin" })],
+    ["스킬 version 0", lib({}, { version: 0 })],
+    ["모르는 state", lib({}, { state: "gone" })],
+    ["겹친 스킬 id", lib({ skills: [skill, skill] })],
+    ["겹친 과정 key", lib({ frames: dupKey() })],
+    ["과정이 둘인 small 틀", lib({ frames: twoSmall() })],
+    ["숨기지 않은 small 틀 없음", lib({ frames: withQuickHidden() })],
+    ["겹친 틀 id", lib({ frames: [...DEFAULT_FRAMES, DEFAULT_FRAMES[0]] })],
+    ["문자열이 아닌 version", lib({ version: 1 })],
+  ])("%s는 null이다", (_n, raw) => {
+    expect(parseLibrary(raw)).toBeNull();
+  });
+});
+
+describe("compatible", () => {
+  const base = parseLibrary(lib())!;
+  const next = (f: (l: Library) => void) => {
+    const l = structuredClone(base);
+    f(l);
+    return l;
+  };
+  it("지시문 · 이름만 바뀌면 맞다", () => {
+    expect(
+      compatible(
+        base,
+        next((l) => (l.frames[0]!.name = "다른 이름")),
+      ),
+    ).toBe(true);
+  });
+  it("철회된 스킬이 되살아나면 맞지 않다", () => {
+    const revoked = next((l) => (l.skills[0]!.state = "revoked"));
+    expect(compatible(revoked, base)).toBe(false);
+    expect(compatible(base, revoked)).toBe(true);
+  });
+  it("스킬 version이 줄면 맞지 않다", () => {
+    const v2 = next((l) => (l.skills[0]!.version = 2));
+    expect(compatible(v2, base)).toBe(false);
   });
 });

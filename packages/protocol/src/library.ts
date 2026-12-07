@@ -350,3 +350,122 @@ export function draftFromSample(frames: FrameLike[], purpose: string, size: Work
     stages: f.stages.map(({ key, title, access }) => ({ key, title, access, tasks: [title], skills: [] })),
   };
 }
+
+// 스킬이 서버에서 오더라도 스킬 폴더 밖을 가리키는 id · 파일 경로를 막는다
+export const safeId = (id: string) => /^[A-Za-z0-9._-]+$/.test(id) && id !== "." && id !== "..";
+export const safePath = (p: string) =>
+  p !== "" && !p.startsWith("/") && !p.includes("\\") && !p.split("/").includes("..");
+
+export type LibSkill = {
+  id: string;
+  name: string;
+  desc: string;
+  repo: string;
+  commit: string;
+  dir: string;
+  files: string[];
+  sha256: string;
+  access: Access;
+  license: string;
+  version: number;
+  state?: "hidden" | "revoked";
+};
+// version은 서버가 붙인 내용 해시다. 앱에 넣은 기본본은 "default"
+export type Library = { version: string; frames: LibFrame[]; skills: LibSkill[] };
+
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
+const isStr = (x: unknown): x is string => typeof x === "string";
+const isVer = (x: unknown): x is number => typeof x === "number" && Number.isInteger(x) && x >= 1;
+const isAccess = (x: unknown): x is Access => x === "read" || x === "write";
+const isStrs = (x: unknown): x is string[] => Array.isArray(x) && x.every(isStr);
+
+function parseStage(x: unknown): LibStage | null {
+  if (!isObj(x) || !isStr(x.key) || !isStr(x.title) || !isAccess(x.access) || !isStr(x.role)) return null;
+  if (!isStrs(x.dont) || !Array.isArray(x.result)) return null;
+  const result: [string, string][] = [];
+  for (const r of x.result) {
+    if (!Array.isArray(r) || r.length !== 2 || !isStr(r[0]) || !isStr(r[1])) return null;
+    result.push([r[0], r[1]]);
+  }
+  return { key: x.key, title: x.title, access: x.access, role: x.role, dont: x.dont, result };
+}
+
+function parseFrame(x: unknown): LibFrame | null {
+  if (!isObj(x) || !isStr(x.id) || !isStr(x.name) || !isVer(x.version) || !Array.isArray(x.stages)) return null;
+  if (x.size !== "big" && x.size !== "small") return null;
+  if (x.hidden !== undefined && x.hidden !== true) return null;
+  const stages: LibStage[] = [];
+  for (const s of x.stages) {
+    const p = parseStage(s);
+    if (!p || stages.some((o) => o.key === p.key)) return null;
+    stages.push(p);
+  }
+  if (x.size === "small" && stages.length !== 1) return null; // 화면이 작은 작업을 한 과정으로만 고친다
+  const f: LibFrame = { id: x.id, name: x.name, size: x.size, version: x.version, stages };
+  if (x.hidden) f.hidden = true;
+  return f;
+}
+
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+function parseSkill(x: unknown): LibSkill | null {
+  if (!isObj(x) || !isStr(x.id) || !isStr(x.name) || !isStr(x.desc) || !isStr(x.repo) || !isStr(x.commit)) return null;
+  if (!isStr(x.dir) || !isStrs(x.files) || !isStr(x.sha256) || !isAccess(x.access) || !isStr(x.license)) return null;
+  if (!isVer(x.version)) return null;
+  if (x.state !== undefined && x.state !== "hidden" && x.state !== "revoked") return null;
+  // pc-로 시작하는 id는 내 PC 스킬, .로 시작하는 id는 받는 중 임시 폴더가 쓴다
+  if (!safeId(x.id) || x.id.startsWith("pc-") || x.id.startsWith(".")) return null;
+  if (!REPO.test(x.repo) || !/^[0-9a-f]{40}$/.test(x.commit) || !/^[0-9a-f]{64}$/.test(x.sha256)) return null;
+  if (!safePath(x.dir) || !x.files.every(safePath)) return null;
+  const s: LibSkill = {
+    id: x.id,
+    name: x.name,
+    desc: x.desc,
+    repo: x.repo,
+    commit: x.commit,
+    dir: x.dir,
+    files: x.files,
+    sha256: x.sha256,
+    access: x.access,
+    license: x.license,
+    version: x.version,
+  };
+  if (x.state) s.state = x.state;
+  return s;
+}
+
+// 칸 하나라도 모양이 틀리면 null
+export function parseLibrary(raw: unknown): Library | null {
+  if (!isObj(raw) || !isStr(raw.version) || !Array.isArray(raw.frames) || !Array.isArray(raw.skills)) return null;
+  const frames: LibFrame[] = [];
+  for (const x of raw.frames) {
+    const f = parseFrame(x);
+    if (!f || frames.some((o) => o.id === f.id)) return null;
+    frames.push(f);
+  }
+  for (const size of ["big", "small"] as const) {
+    if (!frames.some((f) => f.size === size && !f.hidden)) return null;
+  }
+  const skills: LibSkill[] = [];
+  for (const x of raw.skills) {
+    const s = parseSkill(x);
+    if (!s || skills.some((o) => o.id === s.id)) return null;
+    skills.push(s);
+  }
+  return { version: raw.version, frames, skills };
+}
+
+// 이미 쓰는 것에서 바꾸면 안 되는 것을 지켰는가(spec 5.3 "바꾸지 않는 규칙")
+export function compatible(prev: Library, next: Library): boolean {
+  for (const a of prev.frames) {
+    const b = next.frames.find((f) => f.id === a.id);
+    if (!b || b.size !== a.size || b.version < a.version || b.stages.length !== a.stages.length) return false;
+    if (!a.stages.every((s, i) => s.key === b.stages[i]!.key && s.access === b.stages[i]!.access)) return false;
+  }
+  for (const a of prev.skills) {
+    const b = next.skills.find((s) => s.id === a.id);
+    if (!b || b.version < a.version) return false;
+    if (a.state === "revoked" && b.state !== "revoked") return false;
+  }
+  return true;
+}
