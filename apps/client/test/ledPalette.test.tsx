@@ -149,3 +149,16 @@ it("색 없이 칠하면 선택 창 대신 +에 느낌표가 뜨고 색을 고�
   pickWhite();
   expect(btn("칠할 색 고르기").textContent).not.toContain("!");
 });
+it("마지막 색을 삭제하면 최근 색의 선택이 해제되고 다시 고른 색으로 칠한다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  click("칠할 색 고르기");
+  click("#FF9500");
+  click("선택");
+  click("1행 1열");
+  click("이 색 빼기");
+  expect(btn("최근 색 #FF9500 쓰기").getAttribute("aria-pressed")).toBe("false");
+  click("최근 색 #FF9500 쓰기");
+  expect(btn("색 #FF9500").getAttribute("aria-pressed")).toBe("true");
+  click("1행 1열");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 149, 0)");
+});

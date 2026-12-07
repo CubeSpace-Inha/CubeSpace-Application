@@ -72,7 +72,7 @@ export function LedPalette({ pic, color, colorHint, erasing, recent, onPick, onC
             <button
               key={hex + index}
               aria-label={index ? `색 ${hex}` : `최근 색 ${hex} 쓰기`}
-              aria-pressed={!erasing && index === color}
+              aria-pressed={!erasing && index > 0 && index === color}
               disabled={!index && used.length === 15}
               style={{ background: hex }}
               onClick={() => (index ? onPick(index) : onAdd(hex))}
