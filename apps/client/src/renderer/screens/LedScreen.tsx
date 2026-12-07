@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-import { useOutletContext } from "react-router";
 import type { LayoutContext } from "../layout/AppLayout";
 import { LedEditor, DEFAULT_MEMO, type LedDraft } from "../parts/LedEditor";
 import type { LedPick } from "../model/ledList";
@@ -10,8 +9,7 @@ import { LedLeaveDialog } from "./led/LedLeaveDialog";
 import "./LedScreen.css";
 
 // LED 메뉴: 왼쪽에 탭 · 큐브 칸 격자, 오른쪽에 고른 것의 머리와 편집기. 결과는 스냅샷으로 온다
-export function LedScreen() {
-  const { snapshot: s, api } = useOutletContext<LayoutContext>();
+export function LedScreen({ snapshot: s, api }: Pick<LayoutContext, "snapshot" | "api">) {
   const [pick, setPick] = useState<LedPick>({ kind: "scene", scene: 1 });
   const [memo, setMemo] = useState(DEFAULT_MEMO); // 항목을 바꿔도 앞 장 흐리게는 그대로
   const draft = useRef<LedDraft>(null);
@@ -27,6 +25,7 @@ export function LedScreen() {
       });
   };
   const requestPick = (next: LedPick) => {
+    if (draft.current?.saving) return;
     const same =
       next.kind === "scene"
         ? pick.kind === "scene" && next.scene === pick.scene

@@ -6,6 +6,7 @@ import { LedIcon } from "./LedIcon";
 type Props = {
   pic: LedPic;
   color: number;
+  colorHint: number;
   erasing: boolean;
   recent: string[];
   onPick: (n: number) => void;
@@ -13,7 +14,7 @@ type Props = {
   onRemove: () => void;
   onAdd: (hex: string) => void;
 };
-export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
+export function LedPalette({ pic, color, colorHint, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
   const [open, setOpen] = useState<number | "add" | null>(null);
   const editing = typeof open === "number";
   const hex = pic.palette[color - 1]?.toUpperCase(),
@@ -34,8 +35,13 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
           onClick={() => setOpen(open === "add" ? null : "add")}
         >
           {hex ? null : "+"}
+          {!hex && colorHint > 0 && (
+            <i key={colorHint} className="ledColorHint" aria-hidden="true">
+              !
+            </i>
+          )}
         </button>
-        <strong>{hex ?? "색을 선택하세요"}</strong>
+        <strong aria-live="polite">{hex ?? (colorHint ? "먼저 색을 선택하세요" : "색을 선택하세요")}</strong>
         {hex && (
           <button aria-label="이 색 빼기" onClick={onRemove}>
             <LedIcon name="trash" size={14} />

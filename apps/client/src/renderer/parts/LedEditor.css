@@ -909,3 +909,36 @@
     flex-basis: 70%;
   }
 }
+
+.ledColorHint {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  font: bold 12px/1 sans-serif;
+  box-shadow: 0 0 0 2px var(--raise);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ledColorHint {
+    animation: ledColorNudge 360ms ease-in-out;
+  }
+}
+@keyframes ledColorNudge {
+  25%,
+  75% {
+    transform: translateX(-2px) rotate(-8deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(8deg);
+  }
+}
+.ledSaveError {
+  color: var(--bad);
+  font-size: 12px;
+}

@@ -141,3 +141,11 @@ it("처음에는 +로 색을 고르고 마지막 색을 빼면 모든 장에서 
   click("되돌리기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 255, 255)");
 });
+it("색 없이 칠하면 선택 창 대신 +에 느낌표가 뜨고 색을 고르면 사라진다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  click("1행 1열");
+  expect(btn("칠할 색 고르기").textContent).toContain("!");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  pickWhite();
+  expect(btn("칠할 색 고르기").textContent).not.toContain("!");
+});

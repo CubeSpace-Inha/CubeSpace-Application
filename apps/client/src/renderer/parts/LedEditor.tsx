@@ -30,7 +30,7 @@ const GHOST_ALPHA = "4D"; // 30% 불투명
 
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
-export type LedDraft = { dirty: boolean; value: LedPic | null };
+export type LedDraft = { saving: boolean; dirty: boolean; value: LedPic | null };
 type Position = { pic: LedPic; frame: number; reset: boolean; color: number };
 type State = Position & { note: string; hist: History<Position>; group: symbol | null };
 const fresh = (initial: LedPic | null): State => ({
@@ -62,8 +62,8 @@ export function LedEditor({
   head?: ReactNode;
   status?: ReactNode;
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
-  onSave: (p: LedPic) => void;
-  onReset?: () => void;
+  onSave: (p: LedPic) => void | Promise<void>;
+  onReset?: () => void | Promise<void>;
   memo?: EditorMemo;
   onMemo?: (m: EditorMemo) => void;
 }) {
@@ -83,12 +83,22 @@ export function LedEditor({
   const setMemo = onMemo ?? setLocalMemo;
   const onion = memo.onion;
   const playing = play !== null;
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [colorHint, setColorHint] = useState(0);
+  useEffect(() => {
+    if (!colorHint) return;
+    const timer = window.setTimeout(() => setColorHint(0), 1400);
+    return () => window.clearTimeout(timer);
+  }, [colorHint]);
   const [focusCell, setFocusCell] = useState(0);
   const [dragging, setDragging] = useState(false);
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
   if (key !== seen) {
     setSeen(key);
+    setColorHint(0);
+    setSaveError(false);
     setTool("pen");
     setAlt(false);
     setFiles(null);
@@ -152,6 +162,7 @@ export function LedEditor({
   );
   const setPicked = useCallback(
     (c: number) => {
+      setColorHint(0);
       setSt((s) => ({ ...s, color: c }));
       rememberColor(pic.palette[c - 1]);
     },
@@ -165,6 +176,7 @@ export function LedEditor({
       setSt((s) => ({ ...s, note: "15색을 모두 사용 중이에요. 새 색을 쓰려면 기존 색을 하나 빼세요." }));
       return;
     }
+    setColorHint(0);
     if (next.pic === pic) setPicked(next.index);
     else {
       update(
@@ -212,7 +224,7 @@ export function LedEditor({
   };
   const value = st.reset ? null : compactPic(pic);
   const dirty = st.reset ? initial !== null : JSON.stringify(value) !== JSON.stringify(compactPic(fresh(initial).pic));
-  useImperativeHandle(draftRef, () => ({ dirty, value }), [dirty, value]);
+  useImperativeHandle(draftRef, () => ({ dirty, value, saving }), [dirty, value, saving]);
   const travel = (forward: boolean) => {
     setPlay(null);
     setSt((s) => {
@@ -237,7 +249,11 @@ export function LedEditor({
       return;
     }
     if (activeTool !== "erase") {
-      if (!color) return;
+      if (!color) {
+        stroke.current = null;
+        setColorHint((n) => n + 1);
+        return;
+      }
       rememberColor(pic.palette[color - 1]);
     }
     if (activeTool === "fill") {
@@ -273,6 +289,7 @@ export function LedEditor({
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (
+        saving ||
         e.defaultPrevented ||
         e.isComposing ||
         (e.target instanceof Element && e.target.closest("dialog")) ||
@@ -331,6 +348,8 @@ export function LedEditor({
       className="ledEd"
       ref={root}
       data-layout={layout}
+      aria-busy={saving || undefined}
+      inert={saving}
       onDragEnter={(e) => hasFiles(e) && setDragging(true)}
       onDragOver={(e) => {
         if (!hasFiles(e)) return;
@@ -362,11 +381,24 @@ export function LedEditor({
           }));
         }}
         saveLabel={saveLabel}
-        onSave={() => {
+        saving={saving}
+        saveError={saveError}
+        onSave={async () => {
+          if (saving) return;
           setPlay(null);
-          setSt((s) => ({ ...s, hist: emptyHistory(), group: null }));
-          if (value === null) onReset?.();
-          else onSave(value);
+          setSaveError(false);
+          try {
+            const result = value === null ? onReset?.() : onSave(value);
+            if (result) {
+              setSaving(true);
+              await result;
+            }
+            setSt((s) => ({ ...s, hist: emptyHistory(), group: null }));
+          } catch {
+            setSaveError(true);
+          } finally {
+            setSaving(false);
+          }
         }}
       />
       <div className="ledBench">
@@ -460,6 +492,7 @@ export function LedEditor({
         <LedPalette
           pic={pic}
           color={color}
+          colorHint={colorHint}
           erasing={activeTool === "erase"}
           recent={memo.recent}
           onPick={(n) => {

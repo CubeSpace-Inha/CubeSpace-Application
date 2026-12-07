@@ -335,3 +335,35 @@ it("저장하고 이동이 실패하면 편집을 보존하고 다시 저장할 
   await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("찾는 중"));
   expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
 });
+it("메뉴를 오가면 선택한 항목과 편집 중인 장, 색, 되돌리기가 복원된다", async () => {
+  renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("이 장 복제");
+  click("1행 1열");
+  click("프리셋");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true, metaKey: true });
+  click("LED");
+  expect(screen.getByRole("heading", { name: "미지정" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "2장, 0.1초" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("#FFFFFF")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "1행 1열" }).style.background).toBeTruthy();
+  await pickItem("찾는 중");
+  click("계속 편집");
+  click("되돌리기");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "1행 1열" }).style.background).toBe("");
+});
+it("일반 저장 실패는 되돌리기와 그림을 보존하고 재시도한다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("1행 1열");
+  vi.spyOn(fake.api, "setScenePic").mockRejectedValueOnce(new Error("저장 실패"));
+  click("저장");
+  expect((await screen.findByRole("alert")).textContent).toContain("다시");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "되돌리기" }).disabled).toBe(false);
+  click("저장");
+  await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
