@@ -10,17 +10,17 @@ const withPicker = (p: Partial<Picker>): Snapshot => ({
   picker: { slot: 0, kind: "window", items: items(3), index: 0, level: 1, until: 1500, ...p },
 });
 
-test("7칸 이하면 전부 보이고 강조 칸만 on", () => {
-  const v = pickerView(withPicker({ items: items(4), index: 2 }), 0)!;
-  expect(v.tiles.map((t) => t.on)).toEqual([false, false, true, false]);
-  expect(v.more).toEqual({ before: 0, after: 0 });
-});
-test("7칸을 넘으면 강조 칸을 따라 밀린다", () => {
-  const at = (index: number) => pickerView(withPicker({ items: items(10), index }), 0)!;
-  expect(at(0).more).toEqual({ before: 0, after: 3 });
-  expect(at(5).tiles.map((t) => t.item.id)).toEqual(["2", "3", "4", "5", "6", "7", "8"]);
-  expect(at(5).more).toEqual({ before: 2, after: 1 });
-  expect(at(9).more).toEqual({ before: 3, after: 0 });
+test.each([
+  [1, 0, ["0"]],
+  [2, 0, ["0", "1"]],
+  [2, 1, ["1", "0"]],
+  [5, 0, ["3", "4", "0", "1", "2"]],
+  [5, 4, ["2", "3", "4", "0", "1"]],
+  [8, 0, ["5", "6", "7", "0", "1", "2", "3", "4"]],
+] as const)("후보 %i개에서 %i번째를 고르면 고정된 위치를 중심으로 전부 보인다", (count, index, order) => {
+  const v = pickerView(withPicker({ items: items(count), index }), 0)!;
+  expect(v.tiles.map((t) => t.item.id)).toEqual(order);
+  expect(v.tiles.filter((t) => t.on).map((t) => t.item.id)).toEqual([String(index)]);
 });
 test("돌려 둔 동안은 남은 시간이 없고, 0으로 세우면 확정까지 남은 비율(1 s 기준, 0~1)", () => {
   expect(pickerView(withPicker({ level: 1, until: 1500 }), 1000)!.left).toBeNull();
