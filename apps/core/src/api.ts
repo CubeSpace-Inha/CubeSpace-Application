@@ -106,12 +106,25 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     async draftUsage(purpose, size) {
       const until = Date.now() + DRAFT_MS; // 이 호출 전체의 한도(client 한도 120초 안)
       const p = purpose.trim().slice(0, PURPOSE_MAX);
-      // 견본은 떨어지는 그 순간의 틀로 만든다
-      const sample = (why: SampleWhy): UsageDraft => ({
-        ...draftFromSample(store.get().frames, p, size),
-        from: "sample",
-        why,
-      });
+      // 추천해도 되는 라이브러리 스킬(숨김 · 철회 빼고). 받은 뒤 바뀔 수 있어 쓸 때마다 본다
+      const live = () =>
+        new Set(
+          side
+            .library()
+            .skills.filter((k) => k.state !== "hidden" && k.state !== "revoked")
+            .map((k) => k.id),
+        );
+      // 견본은 떨어지는 그 순간의 틀로 만들고, 견본에 적힌 스킬도 지금 추천할 수 있는 것만 남긴다
+      const sample = (why: SampleWhy): UsageDraft => {
+        const d = draftFromSample(store.get().frames, p, size);
+        const ok = live();
+        return {
+          ...d,
+          stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
+          from: "sample",
+          why,
+        };
+      };
       if (!side.cloud.on) return sample("off");
       const log = store.get().settings.prefs.usageLog;
       let res: DraftRes;
@@ -122,13 +135,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       }
       // 서버가 새 라이브러리로 만들었으면 먼저 받는다. 못 받아도 지금 것으로 검사한다
       if (res.libraryVersion !== side.library().version) await side.cloud.syncLibrary(until);
-      const live = new Set(
-        side
-          .library()
-          .skills.filter((k) => k.state !== "hidden" && k.state !== "revoked")
-          .map((k) => k.id),
-      );
-      const d = draftFrom(store.get().frames, res.draft, p, size, live);
+      const d = draftFrom(store.get().frames, res.draft, p, size, live());
       if (!d) return sample("bad");
       return {
         ...d,

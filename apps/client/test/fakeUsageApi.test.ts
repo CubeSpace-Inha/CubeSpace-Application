@@ -17,3 +17,14 @@ test("모르는 틀 · 틀과 다른 과정은 core와 같은 말로 거절한�
   await expect(api.addCubeSetting(0, { usage: "u9", stage: "all" })).rejects.toThrow("프리셋의 과정이 틀과 달라요");
   expect(await api.saveUsage(d)).toBe("u10");
 });
+
+test.each(["hidden", "revoked"] as const)("견본 초안은 core처럼 %s 스킬을 싣지 않는다", async (state) => {
+  const id = "anthropics-skills-frontend-design";
+  const purpose = "React와 TypeScript로 만드는 웹 앱 개발";
+  const skills = async (s: typeof OK) =>
+    (await createFakeApi(s).api.draftUsage(purpose, "big")).stages.flatMap((x) => x.skills);
+  expect(await skills(structuredClone(OK))).toContain(id);
+  const s = structuredClone(OK);
+  s.skills = s.skills.map((k) => (k.id === id ? { ...k, state } : k));
+  expect(await skills(s)).not.toContain(id);
+});

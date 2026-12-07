@@ -88,12 +88,17 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양
-    draftUsage: async (purpose, size) => ({
-      ...draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size),
-      from: "sample",
-      why: current.cloud.on ? "down" : "off",
-    }),
+    // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양(숨기거나 철회한 스킬은 뺀다)
+    draftUsage: async (purpose, size) => {
+      const d = draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size);
+      const ok = new Set(current.skills.filter((k) => k.state !== "hidden" && k.state !== "revoked").map((k) => k.id));
+      return {
+        ...d,
+        stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
+        from: "sample",
+        why: current.cloud.on ? "down" : "off",
+      };
+    },
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";

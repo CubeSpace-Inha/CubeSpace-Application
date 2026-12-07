@@ -87,6 +87,17 @@ describe("초안과 클라우드", () => {
     },
   );
 
+  it.each(["hidden", "revoked"] as const)("서버가 실패해 견본으로 돌아가도 %s 스킬은 싣지 않는다", async (state) => {
+    const id = "anthropics-skills-frontend-design";
+    const purpose = "React와 TypeScript로 만드는 웹 앱 개발";
+    expect(draftFromSample(DEFAULT_FRAMES, purpose, "big").stages.flatMap((x) => x.skills)).toContain(id);
+    lib = { ...DEFAULT_LIBRARY, skills: DEFAULT_LIBRARY.skills.map((k) => (k.id === id ? { ...k, state } : k)) };
+    const { cloud } = fakeCloud({ res: () => Promise.reject(new CloudFail("down")) });
+    const d = await (await make(cloud)).api.draftUsage(purpose, "big");
+    expect(d).toMatchObject({ from: "sample", why: "down" });
+    expect(d.stages.flatMap((x) => x.skills)).not.toContain(id);
+  });
+
   it("라이브러리 판이 다르면 먼저 받고 검사한다", async () => {
     const { cloud, calls } = fakeCloud({
       res: () => Promise.resolve(res(serverDraft(NEW_SKILL), "v2")),
