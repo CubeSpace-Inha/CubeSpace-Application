@@ -75,7 +75,8 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         className="ledReplaceColor"
         aria-haspopup="dialog"
         aria-expanded={editing}
-        onClick={() => setOpen(editing ? null : color)}
+        disabled={used.length === 0}
+        onClick={() => setOpen(editing ? null : used.includes(color) ? color : used[0])}
       >
         <LedIcon name="pen" size={14} />
         기존 색 교체
@@ -83,7 +84,7 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
       {open && (
         <ColorAdd
           key={editing ? "edit" : "add"}
-          source={editing ? { palette: pic.palette, index: open, choose: setOpen } : undefined}
+          source={editing ? { palette: pic.palette, used, index: open, choose: setOpen } : undefined}
           unavailable={
             editing
               ? []

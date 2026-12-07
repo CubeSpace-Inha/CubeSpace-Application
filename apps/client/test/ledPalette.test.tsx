@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LedEditor, DEFAULT_MEMO } from "../src/renderer/parts/LedEditor";
-import { addColor, paint, blankPic } from "../src/renderer/model/picEdit";
+import { addColor, addFrame, paint, blankPic } from "../src/renderer/model/picEdit";
 afterEach(cleanup);
 const btn = (n: string) => screen.getByRole<HTMLButtonElement>("button", { name: n });
 const click = (n: string) => fireEvent.click(btn(n));
@@ -109,4 +109,20 @@ it("교체 창에서 펜과 다른 기존 색을 골라 그 색만 교체한다"
   expect(btn("1행 2열").style.background).toBe("rgb(0, 122, 255)");
   click("되돌리기");
   expect(btn("1행 2열").style.background).toBe("rgb(18, 52, 86)");
+});
+it("빈 그림에서는 기존 색 교체를 열 수 없다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  expect(btn("기존 색 교체").disabled).toBe(true);
+});
+it("기존 색은 모든 장에서 실제로 칠한 색만 원래 번호로 고른다", () => {
+  const palette = addColor(addColor(addColor(blankPic(), "#112233"), "#223344"), "#334455");
+  const pic = paint(addFrame(paint(palette, 0, 0, 2)), 1, 1, 4);
+  render(<LedEditor initial={pic} onSave={() => {}} />);
+  click("기존 색 교체");
+  expect(screen.getByRole("img", { name: "기존 색 #112233" })).toBeTruthy();
+  click("기존 색 고르기");
+  const choices = within(screen.getByRole("group", { name: "그림의 팔레트" })).getAllByRole("button");
+  expect(choices.map((b) => b.getAttribute("aria-label"))).toEqual(["기존 색 2, #112233", "기존 색 4, #334455"]);
+  click("기존 색 4, #334455");
+  expect(screen.getByRole("img", { name: "기존 색 #334455" })).toBeTruthy();
 });

@@ -30,7 +30,7 @@ export function ColorAdd({
   onPick,
   onClose,
 }: {
-  source?: { palette: string[]; index: number; choose: (index: number) => void };
+  source?: { palette: string[]; used: number[]; index: number; choose: (index: number) => void };
   unavailable: string[];
   onPick: (hex: string) => void;
   onClose: () => void;
@@ -151,20 +151,23 @@ export function ColorAdd({
       )}
       {choosingSource && source ? (
         <div className="ledSamples" role="group" aria-label="그림의 팔레트">
-          {source.palette.map((hex, i) => (
-            <button
-              key={i}
-              aria-label={`기존 색 ${i + 1}, ${hex.toUpperCase()}`}
-              aria-pressed={source.index === i + 1}
-              style={{ background: hex }}
-              onClick={() => {
-                source.choose(i + 1);
-                if (!pending) setPicker(toHsv(hex));
-                setChoosingSource(false);
-                target.current?.focus();
-              }}
-            />
-          ))}
+          {source.used.map((index) => {
+            const hex = source.palette[index - 1];
+            return (
+              <button
+                key={index}
+                aria-label={`기존 색 ${index}, ${hex.toUpperCase()}`}
+                aria-pressed={source.index === index}
+                style={{ background: hex }}
+                onClick={() => {
+                  source.choose(index);
+                  if (!pending) setPicker(toHsv(hex));
+                  setChoosingSource(false);
+                  target.current?.focus();
+                }}
+              />
+            );
+          })}
         </div>
       ) : (
         <>
