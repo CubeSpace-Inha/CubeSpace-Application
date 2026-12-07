@@ -113,14 +113,22 @@
   font-size: 12px;
   color: var(--muted);
 }
-.ledThumbs {
+.ledFrameStrip {
   display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: inherit;
+  min-width: 0;
+}
+.ledThumbs {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
   gap: 10px;
   min-width: 0;
   overflow-x: auto;
   /* 첫 · 마지막 칸의 테와 포커스 테가 잘리지 않게 네 면에 여백을 둔다 */
   padding: 4px;
-  margin: -4px;
 }
 .ledThumb,
 .ledAddTile {
@@ -133,6 +141,7 @@
 .ledThumb {
   cursor: grab;
 }
+.ledPlayback,
 .ledThumbBox,
 .ledAddBox {
   display: grid;
@@ -389,11 +398,13 @@
 .ledOnion {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
   border-radius: 50%;
   background: var(--ink);
   color: var(--bg);
+}
+.ledPlayback {
+  /* 장 번호가 있는 썸네일도 그림의 윗변을 기준으로 맞춘다. */
+  margin-top: 4px;
 }
 .ledOnion {
   width: 32px;
@@ -732,24 +743,21 @@
   display: none;
 }
 .ledEd[data-layout="screen"] .ledThumbs {
-  flex: 1;
-  align-items: center;
   gap: 8px;
-  margin: 0;
-  padding: 4px;
 }
 .ledPlayback,
 .ledRow,
 .ledFrameTools {
   flex: none;
 }
-.ledEd[data-layout="screen"] .ledAddTile {
-  margin-bottom: 17px;
-}
+.ledEd[data-layout="screen"] .ledPlayback,
 .ledEd[data-layout="screen"] .ledThumbBox,
 .ledEd[data-layout="screen"] .ledAddBox {
   width: 44px;
   height: 44px;
+}
+.ledEd[data-layout="screen"] .ledThumbBox,
+.ledEd[data-layout="screen"] .ledAddBox {
   padding: 4px;
   border-radius: 9px;
 }
@@ -808,8 +816,8 @@
 .ledEd[data-layout="compact"] .ledFrames > .ledHead {
   width: 100%;
 }
-.ledEd[data-layout="compact"] .ledThumbs {
-  flex: 1 1 170px;
+.ledEd[data-layout="compact"] .ledFrameStrip {
+  flex: 1 1 220px;
 }
 @media (max-width: 1039px), (max-height: 735px) {
   .ledEd[data-layout="screen"] .ledBench {
@@ -847,7 +855,7 @@
     padding: 12px;
     gap: 8px;
   }
-  .ledEd[data-layout="screen"] .ledThumbs {
-    flex-basis: 60%;
+  .ledEd[data-layout="screen"] .ledFrameStrip {
+    flex-basis: 70%;
   }
 }
