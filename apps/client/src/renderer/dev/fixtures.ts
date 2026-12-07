@@ -175,6 +175,7 @@ export const OK: Snapshot = {
   picker: null,
   notice: null,
   account: { state: "on", plan: "plus" },
+  cloud: { on: true, share: false },
 };
 
 // good을 복사해 한 가지 상황만 바꾼다
@@ -258,6 +259,7 @@ export const FIXTURES: Record<string, Snapshot> = {
     const b = aiJob(s, 1);
     b.phase = "done";
     b.asked = true;
+    b.read = [{ id: "anthropics-skills-frontend-design", version: 1 }];
     b.flow = [
       say("m1", "구현 과정을 다음 순서로 진행할게요.", [
         "작은 단위로 나눠 하나씩 구현한다",

@@ -20,7 +20,7 @@ import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persi
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { A, anyDir, B, noAccount, noSkills, rig, setup } from "./rig";
+import { A, anyDir, B, noAccount, noCloud, noSkills, rig, setup } from "./rig";
 
 const side: Side = {
   padCubes: () => [],
@@ -30,6 +30,7 @@ const side: Side = {
   skills: noSkills,
   account: noAccount,
   isDir: anyDir,
+  cloud: noCloud,
 };
 
 function draft(name: string, frame: FrameId = "dev"): UsageDraft {

@@ -1,4 +1,5 @@
 import {
+  checkFeedback,
   checkPic,
   cellOf,
   draftFromSample,
@@ -14,7 +15,7 @@ import {
   type CubeSpaceApi,
   type LedPic,
 } from "@cubespace/protocol";
-import type { Cube, Slot, Snapshot, Usage } from "@cubespace/protocol";
+import type { Cube, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
 import { OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -100,7 +101,19 @@ export function createFakeApi(initial: Snapshot = OK) {
       seeIds(s.usages);
       const saved = old?.id ?? `u${++topId}`;
       const stages = stagesOf(current.frames, draft);
-      const next: Usage = { ...draft, name, stages, id: saved, version: (old?.version ?? 0) + 1, savedAt: Date.now() };
+      const plan = draft.plan?.id !== undefined ? draft.plan : old?.plan;
+      const next: Usage & Pick<UsageDraft, "from" | "why"> = {
+        ...draft,
+        name,
+        stages,
+        id: saved,
+        version: (old?.version ?? 0) + 1,
+        savedAt: Date.now(),
+      };
+      delete next.from;
+      delete next.why;
+      if (plan) next.plan = plan;
+      else delete next.plan;
       if (old) s.usages[s.usages.indexOf(old)] = next;
       else s.usages.push(next);
       for (const c of s.cubes) pruneSettings(s.usages, c);
@@ -206,6 +219,20 @@ export function createFakeApi(initial: Snapshot = OK) {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
       }),
+    // core와 같은 차례로 거절한다. 서버로 보내지는 않고 평가했다는 표시만 남긴다
+    sendFeedback(slot, items) {
+      if (!current.cloud.on) return Promise.reject(new Error("서버를 쓰지 않는 설정이에요"));
+      return change(slot, (_, c) => {
+        const why = checkFeedback(c.ai, items);
+        if (why) throw new Error(why);
+        c.ai!.rated = true;
+      });
+    },
+    setShare(on) {
+      if (on && !current.settings.prefs.usageLog) return Promise.reject(new Error("사용 기록 모으기를 먼저 켜 주세요"));
+      push({ ...current, cloud: { ...current.cloud, share: on } });
+      return Promise.resolve();
+    },
     // 계정: 브라우저 로그인 대신 2.4초 뒤 plus로 연결된다. 주소는 앱 main이 열므로 화면에는 ""을 준다
     connectAccount() {
       if (current.account.state === "none") return Promise.reject(new Error("이 PC에 Codex가 없어요"));

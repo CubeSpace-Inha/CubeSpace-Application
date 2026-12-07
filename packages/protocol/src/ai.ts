@@ -57,6 +57,7 @@ export function startAi(s: Snapshot, c: Cube, task: string): void {
     at: 0,
     flow: [],
     workDir: s.settings.prefs.workDir,
+    read: [],
   };
 }
 

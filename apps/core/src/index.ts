@@ -91,6 +91,7 @@ async function main() {
         return false;
       }
     },
+    cloud: { on: false, feedback() {}, setShare() {} }, // 서버 연결은 뒤 작업에서 붙인다
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });

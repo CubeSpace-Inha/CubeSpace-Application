@@ -57,6 +57,7 @@ describe("견본 흐름", () => {
       at: 0,
       flow: [],
       workDir: "/work",
+      read: [],
     });
     vi.advanceTimersByTime(AI_STEP_MS - 1);
     expect(a().ai!.step).toBe(0);
@@ -311,6 +312,7 @@ describe("저장", () => {
         at: 0,
         flow: [],
         workDir: "/w",
+        read: [],
       };
       s.cubes[0]!.effortEdit = true;
     });

@@ -63,6 +63,7 @@ describe("startAi", () => {
       at: 0,
       flow: [],
       workDir: "/w",
+      read: [],
     });
   });
 

@@ -6,7 +6,7 @@ import { DEFAULT_FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubesp
 import { createApi, type Side } from "../src/api";
 import { attachPersist, DATA_FILE, loadData } from "../src/persist";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, noSkills } from "./rig";
+import { anyDir, noAccount, noCloud, noSkills } from "./rig";
 
 const side: Side = {
   padCubes: () => [],
@@ -16,6 +16,7 @@ const side: Side = {
   skills: noSkills,
   account: noAccount,
   isDir: anyDir,
+  cloud: noCloud,
 };
 
 const pic: LedPic = { loop: true, palette: ["#00FF00"], frames: [{ ms: 50, px: Array<number>(64).fill(1) }] };

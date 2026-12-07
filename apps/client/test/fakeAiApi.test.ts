@@ -21,6 +21,7 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
     at: 0,
     flow: [],
     workDir: "/Users/me/cube-space",
+    read: [],
   });
   await expect(t.api.startAi(1, "또")).rejects.toThrow("이미 일하는 중이에요");
   await t.api.stopAi(1);
@@ -57,4 +58,28 @@ it("답은 묻는 중일 때만 받는다", async () => {
   t.push(structuredClone(FIXTURES.ask!));
   await t.api.answerAi(1, false);
   expect((await cubeB(t)).ai?.phase).toBe("halt");
+});
+
+it("평가는 core와 같은 까닭으로 거절하고 보내면 rated를 붙인다", async () => {
+  const skill = "anthropics-skills-frontend-design";
+  const t = createFakeApi(FIXTURES.aiDone);
+  await expect(t.api.sendFeedback(1, [])).rejects.toThrow("평가할 스킬을 골라 주세요");
+  await expect(t.api.sendFeedback(1, [{ skill: "other", kind: "good" }])).rejects.toThrow("평가가 잘못됐어요");
+  await t.api.sendFeedback(1, [{ skill, kind: "good" }]);
+  expect((await cubeB(t)).ai?.rated).toBe(true);
+  await expect(t.api.sendFeedback(1, [{ skill, kind: "good" }])).rejects.toThrow("이미 평가를 보냈어요");
+  await expect(createFakeApi().api.sendFeedback(1, [{ skill, kind: "good" }])).rejects.toThrow(
+    "끝난 작업에만 평가를 보낼 수 있어요",
+  );
+});
+
+it("서버를 쓰지 않으면 평가를 거절하고, 사용 기록이 꺼져 있으면 동의 켜기를 거절한다", async () => {
+  const off = createFakeApi({ ...FIXTURES.aiDone!, cloud: { on: false, share: false } });
+  await expect(off.api.sendFeedback(1, [{ skill: "x", kind: "good" }])).rejects.toThrow("서버를 쓰지 않는 설정이에요");
+  const t = createFakeApi();
+  await t.api.setPrefs({ usageLog: false });
+  await expect(t.api.setShare(true)).rejects.toThrow("사용 기록 모으기를 먼저 켜 주세요");
+  await t.api.setPrefs({ usageLog: true });
+  await t.api.setShare(true);
+  expect((await t.api.getSnapshot()).cloud.share).toBe(true);
 });

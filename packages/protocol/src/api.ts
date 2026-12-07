@@ -1,3 +1,4 @@
+import type { FeedbackItem, SampleWhy } from "./cloud";
 import type { LedPic } from "./pic";
 import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
 
@@ -39,7 +40,12 @@ export type CubeSpaceApi = {
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
   connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
   disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다
+  // 스킬 평가 · 동의
+  sendFeedback(slot: Slot, items: FeedbackItem[]): Promise<void>; // 끝났거나 실패한 작업이 읽은 스킬만, 한 작업에 한 번. 서버를 쓰지 않으면 거절
+  setShare(on: boolean): Promise<void>; // 사용 기록 모으기가 꺼져 있으면 켜기를 거절
 };
+
+export type DraftPlan = { id: string; promptVersion: string; hash: string }; // 서버 초안의 출처와 받을 때의 내용 해시
 
 // 화면이 보내는 프리셋 초안. 맡는 AI(provider) · 판 · 저장 시각은 core가 채운다(단계 파일 본문은 실행할 때 만든다)
 export type UsageDraft = {
@@ -50,4 +56,7 @@ export type UsageDraft = {
   flags: UsageFlag[];
   led?: LedPic;
   stages: { key: string; title: string; access: "read" | "write"; tasks: string[]; skills: string[] }[];
+  from?: "server" | "sample"; // 초안 출처. 저장하지 않는다
+  why?: SampleWhy; // 견본일 때의 까닭
+  plan?: DraftPlan; // 서버 초안일 때만
 };

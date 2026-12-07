@@ -248,6 +248,7 @@ describe("padLink", () => {
     at: 0,
     flow: [],
     workDir: "/w",
+    read: [],
   });
 
   beforeEach(async () => {

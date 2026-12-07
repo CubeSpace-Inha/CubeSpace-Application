@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import {
+  checkFeedback,
   checkPic,
   draftFromSample,
   filterSettings,
@@ -13,14 +15,18 @@ import {
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
+  type DraftPlan,
+  type FeedbackReq,
   type LedPic,
   type PadCube,
   type Slot,
   type Snapshot,
   type Usage,
+  type UsageDraft,
   type WindowCommand,
 } from "@cubespace/protocol";
 import { switchMode } from "./bind";
+import { draftHash } from "./plan";
 import { prune } from "./picker";
 import { relayout, type Store } from "./store";
 
@@ -42,6 +48,13 @@ export type Side = {
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
+  cloud: { on: boolean; feedback(req: FeedbackReq): void; setShare(on: boolean): void }; // 서버 쓰기. 꺼져 있으면 on이 false
+};
+
+// 화면이 보낸 초안의 plan이 세 칸 모두 글일 때만 믿는다
+const isPlan = (p: unknown): p is DraftPlan => {
+  const x = p as Record<string, unknown> | null | undefined;
+  return typeof x?.id === "string" && typeof x.promptVersion === "string" && typeof x.hash === "string";
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -106,7 +119,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         const old = s.usages.find((u) => u.id === id);
         seeIds(s.usages);
         saved = old?.id ?? `u${++topId}`;
-        const next: Usage = {
+        const plan = isPlan(draft.plan) ? draft.plan : old?.plan;
+        const next: Usage & Pick<UsageDraft, "from" | "why"> = {
           ...draft,
           name,
           stages,
@@ -114,6 +128,10 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           version: (old?.version ?? 0) + 1,
           savedAt: Date.now(),
         };
+        delete next.from; // 초안에만 있는 칸은 저장하지 않는다
+        delete next.why;
+        if (plan) next.plan = plan;
+        else delete next.plan;
         if (old) s.usages[s.usages.indexOf(old)] = next;
         else s.usages.push(next);
         // 틀이 바뀌어 사라진 과정을 가리키는 줄을 뺀다
@@ -219,5 +237,31 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       }),
     connectAccount: () => side.account.connect(),
     disconnectAccount: () => side.account.disconnect(),
+    sendFeedback(slot, items) {
+      if (!side.cloud.on) return Promise.reject(new Error("서버를 쓰지 않는 설정이에요"));
+      let req: FeedbackReq | undefined;
+      const result = change(slot, (s, c) => {
+        const why = checkFeedback(c.ai, items);
+        if (why) throw new Error(why);
+        const ai = c.ai!;
+        c.ai!.rated = true;
+        const u = s.usages.find((x) => x.id === ai.usage);
+        req = {
+          id: randomUUID(),
+          frame: ai.frame,
+          frameVersion: ai.frameVersion,
+          items: items.map((it) => ({ ...it, version: ai.read.find((r) => r.id === it.skill)!.version })),
+          ...(u?.plan
+            ? { planId: u.plan.id, promptVersion: u.plan.promptVersion, edited: draftHash(u) !== u.plan.hash }
+            : {}),
+        };
+      });
+      return result.then(() => side.cloud.feedback(req!));
+    },
+    setShare(on) {
+      if (on && !store.get().settings.prefs.usageLog)
+        return Promise.reject(new Error("사용 기록 모으기를 먼저 켜 주세요"));
+      return done(() => side.cloud.setShare(on));
+    },
   };
 }
