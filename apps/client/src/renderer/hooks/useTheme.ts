@@ -21,10 +21,12 @@ export function readSaved(): Theme | null {
 const listeners = new Set<() => void>();
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
+  window.addEventListener("storage", onChange);
   const q = darkQuery();
   q?.addEventListener("change", onChange);
   return () => {
     listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
     q?.removeEventListener("change", onChange);
   };
 }
@@ -49,6 +51,7 @@ export function useTheme() {
   const choice: ThemeChoice = saved ?? "system";
   useEffect(() => {
     if (saved) document.documentElement.dataset.theme = saved;
+    else delete document.documentElement.dataset.theme;
   }, [saved]);
 
   // 예전 화면과 새 화면이 겹쳐 녹는다(시안 fade). 브라우저가 못 하거나 움직임 줄이기를 켰으면 바로 바꾼다

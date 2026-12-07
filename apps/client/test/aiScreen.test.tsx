@@ -29,13 +29,20 @@ function mount(s: Snapshot = OK, shell = shellMock()) {
 }
 const box = () => screen.findByRole("textbox", { name: "이번에 할 일" }) as Promise<HTMLTextAreaElement>;
 
-it("머리에 큐브 글자, 프리셋 이름, 큐브 · 범위 · 칸을 보인다", async () => {
+it("진행 중에는 요청과 현재 단계가 보이고 절차와 기록은 접혀 있다", async () => {
   mount(FIXTURES.aiRun!);
   const head = await screen.findByRole("banner");
-  expect(within(head).getByText("B", { selector: ".ct" })).toBeTruthy();
-  expect(within(head).getByText("웹 앱 개발")).toBeTruthy();
+  expect(within(head).getByText(FIXTURES.aiRun!.cubes[1]!.ai!.task)).toBeTruthy();
+  expect(within(head).getByText(/설계 · 진행 중/)).toBeTruthy();
+  const procedure = within(head).getByText("절차 보기");
+  expect(procedure.closest("details")!.open).toBe(false);
+  fireEvent.click(procedure);
+  expect(procedure.closest("details")!.open).toBe(true);
   expect(within(head).getByText("큐브 B, 전체 과정, 화면 오른쪽 위 칸")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: /닫기/ })).toBeNull();
+  const history = screen.getByText("작업 기록");
+  expect(history.closest("details")!.open).toBe(false);
+  fireEvent.click(history);
+  expect(history.closest("details")!.open).toBe(true);
 });
 
 it("과정 줄에서 범위 밖 과정은 aria-disabled", async () => {
@@ -50,13 +57,12 @@ it("과정 줄에서 범위 밖 과정은 aria-disabled", async () => {
 
 it("ready: 안내와 할 일 목록, 입력칸 줄", async () => {
   mount();
-  expect(
-    await screen.findByText(/‘웹 앱 개발’ 프리셋으로 기획 과정을 맡을게요\. 이번에 할 일을 적어 주세요\./),
-  ).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "어떤 작업을 맡길까요?" })).toBeTruthy();
+  fireEvent.click(screen.getByText("절차 보기"));
   expect(screen.getByRole("heading", { name: "기획에서 맡기는 일" })).toBeTruthy();
   expect(document.querySelectorAll(".aitasks li").length).toBeGreaterThan(0);
-  expect(screen.getByText("GPT")).toBeTruthy();
-  expect(screen.getByText("생각 세기 보통")).toBeTruthy();
+  expect(screen.getByRole("combobox", { name: "이번 작업 모델" })).toBeTruthy();
+  expect(screen.getByText("생각 세기 보통 · 기본")).toBeTruthy();
   expect(screen.getByText("읽기만 해요")).toBeTruthy();
   expect(screen.getByRole("button", { name: "cube-space 폴더" })).toBeTruthy();
 });
@@ -210,9 +216,9 @@ it("세기 표지: 고치는 중이면 aria-current와 안내", async () => {
   s.cubes[1]!.effort = 2;
   s.cubes[1]!.effortEdit = true;
   mount(s);
-  const tag = (await screen.findByText("생각 세기 높음")).closest(".tag")!;
+  const tag = (await screen.findByText("생각 세기 높음 · 기본")).closest(".tag")!;
   expect(tag.getAttribute("aria-current")).toBe("true");
-  expect(within(tag as HTMLElement).getByText("다이얼로 바꿔요")).toBeTruthy();
+  expect(screen.getByText("다이얼로 바꿔요")).toBeTruthy();
 });
 
 it("쓰기 과정이면 파일을 고쳐요", async () => {
@@ -280,4 +286,41 @@ it("보내는 중에 Enter를 또 눌러도 startAi는 한 번만 부른다", as
   fireEvent.keyDown(t, { key: "Enter" });
   await waitFor(() => expect(t.value).toBe(""));
   expect(spies.startAi).toHaveBeenCalledTimes(1);
+});
+
+it("모델 변경 후 지원하는 세기만 골라 이번 작업에 전달하고 다음 입력은 기본값으로 돌아온다", async () => {
+  const { spies } = mount();
+  await screen.findByRole("option", { name: "빠른 미리보기 모델" });
+  const model = screen.getByRole("combobox", { name: "이번 작업 모델" }) as HTMLSelectElement;
+  const effort = screen.getByRole("combobox", { name: "이번 작업 생각 세기" }) as HTMLSelectElement;
+  fireEvent.change(model, { target: { value: "preview-fast" } });
+  expect(Array.from(effort.options, (o) => o.value)).toEqual(["", "low", "medium"]);
+  fireEvent.change(effort, { target: { value: "medium" } });
+  fireEvent.change(await box(), { target: { value: "로그인 화면 검토" } });
+  fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+  await waitFor(() =>
+    expect(spies.startAi).toHaveBeenCalledWith(1, "로그인 화면 검토", { model: "preview-fast", effort: "medium" }),
+  );
+  expect(within(screen.getByRole("banner")).getByText("로그인 화면 검토")).toBeTruthy();
+  expect(model.disabled).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
+  await waitFor(() => expect(model.value).toBe(""));
+  expect(effort.value).toBe("");
+});
+
+it("실행창이 저장한 테마와 다른 창에서 바꾼 시스템 설정을 따른다", async () => {
+  try {
+    localStorage.setItem("cs-theme", "dark");
+    mount();
+    await box();
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    act(() => {
+      localStorage.removeItem("cs-theme");
+      window.dispatchEvent(new StorageEvent("storage", { key: "cs-theme" }));
+    });
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  } finally {
+    localStorage.removeItem("cs-theme");
+    delete document.documentElement.dataset.theme;
+  }
 });

@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { UsageDraft } from "../src/api";
 import { DEFAULT_FRAMES, stagesOf } from "../src/library";
-import type { Usage } from "../src/snapshot";
-import { filterSettings, PRESET_SAMPLES, settingLabel, stageMd } from "../src/usage";
+import type { Skill, Usage } from "../src/snapshot";
+import {
+  buildStages,
+  reviewedRunMd,
+  stageIssues,
+  filterSettings,
+  PRESET_SAMPLES,
+  settingLabel,
+  stageMd,
+} from "../src/usage";
 
 // 개발 틀 초안: 구현 과정의 할 일만 하나 적었다
 const draft: UsageDraft = {
@@ -85,5 +93,58 @@ describe("filterSettings", () => {
     filterSettings(c, (x) => x.usage !== del);
     expect(c.settings).toEqual(left.map(row));
     expect(c.current).toBe(next);
+  });
+});
+
+describe("사용자 지정 과정 검토", () => {
+  const first = {
+    key: "plan",
+    title: "본문 작성",
+    access: "write" as const,
+    tasks: ["본문을 쓴다"],
+    skills: ["writer"],
+  };
+  const last = { key: "proof", title: "교정", access: "read" as const, tasks: ["출처를 확인한다"], skills: [] };
+  const custom = { ...draft, stages: [first, last] };
+  const skills: Skill[] = [
+    {
+      id: "writer",
+      name: "문서 편집",
+      desc: "",
+      source: "pc",
+      url: null,
+      installed: true,
+      version: 1,
+      access: "write",
+      license: null,
+    },
+  ];
+
+  it("틀에서 가져온 기획 키에도 확정한 권한과 새 역할을 반영한다", () => {
+    expect(stageIssues(custom, skills)).toEqual([]);
+    const stages = buildStages(custom);
+    expect(stages[0]).toMatchObject({ access: "write", tasks: ["본문을 쓴다"], skills: ["writer"] });
+    expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[0]!)).toContain("access: write");
+    expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[0]!)).toContain("writer");
+    expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[0]!)).not.toContain("쓸 것: 없음");
+    expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[0]!)).not.toContain(DEFAULT_FRAMES[0]!.stages[0]!.role);
+    expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[1]!)).toContain("출처를 확인한다");
+  });
+  it.each(["all", "../plan", "plan", ""])("잘못된 키 %j의 단계 위치를 보여 준다", (key) => {
+    expect(stageIssues({ ...custom, stages: [first, { ...last, key }] }, skills).join(" ")).toContain("교정");
+  });
+  it("빈 단계·이름·할 일과 스킬 오류를 구체적으로 표시한다", () => {
+    expect(stageIssues({ ...custom, stages: [] }, skills).length).toBeGreaterThan(0);
+    const issues = stageIssues(
+      {
+        ...custom,
+        stages: [
+          { ...first, title: "  ", tasks: [" "] },
+          { ...last, skills: ["writer", "missing"] },
+        ],
+      },
+      skills,
+    ).join(" ");
+    for (const word of ["이름", "할 일", "교정", "문서 편집", "missing"]) expect(issues).toContain(word);
   });
 });

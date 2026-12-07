@@ -1,4 +1,5 @@
 import { draftFrom, PURPOSE_MAX, type DraftReq, type DraftRes } from "@cubespace/protocol";
+import { DRAFT_V2 } from "../prompts/draftV1";
 import type { Ctx, Deps } from "./handler";
 import { dayOf, fail, installOf, json } from "./http";
 import { LlmError } from "./llm";
@@ -10,7 +11,13 @@ function parseReq(body: unknown): DraftReq | null {
   if (typeof b.log !== "boolean" || typeof b.consent !== "boolean") return null;
   const purpose = b.purpose.trim();
   if (purpose.length < 1 || purpose.length > PURPOSE_MAX) return null;
-  return { purpose, size: b.size, log: b.log, consent: b.consent };
+  return {
+    purpose,
+    size: b.size,
+    log: b.log,
+    consent: b.consent,
+    ...(b.customStages === true && { customStages: true }),
+  };
 }
 
 export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx): Promise<Response> {
@@ -24,9 +31,10 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   if ((await d.repo.count(day, "llm", "all")).tokens >= d.limits.llmTokensPerDay) return fail(429, "limit");
   if (!(await d.repo.take(day, "draftKey", installId, d.limits.draftsPerKeyDay))) return fail(429, "limit");
 
+  const prompt = r.customStages ? DRAFT_V2 : d.prompt;
   let answer: { value: unknown; tokens: number };
   try {
-    answer = await d.llm.ask(d.prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills));
+    answer = await d.llm.ask(prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills));
   } catch (e) {
     // 답이 와서 토큰을 썼으면 실패여도 센다. LlmError든 다른 오류든 원본은 로그에 싣지 않는다
     if (e instanceof LlmError && e.tokens > 0) await d.repo.bump(day, "llm", "all", 1, e.tokens);
@@ -37,9 +45,14 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   const usable = new Set(
     d.library.skills.filter((s) => s.state !== "hidden" && s.state !== "revoked").map((s) => s.id),
   );
-  const draft = draftFrom(d.library.frames, answer.value, r.purpose, r.size, usable);
+  const draft = draftFrom(d.library.frames, answer.value, r.purpose, r.size, usable, r.customStages);
   if (!draft) return fail(502, "llm");
 
+  if (r.customStages) {
+    const writable = new Set(d.library.skills.filter((s) => s.access === "write").map((s) => s.id));
+    for (const stage of draft.stages)
+      if (stage.access === "read") stage.skills = stage.skills.filter((id) => !writable.has(id));
+  }
   const planId = d.newId();
   // log가 꺼지면 행 자체를 만들지 않는다. 글과 초안 본문은 동의했을 때만 남긴다
   if (r.log) {
@@ -47,7 +60,7 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
       await d.repo.addDraft({
         planId,
         installId,
-        promptVersion: d.prompt.version,
+        promptVersion: prompt.version,
         libraryVersion: d.library.version,
         size: r.size,
         frame: draft.frame,
@@ -62,7 +75,7 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   }
   return json(200, {
     planId,
-    promptVersion: d.prompt.version,
+    promptVersion: prompt.version,
     libraryVersion: d.library.version,
     draft,
   } satisfies DraftRes);

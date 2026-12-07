@@ -161,6 +161,33 @@
           "hash": "50fdd8914bea3146594f8eed76d9429f3babc95f24a983b781b55456cea11fd6"
         }
       ]
+    },
+    {
+      "id": "openai-skills-define-goal",
+      "history": [
+        {
+          "version": 1,
+          "hash": "6362824d3bb74e54991a990fc019514d2f5edb27baf3da36f6801c9290f05971"
+        }
+      ]
+    },
+    {
+      "id": "obsidianmd-obsidian-skills-json-canvas",
+      "history": [
+        {
+          "version": 1,
+          "hash": "fe865ed4a029a35103e7f6e1988562e40e5bdcdb959c6687a3526576e3a52d0b"
+        }
+      ]
+    },
+    {
+      "id": "phuryn-pm-skills-create-prd",
+      "history": [
+        {
+          "version": 1,
+          "hash": "67fd51fb21b2b30a2e8ffd81ca7623258793327d6a24be9b2d98912fb411393a"
+        }
+      ]
     }
   ]
 }

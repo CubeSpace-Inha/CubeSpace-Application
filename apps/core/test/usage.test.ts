@@ -14,27 +14,16 @@ import {
   type Snapshot,
   type UsageDraft,
 } from "@cubespace/protocol";
-import { createApi, type Side } from "../src/api";
 import { applyFrames } from "../src/frames";
 import { createLibrary } from "../src/library";
+import { presetTestApi } from "./presetApi";
 import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persist";
+import { createSkills } from "../src/skills";
 import { seedDev, seedUsages } from "../src/seed";
 import { usageItems } from "../src/picker";
 import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { A, anyDir, B, noAccount, defaultLibrary, noCloud, noSkills, rig, setup } from "./rig";
-
-const side: Side = {
-  padCubes: () => [],
-  tryPair() {},
-  find: () => false,
-  command() {},
-  skills: noSkills,
-  account: noAccount,
-  isDir: anyDir,
-  cloud: noCloud,
-  library: defaultLibrary,
-};
+import { A, B, defaultLibrary, rig, setup } from "./rig";
 
 function draft(name: string, frame: FrameId = "dev"): UsageDraft {
   return {
@@ -55,7 +44,7 @@ function draft(name: string, frame: FrameId = "dev"): UsageDraft {
 
 let dir: string;
 let store: ReturnType<typeof createStore>;
-let api: ReturnType<typeof createApi>;
+let api: ReturnType<typeof presetTestApi>;
 const cube = (slot: number) => store.get().cubes[slot]!;
 function legacySettings(settings: Cube["settings"], current = 0) {
   store.change((s) => Object.assign(s.cubes[0]!, { settings, current }));
@@ -95,21 +84,21 @@ function boot() {
     seedUsages(st);
   }
   st.change((s) => applyFrames(s, DEFAULT_FRAMES));
-  return { st, api: createApi(st, side) };
+  return { st, api: presetTestApi(st) };
 }
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "cs-"));
   store = createStore();
-  api = createApi(store, side);
+  api = presetTestApi(store);
 });
 
 describe("용도 API", () => {
   beforeEach(() => seedDev(store));
 
   it("저장하면 판 1, id를 주고 다시 저장하면 id는 그대로이고 판 2", async () => {
-    const id = await api.saveUsage(draft("웹 앱 개발"));
-    expect(await api.saveUsage(draft("  웹 앱 개발 "), id)).toBe(id);
+    const id = await api.reviewAndSave(draft("웹 앱 개발"));
+    expect(await api.reviewAndSave(draft("  웹 앱 개발 "), id)).toBe(id);
     const u = store.get().usages;
     expect(u).toHaveLength(1);
     expect(u[0]!.version).toBe(2);
@@ -119,44 +108,48 @@ describe("용도 API", () => {
   });
 
   it("새로 저장할 때 같은 이름이 있으면 거절한다", async () => {
-    await api.saveUsage(draft("웹 앱 개발"));
-    await expect(api.saveUsage(draft("웹 앱 개발"))).rejects.toThrow("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요");
+    await api.reviewAndSave(draft("웹 앱 개발"));
+    await expect(api.reviewAndSave(draft("웹 앱 개발"))).rejects.toThrow(
+      "같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요",
+    );
   });
 
   it("id를 주면 그 프리셋을 고쳐 판이 오르고 이름을 바꿀 수 있다", async () => {
-    const id = await api.saveUsage(draft("가"));
-    expect(await api.saveUsage({ ...draft("나"), priorities: ["쉬운 말"] }, id)).toBe(id);
+    const id = await api.reviewAndSave(draft("가"));
+    expect(await api.reviewAndSave({ ...draft("나"), priorities: ["쉬운 말"] }, id)).toBe(id);
     expect(store.get().usages[0]).toMatchObject({ id, name: "나", version: 2, priorities: ["쉬운 말"] });
   });
 
   it("고치면서 다른 프리셋의 이름으로 바꾸면 거절한다", async () => {
-    await api.saveUsage(draft("가"));
-    const id = await api.saveUsage(draft("나"));
-    await expect(api.saveUsage(draft("가"), id)).rejects.toThrow("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요");
+    await api.reviewAndSave(draft("가"));
+    const id = await api.reviewAndSave(draft("나"));
+    await expect(api.reviewAndSave(draft("가"), id)).rejects.toThrow("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요");
     expect(store.get().usages[1]!.name).toBe("나");
   });
 
   it("없는 id로 고치려 하면 거절한다", async () => {
-    await expect(api.saveUsage(draft("가"), "zz")).rejects.toThrow("없는 프리셋");
+    await expect(api.reviewAndSave(draft("가"), "zz")).rejects.toThrow("없는 프리셋");
   });
 
   it("이름이 비면 이름 없는 프리셋으로 저장한다", async () => {
-    await api.saveUsage(draft("  "));
+    await api.reviewAndSave(draft("  "));
     expect(store.get().usages[0]!.name).toBe("이름 없는 프리셋");
   });
 
-  it("과정이 틀과 다르면(빠짐 · 순서) 거절한다", async () => {
+  it("과정을 줄이거나 순서를 바꿔 확정하고 빈 목록은 거절한다", async () => {
     const d = draft("가");
-    await expect(api.saveUsage({ ...d, stages: d.stages.slice(0, 3) })).rejects.toThrow("과정이 틀과 달라요");
-    await expect(api.saveUsage({ ...d, stages: [...d.stages].reverse() })).rejects.toThrow("과정이 틀과 달라요");
-    await expect(api.saveUsage({ ...d, stages: [] })).rejects.toThrow("과정이 틀과 달라요");
-    expect(store.get().usages).toEqual([]);
+    const id = await api.reviewAndSave({ ...d, stages: d.stages.slice(0, 3) });
+    expect(store.get().usages[0]!.stages.map((x) => x.key)).toEqual(["plan", "design", "implement"]);
+    await api.reviewAndSave({ ...d, stages: [...d.stages].reverse() }, id);
+    expect(store.get().usages[0]!.stages.map((x) => x.key)).toEqual(["review", "implement", "design", "plan"]);
+    await expect(api.reviewAndSave({ ...d, stages: [] }, id)).rejects.toThrow(/단계/);
+    expect(store.get().usages[0]!.version).toBe(2);
   });
 
   it("quick 초안은 과정 하나로 저장되고 전환 목록에 담긴다", async () => {
     attachPersist(store, dir);
     addCubeA();
-    const id = await api.saveUsage(draft("간단", "quick"));
+    const id = await api.reviewAndSave(draft("간단", "quick"));
     const u = store.get().usages.find((x) => x.id === id)!;
     expect(u.stages).toHaveLength(1);
     expect(u.stages[0]!.key).toBe("do");
@@ -164,19 +157,25 @@ describe("용도 API", () => {
     expect(cube(0).settings).toEqual([{ usage: id, stage: "all" }]);
   });
 
-  it("저장할 때 과정의 권한은 초안이 아니라 틀이 정한다", async () => {
+  it("검토한 단계의 쓰기 권한을 저장한다", async () => {
     const d = draft("권한", "dev");
     d.stages[0]!.access = "write";
-    const id = await api.saveUsage(d);
+    const id = await api.reviewAndSave(d);
     const u = store.get().usages.find((x) => x.id === id)!;
-    expect(u.stages[0]!.access).toBe("read");
+    expect(u.stages[0]!.access).toBe("write");
   });
 
   it("draftUsage는 작은 작업이면 quick 초안을 돌려준다", async () => {
+    store.change((s) => {
+      s.account.state = "off";
+    });
     expect((await api.draftUsage("아무 글", "small")).frame).toBe("quick");
   });
 
   it("draftUsage는 용도 글에 맞는 견본의 태도를 돌려준다", async () => {
+    store.change((s) => {
+      s.account.state = "off";
+    });
     expect((await api.draftUsage("파이썬으로 통계 내기", "big")).priorities).toEqual([
       "다시 돌려도 같게",
       "가정 밝히기",
@@ -186,8 +185,17 @@ describe("용도 API", () => {
 
   it("초안의 태도 · 할 일 · 스킬을 싣고, 맡는 AI는 core가 채운다", async () => {
     const d = draft("웹 앱 개발");
+    createSkills({
+      library: defaultLibrary,
+      store,
+      dataDir: dir,
+      home: dir,
+      fetchText: async () => {
+        throw new Error("이 시험은 설치하지 않아요");
+      },
+    }).refresh();
     d.stages[2]!.skills = ["anthropics-skills-frontend-design"];
-    await api.saveUsage(d);
+    await api.reviewAndSave(d);
     const u = store.get().usages[0]!;
     expect(u.priorities).toEqual(["꼼꼼함"]);
     expect(u.stages[2]).toMatchObject({
@@ -200,31 +208,31 @@ describe("용도 API", () => {
 
   it("이름은 20자에서 자르고 새 id는 지금 용도와 겹치지 않는다", async () => {
     expect(NAME_MAX).toBe(20);
-    const a = await api.saveUsage(draft("a".repeat(50)));
+    const a = await api.reviewAndSave(draft("a".repeat(50)));
     expect(store.get().usages[0]!.name).toHaveLength(20);
     await api.deleteUsage(a);
-    const b = await api.saveUsage(draft("b"));
-    const c = await api.saveUsage(draft("c"));
+    const b = await api.reviewAndSave(draft("b"));
+    const c = await api.reviewAndSave(draft("c"));
     expect(new Set([b, c]).size).toBe(2);
   });
 
   it("지운 프리셋의 id는 새 프리셋에 다시 주지 않아 옛 초안 저장은 거절된다", async () => {
-    const a = await api.saveUsage(draft("A"));
+    const a = await api.reviewAndSave(draft("A"));
     await api.deleteUsage(a);
-    const b = await api.saveUsage(draft("B"));
+    const b = await api.reviewAndSave(draft("B"));
     expect(b).not.toBe(a);
-    await expect(api.saveUsage(draft("A 고침"), a)).rejects.toThrow("없는 프리셋이에요");
+    await expect(api.reviewAndSave(draft("A 고침"), a)).rejects.toThrow("없는 프리셋이에요");
     expect(store.get().usages.map((u) => [u.id, u.name])).toEqual([[b, "B"]]);
   });
 
   it("되살리거나 견본으로 넣은 프리셋의 id도 지운 뒤 다시 주지 않는다", async () => {
     seedUsages(store); // u1 … u5
     await api.deleteUsage("u5");
-    expect(await api.saveUsage(draft("새"))).toBe("u6");
+    expect(await api.reviewAndSave(draft("새"))).toBe("u6");
   });
 
   it("큐브에 담으면 이전 범위를 교체하고 잘못된 요청은 배정을 보존한다", async () => {
-    const id = await api.saveUsage(draft("웹 앱 개발"));
+    const id = await api.reviewAndSave(draft("웹 앱 개발"));
     await api.addCubeSetting(0, { usage: id, stage: "all" });
     await api.addCubeSetting(0, { usage: id, stage: "plan" });
     await api.addCubeSetting(0, { usage: id, stage: "plan" });
@@ -234,8 +242,8 @@ describe("용도 API", () => {
   });
 
   it("프리셋을 교체하면 고른 범위 하나만 남고 모드·창과 다른 큐브는 유지된다", async () => {
-    const a = await api.saveUsage(draft("A"));
-    const b = await api.saveUsage(draft("B"));
+    const a = await api.reviewAndSave(draft("A"));
+    const b = await api.reviewAndSave(draft("B"));
     await api.addCubeSetting(0, { usage: a, stage: "plan" });
     await api.addCubeSetting(1, { usage: a, stage: "all" });
     store.change((s) => {
@@ -259,8 +267,8 @@ describe("용도 API", () => {
   });
 
   it("용도를 지우면 큐브 전환 목록에서도 빠지고 current가 범위 안에 남는다", async () => {
-    const idA = await api.saveUsage(draft("A"));
-    const idB = await api.saveUsage(draft("B"));
+    const idA = await api.reviewAndSave(draft("A"));
+    const idB = await api.reviewAndSave(draft("B"));
     legacySettings(
       [
         { usage: idA, stage: "all" },
@@ -277,9 +285,9 @@ describe("용도 API", () => {
 
   it("프리셋 a를 지워도 지금 줄은 같은 줄(b)을 따라간다", async () => {
     const [a, b, c] = [
-      await api.saveUsage(draft("a")),
-      await api.saveUsage(draft("b")),
-      await api.saveUsage(draft("c")),
+      await api.reviewAndSave(draft("a")),
+      await api.reviewAndSave(draft("b")),
+      await api.reviewAndSave(draft("c")),
     ];
     legacySettings(
       [a, b, c].map((usage) => ({ usage, stage: "all" })),
@@ -297,7 +305,7 @@ describe("용도 API", () => {
     [["a"], 0, "a", [], 0],
   ])("빼면 current가 맞춰진다 %j", async (list, cur, del, left, next) => {
     const ids: Record<string, string> = {};
-    for (const n of list) ids[n] = await api.saveUsage(draft(n));
+    for (const n of list) ids[n] = await api.reviewAndSave(draft(n));
     legacySettings(
       list.map((n) => ({ usage: ids[n]!, stage: "all" })),
       cur,
@@ -309,8 +317,8 @@ describe("용도 API", () => {
   });
 
   it("한 프리셋이 범위만 달리해 두 줄 있으면 둘 다 빠진다", async () => {
-    const a = await api.saveUsage(draft("a"));
-    const b = await api.saveUsage(draft("b"));
+    const a = await api.reviewAndSave(draft("a"));
+    const b = await api.reviewAndSave(draft("b"));
     legacySettings([
       { usage: a, stage: "all" },
       { usage: a, stage: "plan" },
@@ -321,9 +329,9 @@ describe("용도 API", () => {
   });
 
   it("고르는 중에 보관하면 목록에서도 빠지고, 하나 남으면 고르기가 닫힌다", async () => {
-    const a = await api.saveUsage(draft("a"));
-    const b = await api.saveUsage(draft("b"));
-    const c = await api.saveUsage(draft("c"));
+    const a = await api.reviewAndSave(draft("a"));
+    const b = await api.reviewAndSave(draft("b"));
+    const c = await api.reviewAndSave(draft("c"));
     for (const id of [a, b, c]) await api.setPresetInRotation(id, true);
     await api.selectCubePreset(0, b);
     store.change((s) => {
@@ -343,25 +351,46 @@ describe("용도 API", () => {
     expect(store.get().picker).toBeNull();
   });
 
+  it("확정한 작업 설정은 다시 켜도 남고 설정 변경 뒤에는 새 검토가 필요하다", async () => {
+    attachPersist(store, dir);
+    const settings = {
+      model: "chosen",
+      effort: "high",
+      workDir: "/workspace",
+      stageMinutes: 5,
+      autoSkills: false,
+      webSearch: false,
+    };
+    const d = { ...draft("설정 보존"), runSettings: settings };
+    const reviewed = await api.reviewUsage(d);
+    await expect(
+      api.saveUsage({ ...d, runSettings: { ...settings, model: "other" } }, undefined, reviewed.token),
+    ).rejects.toThrow(/검토/);
+    const id = await api.saveUsage(d, undefined, reviewed.token);
+    const restored = createStore();
+    attachPersist(restored, dir);
+    expect(restored.get().usages.find((u) => u.id === id)?.runSettings).toEqual(settings);
+  });
+
   it("새 프리셋은 확정 즉시 다이얼 후보가 되고 보관한 뒤 다시 편집하면 보관함에 남는다", async () => {
     const d = draft("새 후보");
-    const id = await api.saveUsage(d);
+    const id = await api.reviewAndSave(d);
     expect(usageItems(store.get(), cube(0)).map((x) => x.id)).toContain(`${id}|all`);
     expect(cube(0).settings).toEqual([]);
     await api.setPresetInRotation(id, false);
-    await api.saveUsage({ ...d, name: "수정한 후보" }, id);
+    await api.reviewAndSave({ ...d, name: "수정한 후보" }, id);
     expect(usageItems(store.get(), cube(0)).map((x) => x.id)).not.toContain(`${id}|all`);
   });
 
   it("중간에 놓은 프리셋은 편집하고 재시작해도 다이얼 순서와 큐브 배정을 유지한다", async () => {
     attachPersist(store, dir);
-    const a = await api.saveUsage(draft("첫째"));
-    const b = await api.saveUsage(draft("둘째"));
-    const c = await api.saveUsage(draft("셋째"));
+    const a = await api.reviewAndSave(draft("첫째"));
+    const b = await api.reviewAndSave(draft("둘째"));
+    const c = await api.reviewAndSave(draft("셋째"));
     await api.selectCubePreset(0, c);
     await api.setPresetInRotation(b, true, null);
     await api.setPresetInRotation(a, true, c);
-    await api.saveUsage(draft("고친 첫째"), a);
+    await api.reviewAndSave(draft("고친 첫째"), a);
     const restored = createStore();
     attachPersist(restored, dir);
     const s = restored.get();
@@ -371,7 +400,7 @@ describe("용도 API", () => {
 
   it("큐브에서 해제한 전환 후보는 다시 시작해도 보관함으로 가지 않는다", async () => {
     attachPersist(store, dir);
-    const id = await api.saveUsage(draft("공유 후보"));
+    const id = await api.reviewAndSave(draft("공유 후보"));
     await api.selectCubePreset(0, id);
     await api.removeCubeSetting(0, id);
     const restored = createStore();
@@ -390,7 +419,7 @@ describe("용도 API", () => {
   });
 
   it("같은 프리셋을 다른 틀로 고치면 사라진 과정을 가리키던 큐브 줄이 빠진다", async () => {
-    const id = await api.saveUsage(draft("X"));
+    const id = await api.reviewAndSave(draft("X"));
     legacySettings(
       [
         { usage: id, stage: "design" },
@@ -398,7 +427,7 @@ describe("용도 API", () => {
       ],
       1,
     );
-    expect(await api.saveUsage(draft("X", "lecture"), id)).toBe(id);
+    expect(await api.reviewAndSave(draft("X", "lecture"), id)).toBe(id);
     expect(cube(0).settings).toEqual([{ usage: id, stage: "all" }]);
     expect(cube(0).current).toBe(0);
   });
@@ -407,7 +436,7 @@ describe("용도 API", () => {
 describe("모르는 틀 · 틀과 다른 과정", () => {
   it("모르는 틀 프리셋은 담거나 시킬 수 없다", async () => {
     const r = await rig();
-    await expect(r.api.saveUsage({ ...draft("새 틀"), frame: "gone" })).rejects.toThrow("틀을 찾을 수 없어요");
+    await expect(presetTestApi(r.store).reviewAndSave({ ...draft("새 틀"), frame: "gone" })).rejects.toThrow(/틀/);
     r.store.change((s) => {
       s.usages.push({ ...structuredClone(s.usages[0]!), id: "u9", frame: "gone" });
       const a = s.cubes[0]!;
@@ -479,7 +508,7 @@ describe("저장 파일", () => {
     expect(store2.get().settings.prefs.cubeLed).toBe(80);
   });
 
-  it("스킬은 내 PC에서 불러온 것만 싣고 다시 켜면 되살린다", () => {
+  it("스킬은 내 PC에서 불러온 것만 싣고 사용 안 함 설정도 다시 켜면 되살린다", async () => {
     const skill = (id: string, source: Skill["source"]): Skill => ({
       id,
       name: id,
@@ -493,10 +522,16 @@ describe("저장 파일", () => {
     });
     attachPersist(store, dir);
     store.change((s) => (s.skills = [skill("frontend-design", "list"), skill("my-notes", "pc")]));
+    await api.setSkillBlocked("my-notes", true);
     expect(readFile().skills.map((k) => k.id)).toEqual(["my-notes"]);
     const store2 = createStore();
     attachPersist(store2, dir);
     expect(store2.get().skills).toEqual([skill("my-notes", "pc")]);
+    const restored = presetTestApi(store2);
+    expect(store2.get().settings.prefs.blockedSkills).toEqual(["my-notes"]);
+    await expect(restored.installSkill("my-notes")).rejects.toThrow("사용 안 함");
+    await restored.setSkillBlocked("my-notes", false);
+    expect(store2.get().settings.prefs.blockedSkills).toEqual([]);
   });
 
   it.each([
@@ -548,15 +583,18 @@ describe("저장 파일", () => {
     }
   });
 
-  describe("저장 파일의 프리셋은 틀에 맞춰 되살린다", () => {
+  describe("옛 저장 파일의 프리셋은 틀에 맞춰 되살린다", () => {
     const write = (mutate: (usages: Persisted["usages"]) => void) => {
       attachPersist(store, dir);
-      return Promise.all([api.saveUsage(draft("틀", "dev")), api.saveUsage(draft("간단", "quick"))]).then(() => {
-        const f = readFile();
-        mutate(f.usages);
-        writeFileSync(join(dir, DATA_FILE), JSON.stringify(f));
-        return loadData(dir)!;
-      });
+      return Promise.all([api.reviewAndSave(draft("틀", "dev")), api.reviewAndSave(draft("간단", "quick"))]).then(
+        () => {
+          const f = readFile();
+          for (const u of f.usages) delete u.customStages;
+          mutate(f.usages);
+          writeFileSync(join(dir, DATA_FILE), JSON.stringify(f));
+          return loadData(dir)!;
+        },
+      );
     };
     it("quick 프리셋을 되살린다", async () => {
       const d = await write(() => {});
@@ -672,8 +710,8 @@ describe("저장 파일", () => {
     ])("%s", async (_, spoil, check) => {
       attachPersist(store, dir);
       addCubeA();
-      const good = await api.saveUsage(draft("좋은"));
-      const bad = await api.saveUsage(draft("나쁜"));
+      const good = await api.reviewAndSave(draft("좋은"));
+      const bad = await api.reviewAndSave(draft("나쁜"));
       legacySettings([
         { usage: good, stage: "all" },
         { usage: bad, stage: "all" },
@@ -709,7 +747,7 @@ describe("저장 파일", () => {
       s.windows.push({ id: "w1", app: "notepad", title: "비밀 문서 - 메모장", owner: "A", status: "linked" });
       s.cubes[0]!.window = "w1";
     });
-    const id = await api.saveUsage(draft("웹 앱 개발"));
+    const id = await api.reviewAndSave(draft("웹 앱 개발"));
     await api.addCubeSetting(0, { usage: id, stage: "plan" });
     const text = readFileSync(join(dir, DATA_FILE), "utf8");
     expect(text).not.toContain("비밀 문서");
@@ -728,7 +766,7 @@ describe("저장 파일", () => {
   it("바뀌지 않으면 다시 쓰지 않는다", async () => {
     attachPersist(store, dir);
     addCubeA();
-    await api.saveUsage(draft("A"));
+    await api.reviewAndSave(draft("A"));
     const file = join(dir, DATA_FILE);
     writeFileSync(file, readFileSync(file, "utf8") + " "); // 표식
     store.change((s) => {
@@ -741,7 +779,7 @@ describe("저장 파일", () => {
   it("다시 켜면 재등록 없이 바로 되살아나고 같은 슬롯에 큐브가 둘 생기지 않는다", async () => {
     attachPersist(store, dir);
     addCubeA();
-    const id = await api.saveUsage(draft("웹 앱 개발"));
+    const id = await api.reviewAndSave(draft("웹 앱 개발"));
     legacySettings(
       [
         { usage: id, stage: "all" },
@@ -781,7 +819,7 @@ describe("저장 파일", () => {
   it("같은 mac4의 큐브가 이미 있으면 그 큐브에 모드 · 전환 목록 · current만 얹는다", async () => {
     attachPersist(store, dir);
     addCubeA();
-    const id = await api.saveUsage(draft("웹 앱 개발"));
+    const id = await api.reviewAndSave(draft("웹 앱 개발"));
     await api.addCubeSetting(0, { usage: id, stage: "all" });
     store.change((s) => (s.cubes[0]!.mode = "ai"));
 
@@ -802,7 +840,7 @@ describe("저장 파일", () => {
     async function restart() {
       attachPersist(store, dir);
       addCubeA();
-      const id = await api.saveUsage(draft("X"));
+      const id = await api.reviewAndSave(draft("X"));
       legacySettings(
         [
           { usage: id, stage: "design" },
@@ -812,7 +850,7 @@ describe("저장 파일", () => {
       );
       const store2 = createStore();
       attachPersist(store2, dir);
-      return { id, store2, api2: createApi(store2, side) };
+      return { id, store2, api2: presetTestApi(store2) };
     }
 
     it("프리셋을 지우면 그 줄이 빠지고 파일에도 없다", async () => {
@@ -825,7 +863,7 @@ describe("저장 파일", () => {
 
     it("다른 틀로 덮어쓰면 사라진 과정의 줄만 빠지고 current가 범위 안에 남는다", async () => {
       const { id, store2, api2 } = await restart();
-      await api2.saveUsage(draft("X", "lecture"), id);
+      await api2.reviewAndSave(draft("X", "lecture"), id);
       expect(store2.get().cubes[0]!.settings).toEqual([{ usage: id, stage: "all" }]);
       expect(store2.get().cubes[0]!.current).toBe(0);
       const onDisk = loadData(dir)!.cubes.find((c) => c.mac4 === "A2:F0")!;
@@ -837,7 +875,7 @@ describe("저장 파일", () => {
   it("등록을 해제한 큐브는 전환 목록과 함께 파일에서도 지운다", async () => {
     attachPersist(store, dir);
     addCubeA();
-    const id = await api.saveUsage(draft("A"));
+    const id = await api.reviewAndSave(draft("A"));
     await api.addCubeSetting(0, { usage: id, stage: "all" });
     await api.unregisterCube(0);
     expect(loadData(dir)!.cubes).toEqual([]);
@@ -887,7 +925,7 @@ describe("개발 견본", () => {
 
   it("저장된 프리셋이 있으면 견본 프리셋도 전환 목록도 넣지 않는다", async () => {
     seedDev(store);
-    await api.saveUsage(draft("A"));
+    await api.reviewAndSave(draft("A"));
     seedUsages(store);
     expect(store.get().usages.map((u) => u.name)).toEqual(["A"]);
     expect(store.get().cubes.every((c) => c.settings.length === 0)).toBe(true);
@@ -895,7 +933,7 @@ describe("개발 견본", () => {
 
   it("저장 파일에 1개 있으면 attachPersist 뒤 seedUsages를 불러도 1개", async () => {
     attachPersist(store, dir);
-    await api.saveUsage(draft("A"));
+    await api.reviewAndSave(draft("A"));
     const store2 = createStore();
     seedDev(store2);
     attachPersist(store2, dir);

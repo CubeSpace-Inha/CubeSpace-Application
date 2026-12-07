@@ -14,7 +14,9 @@ import {
   type Skill,
   type Slot,
   type Snapshot,
+  validPresetSettings,
   type Usage,
+  validStageList,
   type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
@@ -90,6 +92,11 @@ const isSkill = (k: unknown): k is Skill =>
   typeof k.id === "string" &&
   typeof k.name === "string" &&
   typeof k.desc === "string" &&
+  (k.title === undefined || typeof k.title === "string") &&
+  (k.category === undefined || typeof k.category === "string") &&
+  (k.purpose === undefined || typeof k.purpose === "string") &&
+  (k.options === undefined || (Array.isArray(k.options) && k.options.every((option) => typeof option === "string"))) &&
+  (k.example === undefined || typeof k.example === "string") &&
   (k.source === "list" || k.source === "pc") &&
   (k.url === null || typeof k.url === "string") &&
   typeof k.installed === "boolean" &&
@@ -117,6 +124,7 @@ function clean(d: Persisted): Persisted {
     .filter(
       (u) =>
         typeof u.frame === "string" &&
+        (u.customStages !== true || validStageList(u.stages)) &&
         u.stages.every(
           (x: unknown) =>
             isObj(x) &&
@@ -130,6 +138,7 @@ function clean(d: Persisted): Persisted {
     // 과정은 정한 칸만 남겨 옛 파일의 단계 파일 본문(md · sha256)을 버린다
     .map((u) => ({
       ...u,
+      customStages: u.customStages === true || undefined,
       flags: Array.isArray(u.flags) ? u.flags : [], // 켤 때 applyLibrary가 flags를 읽는다
       stages: u.stages.map(({ key, title, access, provider, tasks, skills }) => ({
         key,
@@ -140,6 +149,7 @@ function clean(d: Persisted): Persisted {
         skills,
       })),
     }))
+    .map((u) => (validPresetSettings(u.runSettings) ? u : { ...u, runSettings: undefined }))
     // 틀린 그림은 버리고 프리셋은 남긴다
     .map((u) => {
       if (u.led === undefined || checkPic(u.led)) return u;

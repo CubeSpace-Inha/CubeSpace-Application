@@ -1,17 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  isSmall,
+  type PresetReview,
   settingLabel,
   type Cube,
   type CubeSpaceApi,
   type LedPic,
-  type Skill,
   type Snapshot,
   type Usage,
 } from "@cubespace/protocol";
 import { useArrive } from "../../hooks/useArrive";
 import {
-  addKeyword,
   addPriority,
   addTask,
   isBuilding,
@@ -20,22 +18,24 @@ import {
   scopeText,
   setTask,
   toDraft,
-  toggleSkill,
+  withSkill,
   toUsageDraft,
   type Draft,
 } from "../../model/draft";
 import { errText } from "../../model/errText";
 import { syncText } from "../../model/ledList";
 import { frameLabel, isUsed } from "../../model/presets";
+import { LedIcon } from "../../parts/LedIcon";
+import { PresetWorkSettings } from "./PresetWorkSettings";
 import { Seg } from "../../parts/Seg";
 import { AddInput } from "./AddInput";
 import { LoadCubes } from "./LoadCubes";
 import { PresetLed } from "./PresetLed";
+import { StageEditor } from "./StageEditor";
 import { StageDetail } from "./StageDetail";
 import { StagePipe } from "./StagePipe";
 
 const day = (ms: number) => `${new Date(ms).getMonth() + 1}월 ${new Date(ms).getDate()}일`;
-const NET_FAIL = "지금은 받을 수 없어요";
 const X = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6L6 18" />
@@ -45,21 +45,16 @@ const X = (
 // 초안을 여는 쪽이 건네는 것. 고친 초안은 onEdit로 돌려주고, 고른 과정(stage)과 저장은 화면이 쥔다
 export type DraftSheet = {
   draft: Draft;
-  progress: number; // 5면 다 만듦
-  stage: number;
+  progress: number;
   sent: number; // 대화에 말이 붙을 때마다 달라진다(스킬 넣기 목록을 닫는 신호)
   saving: boolean;
-  onStage: (i: number) => void;
   onEdit: (fn: (d: Draft) => Draft) => void;
+  review?: PresetReview;
+  pending?: "review" | "revise";
+  onReview: () => void;
   onSave: () => void;
 };
 
-const withSkill = (d: Draft, stage: number, id: string, on: boolean): Draft =>
-  d.stages[stage]?.skills.includes(id) === on ? d : toggleSkill(d, stage, id);
-
-// 프리셋 화면 오른쪽 칸(시안 sheet()): 머리 · 일하는 태도 · 과정 · 큐브에 담기.
-// preset이면 저장한 프리셋(스킬만 바로 넣고 뺀다. 그때마다 판이 오른다), draft면 만드는 중이거나 고치는 중인 초안이다.
-// 고른 과정(저장한 프리셋)과 지우기 준비는 이 칸이 쥐고(프리셋마다 새로 시작), 고른 범위는 화면이 쥔다.
 export function Sheet({
   s,
   api,
@@ -67,6 +62,9 @@ export function Sheet({
   preset,
   draft,
   scope,
+  renderArchive,
+  stageIndex,
+  onStage,
   onScope,
   onDeleted,
   onEditPreset,
@@ -76,12 +74,14 @@ export function Sheet({
   toast: (text: string) => void;
   preset?: Usage;
   draft?: DraftSheet;
+  renderArchive: (dismiss: () => void, stageKey: string) => ReactNode;
+  stageIndex: number;
+  onStage: (i: number) => void;
   scope: string;
   onScope: (key: string) => void;
   onDeleted: () => void;
-  onEditPreset: (u: Usage) => void;
+  onEditPreset: (u: Usage, edit?: (d: Draft) => Draft, stageKey?: string) => void;
 }) {
-  const [savedStage, setSavedStage] = useState(0);
   const [armed, setArmed] = useState(false);
   const root = useRef<HTMLElement>(null);
   const latest = useRef(preset); // 받는 동안 판이 바뀌었을 수 있어 저장 때는 가장 새 것을 쓴다
@@ -89,33 +89,33 @@ export function Sheet({
     latest.current = preset;
   });
   const saving = useRef(false);
-  // 저장한 프리셋의 스킬 바꾸기를 저장하는 중: 그동안 스킬 단추를 잠근다(누른 것이 말없이 버려지지 않게)
-  const [savingSkill, setSavingSkill] = useState(false);
-  // 스킬을 받는 동안 이 칸이 닫혔는지(다른 초안 · 고치기). 효과 본문에서 켜야 StrictMode의 두 번 실행 뒤에도 켜져 있다
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  const [savingLed, setSavingLed] = useState(false);
   const fail = (e: unknown) => toast(errText(e));
 
   const d = draft?.draft;
   const src = (d ?? preset)!;
   const busy = !!draft && isBuilding({ draft: draft.draft, progress: draft.progress });
-  const small = isSmall(s.frames, src.frame); // 작은 작업: 과정이 하나라 할 일은 키워드 칩이고 담을 범위를 고르지 않는다
+  const single = src.stages.length <= 1;
   // 저장을 기다리는 동안은 초안을 고칠 수 없다(저장이 끝나면 초안을 비우므로 그사이 고친 것이 버려진다)
   const locked = !!draft?.saving;
   const built = draft ? Math.max(0, draft.progress - 1) : src.stages.length;
-  const si = Math.min(draft ? draft.stage : savedStage, src.stages.length - 1);
-  const st = src.stages[si]!;
-  const range = !small && src.stages.some((x) => x.key === scope) ? scope : "all";
+  const si = Math.max(0, Math.min(stageIndex, src.stages.length - 1));
+  const st = src.stages[si];
+  const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
 
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
   const live = preset ?? s.usages.find((x) => x.id === d?.editId);
+  const unpublished = !!d?.editId && range !== "all" && !live?.stages.some((x) => x.key === range);
+  const released =
+    live && d
+      ? s.cubes.filter((c) =>
+          c.settings.some(
+            (line) => line.usage === live.id && line.stage !== "all" && !d.stages.some((x) => x.key === line.stage),
+          ),
+        )
+      : [];
   const assigned = (c: Cube) =>
     fresh ? d.loads.find((l) => l.slot === c.slot && l.mac4 === c.mac4) : c.settings.find((x) => x.usage === live?.id);
   const labelOf = (c: Cube) => {
@@ -130,7 +130,7 @@ export function Sheet({
         return { ...x, loads: remove ? remaining : [...remaining, { slot: c.slot, mac4: c.mac4, stage: range }] };
       });
     }
-    if (!live) return;
+    if (!live || unpublished) return;
     if (remove) {
       void api
         .removeCubeSetting(c.slot, live.id)
@@ -141,7 +141,7 @@ export function Sheet({
         .then(
           () =>
             toast(
-              `큐브 ${c.name}에 ‘${live.name}’ 프리셋을 담았어요${small ? "" : `. 범위는 ${settingLabel(live, range)}`}`,
+              `큐브 ${c.name}에 ‘${live.name}’ 프리셋을 담았어요${single ? "" : `. 범위는 ${settingLabel(live, range)}`}`,
             ),
           fail,
         );
@@ -156,15 +156,15 @@ export function Sheet({
     };
     if (draft) return draft.onEdit(put);
     const u = latest.current;
-    if (!u || saving.current) return;
+    if (!u || saving.current || JSON.stringify(u.led ?? null) === JSON.stringify(led)) return;
     saving.current = true;
-    setSavingSkill(true);
+    setSavingLed(true);
     api
       .saveUsage(toUsageDraft(put(toDraft(u))), u.id)
       .then(() => toast(`‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`), fail)
       .finally(() => {
         saving.current = false;
-        setSavingSkill(false);
+        setSavingLed(false);
       });
   };
   const del = () => {
@@ -176,54 +176,14 @@ export function Sheet({
     }, fail);
   };
 
-  // 저장한 프리셋의 스킬 바꾸기: 그 프리셋에서 스킬만 바꾼 초안을 같은 id로 저장한다(판이 오른다)
-  const saveSkill = async (at: number, id: string, on: boolean, note?: string) => {
-    const u = latest.current;
-    if (!u || saving.current) return;
-    saving.current = true;
-    setSavingSkill(true);
-    try {
-      await api.saveUsage(toUsageDraft(withSkill(toDraft(u), at, id, on)), u.id);
-      const saved = `‘${u.name}’ 프리셋을 ${u.version + 1}판으로 저장했어요`;
-      toast(note ? `${note}. 스킬은 설치 필요로 넣고 ${u.version + 1}판으로 저장했어요` : saved);
-    } catch (e) {
-      fail(e);
-    } finally {
-      saving.current = false;
-      setSavingSkill(false);
-    }
+  const removeSkill = (key: string, id: string) => {
+    const change = (x: Draft) => withSkill(x, key, id, false);
+    if (draft) draft.onEdit(change);
+    else if (latest.current) onEditPreset(latest.current, change, key);
   };
-  const setSkill = async (at: number, id: string, on: boolean, note?: string) => {
-    if (!draft) return saveSkill(at, id, on, note);
-    draft.onEdit((x) => withSkill(x, at, id, on));
-    if (note) toast(note);
-  };
-  // 받아야 하는 스킬: 통신이 안 되면 알리고 프리셋에는 넣되 설치 필요로 남는다. 받은 파일이 목록과 다르거나 그 밖의 이유면 알리기만 하고 넣지 않는다
-  const addSkill = async (at: number, k: Skill, install: boolean) => {
-    let note: string | undefined;
-    if (install) {
-      try {
-        await api.installSkill(k.id);
-      } catch (e) {
-        const m = errText(e);
-        if (!m.includes(NET_FAIL)) return toast(m);
-        note = m;
-      }
-      // 받는 동안 초안이 바뀌었으면(이 칸이 닫혔으면) 그때 누른 초안이 아니므로 넣지 않는다
-      if (!alive.current) return toast(note ?? "받았지만 초안이 바뀌어 넣지 않았어요");
-    }
-    await setSkill(at, k.id, true, note);
-  };
-
   const edit = draft && {
-    onTask: (i: number, text: string) => draft.onEdit((x) => setTask(x, si, i, text)),
+    onTask: (i: number, text: string) => draft.onEdit((x) => setTask(x, si, i, text, true)),
     onAddTask: (text: string) => {
-      if (small) {
-        const before = draft.draft;
-        if (addKeyword(before, text) === before) return false;
-        draft.onEdit((x) => addKeyword(x, text));
-        return true;
-      }
       const t = text.trim().slice(0, LIMITS.task);
       if (!t) return false;
       draft.onEdit((x) => addTask(x, si, t));
@@ -239,7 +199,7 @@ export function Sheet({
           pic={src.led}
           frame={src.frame}
           status={preset && syncText(s, { kind: "preset", usage: preset.id })}
-          disabled={locked || savingSkill}
+          disabled={locked || savingLed}
           onSave={setLed}
         />
         <div>
@@ -250,7 +210,10 @@ export function Sheet({
               aria-label="프리셋 이름"
               disabled={locked}
               value={d.name}
-              onChange={(e) => draft.onEdit((x) => ({ ...x, name: e.target.value }))}
+              onChange={(e) => {
+                const name = e.target.value;
+                draft.onEdit((x) => ({ ...x, name }));
+              }}
             />
           ) : (
             <h2 className="nm">{preset!.name}</h2>
@@ -274,8 +237,19 @@ export function Sheet({
           </small>
         </div>
         {draft ? (
-          <button type="button" className="btn pri" disabled={busy || draft.saving} onClick={draft.onSave}>
-            {draft.draft.editId ? "고친 판 저장" : "저장"}
+          <button
+            type="button"
+            className="btn pri"
+            disabled={busy || draft.saving || !!draft.pending}
+            onClick={draft.review?.token ? draft.onSave : draft.onReview}
+          >
+            {draft.saving
+              ? "확정 중"
+              : draft.pending === "review"
+                ? "검토 중"
+                : draft.review?.token
+                  ? "확정"
+                  : "검토하기"}
           </button>
         ) : (
           <button type="button" className="btn" onClick={() => onEditPreset(preset!)}>
@@ -283,6 +257,66 @@ export function Sheet({
           </button>
         )}
       </div>
+      <div className="blk presetPurpose">
+        <h4>용도</h4>
+        <p>{src.purpose}</p>
+      </div>
+      <PresetWorkSettings
+        value={src.runSettings}
+        disabled={locked || busy}
+        onChange={
+          draft
+            ? (patch) =>
+                draft.onEdit((x) => ({
+                  ...x,
+                  runSettings: { ...x.runSettings, ...patch },
+                  stages: patch.readOnly ? x.stages.map((st) => ({ ...st, access: "read" })) : x.stages,
+                }))
+            : undefined
+        }
+      />
+      {draft?.review && (
+        <section className="presetReview" aria-label="검토 결과" aria-live="polite">
+          <h4>검토 결과</h4>
+          {draft.review.token && (
+            <p className="reviewReady">
+              <LedIcon name="check" />
+              현재 초안을 확정할 수 있어요.
+            </p>
+          )}
+          {draft.review.errors.length > 0 && (
+            <div>
+              <h5 className="reviewIssues">
+                <LedIcon name="alert" />
+                수정할 사항
+              </h5>
+              <ul>
+                {draft.review.errors.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.review.suggestions.length > 0 && (
+            <div>
+              <h5>개선 제안</h5>
+              <ul>
+                {draft.review.suggestions.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.review.writes.length > 0 && (
+            <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
+          )}
+        </section>
+      )}
+      {released.length > 0 && (
+        <p className="note" aria-live="polite">
+          확정하면 {released.map((c) => `큐브 ${c.name}`).join(", ")}에서 삭제한 단계의 배정이 풀려요.
+        </p>
+      )}
       <div className="blk">
         <h4>일하는 태도</h4>
         <div className="chips">
@@ -323,36 +357,68 @@ export function Sheet({
         </div>
       </div>
       <div className="blk">
-        <h4>과정</h4>
-        <StagePipe stages={src.stages} index={si} built={built} onPick={draft ? draft.onStage : setSavedStage} />
-        <StageDetail
-          stage={st}
-          skills={s.skills}
-          askInstall={s.settings.prefs.askInstall}
-          keywords={small}
-          building={si >= built}
-          locked={locked || savingSkill}
-          closeKey={draft?.sent}
-          edit={edit}
-          onAddSkill={(k, install) => addSkill(si, k, install)}
-          onRemoveSkill={(id) => void setSkill(si, id, false)}
-        />
+        <div className="stageHeading">
+          <h4>과정</h4>
+          {draft && (
+            <button
+              type="button"
+              className="addb stageAdd"
+              disabled={busy || locked}
+              onClick={() => {
+                const key = `s-${crypto.randomUUID()}`;
+                const stage = { key, title: "새 단계", access: "read" as const, tasks: [], skills: [] };
+                draft.onEdit((x) => ({ ...x, stages: [...x.stages, stage] }));
+                onStage(src.stages.length);
+              }}
+            >
+              <LedIcon name="plus" size={13} /> 단계 추가
+            </button>
+          )}
+        </div>
+        <StagePipe stages={src.stages} index={si} built={built} onPick={onStage} />
+        {st && (
+          <StageDetail
+            stage={st}
+            skills={s.skills}
+            blockedSkills={s.settings.prefs.blockedSkills}
+            askInstall={s.settings.prefs.askInstall}
+            building={si >= built}
+            locked={locked || savingLed}
+            closeKey={draft?.sent}
+            edit={edit}
+            editor={
+              draft && !busy ? (
+                <StageEditor draft={draft.draft} index={si} locked={locked} onEdit={draft.onEdit} onStage={onStage} />
+              ) : undefined
+            }
+            onInstallSkill={(id) => api.installSkill(id)}
+            renderArchive={renderArchive}
+            onRemoveSkill={(id) => removeSkill(st.key, id)}
+          />
+        )}
       </div>
       {!busy && (
         <div className="blk">
           <h4>큐브에 담기</h4>
-          {!small && (
+          {!single && (
             <div className="scope">
               <Seg
                 label="담을 범위"
-                options={[["all", "전체 과정"], ...src.stages.map((x) => [x.key, x.title] as const)]}
+                options={[
+                  ["all", "전체 과정"],
+                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
+                ]}
                 value={range}
                 onChange={onScope}
               />
             </div>
           )}
-          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked} onToggle={toggle} />
-          <p className="note">다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요.</p>
+          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
+          <p className="note">
+            {unpublished
+              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
+              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
+          </p>
           {preset && (
             <div className="acts">
               <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>

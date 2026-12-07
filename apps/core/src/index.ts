@@ -4,6 +4,7 @@ import { isAbsolute, join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
+import { listAiModels } from "./aiModels";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, killAllCodex, openCodex } from "./codex";
@@ -11,6 +12,7 @@ import { cloudUrl, createCloud } from "./cloud";
 import { createLibrary } from "./library";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
+import { createPresetAssistant } from "./presetAssistant";
 import { attachPersist } from "./persist";
 import { attachAiRun } from "./aiRun";
 import { attachPicker } from "./picker";
@@ -78,10 +80,10 @@ async function main() {
   }
   // 계정 · AI 실행도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
   const codex = findCodex({ path: arg("codex"), platform: process.platform, env: process.env, exists: existsSync });
-  const open = () => {
+  const open = (presetCwd?: string) => {
     const home = join(data!, "codex-home");
     mkdirSync(home, { recursive: true });
-    return openCodex({ cmd: codex, home });
+    return openCodex({ cmd: codex, home, presetCwd });
   };
   const account = data ? createAccount({ store, open }) : null;
   // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
@@ -96,6 +98,17 @@ async function main() {
     : undefined;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
+    listAiModels: data
+      ? async () => {
+          const codex = await open();
+          try {
+            return await listAiModels(codex);
+          } finally {
+            codex.close();
+          }
+        }
+      : undefined,
+    assistant: data ? createPresetAssistant(open) : undefined,
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),

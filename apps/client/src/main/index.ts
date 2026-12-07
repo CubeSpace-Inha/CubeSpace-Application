@@ -1,5 +1,5 @@
 /// <reference types="electron-vite/node" />
-import { app, BrowserWindow, Menu } from "electron";
+import { app, BrowserWindow, Menu, screen } from "electron";
 import { join } from "node:path";
 import type { Prefs } from "@cubespace/protocol";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
@@ -8,7 +8,8 @@ import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
 import { createAiWindows } from "./aiWindows";
 import { createPickerWindow } from "./pickerWindow";
-import { registerShell } from "./shell";
+import { isCatalogSkillDocument } from "../skillSources";
+import { openLogin, registerShell } from "./shell";
 import { createTray } from "./tray";
 
 let win: BrowserWindow | null = null;
@@ -17,9 +18,10 @@ let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 �
 let quit = () => {}; // 트레이 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
 
 function createWindow(): BrowserWindow {
+  const { width, height } = screen.getPrimaryDisplay().workArea;
   const w = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: Math.min(1440, width),
+    height: Math.min(900, height),
     minWidth: 720,
     minHeight: 560,
     title: "CUBE SPACE",
@@ -31,8 +33,11 @@ function createWindow(): BrowserWindow {
     },
   });
 
-  // 화면은 새 창을 열 수 없다(로그인 주소는 main이 ipc.ts · shell.ts에서 연다)
-  w.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // 목록의 고정 커밋 원문은 시스템 브라우저에서 열고 앱 창 생성은 막는다.
+  w.webContents.setWindowOpenHandler(({ url }) => {
+    if (isCatalogSkillDocument(url)) void openLogin(url);
+    return { action: "deny" };
+  });
 
   // 개발: electron-vite 개발 서버, 배포: 빌드된 파일
   const devUrl = process.env["ELECTRON_RENDERER_URL"];

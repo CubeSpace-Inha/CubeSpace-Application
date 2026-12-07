@@ -219,10 +219,12 @@ export async function openCodex(o: {
   home: string;
   extra?: Record<string, string>;
   ms?: number;
+  presetCwd?: string; // 프리셋 전용 프로세스의 빈 폴더. environments: []를 받도록 초기화한다
 }): Promise<Codex> {
   let child: ChildProcess;
   try {
     child = spawn(o.cmd.cmd, [...o.cmd.args, "app-server"], {
+      cwd: o.presetCwd,
       env: codexEnv(o.cmd, o.home, process.env, o.extra),
       stdio: ["pipe", "pipe", "ignore"],
       windowsHide: true,
@@ -243,7 +245,11 @@ export async function openCodex(o: {
     throw new CodexMissing("이 PC에 Codex가 없어요", { cause: e });
   }
   try {
-    await codex.call("initialize", { clientInfo: CLIENT_INFO }, o.ms ?? CODEX_CALL_MS);
+    await codex.call(
+      "initialize",
+      { clientInfo: CLIENT_INFO, ...(o.presetCwd && { capabilities: { experimentalApi: true } }) },
+      o.ms ?? CODEX_CALL_MS,
+    );
   } catch (e) {
     codex.kill();
     await codex.exited;

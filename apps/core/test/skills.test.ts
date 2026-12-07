@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Library, LibSkill } from "@cubespace/protocol";
+import { DEFAULT_LIBRARY } from "../src/library";
 import { createSkills, rawUrl, skillHash, VERSIONS_FILE } from "../src/skills";
 import { createStore } from "../src/store";
 
@@ -73,6 +74,26 @@ it("주소는 마디마다 인코딩한다", () => {
   expect(rawUrl({ ...item, repo: "o/r", commit: "abc", dir: "skills/a b" }, "ref/x#1.md")).toBe(
     "https://raw.githubusercontent.com/o/r/abc/skills/a%20b/ref/x%231.md",
   );
+});
+
+it("묶음 목록에 회사별·독립 제작자의 스킬과 견본 프리셋의 스킬이 들어 있다", () => {
+  lib = DEFAULT_LIBRARY;
+  const real = lib.skills;
+  expect(real).toHaveLength(16);
+  expect(real.map((entry) => entry.repo)).toEqual(
+    expect.arrayContaining(["openai/skills", "obsidianmd/obsidian-skills", "phuryn/pm-skills"]),
+  );
+  const { st } = make();
+  for (const entry of real) {
+    const archived = skill(st, entry.id);
+    expect(archived.title?.trim()).toBeTruthy();
+    expect(archived.category?.trim()).toBeTruthy();
+    expect(archived.purpose?.trim()).toBeTruthy();
+    expect(archived.example?.trim()).toBeTruthy();
+  }
+  const ids = real.map((x) => x.id);
+  expect(ids).toContain("anthropics-skills-frontend-design");
+  expect(ids).toContain("anthropics-skills-theme-factory");
 });
 
 it("목록 스킬은 받지 않음으로 스냅샷에 오르고 출처 주소를 가진다", () => {
@@ -207,13 +228,15 @@ function localSkill(name: string, md?: string) {
 }
 
 it("내 PC의 스킬을 불러온다", () => {
-  localSkill("foo", "---\nname: foo\ndescription: 설명\n---\n본문");
+  localSkill("foo", "---\nname: foo\ndescription: 설명\ncategory: 문서\npurpose: 회의록 정리\n---\n본문");
   localSkill("empty");
   const { skills, st } = make();
   expect(skills.importLocal()).toBe(1);
   expect(skill(st, "pc-foo")).toMatchObject({
     name: "foo",
     desc: "설명",
+    category: "문서",
+    purpose: "회의록 정리",
     source: "pc",
     installed: true,
     url: null,
@@ -221,7 +244,7 @@ it("내 PC의 스킬을 불러온다", () => {
     license: null,
   });
   expect(readFileSync(join(dir, "skills", "pc-foo", "SKILL.md"), "utf8")).toBe(
-    "---\nname: foo\ndescription: 설명\n---\n본문",
+    "---\nname: foo\ndescription: 설명\ncategory: 문서\npurpose: 회의록 정리\n---\n본문",
   );
   expect(existsSync(join(dir, "skills", "pc-empty"))).toBe(false);
 });

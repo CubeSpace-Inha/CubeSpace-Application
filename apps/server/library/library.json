@@ -436,6 +436,45 @@
       "access": "write",
       "license": "Apache-2.0",
       "version": 1
+    },
+    {
+      "id": "openai-skills-define-goal",
+      "name": "define-goal",
+      "desc": "모호한 요청을 확인 가능한 목표와 완료 조건으로 정리합니다.",
+      "repo": "openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "dir": "skills/.curated/define-goal",
+      "files": ["LICENSE.txt", "SKILL.md"],
+      "sha256": "f2cd33b776736d43be4ed60529a5254d0da67ed84defd15816d04793d58e1eaa",
+      "access": "read",
+      "license": "Apache-2.0",
+      "version": 1
+    },
+    {
+      "id": "obsidianmd-obsidian-skills-json-canvas",
+      "name": "json-canvas",
+      "desc": "노드와 연결을 만들어 JSON Canvas 문서를 작성하고 편집합니다.",
+      "repo": "obsidianmd/obsidian-skills",
+      "commit": "9c9560a870fd490b0e1a847f2c8401a50e2d931d",
+      "dir": "plugins/obsidian/skills/json-canvas",
+      "files": ["SKILL.md", "references/EXAMPLES.md"],
+      "sha256": "68ac9e9ca2e90415cf3aef87fe4849a13b72a1ae3cb973771ec4b6bd11838e02",
+      "access": "write",
+      "license": "MIT",
+      "version": 1
+    },
+    {
+      "id": "phuryn-pm-skills-create-prd",
+      "name": "create-prd",
+      "desc": "사용자와 가치 제안, 목표, 출시 범위를 바탕으로 제품 요구사항 문서를 만듭니다.",
+      "repo": "phuryn/pm-skills",
+      "commit": "9af7bfd0bc47fdad43c2eaa7a43cd13918e7aaef",
+      "dir": "pm-execution/skills/create-prd",
+      "files": ["SKILL.md"],
+      "sha256": "7934c73aab386da45e794743e0605c1ba8c3cb7dc9109f7404fe756a566d1478",
+      "access": "write",
+      "license": "MIT",
+      "version": 1
     }
   ]
 }

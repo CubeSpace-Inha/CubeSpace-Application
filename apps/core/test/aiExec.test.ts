@@ -26,6 +26,7 @@ import { createAiExec, FLOW_MAX, HANDOFF_MAX, STAGE_LIMIT_MS, type AiExec } from
 import { CodexMissing, findCodex, openCodex, type Codex } from "../src/codex";
 import { attachPersist, DATA_FILE, type Persisted } from "../src/persist";
 import { createStore, type Store } from "../src/store";
+import { presetTestApi } from "./presetApi";
 import { codexDouble } from "./codexDouble";
 import { A, B, rig } from "./rig";
 
@@ -322,6 +323,36 @@ describe("실행기(대역 · 가짜 시계)", () => {
     expect([STAGE_LIMIT_MS, FLOW_MAX, HANDOFF_MAX]).toEqual([1_200_000, 200, 32_000]);
   });
 
+  it("이번 실행의 옵션을 Codex 대화와 턴에 전달한다", async () => {
+    await r.api.startAi(0, "일", { model: "chosen", effort: "high" });
+    await flush();
+    expect(threads()[0]).toMatchObject({ model: "chosen" });
+    expect(turnsOf()[0]).toMatchObject({ effort: "high" });
+  });
+
+  it("프리셋 폴더·모델·생각 세기·제한 시간을 실제 단계 호출에 전달한다", async () => {
+    r.store.change((s) => {
+      s.settings.prefs.workDir = "";
+      s.usages.find((u) => u.id === "u1")!.runSettings = {
+        workDir: work,
+        model: "chosen",
+        webSearch: true,
+        effort: "high",
+        stageMinutes: 1,
+      };
+    });
+    await start();
+    expect(threads()[0]).toMatchObject({
+      cwd: work,
+      model: "chosen",
+      sandbox: "read-only",
+      config: { web_search: "cached" },
+    });
+    expect(turnsOf()[0]).toMatchObject({ effort: "high" });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ai()).toMatchObject({ phase: "fail", error: "시간이 넘어 멈췄어요" });
+  });
+
   it("읽기 과정 하나: 읽기 전용으로 열고 흐름이 차례로 바뀌며 done, 프로세스와 임시 폴더가 남지 않는다", async () => {
     await start();
     expect(threads()).toEqual([
@@ -329,7 +360,8 @@ describe("실행기(대역 · 가짜 시계)", () => {
         cwd: work,
         sandbox: "read-only",
         approvalPolicy: "never",
-        developerInstructions: `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", "plan")}`,
+        config: { web_search: "disabled" },
+        developerInstructions: `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", "plan")}\n\n이번 단계에서는 스킬을 사용하지 않는다.`,
         ephemeral: true,
       },
     ]);
@@ -370,7 +402,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     await finishTurn(1, "기획 끝");
     for (let i = 0; i < FLOW_MAX + 5; i++) item(2, "completed", ls(`c${i}`));
     expect(flow()).toHaveLength(FLOW_MAX);
-    expect(flow()[0]).toEqual({ id: "prev-0", kind: "prev", text: "기획" });
+    expect(flow()[0]).toEqual({ id: "prev-0", kind: "prev", text: "기획", result: "기획 끝" });
     expect(flow()[1]!.id).toBe("c6");
     expect(flow().at(-1)!.id).toBe(`c${FLOW_MAX + 4}`);
   });
@@ -386,7 +418,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
       ended(1);
       await flush();
       expect(ai()).toMatchObject({ phase: "run", at: 1 });
-      expect(flow()).toEqual([{ id: "prev-0", kind: "prev", text: "기획" }]);
+      expect(flow()).toEqual([{ id: "prev-0", kind: "prev", text: "기획", result: long1.slice(0, 4000) }]);
       expect(turnsOf()[1]!.input).toEqual([
         { type: "text", text: `앞 과정(기획)의 결과:\n${long1}\n\n이번에 할 일:\n일` },
       ]);
@@ -411,14 +443,15 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(threads().map((x) => x.ephemeral)).toEqual([true, true, true, true]);
       expect(threads().map((x) => x.developerInstructions)).toEqual(
         ["plan", "design", "implement", "review"].map(
-          (k) => `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", k)}`,
+          (k) =>
+            `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md("u1", k)}\n\n이번 단계에서는 스킬을 사용하지 않는다.`,
         ),
       );
       expect(ai()).toMatchObject({ phase: "done", at: 3 });
       expect(flow()).toEqual([
-        { id: "prev-0", kind: "prev", text: "기획" },
-        { id: "prev-1", kind: "prev", text: "설계" },
-        { id: "prev-2", kind: "prev", text: "구현" },
+        { id: "prev-0", kind: "prev", text: "기획", result: long1.slice(0, 4000) },
+        { id: "prev-1", kind: "prev", text: "설계", result: long2.slice(0, 4000) },
+        { id: "prev-2", kind: "prev", text: "구현", result: "구현 끝" },
         { id: "m4", kind: "say", text: "검토할게요" },
         { id: "e4", kind: "end", text: "검토 끝" },
       ]);
@@ -430,17 +463,12 @@ describe("실행기(대역 · 가짜 시계)", () => {
 
   it("한 작업에서 두 번 묻지 않는다: 쓰기 과정이 둘이어도 한 번 예 뒤에 둘째도 workspace-write로 연다", async () => {
     setting("u1", "all");
-    // 틀에는 쓰기 과정이 하나뿐이라, 시작 직후 실행기가 쥐기 전에 스냅샷의 작업 과정을 쓰기 둘로 고친다
-    const start0 = exec.start.bind(exec);
-    exec.start = (slot) => {
-      r.store.change((s) => {
-        s.cubes[0]!.ai!.stages = [
-          { key: "implement", title: "구현", access: "write", skills: [] },
-          { key: "review", title: "검토", access: "write", skills: [] },
-        ];
-      });
-      start0(slot);
-    };
+    const d = draftFromSample(DEFAULT_FRAMES, "쓰기와 검토", "big");
+    d.stages = [
+      { key: "implement", title: "구현", access: "write", tasks: ["구현하기"], skills: [] },
+      { key: "review", title: "검토", access: "write", tasks: ["문제 고치기"], skills: [] },
+    ];
+    setting(await presetTestApi(r.store).reviewAndSave(d), "all");
     await start("일");
     expect(ai()).toMatchObject({ phase: "ask", ask: { q: "파일을 고쳐도 될까요?", d: "구현: 일" } });
     await r.api.answerAi(0, true);
@@ -450,7 +478,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     expect(threads().map((x) => x.sandbox)).toEqual(["workspace-write", "workspace-write"]);
     await finishTurn(2, "검토 끝");
     expect(ai().phase).toBe("done");
-    expect(phases).toEqual([undefined, "run", "ask", "run", "done"]);
+    expect(phases).toEqual([undefined, "ask", "run", "done"]);
   });
 
   it.each([
@@ -460,7 +488,11 @@ describe("실행기(대역 · 가짜 시계)", () => {
     ["작은 작업 · 두 번 두드림", "tap"],
   ])("쓰기 과정 하나(%s): 시작하자마자 묻고 아니오면 halt, 프로세스를 열지 않았다", async (name, how) => {
     if (name.startsWith("구현만")) setting("u1", "implement");
-    else setting(await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "README의 오타 고치기", "small")), "all");
+    else
+      setting(
+        await presetTestApi(r.store).reviewAndSave(draftFromSample(DEFAULT_FRAMES, "README의 오타 고치기", "small")),
+        "all",
+      );
     await r.api.startAi(0, "오타 고치기");
     expect(ai()).toMatchObject({
       phase: "ask",
@@ -475,7 +507,8 @@ describe("실행기(대역 · 가짜 시계)", () => {
   });
 
   it("작업을 시작할 때 지금 틀의 지시문으로 md를 만든다", async () => {
-    const id = await r.api.saveUsage(draftFromSample(DEFAULT_FRAMES, "블로그 만들기", "big"));
+    const api = presetTestApi(r.store);
+    const id = await api.reviewAndSave(await api.draftUsage("블로그 만들기", "big"));
     setting(id, "implement");
     frames = withRole("implement", "새 역할");
     await r.api.startAi(0, "일");
@@ -553,6 +586,13 @@ describe("실행기(대역 · 가짜 시계)", () => {
       await start("그냥 고쳐 줘");
       expect(readdirSync(tmpOf(1))).toEqual([]);
     });
+    it("사용 안 함인 스킬은 연결되어 있고 이름으로 불러도 실행에 넘기지 않는다", async () => {
+      await r.api.setSkillBlocked("k-good", true);
+      await start("$good-skill로 고쳐 줘");
+      expect(readdirSync(tmpOf(1))).toEqual([]);
+      expect(turnsOf()[0]!.input).toHaveLength(1);
+      expect(threads()[0]!.developerInstructions).not.toContain("k-good");
+    });
 
     it.each([
       ["$good-skill 써서 고쳐 줘", "user"],
@@ -566,6 +606,10 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(readdirSync(tmpOf(1))).toEqual(["k-good"]);
       expect(readdirSync(join(tmpOf(1), "k-good")).sort()).toEqual(["SKILL.md", "refs"]); // 링크는 복사하지 않는다
       expect(readFileSync(join(tmpOf(1), "k-good", "refs", "a.md"), "utf8")).toBe("참고");
+      const instructions = threads()[0]!.developerInstructions;
+      expect(instructions).toContain("할 일에 적힌 사용 조건");
+      expect(instructions).toContain("good-skill (k-good)");
+      expect(instructions).not.toContain("k-not");
       const input = turnsOf()[0]!.input;
       expect(input[0]).toEqual({ type: "text", text: task });
       expect(input.slice(1)).toEqual(by === "user" ? [{ type: "skill", name: "good-skill", path: skillFile() }] : []);
@@ -1053,7 +1097,8 @@ describe("실행기(대역 · 가짜 시계)", () => {
       await finishTurn(4, "4 끝");
       expect(threads().map((x) => x.developerInstructions)).toEqual(
         ["plan", "design", "implement", "review"].map(
-          (k) => `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md0[k]}`,
+          (k) =>
+            `일하는 태도: 타입 안전성, 작은 단위로, 기존 규칙 존중\n\n${md0[k]}\n\n이번 단계에서는 스킬을 사용하지 않는다.`,
         ),
       );
       // 끝난 모습(done · 흐름 · 마지막 답)이 스냅샷에 남는다

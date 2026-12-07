@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { safeId, safePath, type Library, type LibSkill, type Skill } from "@cubespace/protocol";
+import { catalogSkill } from "./skills/catalog";
 import type { Store } from "./store";
 
 // 스킬: 라이브러리의 검증 목록 · 받기 · 내 PC에서 불러오기.
@@ -21,8 +22,6 @@ export const skillHash = (files: { path: string; text: string }[]) =>
 
 export const rawUrl = (item: LibSkill, path: string) =>
   `https://raw.githubusercontent.com/${item.repo}/${item.commit}/${[...item.dir.split("/"), ...path.split("/")].map(encodeURIComponent).join("/")}`;
-
-const sourceUrl = (item: LibSkill) => `https://github.com/${item.repo}/tree/${item.commit}/${item.dir}`;
 
 // 머리말(--- 사이)의 name · description 줄. 없으면 undefined
 function frontmatter(md: string, key: string): string | undefined {
@@ -69,24 +68,7 @@ export function createSkills(o: {
   function refresh() {
     o.store.change((s) => {
       const pc = s.skills.filter((k) => k.source === "pc");
-      s.skills = [
-        ...o.library().skills.map((x): Skill => {
-          const k: Skill = {
-            id: x.id,
-            name: x.name,
-            desc: x.desc,
-            source: "list",
-            url: sourceUrl(x),
-            installed: has(x.id) && x.state !== "revoked",
-            access: x.access,
-            license: x.license,
-            version: x.version,
-          };
-          if (x.state) k.state = x.state;
-          return k;
-        }),
-        ...pc,
-      ];
+      s.skills = [...o.library().skills.map((x) => catalogSkill(x, has(x.id))), ...pc];
     });
   }
 
@@ -236,6 +218,9 @@ export function createSkills(o: {
         id,
         name: frontmatter(md, "name") ?? name,
         desc: frontmatter(md, "description") ?? "",
+        title: frontmatter(md, "title"),
+        category: frontmatter(md, "category"),
+        purpose: frontmatter(md, "purpose"),
         source: "pc",
         url: null,
         installed: true,

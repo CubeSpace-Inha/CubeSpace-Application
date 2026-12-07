@@ -357,6 +357,11 @@ export const safePath = (p: string) =>
   p !== "" && !p.startsWith("/") && !p.includes("\\") && !p.split("/").includes("..");
 
 export type LibSkill = {
+  title?: string;
+  category?: string;
+  purpose?: string;
+  example?: string;
+  options?: string[];
   id: string;
   name: string;
   desc: string;
@@ -431,6 +436,16 @@ function parseSkill(x: unknown): LibSkill | null {
     license: x.license,
     version: x.version,
   };
+  for (const field of ["title", "category", "purpose", "example"] as const) {
+    if (x[field] !== undefined) {
+      if (!isStr(x[field])) return null;
+      s[field] = x[field];
+    }
+  }
+  if (x.options !== undefined) {
+    if (!isStrs(x.options)) return null;
+    s.options = x.options;
+  }
   if (x.state) s.state = x.state;
   return s;
 }

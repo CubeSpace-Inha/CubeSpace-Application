@@ -1,3 +1,4 @@
+import { presetTestApi } from "./presetApi";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_FRAMES,
@@ -12,6 +13,7 @@ import {
 import type { Side } from "../src/api";
 import { CloudFail, DRAFT_MS } from "../src/cloud";
 import { DEFAULT_LIBRARY } from "../src/library";
+import { catalogSkill } from "../src/skills/catalog";
 import { draftHash } from "../src/plan";
 import { noCloud, rig } from "./rig";
 
@@ -58,7 +60,27 @@ describe("초안과 클라우드", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  const make = (c: Side["cloud"]) => rig({}, { cloud: c, library: () => lib });
+  const make = async (c: Side["cloud"]) => {
+    const r = await rig(
+      {},
+      {
+        cloud: {
+          ...c,
+          async syncLibrary(until) {
+            await c.syncLibrary(until);
+            refresh();
+          },
+        },
+        library: () => lib,
+      },
+    );
+    const refresh = () =>
+      r.store.change((s) => {
+        s.skills = lib.skills.map((k) => catalogSkill(k, false));
+      });
+    refresh();
+    return r;
+  };
   const skillId = DEFAULT_LIBRARY.skills[0]!.id;
 
   it("클라우드가 꺼져 있으면 견본 초안과 off", async () => {
@@ -75,6 +97,32 @@ describe("초안과 클라우드", () => {
     expect(d.from).toBe("server");
     expect(d.plan).toEqual({ id: "plan1", promptVersion: "pv1", hash: draftHash(d) });
     expect(d.stages[0]!.skills).toEqual([skillId]);
+  });
+
+  it("Codex 연결 없이도 서버에서 두 단계를 받고, 연결한 뒤 검토한 권한과 순서대로 저장한다", async () => {
+    const d = serverDraft(skillId);
+    d.stages = [
+      { key: "ignored", title: "자료 조사", access: "read", tasks: ["출처 확인"], skills: [skillId] },
+      { key: "ignored2", title: "결론", access: "write", tasks: ["결론 작성"], skills: [] },
+    ];
+    const { cloud } = fakeCloud({ res: () => Promise.resolve(res(d)) });
+    const r = await make(cloud);
+    r.store.change((s) => {
+      s.account.state = "off";
+    });
+    const generated = await r.api.draftUsage("조사 보고서", "big");
+    expect(generated.from).toBe("server");
+    expect(generated.stages.map((s) => [s.title, s.access])).toEqual([
+      ["자료 조사", "read"],
+      ["결론", "write"],
+    ]);
+    await expect(r.api.reviewUsage(generated)).rejects.toThrow(/연결/);
+    const api = presetTestApi(r.store);
+    const id = await api.reviewAndSave(generated);
+    expect(r.store.get().usages.find((u) => u.id === id)).toMatchObject({
+      plan: generated.plan,
+      stages: generated.stages,
+    });
   });
 
   it.each<SampleWhy>(["down", "limit", "bad"])(
@@ -110,6 +158,24 @@ describe("초안과 클라우드", () => {
     expect(d.stages[0]!.skills).toEqual([NEW_SKILL]);
   });
 
+  it("차단한 스킬은 서버 추천에서 제거하고 사용자 작업 폴더는 전송하지 않는다", async () => {
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
+    const r = await make(cloud);
+    r.store.change((s) => {
+      s.settings.prefs.blockedSkills = [skillId];
+    });
+    const d = await r.api.draftUsage("서버 초안", "big", { workDir: "/private/local" });
+    expect(d.runSettings?.workDir).toBe("/private/local");
+    expect(d.stages.flatMap((st) => st.skills)).not.toContain(skillId);
+    expect(calls.draft[0]!.req).toEqual({
+      purpose: "서버 초안",
+      size: "big",
+      customStages: true,
+      log: false,
+      consent: false,
+    });
+  });
+
   it("판이 같으면 라이브러리를 받지 않는다", async () => {
     const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
     await (await make(cloud)).api.draftUsage("서버 초안", "big");
@@ -141,7 +207,13 @@ describe("초안과 클라우드", () => {
       await r.api.draftUsage("서버 초안", "small");
       return calls.draft[0]!.req;
     };
-    expect(await sent(false, false)).toEqual({ purpose: "서버 초안", size: "small", log: false, consent: false });
+    expect(await sent(false, false)).toEqual({
+      purpose: "서버 초안",
+      size: "small",
+      customStages: true,
+      log: false,
+      consent: false,
+    });
     expect(await sent(true, true)).toMatchObject({ log: true, consent: true });
     expect(await sent(false, true)).toMatchObject({ log: false, consent: false });
     expect(await sent(true, false)).toMatchObject({ log: true, consent: false });
@@ -179,7 +251,7 @@ describe("초안과 클라우드", () => {
     const r = await make(cloud);
     const d = await r.api.draftUsage(`${"가".repeat(17)} 나머지 용도`, "big");
     expect(d.from).toBe("server");
-    const id = await r.api.saveUsage(d);
+    const id = await presetTestApi(r.store).reviewAndSave(d);
     r.store.change((s) => {
       s.cubes[1]!.mode = "ai";
       s.cubes[1]!.ai = {

@@ -1,4 +1,6 @@
+import { applyText } from "../model/draft";
 import {
+  buildStages,
   checkFeedback,
   cleanPlan,
   checkPic,
@@ -12,10 +14,10 @@ import {
   answerAi,
   selectCubePreset,
   setPresetInRotation,
+  setSkillBlocked,
   pruneSettings,
   startAi,
-  stagesMatchFrame,
-  stagesOf,
+  presetWorkflow,
   stopAi,
   type CubeSpaceApi,
   type LedPic,
@@ -70,6 +72,22 @@ export function createFakeApi(initial: Snapshot = OK) {
   }
 
   const api: CubeSpaceApi = {
+    listAiModels: async () => [
+      {
+        model: "preview",
+        name: "미리보기 모델",
+        isDefault: true,
+        defaultEffort: "medium",
+        efforts: ["low", "medium", "high"],
+      },
+      {
+        model: "preview-fast",
+        name: "빠른 미리보기 모델",
+        isDefault: false,
+        defaultEffort: "low",
+        efforts: ["low", "medium"],
+      },
+    ],
     getSnapshot: () => Promise.resolve(current),
     onSnapshot(listener) {
       listeners.add(listener);
@@ -96,52 +114,57 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양(숨기거나 철회한 스킬은 뺀다)
-    draftUsage: async (purpose, size) => {
-      const d = draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size);
-      const ok = new Set(current.skills.filter((k) => k.state !== "hidden" && k.state !== "revoked").map((k) => k.id));
-      return {
-        ...d,
-        stages: d.stages.map((x) => ({ ...x, skills: x.skills.filter((id) => ok.has(id)) })),
-        from: "sample",
-        why: current.cloud.on ? "down" : "off",
-      };
-    },
-    saveUsage(draft, id) {
-      if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
-      const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
-      if (id !== undefined && !current.usages.some((u) => u.id === id))
-        return Promise.reject(new Error("없는 프리셋이에요"));
-      if (current.usages.some((u) => u.name === name && u.id !== id))
-        return Promise.reject(new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요"));
-      if (!current.frames.some((f) => f.id === draft.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
-      if (!stagesMatchFrame(current.frames, draft)) return Promise.reject(new Error("과정이 틀과 달라요"));
-      const s = structuredClone(current);
-      const old = s.usages.find((u) => u.id === id);
-      seeIds(s.usages);
-      const saved = old?.id ?? `u${++topId}`;
-      const stages = stagesOf(current.frames, draft);
-      const plan = cleanPlan(draft.plan) ?? old?.plan;
-      const next: Usage & Pick<UsageDraft, "from" | "why"> = {
-        ...draft,
-        name,
-        stages,
-        listOrder: old?.listOrder,
-        inRotation: old ? inRotation(s, old) : true,
-        id: saved,
-        version: (old?.version ?? 0) + 1,
-        savedAt: Date.now(),
-      };
-      delete next.from;
-      delete next.why;
-      if (plan) next.plan = plan;
-      else delete next.plan;
-      if (old) s.usages[s.usages.indexOf(old)] = next;
-      else s.usages.push(next);
-      for (const c of s.cubes) pruneSettings(s.usages, c);
-      push(s);
-      return Promise.resolve(saved);
-    },
+    ...presetWorkflow(
+      () => current,
+      {
+        revise: async (d, messages) => {
+          const base = { ...d, loads: [] };
+          const r = applyText(base, messages.at(-1)?.text ?? "");
+          return { draft: r.draft === base ? null : r.draft, reply: r.reply };
+        },
+        review: async () => ({ errors: [], suggestions: [] }),
+      },
+      (draft, old, reviewed) => {
+        const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";
+        if (current.usages.some((u) => u.name === name && u.id !== old?.id))
+          throw new Error("같은 이름의 프리셋이 있어요. 이름을 바꿔 주세요");
+        if (!current.frames.some((f) => f.id === draft.frame)) throw new Error("틀을 찾을 수 없어요");
+        const s = structuredClone(current);
+        seeIds(s.usages);
+        const saved = old?.id ?? `u${++topId}`;
+        const stages = reviewed ? buildStages(draft) : old!.stages;
+        const plan = cleanPlan(draft.plan) ?? old?.plan;
+        const next: Usage & Pick<UsageDraft, "from" | "why"> = {
+          ...draft,
+          name,
+          stages,
+          ...(reviewed || old?.customStages ? { customStages: true } : {}),
+          listOrder: old?.listOrder,
+          inRotation: old ? inRotation(s, old) : true,
+          id: saved,
+          version: (old?.version ?? 0) + 1,
+          savedAt: Date.now(),
+        };
+        delete next.from;
+        delete next.why;
+        if (plan) next.plan = plan;
+        else delete next.plan;
+        const index = s.usages.findIndex((u) => u.id === saved);
+        if (index >= 0) s.usages[index] = next;
+        else s.usages.push(next);
+        for (const c of s.cubes) pruneSettings(s.usages, c);
+        push(s);
+        return saved;
+      },
+      async (purpose, size) => {
+        const d = draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size);
+        return {
+          ...d,
+          from: "sample",
+          why: current.cloud.on ? "down" : "off",
+        };
+      },
+    ),
     deleteUsage(id) {
       if (!current.usages.some((u) => u.id === id)) return Promise.resolve();
       const s = structuredClone(current);
@@ -159,9 +182,26 @@ export function createFakeApi(initial: Snapshot = OK) {
     addCubeSetting: (slot, setting) => change(slot, (s, c) => selectCubePreset(s, c, setting.usage, setting.stage)),
     selectCubePreset: (slot, usage, stage) => change(slot, (s, c) => selectCubePreset(s, c, usage, stage)),
     removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
+    async syncSkillLikes(ids) {
+      return Object.fromEntries(
+        current.skills
+          .filter(
+            (k) => k.source === "list" && ids.includes(k.id) && !current.settings.prefs.blockedSkills.includes(k.id),
+          )
+          .map((k) => [k.id, 1]),
+      );
+    },
+    async setSkillBlocked(id, blocked) {
+      const s = structuredClone(current);
+      setSkillBlocked(s, id, blocked);
+      push(s);
+    },
     installSkill(id) {
+      if (current.settings.prefs.blockedSkills.includes(id))
+        return Promise.reject(new Error("사용 안 함으로 표시한 스킬이에요."));
       const k = current.skills.find((x) => x.id === id);
       if (!k) return Promise.reject(new Error("목록에 없는 스킬이에요"));
+      if (k.state === "revoked") return Promise.reject(new Error("철회된 스킬이에요"));
       push({ ...current, skills: current.skills.map((x) => (x === k ? { ...x, installed: true } : x)) });
       return Promise.resolve();
     },
@@ -220,13 +260,16 @@ export function createFakeApi(initial: Snapshot = OK) {
       return Promise.resolve();
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
-    startAi: (slot, task) =>
+    startAi: (slot, task, options) =>
       change(slot, (s, c) => {
         if (!task.trim()) throw new Error("할 일을 적어 주세요");
         if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
         if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        if (!s.settings.prefs.workDir) throw new Error("작업 폴더를 골라 주세요");
-        startAi(s, c, task);
+        if (!(
+          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
+        ))
+          throw new Error("작업 폴더를 골라 주세요");
+        startAi(s, c, task, options);
       }),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
     answerAi: (slot, yes) =>

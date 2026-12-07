@@ -426,6 +426,19 @@ describe("AI 모드의 공유 전환 목록", () => {
     expect(store.get().picker!.items.map((i) => i.id)).toEqual(["u1|all"]);
   });
 
+  it("큐브를 돌려 두 단계로 고친 프리셋을 선택한다", () => {
+    store.change((s) => {
+      const u = s.usages.find((item) => item.id === "u1")!;
+      u.customStages = true;
+      u.stages = u.stages.slice(0, 2).map((stage) => ({ ...stage, access: "read" }));
+    });
+    dial(A, 1);
+    expect(store.get().picker?.items.map((i) => i.id)).toEqual(["u1|all"]);
+    dial(A, 0);
+    vi.advanceTimersByTime(1000);
+    expect(cube(A).settings).toEqual([{ usage: "u1", stage: "all" }]);
+  });
+
   it("배정이 없어도 공용 후보 하나를 확정할 수 있다", () => {
     dial(A, 1);
     expect(store.get().picker?.items.map((i) => i.id)).toEqual(["u1|all"]);

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
+import type { AiRunOptions as Options, CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
 import type { ShellApi } from "../../../shell";
 import type { AiView } from "../../model/aiWindow";
 import { useSkillInstall } from "../../hooks/useSkillInstall";
@@ -7,7 +7,7 @@ import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../.
 import { errText } from "../../model/errText";
 import { AiSkillMenu } from "./AiSkillMenu";
 
-const EFF = ["낮음", "보통", "높음"] as const;
+import { AiRunOptions } from "./AiRunOptions";
 
 // 입력칸과 그 아래 줄(GPT · 생각 세기 · 권한 · 폴더 · 보내기/멈추기). 글은 여기 상태라 새 스냅샷이 와도 남는다
 export function AiInput({
@@ -73,15 +73,23 @@ export function AiInput({
   const running = view.state === "run" || view.state === "ask"; // 일하는 동안(묻는 중 포함)은 보내기 자리가 멈추기라 보낼 수 없다
   const ready = view.state === "ready";
 
+  const setting = view.cube?.settings[view.cube.current];
+  const scope = JSON.stringify([setting?.usage, setting?.stage, view.runSettings?.model, view.runSettings?.effort]);
+  const [draft, setDraft] = useState<{ scope: string; options: Options }>();
+  const options = !running && draft?.scope === scope ? draft.options : undefined;
+
   const send = () => {
     if (running || sending || view.noPreset) return;
     const sent = text;
     setError("");
     setSending(true);
-    api
-      .startAi(slot, sent)
+    const request = options ? api.startAi(slot, sent, options) : api.startAi(slot, sent);
+    request
       .then(
-        () => setText((t) => (t === sent ? "" : t)),
+        () => {
+          setText((t) => (t === sent ? "" : t));
+          setDraft(undefined);
+        },
         (e: unknown) => setError(errText(e)),
       )
       .finally(() => setSending(false));
@@ -137,24 +145,14 @@ export function AiInput({
         />
       )}
       <div className="cbar">
-        <span className="aimeta">
-          <i className="tag">GPT</i>
-          <i className={`tag eff${view.effortEdit ? " on" : ""}`} aria-current={view.effortEdit ? "true" : undefined}>
-            <span>생각 세기 {EFF[view.effort]}</span>
-            <i aria-hidden="true">
-              {[0, 1, 2].map((i) => (
-                <b key={i} className={i <= view.effort ? "on" : undefined} />
-              ))}
-            </i>
-            {view.effortEdit && <span>다이얼로 바꿔요</span>}
-          </i>
-          <i className="tag">
-            {view.noPreset
-              ? "큐브에 담은 프리셋이 없어요"
-              : view.input?.access === "read"
-                ? "읽기만 해요"
-                : "파일을 고쳐요"}
-          </i>
+        <div className="aimeta">
+          <AiRunOptions
+            api={api}
+            view={view}
+            value={options}
+            disabled={running || sending || view.noPreset}
+            onChange={(options) => setDraft({ scope, options })}
+          />
           {view.skills.length > 0 && (
             <button
               type="button"
@@ -169,11 +167,32 @@ export function AiInput({
               </svg>
             </button>
           )}
-          {/* 일하는 동안에는 그 작업의 폴더가 바뀌지 않으니 잠근다 */}
-          <button type="button" className="tag fold" disabled={running} onClick={() => void pick()}>
-            {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
-          </button>
-        </span>
+          <details className="aiMore">
+            <summary aria-label="추가 작업 설정" title="추가 작업 설정">
+              •••
+            </summary>
+            <div>
+              {" "}
+              <i className="tag">
+                {view.noPreset
+                  ? "큐브에 담은 프리셋이 없어요"
+                  : view.input?.access === "read"
+                    ? "읽기만 해요"
+                    : "파일을 고쳐요"}
+              </i>
+              {/* 일하는 동안에는 그 작업의 폴더가 바뀌지 않으니 잠근다 */}
+              <button
+                type="button"
+                className="tag fold"
+                title={view.runSettings?.workDir}
+                disabled={running || !!view.runSettings?.workDir}
+                onClick={() => void pick()}
+              >
+                {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
+              </button>
+            </div>
+          </details>
+        </div>
         {running ? (
           <button
             type="button"

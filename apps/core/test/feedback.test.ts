@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { presetTestApi } from "./presetApi";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FRAMES, type FeedbackReq, type UsageDraft } from "@cubespace/protocol";
 import type { Side } from "../src/api";
@@ -67,10 +69,10 @@ describe("스킬 평가와 동의", () => {
   it("sendFeedback는 읽은 스킬의 판과 틀 판, 계획 id와 고쳤음을 싣는다", async () => {
     const d = draft();
     const plan = { id: "plan1", promptVersion: "pv1", hash: draftHash(d) };
-    const id = await r.api.saveUsage({ ...d, plan });
+    const id = await presetTestApi(r.store).reviewAndSave({ ...d, plan });
     const edited = draft();
     edited.stages[0]!.tasks = ["고친 할 일"];
-    await r.api.saveUsage(edited, id);
+    await presetTestApi(r.store).reviewAndSave(edited, id);
     r.store.change((s) => {
       s.cubes[1]!.settings = [{ usage: id, stage: "all" }];
     });
@@ -87,6 +89,24 @@ describe("스킬 평가와 동의", () => {
     });
     expect(c.reqs[0]!.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
     expect(r.store.get().cubes[1]!.ai?.rated).toBe(true);
+  });
+
+  it("새 초안의 단계 이름 변경을 편집으로 세고 이전 형식의 해시는 기존 기준을 유지한다", async () => {
+    const d = draft();
+    const oldHash = createHash("sha256")
+      .update(JSON.stringify([d.name, d.priorities, d.stages.map((s) => [s.tasks, s.skills])]))
+      .digest("hex");
+    const api = presetTestApi(r.store);
+    for (const [i, hash] of [draftHash(d), oldHash].entries()) {
+      const id = await api.reviewAndSave({ ...d, plan: { id: "plan1", promptVersion: "v1", hash } });
+      const changed = structuredClone(d);
+      changed.stages[0]!.title = "요청 정리";
+      await api.reviewAndSave(changed, id);
+      finish(r, id);
+      await r.api.sendFeedback(1, [{ skill: "s1", kind: "good" }]);
+      expect(c.reqs.at(-1)?.edited).toBe(i === 0);
+      await api.deleteUsage(id);
+    }
   });
 
   it("항목의 다른 칸은 서버로 가지 않는다", async () => {
@@ -133,8 +153,8 @@ describe("스킬 평가와 동의", () => {
   it("plan은 다시 저장해도 남는다", async () => {
     const d = draft();
     const plan = { id: "plan1", promptVersion: "pv1", hash: draftHash(d) };
-    const id = await r.api.saveUsage({ ...d, plan });
-    await r.api.saveUsage({ ...d, from: "sample", why: "off" }, id);
+    const id = await presetTestApi(r.store).reviewAndSave({ ...d, plan });
+    await presetTestApi(r.store).reviewAndSave({ ...d, from: "sample", why: "off" }, id);
     expect(r.store.get().usages.find((u) => u.id === id)).toMatchObject({ plan });
     expect(r.store.get().usages.find((u) => u.id === id)).not.toHaveProperty("from");
     expect(r.store.get().usages.find((u) => u.id === id)).not.toHaveProperty("why");

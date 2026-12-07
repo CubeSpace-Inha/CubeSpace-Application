@@ -27,7 +27,22 @@ async function connect(): Promise<CubeSpaceApi> {
   if (window.cubeSpace) return window.cubeSpace;
   if (import.meta.env.DEV) {
     const [{ createFakeApi }, { FIXTURES }] = await Promise.all([import("./dev/fakeApi"), import("./dev/fixtures")]);
-    return createFakeApi(FIXTURES[params.get("scn") ?? "good"] ?? FIXTURES.good).api;
+    const scene = params.get("scn");
+    if (scene === "archive") {
+      const { DEFAULT_SKILLS, catalogSkill } = await import("../../../core/src/skills/catalog");
+      const snapshot = structuredClone(FIXTURES.good!);
+      snapshot.skills = [
+        ...DEFAULT_SKILLS.map((item) =>
+          catalogSkill(
+            item,
+            snapshot.skills.some((s) => s.id === item.id && s.installed),
+          ),
+        ),
+        ...snapshot.skills.filter((s) => s.source === "pc"),
+      ];
+      return createFakeApi(snapshot).api;
+    }
+    return createFakeApi(FIXTURES[scene ?? "good"] ?? FIXTURES.good).api;
   }
   throw new Error("Electron에서만 실행돼요(window.cubeSpace 없음)");
 }

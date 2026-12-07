@@ -12,6 +12,7 @@ import {
   OUTBOX_FILE,
   OUTBOX_MAX,
 } from "../src/cloud";
+import { DEFAULT_LIBRARY } from "../src/library";
 import { createStore } from "../src/store";
 
 let dir: string;
@@ -39,9 +40,9 @@ const fb = (id: string): FeedbackReq => ({
   items: [{ skill: "s1", kind: "good", version: 1 }],
 });
 
-type Route = "installs" | "library" | "drafts" | "feedback";
+type Route = "installs" | "library" | "drafts" | "feedback" | "skill-likes";
 // delay 동안 signal이 끊기면 거기서 실패한다(실제 fetch처럼)
-type Reply = { status: number; body?: unknown; text?: string; delay?: number } | "fail";
+type Reply = { status: number; body?: unknown; text?: string; delay?: number; gate?: Promise<void> } | "fail";
 type Call = {
   route: string;
   method: string;
@@ -93,6 +94,7 @@ function setup(
     const r = o.replies?.[route]?.shift() ?? normal(route);
     if (r === "fail") throw new TypeError("fetch failed");
     if (r.delay) await wait(r.delay, init?.signal);
+    if (r.gate) await r.gate;
     const body = r.text ?? (r.body === undefined ? null : JSON.stringify(r.body));
     return new Response(body, { status: r.status });
   }) as typeof globalThis.fetch;
@@ -100,7 +102,7 @@ function setup(
     url: o.url === undefined ? URL0 : o.url,
     dataDir: o.noDir ? undefined : dir,
     store,
-    library: { offer: (raw) => (offers.push(raw), true) },
+    library: { current: () => DEFAULT_LIBRARY, offer: (raw) => (offers.push(raw), true) },
     fetch,
     log: (m) => lines.push(m),
     ms: o.ms,
@@ -148,6 +150,7 @@ describe("꺼짐", () => {
     const { cloud, store, calls } = setup(o);
     cloud.start();
     await cloud.syncLibrary();
+    expect(await cloud.syncSkillLikes([])).toBeNull();
     cloud.feedback(fb("f1"));
     await cloud.flush();
     expect(await why(cloud.draft(REQ, soon()))).toBe("off");
@@ -518,4 +521,61 @@ describe("시작과 실패", () => {
     for (const l of lines)
       expect(l).toMatch(/^\[core\] 클라우드 (installs|library|drafts|feedback) (\d{3}|down|bad|limit)$/);
   });
+});
+
+describe("클라우드 스킬 좋아요", () => {
+  const id = DEFAULT_LIBRARY.skills[0]!.id;
+  it("설치 인증으로 공개 선택만 동기화하고 이전 선택 응답까지 기다린다", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { cloud, calls } = setup({
+      replies: {
+        "skill-likes": [
+          { status: 200, body: { [id]: 3, "pc-private": 7 }, gate },
+          { status: 200, body: {} },
+        ],
+      },
+    });
+    const first = cloud.syncSkillLikes([id, id, "pc-private", "unregistered"]);
+    const skipped = cloud.syncSkillLikes([id]);
+    const second = cloud.syncSkillLikes([]);
+    await vi.waitFor(() => expect(routes(calls)).toContain("skill-likes"), { interval: 1 });
+    expect(routes(calls)).toEqual(["installs", "skill-likes"]);
+    release();
+    expect(await first).toEqual({ [id]: 3 });
+    expect(await skipped).toBeNull();
+    expect(await second).toEqual({});
+    expect(
+      calls.filter((c) => c.route === "skill-likes").map(({ method, auth, body }) => [method, auth, body]),
+    ).toEqual([
+      ["POST", "Bearer install-key-1", [id]],
+      ["POST", "Bearer install-key-1", []],
+    ]);
+  });
+
+  it("연결 실패와 잘못된 집계는 null이고 다음 요청은 전체 선택을 다시 보낸다", async () => {
+    const { cloud, calls } = setup({
+      replies: {
+        "skill-likes": [
+          "fail",
+          { status: 200, body: { [id]: -1 } },
+          { status: 401 },
+          { status: 200, body: { [id]: 1 } },
+        ],
+      },
+    });
+    expect(await cloud.syncSkillLikes([id])).toBeNull();
+    expect(await cloud.syncSkillLikes([id])).toBeNull();
+    expect(await cloud.syncSkillLikes([id])).toEqual({ [id]: 1 });
+    expect(routes(calls)).toEqual(["installs", "skill-likes", "skill-likes", "skill-likes", "installs", "skill-likes"]);
+    expect(calls.at(-1)).toMatchObject({ auth: "Bearer install-key-2", body: [id] });
+  });
+});
+
+it("사용자 정의 과정이 가능한 앱은 초안 요청에 이를 표시한다", async () => {
+  const { cloud, calls } = setup();
+  await cloud.draft({ ...REQ, customStages: true }, soon());
+  expect(calls.at(-1)?.body).toEqual({ ...REQ, customStages: true });
 });

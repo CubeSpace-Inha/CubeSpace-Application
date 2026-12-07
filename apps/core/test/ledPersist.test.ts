@@ -3,22 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_FRAMES, type Cube, type LedPic, type UsageDraft } from "@cubespace/protocol";
-import { createApi, type Side } from "../src/api";
+import { presetTestApi } from "./presetApi";
 import { attachPersist, DATA_FILE, loadData } from "../src/persist";
 import { createStore } from "../src/store";
-import { anyDir, noAccount, defaultLibrary, noCloud, noSkills } from "./rig";
-
-const side: Side = {
-  padCubes: () => [],
-  tryPair() {},
-  find: () => false,
-  command() {},
-  skills: noSkills,
-  account: noAccount,
-  isDir: anyDir,
-  cloud: noCloud,
-  library: defaultLibrary,
-};
 
 const pic: LedPic = { loop: true, palette: ["#00FF00"], frames: [{ ms: 50, px: Array<number>(64).fill(1) }] };
 const bad = { loop: false, palette: [], frames: [] };
@@ -71,7 +58,7 @@ async function seedFile(edit: (d: Raw) => void) {
   const st = createStore();
   st.change((s) => s.cubes.push(cubeA()));
   attachPersist(st, dir);
-  await createApi(st, side).saveUsage(draft());
+  await presetTestApi(st).reviewAndSave(draft());
   const d = raw() as unknown as Raw;
   edit(d);
   writeFileSync(file(), JSON.stringify(d));
@@ -105,10 +92,10 @@ describe("LED 그림 저장", () => {
     const st = createStore();
     st.change((s) => s.cubes.push(cubeA()));
     attachPersist(st, dir);
-    const api = createApi(st, side);
+    const api = presetTestApi(st);
     await api.setScenePic(6, pic);
     await api.setAppPic("a.exe", pic);
-    const id = await api.saveUsage({ ...draft(), led: pic });
+    const id = await api.reviewAndSave({ ...draft(), led: pic });
     st.change((s) => {
       s.cubes[0]!.sentScenes = { 6: 99 };
       s.ledSync = [{ cubeId: "A2:F0", scene: 6, state: "ok" }];

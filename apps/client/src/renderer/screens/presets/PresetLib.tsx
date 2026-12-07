@@ -18,6 +18,7 @@ export function PresetLib({
   drag,
   onSelect,
   onNew,
+  onArchive,
 }: {
   s: Snapshot;
   draft: Draft | null;
@@ -25,6 +26,7 @@ export function PresetLib({
   drag: PresetDrag;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onArchive: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   useGlide(ref, '[aria-current="true"]');
@@ -69,6 +71,12 @@ export function PresetLib({
           <path d="M12 5v14M5 12h14" />
         </svg>
         새 프리셋
+      </button>
+      <button type="button" className="btn" aria-haspopup="dialog" onClick={onArchive}>
+        <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 5h16v4H4zM6 9v10h12V9M10 12h4" />
+        </svg>
+        스킬 아카이브
       </button>
       {draft && (
         <>

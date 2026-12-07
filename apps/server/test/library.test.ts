@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { parseLibrary, type LibFrame, type LibSkill } from "@cubespace/protocol";
 import { describe, expect, it } from "vitest";
 import { itemHash, loadLibrary, type Published } from "../src/library";
@@ -69,4 +70,12 @@ describe("라이브러리 원본", () => {
     expect(() => loadLibrary(null)).toThrow();
     expect(() => loadLibrary({ frames: [], skills: [] })).toThrow();
   });
+});
+
+it("앱 기본 스킬은 모두 서버 공개 이력에 등록되어 있다", () => {
+  const appSkills = JSON.parse(readFileSync(new URL("../../core/src/skills/list.json", import.meta.url), "utf8")) as {
+    id: string;
+  }[];
+  const published = new Set(pub().skills.map((s) => s.id));
+  expect(appSkills.filter((s) => !published.has(s.id)).map((s) => s.id)).toEqual([]);
 });

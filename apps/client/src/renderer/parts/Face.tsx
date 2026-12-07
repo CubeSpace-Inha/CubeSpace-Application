@@ -47,15 +47,14 @@ export function Face({
   const lit: React.ReactNode[] = [];
   pixelsOf(icon).forEach((color, i) => {
     const at = {
-      key: i,
       x: f2(4.4 + (i % 8) * P + 0.38),
       y: f2(4.4 + Math.floor(i / 8) * P + 0.38),
       width: 2.64,
       height: 2.64,
       rx: 0.7,
     };
-    if (color) lit.push(<rect {...at} fill={color} />);
-    else if (!tiny) off.push(<rect {...at} />);
+    if (color) lit.push(<rect key={i} {...at} fill={color} />);
+    else if (!tiny) off.push(<rect key={i} {...at} />);
   });
   return (
     <svg ref={ref} className="face" viewBox="0 0 36 36" aria-hidden="true">

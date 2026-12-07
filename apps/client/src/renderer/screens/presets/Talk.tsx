@@ -35,7 +35,7 @@ export function Talk({
   const area = useRef<HTMLTextAreaElement>(null);
   const [text, setText] = useState("");
   const pull = usePull();
-  const busy = isBuilding(state);
+  const busy = isBuilding(state) || state.pending === "revise" || !!state.saving;
   const refining = !!saved || !!draft || busy;
   // 작은 작업인지: 저장한 프리셋이나 초안이 있으면 그 틀, 없으면 고른 크기
   const frame = saved?.frame ?? draft?.frame;
@@ -62,8 +62,8 @@ export function Talk({
         {saved ? (
           <div className="a" data-k="0">
             <p>
-              ‘{saved.name}’ {saved.version}판을 열었어요. 스킬은 오른쪽에서 바로 넣고 뺄 수 있어요. 할 일을 고치려면
-              아래에 말로 적어 주세요.
+              ‘{saved.name}’ {saved.version}판을 열었어요. 고치기를 누르거나 아래에 바꿀 내용을 적어 주세요. 고친 내용은
+              검토 후 확정하면 새 판에 반영돼요.
             </p>
           </div>
         ) : (
@@ -85,7 +85,7 @@ export function Talk({
           )
         )}
         {draftMode && !saved && !draft && msgs.length === 1 && (
-          <div className="exs" data-k="exs">
+          <div className="exs" role="group" aria-label="견본 용도" data-k="exs">
             {/* 숨겼거나 모르는 틀의 견본은 누르면 다른 틀의 초안이 오므로 내지 않는다 */}
             {PRESET_SAMPLES.filter((x) => {
               const f = frames.find((y) => y.id === x.frame);
@@ -96,6 +96,11 @@ export function Talk({
               </button>
             ))}
           </div>
+        )}
+        {draftMode && state.pending === "revise" && (
+          <p className="note" aria-live="polite">
+            초안을 보완하고 있어요.
+          </p>
         )}
       </div>
       {(saved || draftMode) && (

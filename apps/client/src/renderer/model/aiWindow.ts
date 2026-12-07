@@ -1,8 +1,8 @@
 import {
   aiCell,
-  isSmall,
   settingLabel,
-  stageAccess,
+  usageStageAccess,
+  type PresetSettings,
   type AiPhase,
   type AiRun,
   type AiStageRef,
@@ -22,13 +22,14 @@ export type AiView = {
   pipe: { key: string; title: string; on: boolean; now: boolean; done: boolean }[];
   stage: AiStageRef | null; // 머리 · 안내가 보이는 과정: 작업이 있으면 그 작업의 지금 과정, 없으면 지금 줄의 첫 과정
   tasks: string[]; // 작업이 없을 때 처음 과정의 할 일
-  small: boolean; // 작은 작업 틀(quick)
+  small: boolean; // 단계 하나인 프리셋
   ai: AiRun | null;
   cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
   // 입력칸 줄이 보이는 과정: 일하는 동안(run · ask)은 하는 중인 과정, 아니면 다음에 보내면 시킬 작업(지금 줄)의 첫 과정
   input: AiStageRef | null;
   skills: AiSkillRow[]; // input에 붙은 스킬(스킬 단추 · 목록 · $ 고르기)
   noPreset: boolean; // 일하지 않는데 지금 줄이나 그 프리셋이 없다: 보낼 수 없다
+  runSettings?: PresetSettings;
   folder: string; // 작업 폴더의 마지막 이름(일하는 동안은 그 작업의 것, 그 밖은 다음 작업이 쓸 설정의 것). 없으면 ""
   effort: 0 | 1 | 2;
   effortEdit: boolean;
@@ -52,13 +53,6 @@ export const cellName = ([x0, y0, x1, y1]: [number, number, number, number]): st
 const runScope = (a: AiRun): string =>
   a.stage === "all" ? (a.stages.length === 1 ? a.stages[0]!.title : "전체 과정") : `${a.stages[0]?.title ?? a.stage}만`;
 
-// keys가 all의 부분 수열(같은 차례)인가
-function inOrder(keys: string[], all: string[]): boolean {
-  let i = 0;
-  for (const k of all) if (k === keys[i]) i++;
-  return i === keys.length;
-}
-
 export function aiView(s: Snapshot, slot: Slot): AiView {
   const cube = s.cubes.find((c) => c.slot === slot) ?? null;
   const ai = cube?.ai ?? null;
@@ -73,7 +67,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       ? {
           key: first.key,
           title: first.title,
-          access: stageAccess(s.frames, nu.frame, first.key) ?? first.access,
+          access: usageStageAccess(nu, first, s.frames) ?? first.access,
           skills: [...first.skills],
         }
       : null;
@@ -92,18 +86,17 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     const keys = ai.stages.map((x) => x.key);
     const nowKey = ai.stages[Math.min(ai.at, ai.stages.length - 1)]?.key;
     const fin = ai.phase === "done";
-    const all =
-      u &&
-      inOrder(
-        keys,
-        u.stages.map((x) => x.key),
-      )
-        ? u.stages
-        : ai.stages;
+    const all = ai.stage !== "all" && u?.stages.some((x) => x.key === ai.stage) ? u.stages : ai.stages;
     pipe = all.map((x) => {
       const k = keys.indexOf(x.key);
       const on = k >= 0;
-      return { key: x.key, title: x.title, on, now: on && !fin && x.key === nowKey, done: on && (fin || k < ai.at) };
+      return {
+        key: x.key,
+        title: ai.stages[k]?.title ?? x.title,
+        on,
+        now: on && !fin && x.key === nowKey,
+        done: on && (fin || k < ai.at),
+      };
     });
     stage = ai.stages[Math.min(ai.at, ai.stages.length - 1)] ?? null;
   } else if (cur && set) {
@@ -123,13 +116,20 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
   // 끝난 작업의 모습은 남아도, 입력칸 줄은 다음에 보내면 시킬 작업을 보인다(끝난 작업의 과정 · 스킬이 아니다)
   const working = ai?.phase === "run" || ai?.phase === "ask";
   const input = working ? stage : next;
-  const skills = (input?.skills ?? []).map((id) => {
-    const sk = s.skills.find((x) => x.id === id);
-    return { id, name: sk?.name ?? id, ok: !!sk?.installed };
-  });
+  const skills = (input?.skills ?? [])
+    .filter((id) => !s.settings.prefs.blockedSkills?.includes(id))
+    .map((id) => {
+      const sk = s.skills.find((x) => x.id === id);
+      return { id, name: sk?.name ?? id, ok: !!sk?.installed };
+    });
   const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
   // 폴더 표지도 입력칸 줄이라 일하는 동안만 그 작업의 폴더다
-  const folder = (working && ai ? ai.workDir : s.settings.prefs.workDir).split(/[\\/]/).filter(Boolean).at(-1) ?? "";
+  const runSettings = working ? ai?.runSettings : nu?.runSettings;
+  const folder =
+    (working && ai ? ai.workDir : (runSettings?.workDir ?? s.settings.prefs.workDir))
+      .split(/[\\/]/)
+      .filter(Boolean)
+      .at(-1) ?? "";
 
   return {
     cube,
@@ -139,12 +139,13 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     pipe,
     stage,
     tasks,
-    small: ai ? isSmall(s.frames, ai.frame) : !!cur && isSmall(s.frames, cur.frame),
+    small: ai?.stage === "all" ? ai.stages.length === 1 : u?.stages.length === 1,
     ai,
     cell: place ? cellName(place.rect) : "",
     input,
     skills,
     noPreset: !working && !nu,
+    ...(runSettings && { runSettings }),
     folder,
     effort: cube?.effort ?? 1,
     effortEdit: !!cube?.effortEdit,
