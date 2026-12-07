@@ -1,4 +1,4 @@
-import type { UsageDraft, WorkSize } from "./api";
+import type { DraftPlan, UsageDraft, WorkSize } from "./api";
 import type { AiRun } from "./snapshot";
 
 export const PURPOSE_MAX = 500; // 용도 글. core가 잘라 보내고 서버는 넘으면 400
@@ -39,4 +39,11 @@ export function checkFeedback(ai: AiRun | undefined, items: FeedbackItem[]): str
     seen.add(it.skill);
   }
   return null;
+}
+
+// 화면이 보낸 초안의 plan이 세 칸 모두 글일 때만 그 세 칸을 돌려준다(다른 칸은 버린다). 화면 가짜 API와 core가 같이 쓴다
+export function cleanPlan(p: unknown): DraftPlan | undefined {
+  const x = p as Record<string, unknown> | null | undefined;
+  if (typeof x?.id !== "string" || typeof x.promptVersion !== "string" || typeof x.hash !== "string") return undefined;
+  return { id: x.id, promptVersion: x.promptVersion, hash: x.hash };
 }

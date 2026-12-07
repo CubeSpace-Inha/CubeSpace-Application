@@ -88,6 +88,13 @@ describe("스킬 평가와 동의", () => {
     expect(r.store.get().cubes[1]!.ai?.rated).toBe(true);
   });
 
+  it("항목의 다른 칸은 서버로 가지 않는다", async () => {
+    finish(r);
+    const extra = { skill: "s1", kind: "good", task: "비밀" } as const;
+    await r.api.sendFeedback(1, [extra]);
+    expect(c.reqs[0]!.items).toEqual([{ skill: "s1", kind: "good", version: 2 }]);
+  });
+
   it("클라우드가 꺼져 있으면 거절한다", async () => {
     const off = fakeCloud(false);
     const t = await rig({}, { cloud: off.cloud });

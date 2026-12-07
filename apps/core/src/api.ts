@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   checkFeedback,
+  cleanPlan,
   checkPic,
   draftFromSample,
   filterSettings,
@@ -15,7 +16,6 @@ import {
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
-  type DraftPlan,
   type FeedbackReq,
   type LedPic,
   type PadCube,
@@ -49,12 +49,6 @@ export type Side = {
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
   cloud: { on: boolean; feedback(req: FeedbackReq): void; setShare(on: boolean): void }; // 서버 쓰기. 꺼져 있으면 on이 false
-};
-
-// 화면이 보낸 초안의 plan이 세 칸 모두 글일 때만 믿는다
-const isPlan = (p: unknown): p is DraftPlan => {
-  const x = p as Record<string, unknown> | null | undefined;
-  return typeof x?.id === "string" && typeof x.promptVersion === "string" && typeof x.hash === "string";
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -119,7 +113,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         const old = s.usages.find((u) => u.id === id);
         seeIds(s.usages);
         saved = old?.id ?? `u${++topId}`;
-        const plan = isPlan(draft.plan) ? draft.plan : old?.plan;
+        const plan = cleanPlan(draft.plan) ?? old?.plan;
         const next: Usage & Pick<UsageDraft, "from" | "why"> = {
           ...draft,
           name,
@@ -250,7 +244,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           id: randomUUID(),
           frame: ai.frame,
           frameVersion: ai.frameVersion,
-          items: items.map((it) => ({ ...it, version: ai.read.find((r) => r.id === it.skill)!.version })),
+          items: items.map((it) => ({
+            skill: it.skill,
+            kind: it.kind,
+            ...(it.with !== undefined && { with: it.with }),
+            version: ai.read.find((r) => r.id === it.skill)!.version,
+          })),
           ...(u?.plan
             ? { planId: u.plan.id, promptVersion: u.plan.promptVersion, edited: draftHash(u) !== u.plan.hash }
             : {}),

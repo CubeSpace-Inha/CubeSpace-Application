@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import type { DraftPlan, UsageDraft } from "@cubespace/protocol";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 
@@ -82,4 +83,22 @@ it("서버를 쓰지 않으면 평가를 거절하고, 사용 기록이 꺼져 �
   await t.api.setPrefs({ usageLog: true });
   await t.api.setShare(true);
   expect((await t.api.getSnapshot()).cloud.share).toBe(true);
+});
+
+it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 같다)", async () => {
+  const t = createFakeApi();
+  const u = (await t.api.getSnapshot()).usages[0]!;
+  const draft: UsageDraft = { ...u, name: "plan 시험", plan: undefined };
+  const bad = { id: "p", promptVersion: 1 } as unknown as DraftPlan;
+  const id = await t.api.saveUsage({ ...draft, plan: bad });
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)).not.toHaveProperty("plan");
+  const plan = { id: "p", promptVersion: "v", hash: "h", extra: 1 } as DraftPlan;
+  await t.api.saveUsage({ ...draft, plan }, id);
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan).toEqual({
+    id: "p",
+    promptVersion: "v",
+    hash: "h",
+  });
+  await t.api.saveUsage({ ...draft, plan: bad }, id);
+  expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan?.hash).toBe("h");
 });

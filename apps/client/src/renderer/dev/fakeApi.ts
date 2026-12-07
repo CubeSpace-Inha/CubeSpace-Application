@@ -1,5 +1,6 @@
 import {
   checkFeedback,
+  cleanPlan,
   checkPic,
   cellOf,
   draftFromSample,
@@ -101,7 +102,7 @@ export function createFakeApi(initial: Snapshot = OK) {
       seeIds(s.usages);
       const saved = old?.id ?? `u${++topId}`;
       const stages = stagesOf(current.frames, draft);
-      const plan = draft.plan?.id !== undefined ? draft.plan : old?.plan;
+      const plan = cleanPlan(draft.plan) ?? old?.plan;
       const next: Usage & Pick<UsageDraft, "from" | "why"> = {
         ...draft,
         name,
