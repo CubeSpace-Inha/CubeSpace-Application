@@ -1,6 +1,6 @@
 .led {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   height: 100%;
   min-height: 630px;
   background: var(--bg);
