@@ -56,15 +56,21 @@ export function AiSkillMenu({
         ) : (
           <div key={r.id} role="group" aria-label={r.name} className="skr off">
             {body}
-            <i className="tag warn">아직 받지 않음</i>
-            <button
-              type="button"
-              className="btn sm"
-              disabled={inst.busy(r.id) || !sk}
-              onClick={() => sk && void inst.choose(sk)}
-            >
-              받기
-            </button>
+            {sk?.state === "revoked" ? (
+              <i className="tag warn">철회됨</i>
+            ) : (
+              <>
+                <i className="tag warn">아직 받지 않음</i>
+                <button
+                  type="button"
+                  className="btn sm"
+                  disabled={inst.busy(r.id) || !sk}
+                  onClick={() => sk && void inst.choose(sk)}
+                >
+                  받기
+                </button>
+              </>
+            )}
           </div>
         );
       })}
