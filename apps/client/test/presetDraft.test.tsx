@@ -890,6 +890,8 @@ it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 �
 it("견본 초안이면 서버 없이 만든 초안이라는 말과 까닭이 보인다", async () => {
   await finished();
   expect(screen.getByText("서버 없이 만든 초안이에요. 서버에 연결할 수 없어요")).toBeTruthy();
+  // 견본 안내는 위 한 줄뿐이다: 옛 "견본으로 채웠어요" 문구가 겹쳐 나오지 않는다
+  expect(screen.queryByText(/견본으로 채웠어요/)).toBeNull();
 });
 
 it("서버 초안이면 그 말이 없다", async () => {
