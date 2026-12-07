@@ -130,6 +130,18 @@ describe("사용자 지정 과정 검토", () => {
     expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[0]!)).not.toContain(DEFAULT_FRAMES[0]!.stages[0]!.role);
     expect(reviewedRunMd(DEFAULT_FRAMES[0]!, stages[1]!)).toContain("출처를 확인한다");
   });
+  it("이름만 바꾼 틀 단계도 서버 지시문을 그대로 받는다", () => {
+    const frame = DEFAULT_FRAMES[0]!;
+    const renamed = { key: "plan", title: "요구 정리", access: "read" as const, tasks: ["요구를 적는다"], skills: [] };
+    const [stage] = buildStages({ ...draft, stages: [renamed] });
+    const md = reviewedRunMd(frame, stage!);
+    expect(md).toContain("title: 요구 정리");
+    expect(md).toContain(frame.stages[0]!.role);
+    expect(md).toContain(frame.stages[0]!.dont[0]!);
+    // 서버가 과정 제목을 고쳐도(라이브러리에서 허용하는 변경) 지시문이 빠지지 않는다
+    const retitled = { ...frame, stages: frame.stages.map((s, i) => (i === 0 ? { ...s, title: "새 제목" } : s)) };
+    expect(reviewedRunMd(retitled, stage!)).toContain(frame.stages[0]!.role);
+  });
   it.each(["all", "../plan", "plan", ""])("잘못된 키 %j의 단계 위치를 보여 준다", (key) => {
     expect(stageIssues({ ...custom, stages: [first, { ...last, key }] }, skills).join(" ")).toContain("교정");
   });
