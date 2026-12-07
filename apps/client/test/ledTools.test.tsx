@@ -1,3 +1,4 @@
+import { pickWhite } from "./pickWhite";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LedEditor } from "../src/renderer/parts/LedEditor";
@@ -34,6 +35,7 @@ it("도구 이름·단축키·선택 상태, 입력과 창 안에서는 도구 �
 it("대칭 끌기는 한 단계, 키보드 되돌리기 · 다시 하기, 저장하면 기록 비움", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(btn("되돌리기").disabled).toBe(true);
+  pickWhite();
   click("좌우 대칭");
   fireEvent.mouseDown(cell(1));
   fireEvent.mouseEnter(cell(2), { buttons: 1 });

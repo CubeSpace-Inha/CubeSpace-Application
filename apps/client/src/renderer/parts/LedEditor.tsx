@@ -31,13 +31,13 @@ const GHOST_ALPHA = "4D"; // 30% 불투명
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
 export type LedDraft = { dirty: boolean; value: LedPic | null };
-type Position = { pic: LedPic; frame: number; reset: boolean };
-type State = Position & { color: number; note: string; hist: History<Position>; group: symbol | null };
+type Position = { pic: LedPic; frame: number; reset: boolean; color: number };
+type State = Position & { note: string; hist: History<Position>; group: symbol | null };
 const fresh = (initial: LedPic | null): State => ({
   pic: initial ?? blankPic(),
   frame: 0,
   reset: false,
-  color: 1,
+  color: 0,
   note: "",
   hist: emptyHistory(),
   group: null,
@@ -127,7 +127,10 @@ export function LedEditor({
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
       if (next === s.pic) return s;
       return {
-        hist: group && group === s.group ? s.hist : record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset }),
+        hist:
+          group && group === s.group
+            ? s.hist
+            : record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset, color: s.color }),
         group,
         reset: false,
         pic: next,
@@ -160,13 +163,12 @@ export function LedEditor({
   const travel = (forward: boolean) => {
     setPlay(null);
     setSt((s) => {
-      const step = (forward ? redo : undo)(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset });
+      const step = (forward ? redo : undo)(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset, color: s.color });
       return step
         ? {
             ...s,
             ...step.value,
             hist: step.h,
-            color: Math.min(s.color, step.value.pic.palette.length),
             note: "",
             group: null,
           }
@@ -181,7 +183,10 @@ export function LedEditor({
       if (!alt) setTool(v ? "pen" : "erase");
       return;
     }
-    if (activeTool !== "erase") rememberColor(pic.palette[color - 1]);
+    if (activeTool !== "erase") {
+      if (!color) return;
+      rememberColor(pic.palette[color - 1]);
+    }
     if (activeTool === "fill") {
       update((p) => fill(p, frame, i, color));
       return;
@@ -299,7 +304,7 @@ export function LedEditor({
           setSt((s) => ({
             ...fresh(null),
             reset: true,
-            hist: record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset }),
+            hist: record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset, color: s.color }),
           }));
         }}
         saveLabel={saveLabel}
@@ -407,7 +412,12 @@ export function LedEditor({
             update((p) => setColor(p, index - 1, hex));
             rememberColor(hex);
           }}
-          onRemove={() => update((p) => removeColor(p, color - 1))}
+          onRemove={() =>
+            update(
+              (p) => removeColor(p, color - 1),
+              (next) => ({ color: usedColors(next)[0] ?? 0 }),
+            )
+          }
           onAdd={(hex) => {
             const next = addPaletteColor(pic, hex);
             if (next.index < 0) return;

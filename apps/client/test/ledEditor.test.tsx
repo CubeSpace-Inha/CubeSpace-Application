@@ -1,3 +1,4 @@
+import { pickWhite } from "./pickWhite";
 import { within, act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LedPic } from "@cubespace/protocol";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -46,6 +47,7 @@ const btn = (name: string) => screen.getByRole<HTMLButtonElement>("button", { na
 it("칸 '1행 1열'을 누르면 칠해지고, 저장하면 onSave에 그 그림", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
+  pickWhite();
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   fireEvent.click(screen.getByRole("button", { name: "저장" }));
   const saved = onSave.mock.calls[0][0] as LedPic;
@@ -68,6 +70,9 @@ it("장 추가 · 색 추가 단추가 한도에서 잠긴다", () => {
   for (let i = 0; i < 15; i++) p = paint(p, 0, i, i + 1);
   render(<LedEditor initial={p} onSave={() => {}} />);
   expect(btn("빈 장 추가").disabled).toBe(true);
+  fireEvent.click(btn("칠할 색 고르기"));
+  fireEvent.click(btn("#FFFFFF"));
+  fireEvent.click(btn("선택"));
   expect(btn("칠할 색 고르기").disabled).toBe(true);
   expect(btn("기존 색 교체").disabled).toBe(false);
 });
@@ -93,6 +98,7 @@ it("기본 복원은 되돌릴 수 있고 저장할 때 onReset을 부른다", (
 it("그림이 없던 항목에서 칠한 뒤 '기본으로'를 누르면 칠한 것을 지운다(initial은 그대로 null)", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} onReset={() => {}} />);
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   fireEvent.click(btn("기본으로"));
   expect(screen.queryByText("저장 안 함")).toBeNull();
@@ -116,6 +122,7 @@ it("initial이 바뀌면 편집기도 새 그림으로 바뀐다", () => {
 it("렌더 사이에 이어진 두 번 칠하기가 둘 다 남는다", () => {
   const onSave = vi.fn();
   render(<LedEditor initial={null} onSave={onSave} />);
+  pickWhite();
   act(() => {
     btn("1행 1열").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
     btn("1행 2열").dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -147,6 +154,7 @@ it("'큐브에서는 더 어둡게 보여요' 안내가 보인다", () => {
 it("내용이 같은 새 initial 객체로는 칠하던 것이 지워지지 않고, 내용이 다르면 새로 시작한다", () => {
   const onSave = vi.fn();
   const { rerender } = render(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={onSave} />);
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   rerender(<LedEditor initial={paint(blankPic(), 0, 5, 1)} onSave={onSave} />);
   fireEvent.click(btn("저장"));
@@ -163,6 +171,7 @@ it("내용이 같은 새 initial 객체로는 칠하던 것이 지워지지 않�
 it("그림이 없고 안 칠했으면 '기본으로'가 없고, 칠하면 나온다", () => {
   render(<LedEditor initial={null} onSave={() => {}} onReset={() => {}} />);
   expect(screen.queryByRole("button", { name: "기본으로" })).toBeNull();
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   expect(btn("기본으로")).toBeTruthy();
 });
@@ -170,6 +179,7 @@ it("그림이 없고 안 칠했으면 '기본으로'가 없고, 칠하면 나온
 it("칠하면 '저장 안 함', 같은 내용으로 되돌리면 사라진다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   expect(screen.queryByText("저장 안 함")).toBeNull();
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   expect(screen.getByText("저장 안 함")).toBeTruthy();
   fireEvent.click(btn("지우개"));
@@ -201,9 +211,9 @@ it("'이 장을 뒤로 옮기기'로 장 순서가 바뀌고 옮긴 장을 계�
   expect(p.frames[0].px[0]).toBe(0);
 });
 
-it("고른 색 줄: 색 값이 보이고 한 색이면 '이 색 빼기'가 잠긴다", () => {
+it("고른 색 줄: 색 선택을 안내하고 고른 색이 없으면 '이 색 빼기'가 잠긴다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
-  expect(screen.getByText("#FFFFFF")).toBeTruthy();
+  expect(screen.getByText("색을 선택하세요")).toBeTruthy();
   expect(btn("이 색 빼기").disabled).toBe(true);
   expect(screen.getByLabelText("칠할 색 고르기")).toBeTruthy();
 });
@@ -220,6 +230,7 @@ it("앞 장 흐리게: 2장에서 1장의 칸이 흐리게 보이고 저장 그�
   expect(screen.getByText("흐린 칸은 1장 ·", { exact: false })).toBeTruthy();
   fireEvent.click(btn("저장"));
   expect((onSave.mock.calls[0][0] as LedPic).frames[1].px[0]).toBe(0);
+  pickWhite();
   fireEvent.click(btn("1행 1열")); // 두 장 모두 켜진 칸은 지금 장 색으로, 흐리지 않게
   expect(btn("1행 1열").hasAttribute("data-ghost")).toBe(false);
 });
@@ -254,6 +265,7 @@ it("재생: 장 시간대로 판이 넘어가고, 재생 중 칠하기는 막힌
   vi.useFakeTimers();
   const onSave = vi.fn();
   render(<LedEditor initial={twoFrames()} onSave={onSave} />);
+  pickWhite();
   fireEvent.click(btn("재생"));
   await act(() => vi.advanceTimersByTimeAsync(150));
   expect(screen.getByText("재생 중 · 2 / 2장", { exact: false })).toBeTruthy();
@@ -421,6 +433,7 @@ it("모두 못 읽으면 앞의 성공 줄은 사라지고, 편집하면 알림�
   expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
   expect(screen.queryByRole("status")).toBeNull();
   fireEvent.click(btn("취소"));
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -468,6 +481,7 @@ it("재생 · 앞 장 흐리게 · 지우개 · 기존 색 교체는 아이콘�
   expect(play?.querySelector("polygon")?.getAttribute("stroke-linejoin")).toBe("round");
   for (const n of ["재생", "앞 장 흐리게", "지우개", "기존 색 교체"])
     expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
+  pickWhite();
   expect(screen.getByText("#FFFFFF").tagName).not.toBe("CODE");
   expect(btn("앞 장 흐리게").getAttribute("title")).toBe(
     "앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요.",
@@ -520,6 +534,7 @@ it("판은 한 번만 탭으로 진입하고 방향키로 경계 안에서 이�
 it("편집판은 배율 조작 없이 바로 칠할 수 있다", () => {
   render(<LedEditor initial={null} layout="screen" onSave={() => {}} />);
   expect(screen.queryByRole("group", { name: "편집판 배율" })).toBeNull();
+  pickWhite();
   fireEvent.click(btn("1행 1열"));
   expect(screen.getByText("저장 안 함")).toBeTruthy();
 });

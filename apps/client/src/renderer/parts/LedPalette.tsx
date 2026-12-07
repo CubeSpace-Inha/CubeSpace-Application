@@ -16,7 +16,7 @@ type Props = {
 export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
   const [open, setOpen] = useState<number | "add" | null>(null);
   const editing = typeof open === "number";
-  const hex = pic.palette[color - 1].toUpperCase(),
+  const hex = pic.palette[color - 1]?.toUpperCase(),
     used = usedColors(pic),
     extras = recentColors(pic, recent);
   return (
@@ -25,17 +25,20 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         <button
           className="ledSwatch"
           style={{ background: hex }}
+          data-empty={hex ? undefined : ""}
           aria-label="칠할 색 고르기"
           title="칠할 색 고르기"
-          disabled={used.length === 15}
+          disabled={!!color && used.length === 15}
           aria-haspopup="dialog"
           aria-expanded={open === "add"}
           onClick={() => setOpen(open === "add" ? null : "add")}
-        />
+        >
+          {hex ? null : "+"}
+        </button>
         <span>
-          고른 색<strong>{hex}</strong>
+          고른 색<strong>{hex ?? "색을 선택하세요"}</strong>
         </span>
-        <button aria-label="이 색 빼기" disabled={pic.palette.length <= 1} onClick={onRemove}>
+        <button aria-label="이 색 빼기" disabled={!color} onClick={onRemove}>
           <LedIcon name="trash" size={14} />
         </button>
       </div>
@@ -85,8 +88,9 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
         <ColorAdd
           key={editing ? "edit" : "add"}
           source={editing ? { palette: pic.palette, used, index: open, choose: setOpen } : undefined}
+          choices={!editing && used.length === 15 ? used.map((n) => pic.palette[n - 1].toUpperCase()) : undefined}
           unavailable={
-            editing
+            editing || !color
               ? []
               : pic.palette.filter(
                   (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),

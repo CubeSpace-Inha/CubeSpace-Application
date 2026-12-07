@@ -26,11 +26,13 @@ function toHsv(hex: string) {
 }
 export function ColorAdd({
   source,
+  choices,
   unavailable,
   onPick,
   onClose,
 }: {
   source?: { palette: string[]; used: number[]; index: number; choose: (index: number) => void };
+  choices?: string[];
   unavailable: string[];
   onPick: (hex: string) => void;
   onClose: () => void;
@@ -172,7 +174,7 @@ export function ColorAdd({
       ) : (
         <>
           <div className="ledSamples">
-            {NEXT_COLORS.map((hex) => (
+            {(choices ?? NEXT_COLORS).map((hex) => (
               <button
                 key={hex}
                 aria-label={hex}
@@ -186,11 +188,13 @@ export function ColorAdd({
               />
             ))}
           </div>
-          <button className="ledCustomColor" aria-expanded={custom} onClick={() => setCustom(!custom)}>
-            <i />
-            직접 고르기
-            <LedIcon name="chevronDown" size={11} />
-          </button>
+          {!choices && (
+            <button className="ledCustomColor" aria-expanded={custom} onClick={() => setCustom(!custom)}>
+              <i />
+              직접 고르기
+              <LedIcon name="chevronDown" size={11} />
+            </button>
+          )}
           {custom && (
             <HsvPicker
               hue={picker.h}

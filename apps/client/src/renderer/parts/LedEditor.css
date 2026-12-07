@@ -446,6 +446,14 @@
     0 0 0 2px var(--raise),
     0 0 0 4px var(--accent);
 }
+.ledCurrent .ledSwatch[data-empty] {
+  border: 1.5px dashed var(--muted);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink2);
+  font-size: 22px;
+  line-height: 1;
+}
 .ledCurrent .ledSwatch:focus-visible,
 .ledSv:focus-visible {
   outline: 2px solid var(--accent);

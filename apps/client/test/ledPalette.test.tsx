@@ -1,3 +1,4 @@
+import { pickWhite } from "./pickWhite";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { LedEditor, DEFAULT_MEMO } from "../src/renderer/parts/LedEditor";
@@ -9,7 +10,7 @@ it("추천 색을 선택하면 펜과 고른 색 변경, 칠해야 사용 중 �
   render(<LedEditor initial={null} onSave={() => {}} />);
   click("지우개");
   click("칠할 색 고르기");
-  expect(btn("#FFFFFF").disabled).toBe(true);
+  expect(btn("#FFFFFF").disabled).toBe(false);
   click("#FF3B30");
   click("선택");
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -32,6 +33,7 @@ it("추천 색을 선택하면 펜과 고른 색 변경, 칠해야 사용 중 �
 it("원래 그림의 색도 칠하면 최근에 남고 다시 고르면 맨 앞으로 온다", () => {
   const pic = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
   render(<LedEditor initial={pic} onSave={() => {}} />);
+  pickWhite();
   click("1행 2열");
   click("색 2");
   click("채우기");
@@ -125,4 +127,17 @@ it("기존 색은 모든 장에서 실제로 칠한 색만 원래 번호로 고�
   expect(choices.map((b) => b.getAttribute("aria-label"))).toEqual(["기존 색 2, #112233", "기존 색 4, #334455"]);
   click("기존 색 4, #334455");
   expect(screen.getByRole("img", { name: "기존 색 #334455" })).toBeTruthy();
+});
+it("처음에는 +로 색을 고르고 마지막 색을 빼면 모든 장에서 지워진다", () => {
+  render(<LedEditor initial={paint(addFrame(paint(blankPic(), 0, 0, 1)), 1, 1, 1)} onSave={() => {}} />);
+  expect(btn("칠할 색 고르기").textContent).toBe("+");
+  click("1행 2열");
+  expect(btn("1행 2열").style.background).toBe("");
+  click("색 1");
+  click("이 색 빼기");
+  expect(btn("칠할 색 고르기").textContent).toBe("+");
+  expect(btn("기존 색 교체").disabled).toBe(true);
+  expect(btn("1행 1열").style.background).toBe("");
+  click("되돌리기");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 255, 255)");
 });

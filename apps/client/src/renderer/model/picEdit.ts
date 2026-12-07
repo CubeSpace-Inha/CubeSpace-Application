@@ -101,11 +101,12 @@ export function setColor(p: LedPic, index: number, hex: string): LedPic {
 
 // 칸 번호는 1부터라, 지운 색 뒤의 번호를 하나씩 당긴다
 export function removeColor(p: LedPic, index: number): LedPic {
-  if (p.palette.length <= 1 || index < 0 || index >= p.palette.length) return p;
+  if (index < 0 || index >= p.palette.length) return p;
   const gone = index + 1;
   return {
     ...p,
-    palette: p.palette.filter((_, i) => i !== index),
+    // 저장 형식은 꺼진 그림에도 팔레트 한 칸이 필요하다.
+    palette: p.palette.length === 1 ? blankPic().palette : p.palette.filter((_, i) => i !== index),
     frames: p.frames.map((f) => ({ ...f, px: f.px.map((v) => (v === gone ? 0 : v > gone ? v - 1 : v)) })),
   };
 }

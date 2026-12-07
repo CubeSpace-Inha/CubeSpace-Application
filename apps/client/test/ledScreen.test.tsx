@@ -1,3 +1,4 @@
+import { pickWhite } from "./pickWhite";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PIC_CODE, type Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
@@ -37,6 +38,7 @@ it("메뉴에 'LED'가 있고 누르면 LED 화면", async () => {
 it("장면 '미지정'을 골라 칠하고 저장하면 snapshot led.scenes[6]이 생긴다", async () => {
   const fake = renderLed();
   await pickItem("미지정");
+  pickWhite();
   click("1행 1열");
   click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]).toBeTruthy());
@@ -74,6 +76,7 @@ it("앱 목록에 지금 창의 앱이 나오고, 앱 그림을 저장하면 led
   tab("앱 아이콘");
   await pickItem("카카오톡");
   expect(screen.getByText("기본 아이콘이 없어 큐브 등록 아이콘이 떠요")).toBeTruthy();
+  pickWhite();
   click("2행 2열");
   click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.apps["카카오톡"]).toBeTruthy());
@@ -303,6 +306,7 @@ it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다",
 it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 이동을 구분한다", async () => {
   const fake = renderLed();
   await pickItem("미지정");
+  pickWhite();
   click("1행 1열");
   await pickItem("찾는 중");
   click("계속 편집");
@@ -320,6 +324,7 @@ it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 �
 it("저장하고 이동이 실패하면 편집을 보존하고 다시 저장할 수 있다", async () => {
   const fake = renderLed();
   await pickItem("미지정");
+  pickWhite();
   click("1행 1열");
   vi.spyOn(fake.api, "setScenePic").mockRejectedValueOnce(new Error("저장 실패"));
   await pickItem("찾는 중");
