@@ -28,9 +28,11 @@ export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s
   function ensure(): BrowserWindow {
     if (win && !win.isDestroyed()) return win;
     const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
+    const windowWidth = Math.min(PICKER_W, width);
     const w = new BrowserWindow({
       ...PICKER_WINDOW_OPTS,
-      x: Math.round(x + (width - PICKER_W) / 2),
+      width: windowWidth,
+      x: Math.round(x + (width - windowWidth) / 2),
       y: Math.round(y + (height - PICKER_H) / 2),
       webPreferences: { preload: join(__dirname, "../preload/index.js"), sandbox: true, contextIsolation: true },
     });

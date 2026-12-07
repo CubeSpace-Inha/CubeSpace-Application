@@ -1,115 +1,107 @@
-/* 고르기 바는 앱의 새 토큰 · 바탕 글꼴과 따로 예전 값을 쓴다. 앱 겉모습이 바뀌어도 이 창의 모양은 그대로 둔다 */
-html.pickhost {
-  --card: #fff;
-  --faint: #9aa1ad;
-  --ink: #15171c;
-  --muted: #6b7280;
-  --shadow: rgba(38, 42, 64, 0.32);
-}
-@media (prefers-color-scheme: dark) {
-  html.pickhost:not([data-theme="light"]) {
-    --card: #222730;
-    --faint: #6e7683;
-    --ink: #eef0f5;
-    --muted: #a0a7b4;
-    --shadow: rgba(0, 0, 0, 0.7);
-  }
-}
-html.pickhost[data-theme="dark"] {
-  --card: #222730;
-  --faint: #6e7683;
-  --ink: #eef0f5;
-  --muted: #a0a7b4;
-  --shadow: rgba(0, 0, 0, 0.7);
-}
-html.pickhost body {
-  font:
-    14px/1.5 Pretendard,
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    "Noto Sans KR",
-    system-ui,
-    sans-serif;
-  letter-spacing: normal;
-  overflow: hidden;
-}
 html.pickhost,
 html.pickhost body {
   background: transparent;
   pointer-events: none;
+  overflow: hidden;
 }
 html.pickhost #root {
   display: grid;
   place-items: center;
 }
 .picklist {
+  --step: min(var(--preferred-step, 72px), calc((100vw - 68px) / var(--count, 1)));
+  --tile: calc(var(--step) * 112 / 118);
+  --title-size: clamp(11px, calc(9px + var(--tile) * 0.055), 15px);
+  --sub-size: clamp(10px, calc(8px + var(--tile) * 0.04), 12px);
+  color: var(--ink);
   width: max-content;
   max-width: calc(100% - 32px);
-  padding: 18px;
-  border-radius: 30px;
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-  -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  backdrop-filter: blur(28px) saturate(1.6);
+  --inset: clamp(8px, calc(var(--tile) * 0.2), 16px);
+  padding: var(--inset) calc(var(--inset) + 3px);
+  border-radius: clamp(16px, calc(var(--tile) * 0.36), 28px);
+  background: color-mix(in srgb, var(--mat) 62%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.18);
+  backdrop-filter: blur(22px) saturate(1.18);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent),
-    0 28px 60px -16px var(--shadow);
+    inset 0 0 0 1px color-mix(in srgb, var(--mat-line) 70%, transparent),
+    0 calc(var(--inset) * 0.35) var(--inset) color-mix(in srgb, var(--hw-shadow) 32%, transparent);
 }
-.picklist .ptrack {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.picklist .pclip {
+  width: calc(var(--count) * var(--step));
+  position: relative;
+  overflow: hidden;
+}
+.picklist .pclip::before {
+  content: "";
+  position: absolute;
+  left: calc((var(--anchor) + 0.5) * var(--step));
+  top: 0;
+  transform: translateX(-50%);
+  width: var(--tile);
+  aspect-ratio: 1;
+  border-radius: 23.2%;
+  background: var(--accent-t);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 40%, transparent);
 }
 .picklist .ptiles {
+  position: relative;
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
-  gap: 6px;
 }
 .picklist .ptiles li {
   position: relative;
-  width: 112px;
-  aspect-ratio: 1;
+  width: var(--step);
+  height: var(--tile);
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 26px;
 }
 .picklist .ptiles .aic {
-  padding: 12px;
-  border-radius: 20px;
+  background: linear-gradient(155deg, var(--hw2), var(--hw));
+  width: calc(var(--tile) * 88 / 112);
+  height: auto;
+  aspect-ratio: 1;
+  padding: calc(var(--tile) * 12 / 112);
+  border-radius: calc(var(--tile) * 20 / 112);
+}
+.picklist li[aria-selected="false"] .aic {
+  opacity: 0.86;
 }
 .picklist .ptiles .aic .ledm {
-  gap: 3px;
+  gap: calc(var(--tile) * 3 / 112);
 }
-.picklist .ptiles li.none::before {
-  content: "";
-  box-sizing: content-box; /* 바탕 규칙이 ::before에도 border-box를 주므로 예전 크기(테두리 밖 92px)를 지킨다 */
-  width: 88px;
-  height: 88px;
-  border-radius: 20px;
-  border: 2px dashed var(--faint);
+.picklist .ptiles .aic .ledm i {
+  border-radius: calc(var(--tile) * 0.024);
 }
-.picklist .ptiles li.on {
-  background: color-mix(in srgb, var(--ink) 13%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+.picklist .pempty {
+  width: calc(var(--tile) * 92 / 112);
+  aspect-ratio: 1;
+  border-radius: 22%;
+  border: clamp(1px, calc(var(--tile) * 0.02), 2px) dashed var(--faint);
 }
-.picklist .pmore {
-  width: 28px;
-  flex: none;
-  text-align: center;
-  color: var(--muted);
+.picklist .ptiles .pghost {
+  position: absolute;
+  top: 0;
+}
+.picklist .pghost.before {
+  right: 100%;
+}
+.picklist .pghost.after {
+  left: 100%;
 }
 .picklist .pcap {
   position: relative;
-  height: 30px;
-  margin: 8px 0 0;
+  height: calc((var(--title-size) + var(--sub-size)) * 1.3);
+  margin: clamp(4px, calc(var(--tile) * 0.08), 8px) 0 0;
+  text-shadow: 0 0 2px var(--bg);
 }
 .picklist .pcap > span {
   position: absolute;
   top: 0;
   left: 0;
-  max-width: 260px;
+  max-width: min(260px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -120,23 +112,24 @@ html.pickhost #root {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-  line-height: 16px;
+  font-weight: 600;
+  font-size: var(--title-size);
+  line-height: 1.3;
 }
 .picklist .pcap small {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 14px;
+  color: var(--ink2);
+  font-size: var(--sub-size);
+  line-height: 1.3;
 }
 /* 0으로 세워 확정을 기다리는 1초: 강조 칸 둘레를 큐브 색 테두리가 위쪽 가운데에서 시계 방향으로 돌아 한 바퀴를 채우면 확정이다. dashoffset = 남은 비율 */
 .picklist .pring {
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: 0;
+  width: var(--tile);
   height: 100%;
   overflow: visible;
   pointer-events: none;

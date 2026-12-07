@@ -40,20 +40,40 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
     else delete document.documentElement.dataset.theme;
   }, [shown]);
 
-  const capRef = useRef<HTMLParagraphElement>(null);
+  const belt = useRef<HTMLUListElement>(null);
   const view = snapshot ? pickerView(snapshot, now) : null;
   const picker = snapshot?.picker ?? null;
   const index = view?.tiles.findIndex((t) => t.on) ?? -1;
 
-  // 이름은 강조 칸 가운데 아래에 두되 판 밖으로 나가면 안쪽으로 붙인다
+  const caption = useRef<HTMLParagraphElement>(null);
   useLayoutEffect(() => {
-    const cap = capRef.current;
-    const lab = cap?.firstElementChild as HTMLElement | null;
-    const on = cap?.parentElement?.querySelector<HTMLElement>(".ptiles li.on");
-    if (!cap || !lab || !on) return;
-    const mid = on.getBoundingClientRect().left + on.offsetWidth / 2 - cap.getBoundingClientRect().left;
-    lab.style.left = `${Math.max(0, Math.min(mid - lab.offsetWidth / 2, cap.clientWidth - lab.offsetWidth))}px`;
+    const cap = caption.current;
+    const label = cap?.firstElementChild as HTMLElement | null;
+    if (!cap || !label || !view) return;
+    const center = (cap.clientWidth * (index + 0.5)) / view.tiles.length;
+    label.style.left = `${Math.max(0, Math.min(center - label.offsetWidth / 2, cap.clientWidth - label.offsetWidth))}px`;
   });
+  const previous = useRef<typeof picker>(null);
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = picker;
+    if (!old || !picker || !belt.current || old.index === picker.index || !picker.level) return;
+    const n = picker.items.length;
+    const direction = Math.sign(picker.level);
+    if (
+      old.slot !== picker.slot ||
+      old.kind !== picker.kind ||
+      old.items.length !== n ||
+      (old.index + direction + n) % n !== picker.index ||
+      old.items.some((item, i) => item.id !== picker.items[i]?.id) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    belt.current.animate([{ transform: `translateX(${(direction * 100) / n}%)` }, { transform: "translateX(0)" }], {
+      duration: 180,
+      easing: "ease-out",
+    });
+  }, [picker]);
 
   if (snapshot && note && !picker)
     return (
@@ -65,32 +85,37 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
     );
   if (!snapshot || !picker || !view) return null;
   const cube = snapshot.cubes.find((c) => c.slot === picker.slot)!;
-  const crowded = view.more.before + view.more.after > 0;
-  const more = (n: number, text: string) =>
-    crowded ? (
-      <span className="pmore" style={n ? undefined : { visibility: "hidden" }}>
-        {text}
-      </span>
-    ) : null;
+  const count = view.tiles.length;
+  const style = {
+    "--c": cubeLine(snapshot, cube) ?? NEUTRAL,
+    "--count": count,
+    "--anchor": index,
+    "--preferred-step": `${118 * Math.min(1, Math.sqrt(5 / count))}px`,
+  } as CSSProperties;
+  const icon = (item: PickerItem) => {
+    const pixels = tileIcon(snapshot, picker.kind, item);
+    return pixels ? <LedIcon pixels={pixels} size={88} /> : <span className="pempty" aria-hidden="true" />;
+  };
   const { title, sub } = view.tiles[index]!.item;
   const label = (i: PickerItem) => (i.sub ? `${i.title} · ${i.sub}` : i.title);
 
   return (
-    <div className="picklist" style={{ "--c": cubeLine(snapshot, cube) ?? NEUTRAL } as CSSProperties}>
+    <div className="picklist" style={style}>
       <div className="ptrack">
-        {more(view.more.before, `‹ ${view.more.before}`)}
-        <ul className="ptiles" role="listbox" aria-label={view.head}>
-          {view.tiles.map(({ item, on }) => {
-            const pixels = tileIcon(snapshot, picker.kind, item);
-            return (
+        <div className="pclip">
+          <ul ref={belt} className="ptiles" role="listbox" aria-orientation="horizontal" aria-label={view.head}>
+            <li className="pghost before" aria-hidden="true">
+              {icon(view.tiles[count - 1]!.item)}
+            </li>
+            {view.tiles.map(({ item, on }) => (
               <li
                 key={item.id}
                 role="option"
                 aria-selected={on}
                 aria-label={label(item)}
-                className={[!pixels && "none", on && "on"].filter(Boolean).join(" ") || undefined}
+                className={on ? "on" : undefined}
               >
-                {pixels && <LedIcon pixels={pixels} size={88} />}
+                {icon(item)}
                 {on && view.left !== null && (
                   <svg
                     className="pring"
@@ -109,12 +134,14 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
                   </svg>
                 )}
               </li>
-            );
-          })}
-        </ul>
-        {more(view.more.after, `${view.more.after} ›`)}
+            ))}
+            <li className="pghost after" aria-hidden="true">
+              {icon(view.tiles[0]!.item)}
+            </li>
+          </ul>
+        </div>
       </div>
-      <p className="pcap" ref={capRef} aria-hidden="true">
+      <p ref={caption} className="pcap" aria-hidden="true">
         <span>
           <b>{title}</b>
           {sub && <small>{sub}</small>}
