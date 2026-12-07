@@ -1,0 +1,63 @@
+import { draftFrom, PURPOSE_MAX, type DraftReq, type DraftRes } from "@cubespace/protocol";
+import type { Ctx, Deps } from "./handler";
+import { dayOf, fail, installOf, json } from "./http";
+
+function parseReq(body: unknown): DraftReq | null {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const b = body as Record<string, unknown>;
+  if (typeof b.purpose !== "string" || (b.size !== "big" && b.size !== "small")) return null;
+  if (typeof b.log !== "boolean" || typeof b.consent !== "boolean") return null;
+  const purpose = b.purpose.trim();
+  if (purpose.length < 1 || purpose.length > PURPOSE_MAX) return null;
+  return { purpose, size: b.size, log: b.log, consent: b.consent };
+}
+
+export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx): Promise<Response> {
+  const installId = await installOf(req, d.repo);
+  if (!installId) return fail(401, "auth");
+  const r = parseReq(body);
+  if (!r) return fail(400, "bad");
+
+  const day = dayOf(ctx.now);
+  // 토큰 상한은 부르기 전에 보고 끝난 뒤 더하는 무른 상한이다(동시 요청만큼 넘을 수 있다)
+  if ((await d.repo.count(day, "llm", "all")).tokens >= d.limits.llmTokensPerDay) return fail(429, "limit");
+  if (!(await d.repo.take(day, "draftKey", installId, d.limits.draftsPerKeyDay))) return fail(429, "limit");
+
+  let answer: { value: unknown; tokens: number };
+  try {
+    answer = await d.llm.ask(d.prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills));
+  } catch {
+    // LlmError든 다른 오류든 원본은 로그에 싣지 않는다
+    return fail(502, "llm");
+  }
+  await d.repo.bump(day, "llm", "all", 1, answer.tokens);
+
+  const usable = new Set(
+    d.library.skills.filter((s) => s.state !== "hidden" && s.state !== "revoked").map((s) => s.id),
+  );
+  const draft = draftFrom(d.library.frames, answer.value, r.purpose, r.size, usable);
+  if (!draft) return fail(502, "llm");
+
+  const planId = d.newId();
+  // log가 꺼지면 행 자체를 만들지 않는다. 글과 초안 본문은 동의했을 때만 남긴다
+  if (r.log) {
+    await d.repo.addDraft({
+      planId,
+      installId,
+      promptVersion: d.prompt.version,
+      libraryVersion: d.library.version,
+      size: r.size,
+      frame: draft.frame,
+      skills: [...new Set(draft.stages.flatMap((s) => s.skills))],
+      purpose: r.consent ? r.purpose : null,
+      draft: r.consent ? draft : null,
+      at: ctx.now,
+    });
+  }
+  return json(200, {
+    planId,
+    promptVersion: d.prompt.version,
+    libraryVersion: d.library.version,
+    draft,
+  } satisfies DraftRes);
+}

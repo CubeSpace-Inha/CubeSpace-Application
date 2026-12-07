@@ -4,6 +4,7 @@ import { DEFAULT_LIMITS, type Limits } from "../src/config";
 import { createHandler } from "../src/handler";
 import { dayOf, installOf, keyHash } from "../src/http";
 import { loadLibrary } from "../src/library";
+import { DRAFT_V1 } from "../prompts/draftV1";
 import { memoryRepo, type Repo } from "../src/repo";
 import { call, DAY, NOW, readLibraryFile } from "./helpers";
 
@@ -30,6 +31,8 @@ function setup(o: { repo?: Partial<Repo>; limits?: Partial<Limits> } = {}) {
     repo: { ...repo, ...o.repo },
     library,
     limits: { ...DEFAULT_LIMITS, ...o.limits },
+    llm: { ask: () => Promise.reject(new Error("unused")) },
+    prompt: DRAFT_V1,
     newId: () => `install-${++ids}`,
     newKey: () => `test-key-${++keys}`,
   });

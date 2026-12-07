@@ -1,11 +1,8 @@
-import { DEFAULT_FRAMES, stagesMatchFrame, stagesOf } from "@cubespace/protocol";
 import { expect, it } from "vitest";
-import { draftAsk, draftFrom, type DraftSkill } from "../src/draft";
+import { DEFAULT_FRAMES, stagesMatchFrame, stagesOf } from "../src/library";
+import { draftFrom } from "../src/draft";
 
-const SKILLS: DraftSkill[] = [
-  { id: "a-skill", name: "에이", desc: "첫째 스킬" },
-  { id: "b-skill", name: "비", desc: "둘째 스킬" },
-];
+const SKILLS = new Set(["a-skill", "b-skill"]);
 
 const good = () => ({
   name: "블로그 만들기",
@@ -19,45 +16,9 @@ const good = () => ({
   ],
 });
 
-const objects = (n: unknown, out: Record<string, unknown>[] = []) => {
-  if (Array.isArray(n)) n.forEach((x) => objects(x, out));
-  else if (n && typeof n === "object") {
-    out.push(n as Record<string, unknown>);
-    Object.values(n).forEach((x) => objects(x, out));
-  }
-  return out;
-};
-
-const enumOf = (schema: Record<string, unknown>) =>
-  ((schema.properties as Record<string, { enum: string[] }>).frame as { enum: string[] }).enum;
-
-it("스키마: frame enum이 크기를 따르고 제한 키워드가 없다", () => {
-  expect(enumOf(draftAsk(DEFAULT_FRAMES, "x", "small", SKILLS).schema)).toEqual(["quick"]);
-  const big = draftAsk(DEFAULT_FRAMES, "x", "big", SKILLS).schema;
-  expect(enumOf(big)).toEqual(["dev", "lecture"]);
-  const objs = objects(big);
-  for (const o of objs) {
-    for (const k of ["minLength", "maxLength", "minItems", "maxItems"]) expect(k in o).toBe(false);
-    if (o.type === "object") {
-      expect(o.additionalProperties).toBe(false);
-      expect(Array.isArray(o.required)).toBe(true);
-    }
-  }
-});
-
 it("숨긴 틀은 고를 수 없다", () => {
   const frames = DEFAULT_FRAMES.map((f) => (f.id === "lecture" ? { ...f, hidden: true as const } : f));
-  expect(enumOf(draftAsk(frames, "x", "big", SKILLS).schema)).toEqual(["dev"]);
-  expect(draftAsk(frames, "x", "big", SKILLS).system).not.toContain("자료 조사");
   expect(draftFrom(frames, { ...good(), frame: "lecture" }, "x", "big", SKILLS)).toBeNull();
-});
-
-it("system에 과정 이름, user에 용도 글과 스킬 id", () => {
-  const a = draftAsk(DEFAULT_FRAMES, "강의 슬라이드 만들기", "big", SKILLS);
-  for (const t of ["기획", "설계", "구현", "검토", "자료 조사", "작성"]) expect(a.system).toContain(t);
-  expect(a.user).toContain("강의 슬라이드 만들기");
-  expect(a.user).toContain("a-skill");
-  expect(a.user).toContain("b-skill");
 });
 
 it("맞는 값은 틀에 맞는 초안이고 stagesOf가 던지지 않는다", () => {
@@ -119,4 +80,21 @@ it("글이 아닌 할 일만 빠지고, 같은 스킬 둘은 하나, 한도로 �
   expect(d.priorities).toEqual(["가".repeat(16)]);
   expect(d.stages[0]!.tasks).toEqual(["할 일", "나".repeat(60)]);
   expect(d.stages[0]!.skills).toEqual(["a-skill"]);
+});
+
+it("개수를 자른다: 우선순위 6, 할 일 8, 스킬 5", () => {
+  const many = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`);
+  const skills = new Set(many(9, "s"));
+  const r = good() as { priorities: unknown[]; stages: { tasks: unknown[]; skills: unknown[] }[] };
+  r.priorities = ["", ...many(9, "p")];
+  r.stages[0]!.tasks = many(12, "t");
+  r.stages[0]!.skills = many(9, "s");
+  const d = draftFrom(DEFAULT_FRAMES, r, "x", "big", skills)!;
+  expect(d.priorities).toEqual(many(6, "p"));
+  expect(d.stages[0]!.tasks).toEqual(many(8, "t"));
+  expect(d.stages[0]!.skills).toEqual(many(5, "s"));
+});
+
+it("다른 크기의 틀은 고를 수 없다", () => {
+  expect(draftFrom(DEFAULT_FRAMES, { ...good(), frame: "quick" }, "x", "big", SKILLS)).toBeNull();
 });

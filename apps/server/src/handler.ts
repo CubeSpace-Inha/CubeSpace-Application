@@ -1,11 +1,21 @@
 import type { Limits } from "./config";
+import { postDraft } from "./drafts";
 import { codeOf, fail } from "./http";
 import { postInstall } from "./installs";
 import type { ServerLibrary } from "./library";
+import type { DraftPrompt, Llm } from "./llm";
 import type { Repo } from "./repo";
 
 export type Ctx = { ip: string; now: number };
-export type Deps = { repo: Repo; library: ServerLibrary; limits: Limits; newId(): string; newKey(): string };
+export type Deps = {
+  repo: Repo;
+  library: ServerLibrary;
+  limits: Limits;
+  llm: Llm;
+  prompt: DraftPrompt;
+  newId(): string;
+  newKey(): string;
+};
 
 // name은 로그에 적는 길 이름이다(요청 경로 원문은 적지 않는다)
 type Route = { name: string; run(body: unknown, req: Request, ctx: Ctx): Promise<Response> };
@@ -26,6 +36,7 @@ async function readJson(req: Request): Promise<unknown> {
 export function createHandler(d: Deps): (req: Request, ctx: Ctx) => Promise<Response> {
   const routes = new Map<string, Route>([
     ["POST /installs", { name: "installs", run: (_body, _req, ctx) => postInstall(d, ctx) }],
+    ["POST /drafts", { name: "drafts", run: (body, req, ctx) => postDraft(d, body, req, ctx) }],
     [
       "GET /library",
       {

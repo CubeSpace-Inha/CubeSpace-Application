@@ -1,0 +1,229 @@
+import type { DraftRes, LibFrame, LibSkill } from "@cubespace/protocol";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DRAFT_V1 } from "../prompts/draftV1";
+import { DEFAULT_LIMITS, type Limits } from "../src/config";
+import { createHandler } from "../src/handler";
+import { dayOf, keyHash } from "../src/http";
+import { loadLibrary } from "../src/library";
+import { LlmError, type DraftAsk, type Llm } from "../src/llm";
+import { memoryRepo } from "../src/repo";
+import { call, NOW, readLibraryFile } from "./helpers";
+
+let logs: string[];
+beforeEach(() => {
+  logs = [];
+  const keep = (...a: unknown[]) => void logs.push(a.map(String).join(" "));
+  vi.spyOn(console, "log").mockImplementation(keep);
+  vi.spyOn(console, "error").mockImplementation(keep);
+  vi.spyOn(console, "warn").mockImplementation(keep);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const raw = readLibraryFile("library.json") as { frames: LibFrame[]; skills: LibSkill[] };
+const [S0, S1, S2] = raw.skills.map((s) => s.id) as [string, string, string];
+// lecture 틀 · 첫 스킬은 숨기고 둘째 스킬은 철회한다
+const library = loadLibrary({
+  frames: raw.frames.map((f) => (f.id === "lecture" ? { ...f, hidden: true } : f)),
+  skills: raw.skills.map((s, i) => (i === 0 ? { ...s, state: "hidden" } : i === 1 ? { ...s, state: "revoked" } : s)),
+});
+
+const answer = (over: Record<string, unknown> = {}) => ({
+  name: "블로그 만들기",
+  frame: "dev",
+  priorities: ["빠른 출시"],
+  stages: [
+    { tasks: ["목표 정리"], skills: [S2] },
+    { tasks: ["구조 설계"], skills: [] },
+    { tasks: ["코드 작성"], skills: [S2] },
+    { tasks: ["결과 검토"], skills: [] },
+  ],
+  ...over,
+});
+
+const PURPOSE = "비밀스러운-용도-글";
+const body = (o: Record<string, unknown> = {}) => ({ purpose: PURPOSE, size: "big", log: true, consent: true, ...o });
+
+function setup(o: { value?: unknown; tokens?: number; limits?: Partial<Limits>; llm?: Llm } = {}) {
+  const repo = memoryRepo();
+  const asks: DraftAsk[] = [];
+  const llm: Llm = o.llm ?? {
+    ask: (a) => {
+      asks.push(a);
+      return Promise.resolve({ value: "value" in o ? o.value : answer(), tokens: o.tokens ?? 100 });
+    },
+  };
+  let ids = 0;
+  const handler = createHandler({
+    repo,
+    library,
+    limits: { ...DEFAULT_LIMITS, ...o.limits },
+    llm,
+    prompt: DRAFT_V1,
+    newId: () => `id-${++ids}`,
+    newKey: () => "k",
+  });
+  return { repo, handler, asks };
+}
+
+async function withKey(s: ReturnType<typeof setup>) {
+  await s.repo.addInstall("inst-1", keyHash("good-key"), NOW);
+  return "good-key";
+}
+
+const dump = (repo: ReturnType<typeof memoryRepo>) =>
+  repo.dump() as {
+    usage: { kind: string; subject: string; n: number; tokens: number }[];
+    drafts: Record<string, unknown>[];
+  };
+
+describe("POST /drafts", () => {
+  it("초안과 프롬프트 판 · 라이브러리 판을 돌려준다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+    expect(res.status).toBe(200);
+    const r = res.body as DraftRes;
+    expect(r).toMatchObject({ planId: "id-1", promptVersion: "draft-v1", libraryVersion: library.version });
+    expect(r.draft).toMatchObject({ frame: "dev", purpose: PURPOSE, name: "블로그 만들기" });
+    expect(s.asks).toHaveLength(1);
+    expect(s.asks[0]!.user).toContain(PURPOSE);
+    expect(logs).toContain("[server] POST drafts 200 -");
+  });
+
+  it("log가 꺼져 있으면 drafts에 아무것도 없고 usage 횟수 · 토큰만 오른다", async () => {
+    const s = setup({ tokens: 123 });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/drafts", { body: body({ log: false, consent: true }), key });
+    expect(res.status).toBe(200);
+    const d = dump(s.repo);
+    expect(d.drafts).toEqual([]);
+    expect(d.usage).toContainEqual(expect.objectContaining({ kind: "llm", subject: "all", n: 1, tokens: 123 }));
+    expect(d.usage).toContainEqual(expect.objectContaining({ kind: "draftKey", subject: "inst-1", n: 1 }));
+    expect(JSON.stringify(d)).not.toContain(PURPOSE);
+  });
+
+  it("log만 켜져 있으면 용도 글 · 초안 본문이 남지 않는다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    await call(s.handler, "POST", "/drafts", { body: body({ log: true, consent: false }), key });
+    const d = dump(s.repo);
+    expect(d.drafts).toHaveLength(1);
+    expect(d.drafts[0]).toMatchObject({
+      installId: "inst-1",
+      promptVersion: "draft-v1",
+      size: "big",
+      frame: "dev",
+      skills: [S2],
+      purpose: null,
+      draft: null,
+    });
+    expect(JSON.stringify(s.repo.dump())).not.toContain(PURPOSE);
+  });
+
+  it("log와 consent가 모두 켜져 있으면 용도 글과 초안 본문을 남긴다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    await call(s.handler, "POST", "/drafts", { body: body(), key });
+    expect(dump(s.repo).drafts[0]).toMatchObject({
+      purpose: PURPOSE,
+      draft: expect.objectContaining({ frame: "dev", purpose: PURPOSE }),
+    });
+  });
+
+  it("키가 없거나 모르면 401", async () => {
+    const s = setup();
+    await withKey(s);
+    expect((await call(s.handler, "POST", "/drafts", { body: body() })).status).toBe(401);
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key: "nope" })).status).toBe(401);
+    expect(s.asks).toHaveLength(0);
+    expect(logs).toContain("[server] POST drafts 401 auth");
+  });
+
+  it("키당 하루 한도를 넘으면 429이고 LLM을 부르지 않는다", async () => {
+    const s = setup({ limits: { draftsPerKeyDay: 1 } });
+    const key = await withKey(s);
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(200);
+    const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+    expect(res).toMatchObject({ status: 429, body: { code: "limit" } });
+    expect(s.asks).toHaveLength(1);
+  });
+
+  it("하루 토큰 상한을 넘으면 429", async () => {
+    const s = setup({ tokens: 100, limits: { llmTokensPerDay: 100 } });
+    const key = await withKey(s);
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(200);
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(429);
+    expect(s.asks).toHaveLength(1);
+    // 다음 날은 다시 열린다
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key, now: NOW + 86_400_000 })).status).toBe(200);
+    expect(dayOf(NOW)).not.toBe(dayOf(NOW + 86_400_000));
+  });
+
+  it("LLM이 던지면 502이고 로그에 원본 메시지가 없다", async () => {
+    const boom = { ask: () => Promise.reject(Object.assign(new LlmError(), { cause: "원본-오류" })) };
+    const plain = { ask: () => Promise.reject(new Error("원본-오류")) };
+    for (const llm of [boom, plain]) {
+      const s = setup({ llm });
+      const key = await withKey(s);
+      const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+      expect(res).toMatchObject({ status: 502, body: { code: "llm" } });
+      expect(dump(s.repo).drafts).toEqual([]);
+    }
+    expect(logs.join("\n")).not.toContain("원본-오류");
+    expect(logs).toContain("[server] POST drafts 502 llm");
+  });
+
+  it("LLM 답이 틀과 맞지 않으면 502", async () => {
+    for (const value of [null, answer({ frame: "nope" }), answer({ frame: "lecture" }), answer({ frame: "quick" })]) {
+      const s = setup({ value });
+      const key = await withKey(s);
+      const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+      expect(res).toMatchObject({ status: 502, body: { code: "llm" } });
+      expect(dump(s.repo).drafts).toEqual([]);
+    }
+  });
+
+  it("숨긴 틀 · 숨긴 스킬 · 철회된 스킬은 프롬프트에 없다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    await call(s.handler, "POST", "/drafts", { body: body(), key });
+    const a = s.asks[0]!;
+    expect(a.system).toContain('frame "dev"');
+    expect(a.system).not.toContain('frame "lecture"');
+    expect((a.schema.properties as { frame: { enum: string[] } }).frame.enum).toEqual(["dev"]);
+    expect(a.user).not.toContain(S0);
+    expect(a.user).not.toContain(S1);
+    expect(a.user).toContain(S2);
+  });
+
+  it("숨긴 · 철회된 스킬 id를 LLM이 골라도 초안에서 빠진다", async () => {
+    const v = answer();
+    v.stages[0]!.skills = [S0, S1, S2];
+    const s = setup({ value: v });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/drafts", { body: body(), key });
+    expect((res.body as DraftRes).draft.stages[0]!.skills).toEqual([S2]);
+  });
+
+  it("용도 글이 비었거나 500자를 넘으면 400", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    for (const purpose of ["", "   ", "가".repeat(501)]) {
+      expect((await call(s.handler, "POST", "/drafts", { body: body({ purpose }), key })).status).toBe(400);
+    }
+    expect((await call(s.handler, "POST", "/drafts", { body: body({ purpose: "가".repeat(500) }), key })).status).toBe(
+      200,
+    );
+    expect(s.asks).toHaveLength(1);
+  });
+
+  it("본문이 비었거나 틀린 모양이면 400 bad", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    for (const b of [undefined, "{", body({ size: "mid" }), body({ log: "yes" }), body({ consent: 1 }), [], 3]) {
+      const res = await call(s.handler, "POST", "/drafts", { body: b, key });
+      expect(res).toMatchObject({ status: 400, body: { code: "bad" } });
+    }
+    expect(s.asks).toHaveLength(0);
+  });
+});
