@@ -40,6 +40,8 @@ export function NowScreen() {
   const drag = usePresetDrag(s, api, toast);
   const [play, setPlay] = useState(true);
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
+  const [targetMac, setTargetMac] = useState<string | null>(null);
+  const target = s.cubes.find((c) => c.mac4 === targetMac);
   const pop = open?.key ?? null;
   const [hov, setHov] = useState<HTMLElement | null>(null);
   const [hot, setHot] = useState(""); // 밝힐 큐브 이름들(띄어쓰기로 잇는다)
@@ -86,7 +88,9 @@ export function NowScreen() {
   const zs = s.pad.session === "up" ? zones(s) : [];
   // 끄는 프리셋을 놓을 수 있는 큐브(이미 전체 과정으로 담긴 큐브는 아니다)
   const dropOn =
-    drag.id && drag.over && drag.over !== "unused" && dropCalls(s, drag.id, drag.over).add ? drag.overName : null;
+    drag.id && drag.over && typeof drag.over === "object" && dropCalls(s, drag.id, drag.over).add
+      ? drag.overName
+      : null;
   const ui = useMemo(
     () => ({ hot: new Set(hot.split(" ").filter(Boolean)), sel: pop, finding, over: dropOn }),
     [hot, pop, finding, dropOn],
@@ -132,6 +136,7 @@ export function NowScreen() {
   const click = (e: MouseEvent) => {
     const el = (e.target as Element).closest<HTMLElement>("button[data-dev], button[data-cube]");
     if (!el) return;
+    setTargetMac(null);
     const key = el.dataset.dev ?? el.dataset.cube!;
     hide();
     // 연결 줄의 칸을 다시 누르면 닫히고, 책상 위 큐브를 누르면 그대로 떠 있는다
@@ -179,7 +184,15 @@ export function NowScreen() {
           <Rail s={s} views={views} zs={zs} />
           <Desk s={s} views={views} zs={zs} />
         </div>
-        <PresetBar s={s} drag={drag} />
+        <PresetBar
+          s={s}
+          drag={drag}
+          target={target}
+          onClose={() => {
+            setTargetMac(null);
+            if (target) root.current?.querySelector<HTMLElement>(`.node[data-cube="${target.name}"]`)?.focus();
+          }}
+        />
         {popAnchor && pop === "pc" && <PcPop s={s} anchor={popAnchor} onClose={close} />}
         {popAnchor && pop === "pad" && (
           <PadPop
@@ -198,15 +211,18 @@ export function NowScreen() {
             onClose={close}
             onMode={(m) => void setMode(popCube, m)}
             onFind={() => void find(popCube)}
-            onPresets={() => navigate("/presets")}
+            onPresets={() => {
+              close();
+              setTargetMac(popCube.mac4);
+            }}
           />
         )}
-        {hov && !pop && hovRow && (
+        {hov && !target && !pop && hovRow && (
           <Hover anchor={hov}>
             <PresetHover row={hovRow} />
           </Hover>
         )}
-        {hov && !pop && hovCube && !hovRow && (
+        {hov && !target && !pop && hovCube && !hovRow && (
           <Hover anchor={hov}>
             <CubeHover s={s} c={hovCube} />
           </Hover>

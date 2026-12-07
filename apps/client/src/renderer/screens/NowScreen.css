@@ -23,6 +23,217 @@
   border-left: 1px solid var(--line);
   background: var(--side);
 }
+.app:has(.choosing-preset)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  background: rgb(0 0 0 / 24%);
+  pointer-events: none;
+}
+.pside.choosing-preset {
+  position: relative;
+  z-index: 17;
+}
+.choosing-preset .psh:first-child {
+  position: relative;
+  padding-inline-end: 60px;
+}
+.preset-cancel {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-start: 0;
+}
+.choosing-preset .prow {
+  position: relative;
+  padding-inline-end: 32px;
+}
+.choosing-preset .prow::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: 14px;
+  inset-block-start: 14px;
+  width: 6px;
+  height: 6px;
+  border-inline-end: 1.5px solid var(--muted);
+  border-block-end: 1.5px solid var(--muted);
+  transform: rotate(45deg);
+}
+.choosing-preset .prow[aria-expanded="true"]::before {
+  transform: rotate(225deg);
+}
+.choosing-preset .prow[aria-current="true"] {
+  background: var(--sunk);
+}
+.choosing-preset .prow[aria-current="true"] b::after {
+  content: " ✓";
+  color: var(--accent-ink);
+}
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) b {
+  color: var(--muted);
+}
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) .face {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.pside .prow[aria-expanded="true"] {
+  align-items: center;
+  padding-bottom: 3px;
+  background: transparent;
+}
+.pside .prow[aria-expanded="true"] .face {
+  grid-row: auto;
+}
+.pside .prow[aria-expanded="true"] b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pside .prow[aria-expanded="true"] :is(.pmeta, .pcus) {
+  display: none;
+}
+.pside .pcus {
+  display: grid;
+  gap: 4px;
+}
+.pcu:has(.pcu-tiles) {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.pcu-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+}
+.pcu-scope {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preset-stages {
+  display: grid;
+  gap: 3px;
+  margin: 0 12px 14px 43px;
+}
+.prow.un + .preset-stages {
+  margin-inline-start: 39px;
+}
+.preset-stages button {
+  font: inherit;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.preset-stages .preset-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 9px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+.preset-all svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.preset-stage-line {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.preset-stage-line button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.preset-stage-line button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% + 10px);
+  top: 19px;
+  width: calc(100% - 20px);
+  border-top: 1px solid var(--line2);
+  pointer-events: none;
+}
+.preset-stage-line i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--dot-color, var(--line2));
+  background: var(--dot-color, transparent);
+  color: var(--dot-ink, var(--muted));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.preset-stage-line button:is(:hover, :focus-visible, [aria-pressed="true"]) span {
+  color: var(--ink);
+}
+.preset-stages .preset-all[aria-pressed="true"]::before,
+.preset-stage-line button[aria-pressed="true"] span::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  border: solid var(--accent-ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.preset-stage-line button[aria-pressed="true"] span::after {
+  margin-inline-start: 4px;
+}
+.preset-stages .preset-all::before {
+  order: 1;
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preset-stage-line i {
+    transition:
+      background-color 140ms ease-out,
+      border-color 140ms ease-out,
+      color 140ms ease-out;
+  }
+}
+.preset-stages:has(.preset-all[aria-pressed="true"]) .preset-stage-line button,
+.preset-stage-line button[aria-pressed="true"] {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages:has(button:is(:hover, :focus-visible)) .preset-stage-line button {
+  --dot-color: initial;
+  --dot-ink: initial;
+}
+.preset-stages:has(.preset-all:hover) .preset-stage-line button,
+.preset-stages:not(:has(button:hover)):has(.preset-all:focus-visible) .preset-stage-line button,
+.preset-stages:has(.preset-stage-line) .preset-stage-line button:hover,
+.preset-stages:not(:has(button:hover)) .preset-stage-line button:focus-visible {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages .preset-all:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--accent-ink);
+}
 .pscroll {
   display: grid;
   align-content: start;
@@ -617,7 +828,31 @@
 }
 
 /* 처음 열릴 때의 한 장면(움직임 줄이기를 켜면 없다: 선이 안 그려진 채 남지 않게 장면째 뺀다) */
+@keyframes preset-list-reveal {
+  from {
+    background-color: var(--raise);
+    box-shadow: var(--pop-shadow);
+  }
+  to {
+    background-color: var(--side);
+    box-shadow: none;
+  }
+}
+@keyframes preset-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .app:has(.choosing-preset)::after {
+    animation: preset-backdrop-in 180ms var(--p1o);
+  }
+  .pside.choosing-preset {
+    animation: preset-list-reveal 650ms var(--p2o);
+  }
   .verdict h2 .w,
   .verdict h2 .c {
     display: inline-block;

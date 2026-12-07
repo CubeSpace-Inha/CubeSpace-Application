@@ -7,7 +7,7 @@ import { cubeView } from "../model/devices";
 import { NAV } from "./nav";
 import "./TopBar.css";
 
-// 탭 줄(시안 .tb): 왼쪽 상표, 가운데 탭 셋, 오른쪽 도구. 창 단추는 OS 창 틀이 맡으므로 그리지 않는다.
+// 탭 줄(시안 .tb): 왼쪽 상표, 가운데 화면 탭, 오른쪽 도구. 창 단추는 OS 창 틀이 맡으므로 그리지 않는다.
 // 지금이 아닌 화면에서는 작은 연결 표시를 둔다(점 색은 지금 화면의 연결 줄과 같은 cubeView 상태).
 export function TopBar({ snapshot }: { snapshot: Snapshot | null }) {
   const navigate = useNavigate();

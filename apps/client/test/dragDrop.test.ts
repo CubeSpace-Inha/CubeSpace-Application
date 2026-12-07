@@ -5,7 +5,7 @@ import { addedText, dropCalls, removedText } from "../src/renderer/model/dragDro
 const good = FIXTURES.good!;
 const usage = (id: string) => good.usages.find((u) => u.id === id)!;
 
-it("쓰지 않는 프리셋을 큐브 B에 놓으면 전체 과정으로 담는다", () => {
+it("보관함을 큐브 B에 놓으면 전체 과정으로 담는다", () => {
   expect(dropCalls(good, "u4", { cube: 1 })).toEqual({ add: [1, { usage: "u4", stage: "all" }], remove: [] });
 });
 
@@ -24,7 +24,7 @@ it("그 큐브에 일부 과정만 있으면 전체 과정으로 담는다", () 
   expect(dropCalls(good, "u3", { cube: 0 }).add).toEqual([0, { usage: "u3", stage: "all" }]);
 });
 
-it("쓰지 않는 프리셋을 쓰지 않는 쪽에 놓으면 뺄 것이 없다", () => {
+it("보관함을 쓰지 않는 쪽에 놓으면 뺄 것이 없다", () => {
   expect(dropCalls(good, "u4", "unused")).toEqual({ remove: [] });
 });
 
@@ -33,7 +33,7 @@ it("알림 글은 프리셋 화면의 글과 같다", () => {
     "큐브 B에 ‘웹 앱 개발’ 프리셋을 담았어요. 범위는 전체 과정",
   );
   expect(removedText(["A", "C"], usage("u1"))).toBe(
-    "큐브 A, C에서 ‘웹 앱 개발’ 프리셋을 뺐어요. 이제 쓰지 않는 프리셋이에요",
+    "‘웹 앱 개발’ 프리셋을 보관함으로 옮겼어요. 큐브 A, C의 배정을 해제했어요",
   );
 });
 

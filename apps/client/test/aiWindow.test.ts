@@ -89,7 +89,7 @@ describe("aiView 과정 줄", () => {
   });
   it("구현만으로 도는 중이면 구현이 now", () => {
     const s = edit((s2, b) => {
-      b.current = 1; // u3 구현
+      b.settings = [{ usage: "u3", stage: "implement" }]; // u3 구현
       run(s2, b);
     });
     const v = aiView(s, B);
@@ -138,7 +138,7 @@ describe("aiView 과정 줄", () => {
   });
   it("작업의 과정이 일부이고 프리셋이 그대로면 프리셋의 과정 전부, on은 작업의 것", () => {
     const s = edit((s2, b) => {
-      b.current = 1; // u3 구현만
+      b.settings = [{ usage: "u3", stage: "implement" }]; // u3 구현만
       run(s2, b);
     });
     const v = aiView(s, B);

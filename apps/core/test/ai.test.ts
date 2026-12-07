@@ -158,8 +158,7 @@ describe("생각 세기", () => {
 
   it("고치지 않을 때는 다이얼이 고르기를 연다", () => {
     dial(1);
-    expect(r.store.get().picker).toBeNull(); // 세팅이 하나라 안내만
-    expect(r.store.get().notice?.kind).toBe("oneSetting");
+    expect(r.store.get().picker?.kind).toBe("usage");
     expect(a().effort).toBe(1);
   });
 

@@ -30,20 +30,20 @@ const cubeButton = async (name: string) =>
   });
 const dialog = () => screen.getByRole("dialog", { name: "장치 정보" });
 
-it("큐브를 누르면 모드 두 줄과 전환 목록의 나머지가 뜬다", async () => {
+it("큐브를 누르면 모드 두 줄과 배정된 프리셋이 뜬다", async () => {
   renderNow("good");
   fireEvent.click(await cubeButton("B"));
   const pop = dialog();
   const modes = within(pop).getAllByRole("radio");
   expect(modes.map((m) => m.getAttribute("aria-checked"))).toEqual(["false", "true"]); // 창, AI
-  expect(within(pop).getByText("버그 고치기")).toBeTruthy(); // AI 줄 아래 나머지 줄
-  expect(within(pop).getByText(/AI 줄 아래는 큐브를 돌려 바꿀 수 있는 프리셋이에요/)).toBeTruthy();
-  // 누를 수 있는 것은 모드 두 줄 · 큐브 찾기 · 프리셋 담기 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
+  expect(within(pop).getByText("웹 앱 개발")).toBeTruthy();
+  expect(within(pop).queryByText("버그 고치기")).toBeNull();
+  // 누를 수 있는 것은 모드 두 줄 · 큐브 찾기 · 프리셋 변경 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
   expect(
     within(pop)
       .getAllByRole("button")
       .map((b) => b.textContent || b.getAttribute("aria-label")),
-  ).toEqual(["닫기", "큐브 찾기", "프리셋 담기"]);
+  ).toEqual(["닫기", "큐브 찾기", "프리셋 변경"]);
 });
 
 it("전환 목록이 하나뿐인 큐브에는 나머지 줄 설명이 없다", async () => {
@@ -94,11 +94,65 @@ it("큐브 찾기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 �
   expect((await cubeButton("F")).classList.contains("find")).toBe(false);
 });
 
-it("프리셋 담기를 누르면 프리셋 화면으로 간다", async () => {
-  renderNow("good");
+it.each(["A", "B"])("홈에서 큐브 %s의 모드를 유지하고 오른쪽에서 프리셋을 변경한다", async (name) => {
+  const api = renderNow("good");
+  const before = (await api.getSnapshot()).cubes.find((c) => c.name === name)!;
+  const existingList = await screen.findByRole("complementary", { name: "프리셋" });
+  fireEvent.click(await cubeButton(name));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 변경" }));
+  const picker = screen.getByRole("complementary", { name: `큐브 ${name} 프리셋 변경` });
+  expect(picker).toBe(existingList);
+  expect(within(picker).queryByRole("heading")).toBeNull();
+  expect(document.activeElement?.hasAttribute("data-preset")).toBe(true);
+  expect(within(picker).queryByText(/선택하세요/)).toBeNull();
+  expect(within(picker).getByText("보관함")).toBeTruthy();
+  const preset = within(picker).getByRole("button", { name: /^발표 자료 프리셋/ });
+  fireEvent.click(preset);
+  expect(preset.getAttribute("aria-expanded")).toBe("true");
+  expect((await api.getSnapshot()).cubes.find((c) => c.name === name)).toEqual(before);
+  fireEvent.click(within(picker).getByRole("button", { name: name === "A" ? "전체 과정" : "자료 조사" }));
+  await screen.findByRole("complementary", { name: "프리셋" });
+  expect(within(picker).queryByRole("button", { name: "취소" })).toBeNull();
+  const after = (await api.getSnapshot()).cubes.find((c) => c.name === name)!;
+  expect(
+    screen.getByText(`큐브 ${name}에 ‘발표 자료’ 적용 · ${name === "A" ? "전체 과정" : "자료 조사"}`),
+  ).toBeTruthy();
+  expect(after.mode).toBe(before.mode);
+  expect(after.window).toBe(before.window);
+  expect(after.settings).toEqual([{ usage: "u4", stage: name === "A" ? "all" : "research" }]);
+  expect(screen.getByLabelText("경로").textContent).toBe("/home");
+});
+
+it("프리셋 변경이 실패하면 펼친 단계에서 다시 시도한다", async () => {
+  const api = renderNow("good");
+  const pick = vi.spyOn(api, "selectCubePreset").mockRejectedValueOnce(new Error("선택할 수 없어요"));
   fireEvent.click(await cubeButton("B"));
-  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 담기" }));
-  expect(screen.getByLabelText("경로").textContent).toBe("/presets");
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 변경" }));
+  const list = screen.getByRole("complementary", { name: "큐브 B 프리셋 변경" });
+  fireEvent.click(within(list).getByRole("button", { name: /^발표 자료 프리셋/ }));
+  const stage = within(list).getByRole("button", { name: "자료 조사" });
+  fireEvent.click(stage);
+  await screen.findByText("선택할 수 없어요");
+  fireEvent.click(stage);
+  await screen.findByRole("complementary", { name: "프리셋" });
+  expect(pick).toHaveBeenCalledTimes(2);
+  expect((await api.getSnapshot()).cubes[1]!.settings).toEqual([{ usage: "u4", stage: "research" }]);
+});
+
+it.each(["Escape", "취소"])("%s로 취소하면 기존 범위와 큐브 초점을 유지한다", async (cancel) => {
+  const api = renderNow("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 변경" }));
+  const picker = screen.getByRole("complementary", { name: "큐브 B 프리셋 변경" });
+  const preset = within(picker).getByRole("button", { name: /^웹 앱 개발 프리셋/ });
+  fireEvent.click(preset);
+  const current = within(picker).getByRole("button", { name: "기획", pressed: true });
+  expect(document.activeElement).toBe(current);
+  if (cancel === "Escape") fireEvent.keyDown(current, { key: "Escape" });
+  else fireEvent.click(within(picker).getByRole("button", { name: "취소" }));
+  expect(screen.getByRole("complementary", { name: "프리셋" })).toBeTruthy();
+  expect(document.activeElement?.getAttribute("data-cube")).toBe("B");
+  expect((await api.getSnapshot()).cubes[1]!.settings).toEqual([{ usage: "u1", stage: "plan" }]);
 });
 
 it("PC를 누르면 열린 창 목록이 보기만으로 뜬다", async () => {
@@ -246,4 +300,20 @@ it("큐브에 올린 뒤 130ms가 지나면 말풍선이 뜨고, 그 큐브를 �
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("프리셋 선택 중 목록 끝에서 Tab으로 취소에 돌아가고 Esc로 큐브에 복귀한다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 변경" }));
+  const picker = screen.getByRole("complementary", { name: "큐브 B 프리셋 변경" });
+  const cancel = within(picker).getByRole("button", { name: "취소" });
+  const last = within(picker).getAllByRole("button").at(-1)!;
+  last.focus();
+  fireEvent.keyDown(last, { key: "Tab" });
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.keyDown(cancel, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(last);
+  fireEvent.keyDown(last, { key: "Escape" });
+  expect(document.activeElement?.getAttribute("data-cube")).toBe("B");
 });

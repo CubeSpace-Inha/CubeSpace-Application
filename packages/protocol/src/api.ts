@@ -16,7 +16,9 @@ export type CubeSpaceApi = {
   draftUsage(purpose: string, size: WorkSize): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
   saveUsage(draft: UsageDraft, id?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
-  addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 전환 목록 끝에 덧붙인다. 같은 것이 있으면 그대로
+  setPresetInRotation(id: string, enabled: boolean, before?: string | null): Promise<void>;
+  addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 이 프리셋과 범위로 기존 배정을 교체한다
+  selectCubePreset(slot: Slot, usage: string, stage?: string): Promise<void>; // 모드를 유지하고 현재 AI 프리셋을 고른다
   removeCubeSetting(slot: Slot, usage: string): Promise<void>; // 그 프리셋의 줄을 모두 전환 목록에서 뺀다(프리셋은 남는다)
   // 스킬
   installSkill(id: string): Promise<void>; // 목록 스킬을 받아 둔다. 받은 파일이 목록과 다르거나 받지 못하면 거절. 이미 받았거나 받는 중이면 다시 받지 않는다

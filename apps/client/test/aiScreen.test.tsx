@@ -145,7 +145,7 @@ function finishedAll(fn: (s: Snapshot) => void = () => {}): Snapshot {
 }
 
 it("끝난 뒤 입력칸 줄은 다음 작업: 지금 줄이 다른 프리셋이면 그 첫 과정의 권한과 스킬", async () => {
-  mount(finishedAll((s) => (s.cubes[1]!.current = 1))); // u3 구현만: 쓰기, 스킬 하나
+  mount(finishedAll((s) => (s.cubes[1]!.settings = [{ usage: "u3", stage: "implement" }]))); // u3 구현만: 쓰기, 스킬 하나
   expect(await screen.findByText("이어서 시킬 일을 적어 주세요.")).toBeTruthy();
   expect(screen.getByText("웹 앱 개발")).toBeTruthy(); // 머리는 끝난 작업의 것
   expect(screen.getByText("파일을 고쳐요")).toBeTruthy();

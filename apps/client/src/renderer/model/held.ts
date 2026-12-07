@@ -20,13 +20,13 @@ export function heldPreset(s: Snapshot, c: Cube): Held {
   return u && line ? { title: u.name, sub: settingLabel(u, line.stage), icon: frameIcon(u.frame) } : null;
 }
 
-export function faceOf(s: Snapshot, c: Cube): { icon: string; dim: boolean } {
-  const { place, kind } = cubeView(s, c);
-  // 패드 밖이거나 연결을 모르면 어둡게
-  const dim = place !== "pad" || kind === "unk" || kind === "lost";
+export function faceOf(s: Snapshot, c: Cube): { icon: string; dim: boolean; brightness: number } {
+  const { place } = cubeView(s, c);
+  const dim = s.pad.session !== "up" || c.link !== "up";
+  const brightness = dim ? 0.4 : { pad: 0.94, dock: 0.73, desk: 0.55 }[place];
   const held = c.mode === "ai" ? heldPreset(s, c) : heldWindow(s, c);
-  if (held) return { icon: held.icon, dim };
-  if (place === "pad") return { icon: "q", dim };
-  if (place === "dock") return { icon: c.battPct === 100 ? "full" : "chg", dim };
-  return { icon: "dot", dim };
+  if (held) return { icon: held.icon, dim, brightness };
+  if (place === "pad") return { icon: "q", dim, brightness };
+  if (place === "dock") return { icon: c.battPct === 100 ? "full" : "chg", dim, brightness };
+  return { icon: "dot", dim, brightness };
 }

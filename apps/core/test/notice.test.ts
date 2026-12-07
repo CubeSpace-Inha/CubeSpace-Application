@@ -26,7 +26,8 @@ const aiCube = (settings: CubeSetting[]) =>
   store.change((s) => {
     const c = s.cubes.find((x) => x.mac4 === A)!;
     c.mode = "ai";
-    c.settings = settings;
+    for (const u of s.usages) u.inRotation = settings.some((x) => x.usage === u.id);
+    c.settings = settings.slice(0, 1);
     c.current = 0;
   });
 

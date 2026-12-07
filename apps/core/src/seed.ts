@@ -48,10 +48,7 @@ const SAMPLE_PRESETS: [name: string, sample: number, purpose?: string][] = [
 // 견본 큐브의 전환 목록. 처음 켰을 때 사용할 프리셋 · 쓰지 않는 프리셋이 다 보이게 발표 자료(u4)는 담지 않는다
 const SAMPLE_LISTS: Record<string, CubeSetting[]> = {
   A: [{ usage: "u3", stage: "implement" }],
-  B: [
-    { usage: "u1", stage: "plan" },
-    { usage: "u3", stage: "implement" },
-  ],
+  B: [{ usage: "u1", stage: "plan" }],
   D: [{ usage: "u2", stage: "all" }],
   E: [{ usage: "u5", stage: "all" }],
   F: [{ usage: "u1", stage: "all" }],
@@ -80,5 +77,7 @@ export function seedUsages(store: Store) {
       return { ...d, id: `u${i + 1}`, stages: stagesOf(DEFAULT_FRAMES, d), version: 1, savedAt: Date.now() };
     });
     for (const c of s.cubes) c.settings = structuredClone(SAMPLE_LISTS[c.name] ?? []);
+    for (const u of s.usages)
+      u.inRotation = Object.values(SAMPLE_LISTS).some((list) => list.some((x) => x.usage === u.id));
   });
 }

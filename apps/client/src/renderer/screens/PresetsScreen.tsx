@@ -47,10 +47,11 @@ export function PresetsScreen() {
     if (!el) return;
     const nav = first.current;
     first.current = false;
+    if (open && id === open) return;
     if (nav) rise(el.querySelectorAll(".lib > *"), 0, 30);
     rise(el.querySelectorAll(".msgs > *"), nav ? 80 : 0, 40);
     rise(el.querySelectorAll(".sheet > *"), nav ? 120 : 60, 40);
-  }, [id]);
+  }, [id, open]);
 
   // 초안의 과정이 하나 끝날 때마다 0.75초 뒤에 다음 줄로 간다. 화면을 떠나면(unmount) 멈추고, 돌아오면 이어서 간다. 새 초안이면 처음부터다
   const building = !!state.draft && isBuilding(state);

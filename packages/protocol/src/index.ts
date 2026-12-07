@@ -15,3 +15,4 @@ export * from "./client";
 export * from "./glyphs";
 export * from "./pic";
 export * from "./scenes";
+export * from "./presetRotation";

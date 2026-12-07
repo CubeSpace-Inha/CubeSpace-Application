@@ -151,6 +151,13 @@ function clean(d: Persisted): Persisted {
     const x = { ...c };
     filterSettings(x, (r: unknown) => isObj(r) && typeof r.usage === "string" && typeof r.stage === "string");
     pruneSettings(usages, x); // 버린 프리셋을 가리키던 줄도 뺀다
+    for (const setting of x.settings) {
+      const u = usages.find((u) => u.id === setting.usage);
+      if (u && u.inRotation === undefined) u.inRotation = true;
+    }
+    const selected = x.settings[x.current];
+    x.settings = selected ? [selected] : [];
+    x.current = 0;
     // 앱 이름을 모르는 창은 같은 창인지 가릴 수 없어 묶지 않는다
     const app = typeof x.app === "string" ? x.app : null;
     x.window = typeof x.window === "string" && app !== null ? x.window : null;
@@ -163,7 +170,7 @@ function clean(d: Persisted): Persisted {
   }
   return {
     v: 2,
-    usages,
+    usages: usages.map((u) => ({ ...u, inRotation: u.inRotation ?? false })),
     rules: sameKinds(d.rules, base.rules),
     prefs: sameKinds(d.prefs, base.prefs),
     skills: d.skills.filter(isSkill),
@@ -181,12 +188,12 @@ function clean(d: Persisted): Persisted {
 }
 
 // 없으면 null. 못 읽는 파일(1판 포함)은 .bad로 옮기고 null
-export function loadData(dir: string): Persisted | null {
+function readData(dir: string): Persisted | null {
   const file = join(dir, DATA_FILE);
   if (!existsSync(file)) return null;
   try {
     const d: unknown = JSON.parse(readFileSync(file, "utf8"));
-    if (readable(d)) return clean(d);
+    if (readable(d)) return d;
   } catch {
     // 아래에서 같이 처리한다
   }
@@ -196,6 +203,11 @@ export function loadData(dir: string): Persisted | null {
     // 옮기지 못해도 빈 목록으로 시작한다
   }
   return null;
+}
+
+export function loadData(dir: string): Persisted | null {
+  const saved = readData(dir);
+  return saved && clean(saved);
 }
 
 export const persistOf = (s: Snapshot): Persisted => ({
@@ -240,7 +252,9 @@ function restoreWindow(s: Snapshot, c: Snapshot["cubes"][number], x: PersistedCu
 // 저장 파일을 읽어 store에 되살리고, 그 뒤 바뀔 때마다 쓴다. 읽을 수 있는 2판 파일을 찾았으면 true
 export function attachPersist(store: Store, dir: string): boolean {
   mkdirSync(dir, { recursive: true });
-  const loaded = loadData(dir);
+  const raw = readData(dir);
+  const loaded = raw && clean(raw);
+  const migrate = raw?.cubes.some((c) => c.settings.length > 1 || c.current !== 0);
 
   if (loaded) {
     store.change((s) => {
@@ -292,9 +306,9 @@ export function attachPersist(store: Store, dir: string): boolean {
   }
 
   const text = () => JSON.stringify(persistOf(store.get()));
-  let last = loaded ? text() : "";
+  let last = loaded && !migrate ? text() : "";
 
-  store.subscribe(() => {
+  function save() {
     const t = text();
     if (t === last) return;
     last = t;
@@ -306,6 +320,8 @@ export function attachPersist(store: Store, dir: string): boolean {
       console.log(`[core] 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
       last = "";
     }
-  });
+  }
+  if (migrate) save();
+  store.subscribe(save);
   return loaded !== null;
 }
