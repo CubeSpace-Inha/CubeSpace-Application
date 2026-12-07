@@ -303,7 +303,7 @@ it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다",
   expect(within(screen.getByRole("group", { name: "고른 색" })).getByText("#AF52DE")).toBeTruthy();
 });
 
-it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 이동을 구분한다", async () => {
+it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 저장하지 않고 이동을 구분한다", async () => {
   const fake = renderLed();
   await pickItem("미지정");
   pickWhite();
@@ -317,7 +317,7 @@ it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 �
   expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
   click("이 장 복제");
   tab("앱 아이콘");
-  click("버리고 이동");
+  click("저장하지 않고 이동");
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
 });
 

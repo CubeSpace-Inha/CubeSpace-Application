@@ -37,25 +37,26 @@ export function LedLeaveDialog({
       ref={ref}
       className="ledLeave"
       aria-labelledby="ledLeaveTitle"
+      aria-describedby="ledLeaveDescription"
       onCancel={(e) => {
         e.preventDefault();
         if (!saving) onStay();
       }}
     >
       <h2 id="ledLeaveTitle">그림을 저장하고 이동할까요?</h2>
-      <p>저장하지 않은 변경이 있어요.</p>
+      <p id="ledLeaveDescription">저장하지 않고 이동하면 이번에 수정한 내용은 사라져요.</p>
       {error && <p role="alert">저장하지 못했어요. 다시 시도해 주세요.</p>}
-      <div>
-        <button disabled={saving} onClick={onStay}>
+      <footer>
+        <button className="btn ghost" disabled={saving} onClick={onStay}>
           계속 편집
         </button>
-        <button disabled={saving} onClick={onDiscard}>
-          버리고 이동
+        <button className="btn" disabled={saving} onClick={onDiscard}>
+          저장하지 않고 이동
         </button>
-        <button disabled={saving} onClick={() => void save()}>
+        <button className="btn pri" disabled={saving} onClick={() => void save()}>
           {saving ? "저장 중" : "저장하고 이동"}
         </button>
-      </div>
+      </footer>
     </dialog>
   );
 }
