@@ -27,7 +27,7 @@ export function AiRate({ api, slot, ai, skills }: { api: CubeSpaceApi; slot: Slo
     );
     setBusy(true);
     setError("");
-    api.sendFeedback(slot, items).catch((e: unknown) => {
+    void api.sendFeedback(slot, items).catch((e: unknown) => {
       setError(errText(e));
       setBusy(false);
     });
@@ -73,7 +73,11 @@ export function AiRate({ api, slot, ai, skills }: { api: CubeSpaceApi; slot: Slo
       <button type="button" className="btn sm pri" disabled={!ready || busy} onClick={send}>
         평가 보내기
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p className="note bad" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -95,6 +95,19 @@ it("사용 기록 모으기를 끄면 동의도 끄고, 다시 켜도 동의는 
   expect((await t.api.getSnapshot()).cloud.share).toBe(false);
 });
 
+it("서버를 쓰지 않으면 동의 켜기는 아무것도 바꾸지 않는다(core와 같다)", async () => {
+  const off = createFakeApi({ ...FIXTURES.aiDone!, cloud: { on: false, share: false } });
+  await off.api.setPrefs({ usageLog: true });
+  await off.api.setShare(true);
+  expect((await off.api.getSnapshot()).cloud.share).toBe(false);
+});
+
+it("초안 용도 글은 core처럼 앞뒤 공백을 떼고 500자에서 자른다", async () => {
+  const { api } = createFakeApi();
+  expect((await api.draftUsage("  블로그  ", "big")).purpose).toBe("블로그");
+  expect((await api.draftUsage("가".repeat(600), "big")).purpose).toHaveLength(500);
+});
+
 it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 같다)", async () => {
   const t = createFakeApi();
   const u = (await t.api.getSnapshot()).usages[0]!;

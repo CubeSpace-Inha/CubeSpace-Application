@@ -73,6 +73,20 @@ it("[새 프리셋] 바로 뒤에는 첫 말과 견본 용도와 글 상자가 �
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "용도" }));
 });
 
+it("숨겼거나 모르는 틀의 견본 용도 단추는 없다", async () => {
+  const hidden = structuredClone(FIXTURES.good!);
+  hidden.frames = hidden.frames.map((f) => (f.id === "lecture" ? { ...f, hidden: true } : f));
+  const gone = structuredClone(FIXTURES.good!);
+  gone.frames = gone.frames.filter((f) => f.id !== "lecture");
+  for (const s of [hidden, gone]) {
+    await renderPresets(s);
+    press("새 프리셋");
+    expect(screen.getByRole("button", { name: "React와 TypeScript로 만드는 웹 앱 개발" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "대학 강의에 쓸 슬라이드 자료 만들기" })).toBeNull();
+    cleanup();
+  }
+});
+
 it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async () => {
   await renderPresets();
   press("새 프리셋");

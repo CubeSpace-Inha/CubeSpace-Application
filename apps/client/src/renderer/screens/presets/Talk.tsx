@@ -86,7 +86,11 @@ export function Talk({
         )}
         {draftMode && !saved && !draft && msgs.length === 1 && (
           <div className="exs" data-k="exs">
-            {PRESET_SAMPLES.filter((x) => isSmall(frames, x.frame) === small).map((x) => (
+            {/* 숨겼거나 모르는 틀의 견본은 누르면 다른 틀의 초안이 오므로 내지 않는다 */}
+            {PRESET_SAMPLES.filter((x) => {
+              const f = frames.find((y) => y.id === x.frame);
+              return !!f && !f.hidden && (f.size === "small") === small;
+            }).map((x) => (
               <button key={x.purpose} type="button" className="btn sm" onClick={() => onSend(x.purpose)}>
                 {x.purpose}
               </button>

@@ -7,6 +7,7 @@ import {
   filterSettings,
   isStoredScene,
   NAME_MAX,
+  PURPOSE_MAX,
   answerAi,
   pruneSettings,
   startAi,
@@ -89,7 +90,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     },
     // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양
     draftUsage: async (purpose, size) => ({
-      ...draftFromSample(current.frames, purpose, size),
+      ...draftFromSample(current.frames, purpose.trim().slice(0, PURPOSE_MAX), size),
       from: "sample",
       why: current.cloud.on ? "down" : "off",
     }),
@@ -238,7 +239,8 @@ export function createFakeApi(initial: Snapshot = OK) {
     },
     setShare(on) {
       if (on && !current.settings.prefs.usageLog) return Promise.reject(new Error("사용 기록 모으기를 먼저 켜 주세요"));
-      push({ ...current, cloud: { ...current.cloud, share: on } });
+      // core의 꺼진 cloud는 동의를 기록하지 않는다
+      if (current.cloud.on) push({ ...current, cloud: { ...current.cloud, share: on } });
       return Promise.resolve();
     },
     // 계정: 브라우저 로그인 대신 2.4초 뒤 plus로 연결된다. 주소는 앱 main이 열므로 화면에는 ""을 준다
