@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isSmall, type FrameInfo } from "@cubespace/protocol";
-import { isBuilding, type Draft } from "../../model/draft";
+import { isBuilding, SAMPLE_WHY, type Draft } from "../../model/draft";
 import { frameLabel } from "../../model/presets";
 import { stageAi } from "../../model/provider";
 import { ease, from } from "../../parts/motion";
@@ -89,6 +89,9 @@ export function DraftMsg({
           );
         })}
       </ol>
+      {draft?.from === "sample" && (
+        <p className="note">서버 없이 만든 초안이에요.{draft.why ? ` ${SAMPLE_WHY[draft.why]}` : ""}</p>
+      )}
       {!busy && (
         <>
           <p>

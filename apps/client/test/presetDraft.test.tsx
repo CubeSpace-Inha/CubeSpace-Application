@@ -872,3 +872,37 @@ it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 �
   expect(within(sheet()).getByText("간단")).toBeTruthy();
   expect(within(lib()).getByRole("button", { name: /^오타 고치기 프리셋, 간단 1판/ })).toBeTruthy();
 });
+
+it("견본 초안이면 서버 없이 만든 초안이라는 말과 까닭이 보인다", async () => {
+  await finished();
+  expect(screen.getByText("서버 없이 만든 초안이에요. 서버에 연결할 수 없어요")).toBeTruthy();
+});
+
+it("서버 초안이면 그 말이 없다", async () => {
+  const fake = await renderPresets();
+  const real = fake.api.draftUsage;
+  fake.api.draftUsage = vi.fn(async (p, size) => {
+    const { why, ...d } = await real(p, size);
+    void why;
+    return { ...d, from: "server" as const };
+  });
+  press("새 프리셋");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  await lines(5);
+  expect(screen.queryByText(/서버 없이 만든 초안이에요/)).toBeNull();
+});
+
+it("저장한 프리셋을 고쳐 다시 저장해도 plan이 넘어간다", async () => {
+  const plan = { id: "p1", promptVersion: "v1", hash: "h1" };
+  const snap = structuredClone(FIXTURES.good!);
+  snap.usages.find((u) => u.id === "u4")!.plan = plan;
+  const fake = await renderPresets(snap, "/presets?open=u4");
+  const save = vi.spyOn(fake.api, "saveUsage");
+  press("고치기");
+  press("고친 판 저장");
+  await settle();
+  expect(save.mock.calls[0]![0].plan).toEqual(plan);
+  expect(save.mock.calls[0]![0]).not.toHaveProperty("from");
+});

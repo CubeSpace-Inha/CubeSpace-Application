@@ -87,7 +87,12 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
-    draftUsage: (purpose, size) => Promise.resolve(draftFromSample(current.frames, purpose, size)),
+    // 동기로 던지지 않게 async. core의 견본 대체와 같은 모양
+    draftUsage: async (purpose, size) => ({
+      ...draftFromSample(current.frames, purpose, size),
+      from: "sample",
+      why: current.cloud.on ? "down" : "off",
+    }),
     saveUsage(draft, id) {
       if (draft.led !== undefined && !checkPic(draft.led)) return Promise.reject(new Error("그림 모양이 틀림"));
       const name = draft.name.trim().slice(0, NAME_MAX) || "이름 없는 프리셋";

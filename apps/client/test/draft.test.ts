@@ -93,3 +93,14 @@ it("toDraft · toUsageDraft는 led를 그대로 옮긴다", () => {
   expect(toUsageDraft(c).led).toEqual(led);
   expect(toDraft(u)).not.toHaveProperty("led");
 });
+
+it("toDraft · toUsageDraft는 plan을 남기고 from · why는 뺀다", () => {
+  const plan = { id: "p1", promptVersion: "v1", hash: "h1" };
+  const c = toDraft({ ...u, plan });
+  expect(c.plan).toEqual(plan);
+  const out = toUsageDraft({ ...c, from: "sample", why: "off" });
+  expect(out.plan).toEqual(plan);
+  expect(out).not.toHaveProperty("from");
+  expect(out).not.toHaveProperty("why");
+  expect(toUsageDraft(toDraft(u))).not.toHaveProperty("plan");
+});
