@@ -400,6 +400,7 @@ function parseFrame(x: unknown): LibFrame | null {
     if (!p || stages.some((o) => o.key === p.key)) return null;
     stages.push(p);
   }
+  if (stages.length === 0) return null; // 프리셋 화면 · 실행이 과정이 하나는 있다고 보고 읽는다
   if (x.size === "small" && stages.length !== 1) return null; // 화면이 작은 작업을 한 과정으로만 고친다
   const f: LibFrame = { id: x.id, name: x.name, size: x.size, version: x.version, stages };
   if (x.hidden) f.hidden = true;

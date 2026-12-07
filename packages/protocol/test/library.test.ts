@@ -238,6 +238,7 @@ describe("parseLibrary", () => {
     ["과정이 둘인 small 틀", lib({ frames: twoSmall() })],
     ["숨기지 않은 small 틀 없음", lib({ frames: withQuickHidden() })],
     ["겹친 틀 id", lib({ frames: [...DEFAULT_FRAMES, DEFAULT_FRAMES[0]] })],
+    ["과정이 없는 big 틀", lib({ frames: [...DEFAULT_FRAMES, { ...DEFAULT_FRAMES[0]!, id: "zero", stages: [] }] })],
     ["문자열이 아닌 version", lib({ version: 1 })],
   ])("%s는 null이다", (_n, raw) => {
     expect(parseLibrary(raw)).toBeNull();
