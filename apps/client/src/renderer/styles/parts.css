@@ -540,6 +540,7 @@
   flex: none;
 }
 .thin > span {
+  white-space: nowrap;
   width: 30px;
   text-align: right;
   font-variant-numeric: tabular-nums;
