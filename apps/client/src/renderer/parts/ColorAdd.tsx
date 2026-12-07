@@ -35,42 +35,21 @@ export function ColorAdd({
   onPick: (hex: string) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement | HTMLDialogElement>(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog instanceof HTMLDialogElement) {
-      if (dialog.showModal) dialog.showModal();
-      else dialog.open = true;
-      return () => dialog.close?.();
-    }
-  }, []);
+  const ref = useRef<HTMLDivElement>(null);
   useDialogFocus(ref, onClose);
   useEffect(() => {
-    if (initial) return;
     const outside = (e: PointerEvent) => {
       if (e.target instanceof Node && !ref.current?.parentElement?.contains(e.target)) onClose();
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [initial, onClose]);
+  }, [onClose]);
   const title = initial ? "고른 색 바꾸기" : "색 추가";
-  const Container = initial ? "dialog" : "div";
-  const [custom, setCustom] = useState(!!initial),
+  const [custom, setCustom] = useState(false),
     [pending, setPending] = useState<string | null>(initial ?? null),
     [picker, setPicker] = useState(() => (initial ? toHsv(initial) : { h: 210, sv: [0.8, 0.9] as [number, number] }));
   return (
-    <Container
-      className="ledColorAdd"
-      ref={(el: HTMLDivElement | HTMLDialogElement | null) => {
-        ref.current = el;
-      }}
-      role="dialog"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-    >
+    <div className="ledColorAdd" ref={ref} role="dialog" aria-label={title}>
       <header>
         <b>{title}</b>
         <button aria-label="닫기" onClick={onClose}>
@@ -119,6 +98,6 @@ export function ColorAdd({
           선택
         </button>
       </footer>
-    </Container>
+    </div>
   );
 }

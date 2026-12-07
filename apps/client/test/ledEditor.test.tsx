@@ -463,7 +463,7 @@ it("색 추가를 두 번 누르면 서로 다른 색이 붙는다", () => {
 it("재생 · 앞 장 흐리게 · 지우개 · 색 추가는 아이콘을 품고, 색 값은 code가 아니다", () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   const play = btn("재생").querySelector("svg");
-  expect(play?.getAttribute("width")).toBe("18");
+  expect(play?.getAttribute("width")).toBe("22");
   expect(play?.querySelector("polygon")?.getAttribute("stroke-linejoin")).toBe("round");
   for (const n of ["재생", "앞 장 흐리게", "지우개", "색 추가"])
     expect(btn(n).querySelector("svg[aria-hidden='true']")).toBeTruthy();
@@ -516,11 +516,9 @@ it("판은 한 번만 탭으로 진입하고 방향키로 경계 안에서 이�
   expect(cells[9].tabIndex).toBe(0);
 });
 
-it("확대와 축소는 그림을 바꾸지 않고 기본 배율로 돌아간다", () => {
+it("편집판은 배율 조작 없이 바로 칠할 수 있다", () => {
   render(<LedEditor initial={null} layout="screen" onSave={() => {}} />);
-  fireEvent.click(btn("확대"));
-  expect(screen.getByText("125%")).toBeTruthy();
-  fireEvent.click(btn("축소"));
-  expect(screen.getByText("100%")).toBeTruthy();
-  expect(screen.queryByText("저장 안 함")).toBeNull();
+  expect(screen.queryByRole("group", { name: "편집판 배율" })).toBeNull();
+  fireEvent.click(btn("1행 1열"));
+  expect(screen.getByText("저장 안 함")).toBeTruthy();
 });

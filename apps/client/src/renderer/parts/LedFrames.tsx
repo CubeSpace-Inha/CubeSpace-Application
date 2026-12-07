@@ -60,7 +60,7 @@ export function LedFrames({
           aria-pressed={playing !== undefined}
           onClick={onPlay}
         >
-          {playing === undefined ? <LedIcon name="play" size={18} /> : <LedIcon name="stop" size={14} />}
+          {playing === undefined ? <LedIcon name="play" size={22} /> : <LedIcon name="stop" size={18} />}
         </button>
         <div className="ledThumbs">
           {pic.frames.map((fr, i) => (
@@ -94,7 +94,7 @@ export function LedFrames({
               }}
             >
               <span className="ledThumbBox">
-                <PicView pic={{ ...pic, frames: [fr] }} size={36} look="thumb" label={`${i + 1}장 그림`} />
+                <PicView pic={{ ...pic, frames: [fr] }} size={46} look="thumb" label={`${i + 1}장 그림`} />
               </span>
               <span className="ledThumbNum">{i + 1}</span>
             </button>

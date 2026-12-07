@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { LedPic } from "@cubespace/protocol";
 import { recentColors, usedColors } from "../model/picEdit";
 import { ColorAdd } from "./ColorAdd";
@@ -15,11 +15,6 @@ type Props = {
 };
 export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
   const [open, setOpen] = useState<"edit" | "add" | null>(null);
-  const swatch = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(null);
-    if (open === "edit") requestAnimationFrame(() => swatch.current?.focus({ preventScroll: true }));
-  };
   const hex = pic.palette[color - 1].toUpperCase(),
     used = usedColors(pic),
     extras = recentColors(pic, recent);
@@ -27,13 +22,12 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
     <section className="ledPalette" aria-label="팔레트">
       <div className="ledCurrent" role="group" aria-label="고른 색">
         <button
-          ref={swatch}
           className="ledSwatch"
           style={{ background: hex }}
           aria-label="고른 색 바꾸기"
           aria-haspopup="dialog"
           aria-expanded={open === "edit"}
-          onClick={() => setOpen("edit")}
+          onClick={() => setOpen(open === "edit" ? null : "edit")}
         />
         <span>
           고른 색<strong>{hex}</strong>
@@ -94,11 +88,11 @@ export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRe
                   (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),
                 )
           }
-          onClose={close}
+          onClose={() => setOpen(null)}
           onPick={(hex) => {
             if (open === "edit") onChange(hex);
             else onAdd(hex);
-            close();
+            setOpen(null);
           }}
         />
       )}

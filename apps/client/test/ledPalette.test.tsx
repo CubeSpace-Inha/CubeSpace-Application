@@ -59,6 +59,7 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
   render(<LedEditor initial={p} memo={{ ...DEFAULT_MEMO, recent: ["#112233"] }} onSave={() => {}} />);
   click("색 2");
   click("고른 색 바꾸기");
+  expect(screen.getByRole("dialog", { name: "고른 색 바꾸기" }).tagName).toBe("DIV");
   click("#FF9500");
   click("닫기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
