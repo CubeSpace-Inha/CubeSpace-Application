@@ -251,3 +251,14 @@ it.each(["before", "after"])("두 열에서 포인터 아래 항목의 %s 경계
   const order = Array.from(panel.querySelectorAll<HTMLElement>("[data-preset-row]"), (el) => el.dataset.presetRow);
   expect(order.indexOf("u4")).toBe(edge === "before" ? 1 : 2);
 });
+
+it("프리셋을 길게 누른 뒤 자기 자리에 놓으면 순서를 바꾸지 않는다", async () => {
+  const { rotate } = await open("/home");
+  const source = row(/^강의 슬라이드 프리셋/);
+  const first = row(/^웹 앱 개발 프리셋/).closest<HTMLElement>("[data-preset-row]")!;
+  vi.spyOn(first, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 100, 180, 60));
+  under = source;
+  hold(source);
+  await drop(source, 110);
+  expect(rotate).not.toHaveBeenCalled();
+});

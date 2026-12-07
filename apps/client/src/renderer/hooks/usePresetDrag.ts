@@ -66,8 +66,8 @@ export function usePresetDrag(s: Snapshot, api: CubeSpaceApi, toast: (text: stri
     [s],
   );
   const targetOf = useCallback(
-    (el: Element | null, y: number): DropTarget | null => {
-      if (!el) return null;
+    (el: Element | null, y: number, key: string): DropTarget | null => {
+      if (!el || el.closest<HTMLElement>("[data-preset-row]")?.dataset.presetRow === key) return null;
       const cube = el.closest<HTMLElement>(".cube[data-cube], .node.cn[data-cube]");
       if (cube) {
         const slot = slotOf(cube.dataset.cube);
@@ -122,13 +122,13 @@ export function usePresetDrag(s: Snapshot, api: CubeSpaceApi, toast: (text: stri
     holdMs: HOLD_MS,
     slop: SLOP_PX,
     onDrop: (el, key, y) => {
-      const to = targetOf(el, y);
+      const to = targetOf(el, y, key);
       if (to !== null) void run(key, to, typeof to === "string" ? placementAt(el, key, to, y).before : null);
     },
     onCancel: () => {},
   });
   const now = drag.now;
-  const over = useMemo(() => (now?.phase === "drag" ? targetOf(now.at, now.y) : null), [now, targetOf]);
+  const over = useMemo(() => (now?.phase === "drag" ? targetOf(now.at, now.y, now.key) : null), [now, targetOf]);
   const overName = over && typeof over === "object" ? (s.cubes.find((c) => c.slot === over.cube)?.name ?? null) : null;
 
   return {
