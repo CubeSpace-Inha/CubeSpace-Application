@@ -43,8 +43,9 @@ async function main(): Promise<void> {
   process.once("SIGINT", stop);
 }
 
-main().catch(() => {
-  // 오류 글에 DB 주소가 섞일 수 있어 적지 않는다
-  console.error("[server] 시작하지 못했어요");
+main().catch((e: unknown) => {
+  // 오류 글에는 DB 주소가 섞일 수 있어 적지 않고, 이유를 가리는 code만 덧붙인다
+  const code = (e as { code?: unknown } | null)?.code;
+  console.error(`[server] 시작하지 못했어요${typeof code === "string" ? ` (${code})` : ""}`);
   process.exit(1);
 });

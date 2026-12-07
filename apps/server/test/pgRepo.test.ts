@@ -1,18 +1,28 @@
+import { randomBytes } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { migrate, MIGRATIONS, pgRepo } from "../src/pgRepo";
 import type { FeedbackRow } from "../src/repo";
 import { repoContract } from "./repoContract";
 
-// 시험용 Postgres가 있을 때만 돈다(public 스키마를 지우니 버려도 되는 DB로): CUBESPACE_PG_URL=postgres://... pnpm test
+// 시험용 Postgres가 있을 때만 돈다: CUBESPACE_PG_URL=postgres://... pnpm test
+// 기존 스키마는 건드리지 않고, 시험이 만든 임시 스키마 하나만 쓰고 지운다
 describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
-  const pool = new pg.Pool({ connectionString: process.env.CUBESPACE_PG_URL });
+  const url = process.env.CUBESPACE_PG_URL;
+  const schema = `cubespace_test_${randomBytes(6).toString("hex")}`;
+  const admin = new pg.Pool({ connectionString: url, max: 1 });
+  const pool = new pg.Pool({ connectionString: url, options: `-c search_path=${schema}` });
+
   beforeAll(async () => {
-    await pool.query("drop schema public cascade; create schema public");
+    await admin.query(`create schema ${schema}`);
     await migrate(pool);
     await migrate(pool);
   });
-  afterAll(() => pool.end());
+  afterAll(async () => {
+    await pool.end();
+    await admin.query(`drop schema if exists ${schema} cascade`);
+    await admin.end();
+  });
 
   it("migrate는 여러 번 불러도 각 이전을 한 번만 적는다", async () => {
     const r = await pool.query<{ n: number }>("select count(*)::int as n from migrations");

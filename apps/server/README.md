@@ -27,7 +27,7 @@
 
 ## Postgres 시험
 
-버려도 되는 DB를 가리킨다. 시험이 `public` 스키마를 지우고 다시 만든다.
+시험은 이름이 무작위인 임시 스키마 하나만 만들고 끝나면 그것만 지운다.
 
 ```
 CUBESPACE_PG_URL=postgres://사용자:비밀번호@localhost:5432/cubespace_test pnpm --filter @cubespace/server test
