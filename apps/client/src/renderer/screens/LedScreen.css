@@ -30,14 +30,27 @@
   width: 240px;
   min-width: 170px;
   flex-shrink: 1;
+  padding: 2px;
 }
 .ledTabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   flex: 1;
   height: 26px;
   padding: 0 6px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+.ledTabs .segCount {
+  color: inherit;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ledTabs button[aria-pressed="true"]::before {
+  box-shadow: var(--lift);
 }
 .ledSummary {
   flex: 1;
