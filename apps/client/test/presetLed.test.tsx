@@ -96,6 +96,8 @@ it("'기본으로'면 led가 사라진다", async () => {
   await settle();
   expect((await usage(fake, "u1")).led).toBeTruthy();
   press("기본으로");
+  expect((await usage(fake, "u1")).led).toBeTruthy();
+  applyLed();
   await settle();
   const after = await usage(fake, "u1");
   expect(after.led).toBeUndefined();

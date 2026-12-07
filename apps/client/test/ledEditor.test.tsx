@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { within, act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { LedPic } from "@cubespace/protocol";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readImageFrames } from "../src/renderer/parts/readImage";
@@ -77,10 +77,15 @@ it("한도 전에는 추가 단추가 열려 있다", () => {
   expect(btn("색 추가").disabled).toBe(false);
 });
 
-it("'기본으로'는 onReset을 부른다", () => {
+it("기본 복원은 되돌릴 수 있고 저장할 때 onReset을 부른다", () => {
   const onReset = vi.fn();
   render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} onReset={onReset} />);
   fireEvent.click(screen.getByRole("button", { name: "기본으로" }));
+  expect(onReset).not.toHaveBeenCalled();
+  fireEvent.click(btn("되돌리기"));
+  expect(btn("1행 1열").style.background).toBeTruthy();
+  fireEvent.click(btn("다시 하기"));
+  fireEvent.click(btn("저장"));
   expect(onReset).toHaveBeenCalledTimes(1);
 });
 
@@ -89,8 +94,8 @@ it("그림이 없던 항목에서 칠한 뒤 '기본으로'를 누르면 칠한 
   render(<LedEditor initial={null} onSave={onSave} onReset={() => {}} />);
   fireEvent.click(btn("1행 1열"));
   fireEvent.click(btn("기본으로"));
-  fireEvent.click(btn("저장"));
-  expect((onSave.mock.calls[0][0] as LedPic).frames[0].px.every((v) => v === 0)).toBe(true);
+  expect(screen.queryByText("저장 안 함")).toBeNull();
+  expect(btn("1행 1열").style.background).toBe("");
 });
 
 it("initial이 바뀌면 편집기도 새 그림으로 바뀐다", () => {
@@ -499,4 +504,15 @@ it("옮기기 · 복제 · 빼기 단추는 아이콘과 title을 갖고 이름�
     expect(btn(name).getAttribute("title")).toBe(title);
     expect(btn(name).querySelector("svg[aria-hidden='true']")).toBeTruthy();
   }
+});
+
+it("판은 한 번만 탭으로 진입하고 방향키로 경계 안에서 이동한다", () => {
+  render(<LedEditor initial={null} onSave={() => {}} />);
+  const cells = within(screen.getByRole("group", { name: "8 × 8 칠하는 판" })).getAllByRole("button");
+  expect(cells.filter((c) => c.tabIndex === 0)).toHaveLength(1);
+  cells[0].focus();
+  for (const key of ["ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"])
+    fireEvent.keyDown(document.activeElement!, { key });
+  expect(document.activeElement).toBe(cells[9]);
+  expect(cells[9].tabIndex).toBe(0);
 });

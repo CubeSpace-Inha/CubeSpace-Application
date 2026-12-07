@@ -3,7 +3,7 @@ import { LedPalette } from "./LedPalette";
 import { emptyHistory, record, undo, redo, type History } from "../model/history";
 import { LedTools, type Tool } from "./LedTools";
 import { LedActions, onMac } from "./LedActions";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useImperativeHandle, type Ref, useRef, useState, type ReactNode } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import {
   addPaletteColor,
@@ -30,11 +30,13 @@ const GHOST_ALPHA = "4D"; // 30% 불투명
 
 const DARK_NOTE = "큐브에서는 더 어둡게 보여요";
 
-type Position = { pic: LedPic; frame: number };
+export type LedDraft = { dirty: boolean; value: LedPic | null };
+type Position = { pic: LedPic; frame: number; reset: boolean };
 type State = Position & { color: number; note: string; hist: History<Position>; group: symbol | null };
 const fresh = (initial: LedPic | null): State => ({
   pic: initial ?? blankPic(),
   frame: 0,
+  reset: false,
   color: 1,
   note: "",
   hist: emptyHistory(),
@@ -44,6 +46,7 @@ const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includ
 
 export function LedEditor({
   initial,
+  draftRef,
   saveLabel = "저장",
   onSave,
   onReset,
@@ -54,6 +57,7 @@ export function LedEditor({
   status,
 }: {
   initial: LedPic | null;
+  draftRef?: Ref<LedDraft>;
   layout?: "compact" | "screen";
   head?: ReactNode;
   status?: ReactNode;
@@ -80,6 +84,7 @@ export function LedEditor({
   const setMemo = onMemo ?? setLocalMemo;
   const onion = memo.onion;
   const playing = play !== null;
+  const [focusCell, setFocusCell] = useState(0);
   const [dragging, setDragging] = useState(false);
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
   // (스냅샷이 올 때마다 새로 오는 값)는 칠하던 것을 지우지 않는다. 대상이 바뀌면 부르는 쪽 key로 새로 연다
@@ -123,8 +128,9 @@ export function LedEditor({
       const sel = { frame: s.frame, color: s.color, ...pick?.(next) };
       if (next === s.pic) return s;
       return {
-        hist: group && group === s.group ? s.hist : record(s.hist, { pic: s.pic, frame: s.frame }),
+        hist: group && group === s.group ? s.hist : record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset }),
         group,
+        reset: false,
         pic: next,
         frame: Math.min(sel.frame, next.frames.length - 1),
         color: Math.min(sel.color, next.palette.length),
@@ -149,11 +155,13 @@ export function LedEditor({
     },
     [pic.palette, rememberColor],
   );
-  const dirty = JSON.stringify(compactPic(pic)) !== JSON.stringify(compactPic(fresh(initial).pic));
+  const value = st.reset ? null : compactPic(pic);
+  const dirty = st.reset ? initial !== null : JSON.stringify(value) !== JSON.stringify(compactPic(fresh(initial).pic));
+  useImperativeHandle(draftRef, () => ({ dirty, value }), [dirty, value]);
   const travel = (forward: boolean) => {
     setPlay(null);
     setSt((s) => {
-      const step = (forward ? redo : undo)(s.hist, { pic: s.pic, frame: s.frame });
+      const step = (forward ? redo : undo)(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset });
       return step
         ? {
             ...s,
@@ -207,7 +215,13 @@ export function LedEditor({
   }, []);
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.isComposing || files || root.current?.querySelector('[role="dialog"],dialog[open]'))
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        (e.target instanceof Element && e.target.closest("dialog")) ||
+        files ||
+        root.current?.querySelector('[role="dialog"],dialog[open]')
+      )
         return;
       if (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]")) return;
       const k = e.key.toLowerCase();
@@ -280,17 +294,21 @@ export function LedEditor({
         onUndo={() => travel(false)}
         onRedo={() => travel(true)}
         dirty={dirty}
-        canReset={!!onReset && (initial !== null || dirty)}
+        canReset={!!onReset && !st.reset && (initial !== null || dirty)}
         onReset={() => {
           setPlay(null);
-          setSt(fresh(null));
-          onReset?.();
+          setSt((s) => ({
+            ...fresh(null),
+            reset: true,
+            hist: record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset }),
+          }));
         }}
         saveLabel={saveLabel}
         onSave={() => {
           setPlay(null);
           setSt((s) => ({ ...s, hist: emptyHistory(), group: null }));
-          onSave(compactPic(pic));
+          if (value === null) onReset?.();
+          else onSave(value);
         }}
       />
       <div className="ledBench">
@@ -310,6 +328,30 @@ export function LedEditor({
                 key={i}
                 type="button"
                 className="ledCell"
+                tabIndex={i === focusCell ? 0 : -1}
+                onFocus={() => setFocusCell(i)}
+                onKeyDown={(e) => {
+                  const col = i % 8;
+                  let next: number;
+                  switch (e.key) {
+                    case "ArrowLeft":
+                      next = col > 0 ? i - 1 : i;
+                      break;
+                    case "ArrowRight":
+                      next = col < 7 ? i + 1 : i;
+                      break;
+                    case "ArrowUp":
+                      next = Math.max(col, i - 8);
+                      break;
+                    case "ArrowDown":
+                      next = Math.min(56 + col, i + 8);
+                      break;
+                    default:
+                      return;
+                  }
+                  e.preventDefault();
+                  (e.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus();
+                }}
                 aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
                 data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
                 style={{

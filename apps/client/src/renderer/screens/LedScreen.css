@@ -277,3 +277,48 @@
     min-height: 626px;
   }
 }
+
+.ledMain .ledBack {
+  display: none;
+}
+@media (max-width: 1039px) {
+  .ledMain .ledBack {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+.ledLeave {
+  margin: auto;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raise);
+  color: var(--ink);
+  box-shadow: var(--float);
+}
+.ledLeave::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+.ledLeave h2 {
+  font-size: 16px;
+}
+.ledLeave p {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.ledLeave div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.ledLeave button {
+  padding: 8px 10px;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+.ledLeave button:last-child {
+  background: var(--accent);
+  color: white;
+}

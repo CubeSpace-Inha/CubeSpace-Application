@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PIC_CODE, type Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -63,6 +63,8 @@ it("'기본으로'면 led.scenes[6]이 사라진다", async () => {
   const fake = renderLed(snap);
   await pickItem("미지정");
   click("기본으로");
+  expect((await fake.api.getSnapshot()).led.scenes[6]).toBeTruthy();
+  click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]).toBeUndefined());
 });
 
@@ -296,4 +298,35 @@ it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다",
   await pickItem("찾는 중");
   click("최근 색 #AF52DE 쓰기");
   expect(screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기").value).toBe("#af52de");
+});
+
+it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 이동을 구분한다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  click("1행 1열");
+  await pickItem("찾는 중");
+  click("계속 편집");
+  expect(screen.getByText("저장 안 함")).toBeTruthy();
+  await pickItem("찾는 중");
+  click("저장하고 이동");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("찾는 중"));
+  expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
+  click("이 장 복제");
+  tab("앱 아이콘");
+  click("버리고 이동");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
+});
+
+it("저장하고 이동이 실패하면 편집을 보존하고 다시 저장할 수 있다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  click("1행 1열");
+  vi.spyOn(fake.api, "setScenePic").mockRejectedValueOnce(new Error("저장 실패"));
+  await pickItem("찾는 중");
+  click("저장하고 이동");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "미지정" })).toBeTruthy();
+  click("저장하고 이동");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("찾는 중"));
+  expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
 });
