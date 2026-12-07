@@ -48,3 +48,14 @@ export function flowOf(
       return null;
   }
 }
+
+// 한 명령이 읽은 스킬 id 모두(겹침 없이). flowOf는 명령당 첫 스킬만 줄로 보이므로 평가 대상은 이것으로 모은다
+export function skillReads(item: unknown, skillFiles: ReadonlyMap<string, string>): string[] {
+  if (!isObj(item) || item.type !== "commandExecution" || !Array.isArray(item.commandActions)) return [];
+  const out = new Set<string>();
+  for (const x of item.commandActions) {
+    const skill = isObj(x) && x.type === "read" ? skillFiles.get(str(x.path)) : undefined;
+    if (skill !== undefined) out.add(skill);
+  }
+  return [...out];
+}

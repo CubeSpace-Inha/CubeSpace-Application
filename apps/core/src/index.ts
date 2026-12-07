@@ -75,7 +75,15 @@ async function main() {
   };
   const account = data ? createAccount({ store, open }) : null;
   // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
-  const exec = data ? createAiExec({ store, dataDir: data, open, frames: () => library.current().frames }) : undefined;
+  const exec = data
+    ? createAiExec({
+        store,
+        dataDir: data,
+        open,
+        frames: () => library.current().frames,
+        skillVersion: (id) => skills?.installedVersion(id) ?? null,
+      })
+    : undefined;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     padCubes: () => pad.cubes(),

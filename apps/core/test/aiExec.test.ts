@@ -220,10 +220,12 @@ describe("실행기(대역 · 가짜 시계)", () => {
   let make: () => Promise<Codex>;
   let phases: (string | undefined)[];
   let frames: LibFrame[]; // 실행기가 작업을 시작할 때 읽는 지금 틀
+  let ver: (id: string) => number | null; // 설치된 스킬 사본의 판
 
   beforeEach(async () => {
     vi.useFakeTimers();
     frames = DEFAULT_FRAMES;
+    ver = () => 2;
     base = freshDir("base");
     data = join(base, "data");
     mkdirSync(data);
@@ -234,7 +236,13 @@ describe("실행기(대역 · 가짜 시계)", () => {
       {},
       {
         exec: (store: Store) =>
-          (exec = createAiExec({ store, dataDir: data, open: () => make(), frames: () => frames })),
+          (exec = createAiExec({
+            store,
+            dataDir: data,
+            open: () => make(),
+            frames: () => frames,
+            skillVersion: (id) => ver(id),
+          })),
       },
     );
     r.store.change((s) => {
@@ -580,6 +588,86 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(readFileSync(join(base, "x", "SKILL.md"), "utf8")).toBe(before);
       expect(readdirSync(base).sort()).toEqual(["data", "outside.txt", "x"]);
       expect(readdirSync(join(data, "ai"))).toEqual([basename(tmpOf(1))]);
+    });
+  });
+
+  describe("읽은 스킬 모으기", () => {
+    const sk = (id: string, source: Skill["source"]): Skill => ({
+      id,
+      name: id,
+      desc: "",
+      source,
+      url: null,
+      installed: true,
+      access: "read",
+      license: null,
+      version: 0,
+    });
+    const setup = () => {
+      for (const id of ["k-a", "k-b", "k-pc"]) {
+        mkdirSync(join(data, "skills", id), { recursive: true });
+        writeFileSync(join(data, "skills", id, "SKILL.md"), `---\nname: ${id}\ndescription: 견본\n---\n본문\n`);
+      }
+      r.store.change((s) => {
+        s.usages.find((u) => u.id === "u1")!.stages[0]!.skills = ["k-a", "k-b", "k-pc"];
+        s.skills = [sk("k-a", "list"), sk("k-b", "list"), sk("k-pc", "pc")];
+      });
+    };
+    const file = (id: string) => realpathSync(join(tmpOf(1), id, "SKILL.md"));
+    const read = () => ai().read;
+
+    it("Codex가 읽은 목록 스킬만 판과 함께 read에 한 번씩 남는다", async () => {
+      setup();
+      await start();
+      item(1, "started", readOf("c1", file("k-a")));
+      item(1, "completed", readOf("c1", file("k-a")));
+      item(1, "completed", readOf("c2", file("k-a")));
+      item(1, "completed", readOf("c3", file("k-pc")));
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
+    });
+
+    it("한 명령이 스킬 둘을 읽으면 둘 다 읽은 차례대로 남는다", async () => {
+      setup();
+      await start();
+      item(1, "completed", {
+        ...readOf("c1", file("k-b")),
+        commandActions: [file("k-b"), file("k-a")].map((path) => ({
+          type: "read",
+          command: "cat",
+          name: "SKILL.md",
+          path,
+        })),
+      });
+      expect(read()).toEqual([
+        { id: "k-b", version: 2 },
+        { id: "k-a", version: 2 },
+      ]);
+    });
+
+    it("복사한 뒤 판이 올라도 복사할 때의 판이 남는다", async () => {
+      setup();
+      await start();
+      ver = () => 3;
+      item(1, "completed", readOf("c1", file("k-a")));
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
+    });
+
+    it("복사할 때 판이 없는 스킬은 read에 남기지 않는다", async () => {
+      setup();
+      ver = (id) => (id === "k-a" ? null : 2);
+      await start();
+      item(1, "completed", readOf("c1", file("k-a")));
+      item(1, "completed", readOf("c2", file("k-b")));
+      expect(read()).toEqual([{ id: "k-b", version: 2 }]);
+    });
+
+    it("흐름이 FLOW_MAX를 넘어 잘려도 read는 남는다", async () => {
+      setup();
+      await start();
+      item(1, "completed", readOf("c-skill", file("k-a")));
+      for (let i = 0; i < FLOW_MAX + 5; i++) item(1, "completed", ls(`c${i}`));
+      expect(flow().some((f) => f.id === "c-skill")).toBe(false);
+      expect(read()).toEqual([{ id: "k-a", version: 2 }]);
     });
   });
 
@@ -1136,7 +1224,13 @@ describe("실행기(가짜 서버 자식)", () => {
       {},
       {
         exec: (store) =>
-          (exec = createAiExec({ store, dataDir: data, open: () => open(scns), frames: () => DEFAULT_FRAMES })),
+          (exec = createAiExec({
+            store,
+            dataDir: data,
+            open: () => open(scns),
+            frames: () => DEFAULT_FRAMES,
+            skillVersion: () => 1,
+          })),
       },
     );
     r.store.change((s) => {
