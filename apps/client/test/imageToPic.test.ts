@@ -1,6 +1,10 @@
 import { checkPic } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import {
+  adjustFrame,
+  fitFrame,
+  removeBackground,
+  type FrameAdjust,
   imageToPic,
   importNote,
   insertImages,
@@ -205,4 +209,56 @@ it("이미 팔레트에 있는 색은 다시 더하지 않는다", () => {
   // 남은 자리가 있으니 새 색은 제 칸을 얻는다
   const r = insertImages(p, 0, [solid(GREEN)]);
   expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#00FF00");
+});
+
+it("배경 지우기: 모서리와 이어진 비슷한 색만 투명, 떨어진 같은 색은 남는다", () => {
+  // 흰 바탕 64 × 64, 가운데 빨간 사각형(16~47), 그 안 가운데 흰 점(30~33)
+  const f = img(64, 64, (x, y) => {
+    const inRed = x >= 16 && x < 48 && y >= 16 && y < 48;
+    const inDot = x >= 30 && x < 34 && y >= 30 && y < 34;
+    return inRed && !inDot ? [255, 0, 0, 255] : [250, 250, 250, 255];
+  });
+  const out = removeBackground(f);
+  const a = (x: number, y: number) => out.rgba[(y * 64 + x) * 4 + 3];
+  expect(a(0, 0)).toBe(0);
+  expect(a(20, 20)).toBe(255);
+  expect(a(31, 31)).toBe(255); // 모서리와 이어지지 않은 흰 점
+  expect(f.rgba[3]).toBe(255); // 입력은 그대로
+});
+
+it("배경 지우기: 투명 모서리를 지나 그 안쪽 바탕도 지운다", () => {
+  const f = img(64, 64, (x, y) =>
+    x < 4 || y < 4 ? [0, 0, 0, 0] : x >= 24 && x < 40 && y >= 24 && y < 40 ? [0, 0, 255, 255] : [240, 240, 240, 255],
+  );
+  const out = removeBackground(f);
+  expect(out.rgba[(10 * 64 + 10) * 4 + 3]).toBe(0);
+  expect(out.rgba[(30 * 64 + 30) * 4 + 3]).toBe(255);
+});
+
+it("배경 지우기: 모두 지워지는 단색 이미지는 그대로 둔다", () => {
+  const f = img(8, 8, () => [255, 0, 0, 255]);
+  expect(removeBackground(f).rgba[3]).toBe(255);
+});
+
+it("fitFrame: 가로로 긴 원본은 위아래가 투명하고, 확대 · 위치가 적용된다", () => {
+  const wide = img(128, 64, (x) => (x < 64 ? [255, 0, 0, 255] : [0, 0, 255, 255]));
+  const base = fitFrame(wide, { zoom: 100, x: 0, y: 0 });
+  expect([base.width, base.height]).toEqual([64, 64]);
+  expect(base.rgba[(0 * 64 + 10) * 4 + 3]).toBe(0); // 맨 위 줄은 비어 있다
+  expect([...base.rgba.slice((32 * 64 + 10) * 4, (32 * 64 + 10) * 4 + 4)]).toEqual([255, 0, 0, 255]);
+  const zoomed = fitFrame(wide, { zoom: 200, x: 0, y: 0 });
+  expect(zoomed.rgba[(0 * 64 + 10) * 4 + 3]).toBe(255); // 두 배면 위까지 찬다
+  const moved = fitFrame(wide, { zoom: 100, x: 0.5, y: 0 });
+  expect(moved.rgba[(32 * 64 + 10) * 4 + 3]).toBe(0); // 오른쪽으로 32px 밀려 왼쪽이 빈다
+});
+
+it("adjustFrame: 0이면 그대로, 밝기 · 대비 · 채도가 시안 필터 식을 따른다", () => {
+  const f = img(1, 1, () => [100, 150, 200, 255]);
+  const px = (a: Partial<FrameAdjust>) => [
+    ...adjustFrame(f, { bright: 0, contrast: 0, sat: 0, ...a }).rgba.slice(0, 3),
+  ];
+  expect(px({})).toEqual([100, 150, 200]);
+  expect(px({ bright: 50 })).toEqual([200, 255, 255]);
+  expect(px({ contrast: -50 })).toEqual([128, 128, 128]);
+  expect(px({ sat: -50 })).toEqual(Array(3).fill(Math.round(0.299 * 100 + 0.587 * 150 + 0.114 * 200)));
 });

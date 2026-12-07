@@ -188,3 +188,72 @@ export function importNote(r: ImageInsert, failed: number): string {
   if (failed) note += ` ${failed}장은 읽지 못했어요.`;
   return note;
 }
+
+export type FrameAdjust = { zoom: number; x: number; y: number; bright: number; contrast: number; sat: number };
+export const BASE_ADJUST: FrameAdjust = { zoom: 100, x: 0, y: 0, bright: 0, contrast: 0, sat: 0 };
+
+export function removeBackground(f: ImageFrame, tol = 60): ImageFrame {
+  const { width, height, rgba } = f;
+  const size = width * height;
+  const out = rgba.slice();
+  for (const corner of [0, width - 1, size - width, size - 1]) {
+    const visited = new Uint8Array(size);
+    const queue = [corner];
+    visited[corner] = 1;
+    let seed: number | undefined;
+    const enqueue = (i: number) => {
+      if (!visited[i]) {
+        visited[i] = 1;
+        queue.push(i);
+      }
+    };
+    for (let head = 0; head < queue.length; head++) {
+      const pos = queue[head],
+        j = 4 * pos;
+      if (rgba[j + 3] >= 128) {
+        seed ??= j;
+        if (
+          (rgba[j] - rgba[seed]) ** 2 + (rgba[j + 1] - rgba[seed + 1]) ** 2 + (rgba[j + 2] - rgba[seed + 2]) ** 2 >
+          tol ** 2
+        )
+          continue;
+      }
+      out[j + 3] = 0;
+      if (pos % width > 0) enqueue(pos - 1);
+      if (pos % width < width - 1) enqueue(pos + 1);
+      if (pos >= width) enqueue(pos - width);
+      if (pos + width < size) enqueue(pos + width);
+    }
+  }
+  return out.some((v, i) => i % 4 === 3 && v >= 128) ? { ...f, rgba: out } : f;
+}
+
+export function fitFrame(f: ImageFrame, a: Pick<FrameAdjust, "zoom" | "x" | "y">): ImageFrame {
+  const rgba = new Uint8ClampedArray(64 * 64 * 4);
+  const scale = ((64 / Math.max(f.width, f.height)) * a.zoom) / 100;
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const sx = Math.floor((x + 0.5 - 32 - a.x * 64) / scale + f.width / 2);
+      const sy = Math.floor((y + 0.5 - 32 - a.y * 64) / scale + f.height / 2);
+      if (sx < 0 || sx >= f.width || sy < 0 || sy >= f.height) continue;
+      const i = 4 * (sy * f.width + sx);
+      rgba.set(f.rgba.subarray(i, i + 4), 4 * (64 * y + x));
+    }
+  return { width: 64, height: 64, rgba, ms: f.ms };
+}
+
+export function adjustFrame(f: ImageFrame, a: Pick<FrameAdjust, "bright" | "contrast" | "sat">): ImageFrame {
+  if (!a.bright && !a.contrast && !a.sat) return f;
+  const rgba = f.rgba.slice();
+  const clamp = (n: number) => Math.min(255, Math.max(0, n));
+  for (let i = 0; i < rgba.length; i += 4) {
+    const channels = [0, 1, 2].map((offset) =>
+      clamp((clamp(rgba[i + offset] * (1 + a.bright / 50)) - 128) * (1 + a.contrast / 50) + 128),
+    );
+    const gray = 0.299 * channels[0] + 0.587 * channels[1] + 0.114 * channels[2];
+    channels.forEach((c, k) => {
+      rgba[i + k] = gray + (c - gray) * (1 + a.sat / 50);
+    });
+  }
+  return { ...f, rgba };
+}
