@@ -99,7 +99,7 @@ it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async 
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(true);
   await lines(4);
   expect(done()).toBe(5);
-  expect(screen.getByText("아직 AI를 부르지 않아 가장 가까운 견본으로 채웠어요.")).toBeTruthy();
+  expect(screen.getByText(/오른쪽에서 할 일을 고치고 스킬을 넣거나 빼세요/)).toBeTruthy();
   expect(nameBox().value).toBe(PURPOSE);
   expect((screen.getByRole("button", { name: "보내기" }) as HTMLButtonElement).disabled).toBe(false);
 });
@@ -906,6 +906,8 @@ it("서버 초안이면 그 말이 없다", async () => {
   await settle();
   await lines(5);
   expect(screen.queryByText(/서버 없이 만든 초안이에요/)).toBeNull();
+  // 서버가 만든 초안에 "견본으로 채웠다"는 옛 안내가 붙으면 틀린 말이 된다
+  expect(screen.queryByText(/견본으로 채웠어요/)).toBeNull();
 });
 
 it("저장한 프리셋을 고쳐 다시 저장해도 plan이 넘어간다", async () => {
