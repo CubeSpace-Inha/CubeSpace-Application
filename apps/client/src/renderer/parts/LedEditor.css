@@ -447,6 +447,9 @@
     0 0 0 4px var(--accent);
 }
 .ledCurrent .ledSwatch[data-empty] {
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 1.5px dashed var(--muted);
   background: transparent;
   box-shadow: none;
@@ -471,6 +474,10 @@
     600 12.5px/1.25 ui-monospace,
     monospace;
   color: var(--ink);
+}
+.ledSwatch[data-empty] + span strong {
+  font-family: inherit;
+  white-space: nowrap;
 }
 .ledCurrent button:not(.ledSwatch),
 .ledColorAdd header button {
