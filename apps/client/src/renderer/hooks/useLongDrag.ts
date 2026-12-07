@@ -3,12 +3,12 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent, type Pointer
 export type LongDragOpts = {
   holdMs: number; // 누르고 있어야 끌기가 시작되는 시간
   slop: number; // 이 안에 이만큼(px) 넘게 움직이면 끌기가 아니다
-  onDrop: (target: Element | null, key: string) => void; // key는 start에 준 줄의 이름
+  onDrop: (target: Element | null, key: string, y: number) => void; // key는 start에 준 줄의 이름
   onCancel: () => void;
 };
 
 // 꾹 눌러 끌기(시안 pointerdown · pointermove · pointerup). start(e, key)를 줄의 onPointerDown에 달면,
-// holdMs 동안 누르고 있을 때 끌기가 시작되고(phase "drag") 놓은 자리의 요소를 onDrop에 준다. 짧게 누르거나 먼저 움직이면 아무 일도 없다.
+// holdMs 동안 누르고 있을 때 끌기가 시작되고(phase "drag") 놓은 자리의 요소를 onDrop에 준다. 마우스는 누른 채 움직여도 바로 끌 수 있다.
 // 끌고 난 뒤 따라오는 click은 swallow(줄의 onClickCapture)가 한 번 삼킨다. Esc와 pointercancel은 onCancel.
 export function useLongDrag(opts: LongDragOpts) {
   const [now, setNow] = useState<{
@@ -44,16 +44,21 @@ export function useLongDrag(opts: LongDragOpts) {
       off.current = null;
       setNow(null);
     };
-    const timer = setTimeout(() => {
+    const begin = () => {
+      clearTimeout(timer);
       on = true;
       skip.current = true;
       setNow({ key, phase: "drag", x, y, at: under() });
-    }, o.current.holdMs);
+    };
+    const timer = setTimeout(begin, o.current.holdMs);
     const move = (ev: globalThis.PointerEvent) => {
       x = ev.clientX;
       y = ev.clientY;
       if (on) setNow({ key, phase: "drag", x, y, at: under() });
-      else if (Math.hypot(x - x0, y - y0) > o.current.slop) end();
+      else if (Math.hypot(x - x0, y - y0) > o.current.slop) {
+        if (e.pointerType === "touch") end();
+        else begin();
+      }
     };
     const up = (ev: globalThis.PointerEvent) => {
       x = ev.clientX ?? x;
@@ -61,7 +66,7 @@ export function useLongDrag(opts: LongDragOpts) {
       const target = on ? under() : null;
       end();
       if (on) {
-        o.current.onDrop(target, key);
+        o.current.onDrop(target, key, y);
         setTimeout(() => {
           skip.current = false;
         });

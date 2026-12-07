@@ -24,12 +24,6 @@ const aiCube = (settings: CubeSetting[]) =>
     c.settings = settings;
     c.current = 0;
   });
-const THREE: CubeSetting[] = [
-  { usage: "u1", stage: "all" },
-  { usage: "u1", stage: "plan" },
-  { usage: "u2", stage: "all" },
-];
-
 describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
   it("닫힌 목록은 단계가 0이 아니게 되면 열기만 한다. 후보에 다른 큐브의 창 · 관리자 권한 · 응답 없음 창은 없다", () => {
     dial(A, 1);
@@ -412,21 +406,11 @@ describe("0으로 세운 뒤 1 s 확정(12/01 결정)", () => {
   });
 });
 
-describe("AI 모드 큐브는 세팅을 고른다", () => {
-  it("AI 모드 큐브는 담아 둔 세팅을 고른다. 0이 되면 current가 바뀐다", () => {
-    aiCube(THREE);
-    dial(A, 1);
-    expect(store.get().picker!.kind).toBe("usage");
-    expect(store.get().picker!.items.map((i) => `${i.title} · ${i.sub}`)).toEqual([
-      "웹 앱 개발 · 전체 과정",
-      "웹 앱 개발 · 기획만",
-      "강의 슬라이드 · 전체 과정",
-    ]);
-    vi.advanceTimersByTime(2000);
-    dial(A, 0);
-    vi.advanceTimersByTime(1000);
-    expect(cube(A).current).toBe(2);
-    expect(cube(A).window).toBe("w1"); // 창은 그대로
+describe("AI 모드의 공유 전환 목록", () => {
+  beforeEach(async () => {
+    for (const u of store.get().usages) await api.setPresetInRotation(u.id, false);
+    aiCube([]);
+    await api.setPresetInRotation("u1", true);
   });
 
   it("모르는 틀이나 과정이 틀과 다른 프리셋은 고르기 목록에 없다", () => {
@@ -437,44 +421,41 @@ describe("AI 모드 큐브는 세팅을 고른다", () => {
         { ...structuredClone(u1), id: "u9", stages: u1.stages.filter((x) => x.key !== "design") },
       );
     });
-    aiCube([...THREE, { usage: "u8", stage: "all" }, { usage: "u9", stage: "plan" }]);
+
     dial(A, 1);
-    expect(store.get().picker!.items.map((i) => i.id)).toEqual(["u1|all", "u1|plan", "u2|all"]);
+    expect(store.get().picker!.items.map((i) => i.id)).toEqual(["u1|all"]);
   });
 
-  it("AI 모드에서 세팅이 하나 이하면 목록을 열지 않는다", () => {
-    aiCube([{ usage: "u1", stage: "all" }]);
+  it("배정이 없어도 공용 후보 하나를 확정할 수 있다", () => {
+    dial(A, 1);
+    expect(store.get().picker?.items.map((i) => i.id)).toEqual(["u1|all"]);
+    dial(A, 0);
+    vi.advanceTimersByTime(1000);
+    expect(cube(A).settings).toEqual([{ usage: "u1", stage: "all" }]);
     dial(A, 1);
     expect(store.get().picker).toBeNull();
   });
 
-  it("고르는 중에 지금 줄과 그 앞 줄이 같이 빠져도 강조는 새 지금 줄과 같고 확정해도 바뀌지 않는다", async () => {
-    aiCube([
-      { usage: "u1", stage: "all" },
-      { usage: "u2", stage: "all" },
-      { usage: "u1", stage: "plan" },
-      { usage: "u3", stage: "all" },
-      { usage: "u4", stage: "all" },
-    ]);
-    store.change((s) => void (s.cubes.find((x) => x.mac4 === A)!.current = 2)); // u1/plan
-    dial(A, 1); // 열기만, 강조는 지금 줄
-    expect(store.get().picker!.items[store.get().picker!.index]!.id).toBe("u1|plan");
-    await api.removeCubeSetting(cube(A).slot, "u1");
-    const row = cube(A).settings[cube(A).current]!;
-    const p = store.get().picker!;
-    expect(p.items[p.index]!.id).toBe(`${row.usage}|${row.stage}`);
+  it("공유 후보를 골라도 다른 큐브의 배정과 기존 창은 보존한다", async () => {
+    await api.selectCubePreset(cube(A).slot, "u1", "plan");
+    await api.selectCubePreset(cube(B).slot, "u2", "all");
+    dial(A, 1);
+    expect(store.get().picker!.items.map((i) => i.id)).toEqual(["u1|plan", "u2|all"]);
+    vi.advanceTimersByTime(1000);
     dial(A, 0);
     vi.advanceTimersByTime(1000);
-    expect(cube(A).settings[cube(A).current]).toEqual(row);
+    expect(cube(A).settings).toEqual([{ usage: "u2", stage: "all" }]);
+    expect(cube(B).settings).toEqual([{ usage: "u2", stage: "all" }]);
+    expect(cube(A).window).toBe("w1");
   });
 
-  it("세팅을 고르는 중에 용도를 지워 줄이 하나만 남으면 목록을 닫고 current가 범위 안에 남는다", async () => {
-    aiCube(THREE);
+  it("열린 목록에서 보관한 항목은 확정할 수 없다", async () => {
+    await api.selectCubePreset(cube(A).slot, "u1", "all");
+    await api.setPresetInRotation("u2", true);
     dial(A, 1);
-    vi.advanceTimersByTime(2000); // u2
-    await api.deleteUsage("u1");
-    expect(store.get().picker).toBeNull(); // 줄이 1개 남아 닫힌다
-    expect(cube(A).settings).toEqual([{ usage: "u2", stage: "all" }]);
-    expect(cube(A).current).toBe(0);
+    vi.advanceTimersByTime(1000);
+    await api.setPresetInRotation("u2", false);
+    expect(store.get().picker).toBeNull();
+    expect(cube(A).settings).toEqual([{ usage: "u1", stage: "all" }]);
   });
 });

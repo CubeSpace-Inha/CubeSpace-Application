@@ -10,6 +10,7 @@ import {
   type AppWindow,
   PIC_CODE,
   type Cube,
+  type CubeSetting,
   type LedPic,
   type Skill,
   type Slot,
@@ -99,10 +100,7 @@ export const OK: Snapshot = {
       battPct: 64,
       mode: "ai",
       xy: [150, 30],
-      settings: [
-        { usage: "u1", stage: "plan" },
-        { usage: "u3", stage: "implement" },
-      ],
+      settings: [{ usage: "u1", stage: "plan" }],
     }),
     cube(2, "E0:9B", "book", { battPct: 41, state: "run", xy: [153, 92], window: "w3" }),
     // 도크에 올리면 패드 밖이라 맡은 창은 최소화된 채 기억된다
@@ -178,6 +176,7 @@ export const OK: Snapshot = {
   account: { state: "on", plan: "plus" },
   cloud: { on: true, share: false },
 };
+for (const u of OK.usages) u.inRotation = OK.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
 
 // good을 복사해 한 가지 상황만 바꾼다
 function scene(fn: (s: Snapshot) => void): Snapshot {
@@ -187,11 +186,11 @@ function scene(fn: (s: Snapshot) => void): Snapshot {
 }
 const at = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
-// AI 창 견본: 큐브 B의 전환 목록 n번째 줄로 시킨 작업(startAi가 프리셋 이름 · 범위의 과정을 채운다). 흐름은 시안 FLOW.dev에서 옮겼다
+// AI 창 견본: 큐브 B에 배정된 범위로 시킨 작업(startAi가 프리셋 이름 · 범위의 과정을 채운다). 흐름은 시안 FLOW.dev에서 옮겼다
 const AI_TASK = "로그인 화면에 비밀번호 보기 단추 넣기";
-function aiJob(s: Snapshot, n: number) {
+function aiJob(s: Snapshot, setting: CubeSetting) {
   const b = at(s, "B");
-  b.current = n;
+  b.settings = [setting];
   startAi(s, b, AI_TASK);
   return b.ai!;
 }
@@ -233,14 +232,13 @@ export const FIXTURES: Record<string, Snapshot> = {
   }),
   // AI 모드 큐브 B가 버그 고치기 · 구현(쓰기)을 열기 전에 묻고 있다
   ask: scene((s) => {
-    const b = aiJob(s, 1);
+    const b = aiJob(s, { usage: "u3", stage: "implement" });
     b.phase = "ask";
     b.ask = { q: "파일을 고쳐도 될까요?", d: `구현: ${AI_TASK}` };
   }),
   // B가 웹 앱 개발 · 전체 과정의 둘째(설계)를 하는 중: 기획은 접혔고 찾기가 도는 중이다
   aiRun: scene((s) => {
-    at(s, "B").settings.push({ usage: "u1", stage: "all" });
-    const b = aiJob(s, 2);
+    const b = aiJob(s, { usage: "u1", stage: "all" });
     b.at = 1;
     b.flow = [
       { id: "prev-0", kind: "prev", text: "기획" },
@@ -257,7 +255,7 @@ export const FIXTURES: Record<string, Snapshot> = {
   }),
   // B가 버그 고치기 · 구현(쓰기)을 끝냈다: 스킬을 스스로 불러 읽고 파일을 고쳤다
   aiDone: scene((s) => {
-    const b = aiJob(s, 1);
+    const b = aiJob(s, { usage: "u3", stage: "implement" });
     b.phase = "done";
     b.asked = true;
     b.read = [{ id: "anthropics-skills-frontend-design", version: 1 }];
@@ -282,7 +280,7 @@ export const FIXTURES: Record<string, Snapshot> = {
   }),
   // B가 웹 앱 개발 · 기획을 하다가 Codex가 꺼져 실패했다
   aiFail: scene((s) => {
-    const b = aiJob(s, 0);
+    const b = aiJob(s, { usage: "u1", stage: "plan" });
     b.phase = "fail";
     b.error = "Codex가 꺼졌어요";
     b.flow = [

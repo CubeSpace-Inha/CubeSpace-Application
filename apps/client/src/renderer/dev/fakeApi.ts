@@ -5,10 +5,13 @@ import {
   cellOf,
   draftFromSample,
   filterSettings,
+  inRotation,
   isStoredScene,
   NAME_MAX,
   PURPOSE_MAX,
   answerAi,
+  selectCubePreset,
+  setPresetInRotation,
   pruneSettings,
   startAi,
   stagesMatchFrame,
@@ -33,6 +36,11 @@ function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic
 // 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
 export function createFakeApi(initial: Snapshot = OK) {
   let current = initial;
+  if (initial.usages.some((u) => u.inRotation === undefined)) {
+    current = structuredClone(initial);
+    for (const u of current.usages)
+      u.inRotation ??= current.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
+  }
   const listeners = new Set<(s: Snapshot) => void>();
 
   function push(next: Snapshot) {
@@ -118,6 +126,8 @@ export function createFakeApi(initial: Snapshot = OK) {
         ...draft,
         name,
         stages,
+        listOrder: old?.listOrder,
+        inRotation: old ? inRotation(s, old) : true,
         id: saved,
         version: (old?.version ?? 0) + 1,
         savedAt: Date.now(),
@@ -141,17 +151,13 @@ export function createFakeApi(initial: Snapshot = OK) {
       push(s);
       return Promise.resolve();
     },
-    addCubeSetting(slot, setting) {
-      const u = current.usages.find((x) => x.id === setting.usage);
-      if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
-        return Promise.reject(new Error("없는 용도나 단계예요"));
-      if (!current.frames.some((f) => f.id === u.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
-      if (!stagesMatchFrame(current.frames, u)) return Promise.reject(new Error("프리셋의 과정이 틀과 달라요"));
-      return change(slot, (_, c) => {
-        if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
-          c.settings.push({ ...setting });
-      });
+    async setPresetInRotation(id, enabled, before) {
+      const s = structuredClone(current);
+      setPresetInRotation(s, id, enabled, before);
+      push(s);
     },
+    addCubeSetting: (slot, setting) => change(slot, (s, c) => selectCubePreset(s, c, setting.usage, setting.stage)),
+    selectCubePreset: (slot, usage, stage) => change(slot, (s, c) => selectCubePreset(s, c, usage, stage)),
     removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
     installSkill(id) {
       const k = current.skills.find((x) => x.id === id);

@@ -146,7 +146,7 @@ it("사각형이 아주 얇아 칸 범위가 거꾸로 된 창 자리는 그리�
 it("Face는 앱 이름과 LED 도안 이름을 모두 그리고 모르는 것은 빈 틀로 그린다", () => {
   const lit = (icon: string) => {
     const { container } = render(<Face icon={icon} />);
-    return container.querySelectorAll("g[opacity='1'] rect").length;
+    return container.querySelectorAll("g.lit rect").length;
   };
   expect(lit("Chrome")).toBeGreaterThan(0); // 앱 이름(APP_ICONS)
   expect(lit("q")).toBe(18); // LED 도안 이름(ICON_ROWS)
@@ -161,7 +161,7 @@ it("Face의 어둡게와 작게", () => {
     </>,
   );
   const [dim, tiny] = [...container.querySelectorAll("svg.face")];
-  expect(dim!.querySelector("g[opacity='0.34']")).toBeTruthy();
+  expect(dim!.querySelector("g[opacity='0.52']")).toBeTruthy();
   expect(dim!.querySelector("g[filter]")).toBeNull();
   expect(tiny!.querySelector("g.off")).toBeNull();
   expect(tiny!.querySelector("g[filter]")).toBeNull();

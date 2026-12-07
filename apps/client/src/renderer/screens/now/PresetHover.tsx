@@ -23,8 +23,10 @@ export function PresetHover({ row }: { row: PresetRow }) {
       <div className="pcl">
         {holders.length ? (
           <CubeChips holders={holders} showNow />
+        ) : u.inRotation ? (
+          "현재 배정된 큐브가 없어요"
         ) : (
-          "쓰지 않는 프리셋이에요. 어느 큐브의 전환 목록에도 없어요"
+          "보관함에 있어 큐브 전환에서 제외돼요"
         )}
       </div>
     </>

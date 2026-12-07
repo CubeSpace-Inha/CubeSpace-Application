@@ -1,6 +1,9 @@
 import {
   settingLabel,
   stagesMatchFrame,
+  inRotation,
+  orderedPresets,
+  selectCubePreset,
   type Cube,
   type DialLevel,
   type PickerItem,
@@ -21,6 +24,11 @@ export const CONFIRM_MS = 1000; // 0으로 세운 뒤 확정까지
 export const DIAL_QUIET_MS = 2500; // 넘기는 중 다이얼 소식이 이만큼 없으면 취소(큐브는 1 s마다 되풀이, 둘을 잃으면 끊긴 것)
 export const NONE = "none"; // 묶지 않음 줄
 
+const scopeFor = (c: Cube, usage: string) => {
+  const current = c.settings[c.current];
+  return current?.usage === usage ? current.stage : "all";
+};
+
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
 
 // 고르기 후보가 될 수 있는 창(소유자는 따지지 않는다). 패드 그림도 같은 거르기를 쓴다
@@ -39,11 +47,10 @@ export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
 
 // 전환 목록의 줄마다 한 줄. 프리셋이 사라졌거나 틀을 모르거나 과정이 틀과 다른 줄(시킬 수 없는 줄)은 뺀다
 export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
-  return c.settings.flatMap((x) => {
-    const u = s.usages.find((y) => y.id === x.usage);
-    return u && stagesMatchFrame(s.frames, u)
-      ? [{ id: settingId(x), title: u.name, sub: settingLabel(u, x.stage) }]
-      : [];
+  const rows = s.usages.filter((u) => inRotation(s, u) && stagesMatchFrame(s.frames, u));
+  return (rows.some((u) => u.listOrder !== undefined) ? orderedPresets(rows) : rows).map((u) => {
+    const stage = scopeFor(c, u.id);
+    return { id: settingId({ usage: u.id, stage }), title: u.name, sub: settingLabel(u, stage) };
   });
 }
 
@@ -71,7 +78,7 @@ export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): 
   s.picker = null;
   const kind = c.mode === "window" ? "window" : "usage";
   const items = itemsOf(s, c, kind);
-  if (items.length < 2) {
+  if (items.length < 2 && !(kind === "usage" && items.length && !c.settings[c.current])) {
     // 창: 묶지 않음 말고 후보가 없다. 세팅: 고를 것이 하나 이하
     notify(s, c.slot, kind === "window" ? "noWindows" : items.length ? "oneSetting" : "noSettings", now);
     return;
@@ -116,7 +123,7 @@ export function prune(s: Snapshot): void {
     p.index = Math.min(before, Math.max(0, p.items.length - 1));
   }
   // 창: 묶지 않음만 남음, 세팅: 하나 이하
-  if (p.items.length < 2) s.picker = null;
+  if (p.items.length < 2 && !(p.kind === "usage" && p.items.length && !c.settings[c.current])) s.picker = null;
 }
 
 // 강조 줄로 확정하고 목록을 닫는다. 최소화를 시킬 창 id를 돌려준다(묶지 않음으로 풀었거나 다른 창으로 바꿨을 때의 앞 창)
@@ -128,8 +135,8 @@ export function commit(s: Snapshot): WindowId | null {
   // 그사이 후보에서 빠진 줄이면 아무것도 바꾸지 않는다
   if (!p || !c || id === undefined || !itemsOf(s, c, p.kind).some((i) => i.id === id)) return null;
   if (p.kind === "usage") {
-    const at = c.settings.findIndex((x) => settingId(x) === id);
-    if (at >= 0) c.current = at;
+    const u = s.usages.find((u) => settingId({ usage: u.id, stage: scopeFor(c, u.id) }) === id);
+    if (u) selectCubePreset(s, c, u.id);
     return null;
   }
   if (id === NONE) return c.window ? unbind(s, c) : null;

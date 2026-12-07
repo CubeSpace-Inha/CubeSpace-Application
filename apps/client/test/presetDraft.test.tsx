@@ -118,9 +118,9 @@ it("화면을 떠나면 줄 타이머가 멈추고, 돌아오면 이어서 간�
   await settle();
   await lines(2);
   expect(done()).toBe(2);
-  press("지금");
+  press("홈");
   await tick(10_000);
-  press("프리셋");
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
   expect(done()).toBe(2); // 떠나 있는 동안은 가지 않았다
   await tick(750);
   expect(done()).toBe(3);
@@ -175,7 +175,7 @@ it("저장하면 목록에 생기고, 고른 큐브에 저장 직후 담긴다",
   press("저장");
   await settle();
   expect(status()).toBe(`‘${PURPOSE}’ 프리셋을 저장하고 큐브 C에 담았어요`);
-  expect(screen.getByRole("heading", { name: "사용할 프리셋 5" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "큐브 전환 목록 5" })).toBeTruthy();
   expect(add).toHaveBeenCalledWith(2, { usage: "u6", stage: "all" });
   // 저장한 프리셋이 열려 있고, 초안 줄은 없다
   expect(within(sheet()).getByRole("heading", { name: PURPOSE })).toBeTruthy();
@@ -193,13 +193,15 @@ it("범위를 고르면 그 범위로 담긴다", async () => {
   expect(add).toHaveBeenCalledWith(1, { usage: "u6", stage: "implement" });
 });
 
-it("큐브를 고르지 않고 저장하면 쓰지 않는 묶음에 생긴다", async () => {
+it("새 프리셋은 큐브를 고르지 않아도 전환 목록에 생긴다", async () => {
   await finished();
   press("저장");
   await settle();
   expect(status()).toBe(`‘${PURPOSE}’ 프리셋을 저장했어요`);
-  expect(screen.getByRole("heading", { name: "쓰지 않는 프리셋 2" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "사용할 프리셋 4" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "큐브 전환 목록 5" })).toBeTruthy();
+  expect(
+    within(lib()).getByRole("button", { name: new RegExp(`^${PURPOSE} 프리셋, .*현재 배정된 큐브 없음$`) }),
+  ).toBeTruthy();
 });
 
 it("같은 이름이면 저장하지 않고 알리며 초안이 남는다", async () => {
@@ -210,7 +212,7 @@ it("같은 이름이면 저장하지 않고 알리며 초안이 남는다", asyn
   expect(status()).toBe("같은 이름의 프리셋이 있어요. 이름을 바꿀 수 있어요".replace("바꿀 수 있어요", "바꿔 주세요"));
   expect(nameBox().value).toBe("웹 앱 개발");
   expect(within(lib()).getByRole("heading", { name: "만드는 중" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "쓰지 않는 프리셋 1" })).toBeTruthy(); // 늘지 않았다
+  expect(screen.getByRole("heading", { name: "보관함 1" })).toBeTruthy(); // 늘지 않았다
 });
 
 it("저장한 뒤 담다가 하나가 실패해도 다시 저장하지 않고 그 큐브를 알린다", async () => {
@@ -629,10 +631,10 @@ it("스냅샷이 와도 대화 스크롤, 열린 스킬 목록, 열린 확인이
 it("다른 화면에 다녀와도 초안과 대화가 남는다", async () => {
   await finished();
   fireEvent.change(nameBox(), { target: { value: "내가 고친 이름" } });
-  press("지금");
+  press("홈");
   expect(screen.queryByRole("textbox", { name: "프리셋 이름" })).toBeNull();
   press("설정");
-  press("프리셋");
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
   expect(nameBox().value).toBe("내가 고친 이름");
   expect(screen.getByText(`‘${PURPOSE}’에 맞는 프리셋을 만들었어요.`)).toBeTruthy();
   expect(screen.getByText(PURPOSE, { selector: ".u" })).toBeTruthy();

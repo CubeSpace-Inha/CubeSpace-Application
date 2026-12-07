@@ -7,8 +7,11 @@ import {
   draftFromSample,
   PURPOSE_MAX,
   filterSettings,
+  inRotation,
   isStoredScene,
   NAME_MAX,
+  selectCubePreset,
+  setPresetInRotation,
   pruneSettings,
   answerAi,
   startAi,
@@ -164,6 +167,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           ...draft,
           name,
           stages,
+          listOrder: old?.listOrder,
+          inRotation: old ? inRotation(s, old) : true,
           id: saved,
           version: (old?.version ?? 0) + 1,
           savedAt: Date.now(),
@@ -190,20 +195,15 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           prune(s);
         }),
       ),
-    addCubeSetting(slot, setting) {
-      const s0 = store.get();
-      const u = s0.usages.find((x) => x.id === setting.usage);
-      if (!u || (setting.stage !== "all" && !u.stages.some((x) => x.key === setting.stage)))
-        return Promise.reject(new Error("없는 용도나 단계예요"));
-      // 저장 파일의 프리셋은 틀을 모르거나 과정이 틀과 달라도 남겨 두므로 담기에서 막는다
-      if (!s0.frames.some((f) => f.id === u.frame)) return Promise.reject(new Error("틀을 찾을 수 없어요"));
-      if (!stagesMatchFrame(s0.frames, u)) return Promise.reject(new Error("프리셋의 과정이 틀과 달라요"));
-      return change(slot, (s, c) => {
-        if (!c.settings.some((x) => x.usage === setting.usage && x.stage === setting.stage))
-          c.settings.push({ ...setting });
-        prune(s);
-      });
-    },
+    setPresetInRotation: (id, enabled, before) =>
+      done(() =>
+        store.change((s) => {
+          setPresetInRotation(s, id, enabled, before);
+          prune(s);
+        }),
+      ),
+    addCubeSetting: (slot, setting) => change(slot, (s, c) => selectCubePreset(s, c, setting.usage, setting.stage)),
+    selectCubePreset: (slot, usage, stage) => change(slot, (s, c) => selectCubePreset(s, c, usage, stage)),
     removeCubeSetting: (slot, usage) =>
       change(slot, (s, c) => {
         filterSettings(c, (x) => x.usage !== usage);

@@ -8,10 +8,8 @@ import { frameLabel, presetGroups, type PresetRow } from "../../model/presets";
 import { CubeTile } from "../../parts/CubeTile";
 import { DragGhost } from "../../parts/DragGhost";
 import { Face } from "../../parts/Face";
-import { DropCubes } from "./DropCubes";
-import { DropUnused } from "./DropUnused";
 
-// 프리셋 화면 왼쪽 목록(시안 lib()): [새 프리셋], 만들거나 고치는 중인 초안, 사용할 프리셋과 쓰지 않는 프리셋 두 묶음.
+// 프리셋 화면 왼쪽 목록(시안 lib()): [새 프리셋], 만들거나 고치는 중인 초안, 큐브 전환 목록과 보관함 두 묶음.
 // 줄을 누르면 오른쪽에 그 프리셋이 열린다(초안의 줄은 selected가 "draft"). 줄을 꾹 눌러 끌면 놓을 자리가 떠서 담고 뺄 수 있다.
 export function PresetLib({
   s,
@@ -32,15 +30,17 @@ export function PresetLib({
   useGlide(ref, '[aria-current="true"]');
   const { used, unused } = presetGroups(s);
   const dragged = drag.on ? s.usages.find((u) => u.id === drag.id) : undefined;
-  const zoneN = dragged && used.some((r) => r.u.id === dragged.id) ? <DropUnused drag={drag} /> : null;
   const row = ({ u, frame, holders }: PresetRow, un: boolean) => {
     const names = [...new Set(holders.map((h) => h.cube.name))];
-    const label = `${u.name} 프리셋, ${frame} ${u.version}판, ${un ? "쓰지 않음" : `큐브 ${names.join(", ")}에 담김`}`;
+    const label = `${u.name} 프리셋, ${frame} ${u.version}판, ${un ? "쓰지 않음" : names.length ? `큐브 ${names.join(", ")}에 담김` : "현재 배정된 큐브 없음"}`;
     return (
       <button
         key={u.id}
+        data-preset-row={u.id}
+        data-insert-edge={drag.placement?.anchor === u.id ? drag.placement.edge : undefined}
         type="button"
         className={["pitem", un && "un", drag.id === u.id && (drag.on ? "dsrc" : "press")].filter(Boolean).join(" ")}
+        data-preset-list={un ? "unused" : "rotation"}
         aria-current={selected === u.id}
         aria-label={label}
         onClick={() => onSelect(u.id)}
@@ -58,7 +58,12 @@ export function PresetLib({
     );
   };
   return (
-    <aside ref={ref} className="lib" aria-label="프리셋 목록">
+    <aside
+      ref={ref}
+      data-drop-over={drag.on && typeof drag.over === "string" ? drag.over : undefined}
+      className="lib"
+      aria-label="프리셋 목록"
+    >
       <button type="button" className="btn" onClick={onNew}>
         <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
@@ -93,25 +98,33 @@ export function PresetLib({
         </>
       ) : (
         <>
-          <h3 aria-label={`사용할 프리셋 ${used.length}`}>
-            사용할 프리셋<i>{used.length}</i>
+          <h3
+            data-preset-list="rotation"
+            data-insert-edge={drag.over === "rotation" && drag.placement?.anchor === null ? "after" : undefined}
+            aria-label={`큐브 전환 목록 ${used.length}`}
+          >
+            큐브 전환 목록<i>{used.length}</i>
           </h3>
-          {dragged && <DropCubes s={s} drag={drag} />}
           {used.length ? (
             used.map((r) => row(r, false))
           ) : (
-            <p className="note libnote">큐브에 담은 프리셋이 없어요. 프리셋을 열어 큐브에 담으면 여기로 올라와요.</p>
+            <p className="note libnote" data-preset-list="rotation">
+              큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.
+            </p>
           )}
-          {unused.length > 0 && (
+          {(unused.length > 0 || dragged) && (
             <>
-              <h3 aria-label={`쓰지 않는 프리셋 ${unused.length}`}>
-                쓰지 않는 프리셋<i>{unused.length}</i>
+              <h3
+                data-preset-divider=""
+                data-preset-list="unused"
+                data-insert-edge={drag.over === "unused" && drag.placement?.anchor === null ? "after" : undefined}
+                aria-label={`보관함 ${unused.length}`}
+              >
+                보관함<i>{unused.length}</i>
               </h3>
-              {zoneN}
               {unused.map((r) => row(r, true))}
             </>
           )}
-          {unused.length === 0 && zoneN}
         </>
       )}
       {dragged && <DragGhost u={dragged} x={drag.x} y={drag.y} />}

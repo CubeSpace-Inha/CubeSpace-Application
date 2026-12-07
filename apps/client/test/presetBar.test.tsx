@@ -24,43 +24,60 @@ function renderNow(s: Snapshot) {
 const good = () => structuredClone(FIXTURES.good!);
 const bar = () => screen.findByRole("complementary", { name: "프리셋" });
 
-it("사용할 프리셋과 쓰지 않는 프리셋이 따로 묶인다", async () => {
+it("큐브 전환 목록과 보관함이 따로 묶인다", async () => {
   renderNow(good());
   const b = await bar();
-  expect(within(b).getByText("사용할 프리셋").closest(".psh")!.textContent).toBe("사용할 프리셋4");
-  expect(within(b).getByText("쓰지 않는 프리셋").closest(".psh")!.textContent).toBe("쓰지 않는 프리셋1");
+  expect(within(b).getByText("큐브 전환 목록").closest(".psh")!.textContent).toBe("큐브 전환 목록4");
+  expect(within(b).getByText("보관함").closest(".psh")!.textContent).toBe("보관함1");
   const web = within(b).getByRole("button", {
     name: "웹 앱 개발 프리셋, 큐브 B에 기획만, 지금, 큐브 F에 전체 과정, 지금",
   });
   expect(within(b).getByRole("button", { name: "발표 자료 프리셋, 쓰지 않음" })).toBeTruthy();
   // 사용할 줄에는 틀과 판, 쓰지 않는 줄에는 이름뿐
-  expect(within(web).getByText("개발 틀, 2판")).toBeTruthy();
-  expect(within(within(b).getByRole("button", { name: "발표 자료 프리셋, 쓰지 않음" })).queryByText(/틀,/)).toBeNull();
+  expect(within(web).getByText("개발 템플릿 · v2")).toBeTruthy();
+  expect(
+    within(within(b).getByRole("button", { name: "발표 자료 프리셋, 쓰지 않음" })).queryByText(/템플릿 · v/),
+  ).toBeNull();
   expect(within(b).getAllByRole("button")).toHaveLength(5);
 });
 
-it("쓰지 않는 프리셋이 없으면 그 머리를 숨긴다", async () => {
+it("같은 용도에 큐브 여섯 개를 배정하면 실행 범위별로 한 번씩 표시한다", async () => {
+  const s = good();
+  const plan = s.cubes[1]!.settings[0]!;
+  for (const [i, cube] of s.cubes.entries()) {
+    cube.settings = [{ ...plan, stage: i < 3 ? plan.stage : "all" }];
+    cube.current = 0;
+  }
+  renderNow(s);
+  const row = within(await bar()).getByRole("button", { name: /^웹 앱 개발 프리셋/ });
+  expect([...row.querySelectorAll(".pcu")].map((group) => group.textContent)).toEqual(["ABC기획만", "DEF전체 과정"]);
+});
+
+it("보관함이 없으면 그 머리를 숨긴다", async () => {
   const s = good();
   s.cubes[3]!.settings.push({ usage: "u4", stage: "all" });
+  s.usages.find((u) => u.id === "u4")!.inRotation = true;
   renderNow(s);
   const b = await bar();
-  expect(within(b).getByText("사용할 프리셋").closest(".psh")!.textContent).toBe("사용할 프리셋5");
-  expect(within(b).queryByText("쓰지 않는 프리셋")).toBeNull();
+  expect(within(b).getByText("큐브 전환 목록").closest(".psh")!.textContent).toBe("큐브 전환 목록5");
+  expect(within(b).queryByText("보관함")).toBeNull();
 });
 
 it("담은 프리셋이 없으면 안내를 보인다", async () => {
   const s = good();
   for (const c of s.cubes) c.settings = [];
+  for (const u of s.usages) u.inRotation = false;
   renderNow(s);
   const b = await bar();
-  expect(within(b).getByText("큐브에 담은 프리셋이 없어요. 프리셋을 열어 큐브에 담으면 여기로 올라와요.")).toBeTruthy();
-  expect(within(b).getByText("쓰지 않는 프리셋").closest(".psh")!.textContent).toBe("쓰지 않는 프리셋5");
+  expect(within(b).getByText("큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.")).toBeTruthy();
+  expect(within(b).getByText("보관함").closest(".psh")!.textContent).toBe("보관함5");
 });
 
 it("저장한 프리셋이 없으면 만들기 단추를 보이고 누르면 프리셋 화면으로 간다", async () => {
   const s = good();
   s.usages = [];
   for (const c of s.cubes) c.settings = [];
+  for (const u of s.usages) u.inRotation = false;
   renderNow(s);
   const b = await bar();
   expect(within(b).getByText("프리셋", { selector: ".psh" })).toBeTruthy();
@@ -92,11 +109,11 @@ it("프리셋 줄에 초점이 가면 틀과 판, 과정과 맡는 AI, 담긴 �
   expect([...tip.querySelectorAll(".pcu")].map((c) => c.textContent)).toEqual(["B기획만지금", "F전체 과정지금"]);
 });
 
-it("쓰지 않는 프리셋의 말풍선은 어느 전환 목록에도 없다고 알린다", async () => {
+it("보관함의 말풍선은 어느 전환 목록에도 없다고 알린다", async () => {
   renderNow(good());
   const row = within(await bar()).getByRole("button", { name: "발표 자료 프리셋, 쓰지 않음" });
   act(() => row.focus());
-  expect(within(await screen.findByRole("tooltip")).getByText(/쓰지 않는 프리셋이에요/)).toBeTruthy();
+  expect(within(await screen.findByRole("tooltip")).getByText(/보관함에 있어/)).toBeTruthy();
 });
 
 it("프리셋 줄에 올리면 담긴 큐브가 밝아진다", async () => {
@@ -116,7 +133,7 @@ it("프리셋 줄에 올리면 담긴 큐브가 밝아진다", async () => {
   }
 });
 
-it("저장한 작은 작업 프리셋은 틀 글이 간단이고 큰 작업은 개발 틀 그대로다", async () => {
+it("홈에서 작은 작업과 큰 작업의 템플릿 이름과 버전을 표시한다", async () => {
   const s = good();
   const u = structuredClone(s.usages[0]!);
   u.id = "u9";
@@ -128,6 +145,8 @@ it("저장한 작은 작업 프리셋은 틀 글이 간단이고 큰 작업은 �
   renderNow(s);
   const b = await bar();
   const row = within(b).getByRole("button", { name: /^오타 고치기 프리셋/ });
-  expect(within(row).getByText("간단, 2판")).toBeTruthy();
-  expect(within(within(b).getByRole("button", { name: /^웹 앱 개발 프리셋/ })).getByText("개발 틀, 2판")).toBeTruthy();
+  expect(within(row).getByText("간단 템플릿 · v2")).toBeTruthy();
+  expect(
+    within(within(b).getByRole("button", { name: /^웹 앱 개발 프리셋/ })).getByText("개발 템플릿 · v2"),
+  ).toBeTruthy();
 });

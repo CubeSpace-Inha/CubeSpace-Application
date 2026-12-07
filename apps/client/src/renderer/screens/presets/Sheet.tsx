@@ -116,30 +116,25 @@ export function Sheet({
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
   const live = preset ?? s.usages.find((x) => x.id === d?.editId);
+  const assigned = (c: Cube) =>
+    fresh ? d.loads.find((l) => l.slot === c.slot && l.mac4 === c.mac4) : c.settings.find((x) => x.usage === live?.id);
   const labelOf = (c: Cube) => {
-    const line = fresh ? d.loads.find((l) => l.slot === c.slot) : c.settings.find((x) => x.usage === live?.id);
-    return line ? scopeText(src, line.stage) : null;
+    const line = assigned(c);
+    return line ? scopeText(fresh ? src : live!, line.stage) : null;
   };
-  const toggle = (c: Cube, held: boolean) => {
+  const toggle = (c: Cube) => {
+    const remove = assigned(c)?.stage === range;
     if (fresh) {
-      return draft!.onEdit((x) => ({
-        ...x,
-        loads: held
-          ? x.loads.filter((l) => l.slot !== c.slot)
-          : [...x.loads, { slot: c.slot, mac4: c.mac4, stage: range }],
-      }));
+      return draft!.onEdit((x) => {
+        const remaining = x.loads.filter((l) => l.slot !== c.slot);
+        return { ...x, loads: remove ? remaining : [...remaining, { slot: c.slot, mac4: c.mac4, stage: range }] };
+      });
     }
     if (!live) return;
-    if (held) {
-      // 이 큐브의 줄이 모두 빠지므로, 다른 큐브에 남아 있지 않으면 쓰지 않는 프리셋이 된다
-      const left = s.cubes.some((x) => x.slot !== c.slot && x.settings.some((y) => y.usage === live.id));
+    if (remove) {
       void api
         .removeCubeSetting(c.slot, live.id)
-        .then(
-          () =>
-            toast(`큐브 ${c.name}에서 ‘${live.name}’ 프리셋을 뺐어요${left ? "" : ". 이제 쓰지 않는 프리셋이에요"}`),
-          fail,
-        );
+        .then(() => toast(`큐브 ${c.name}에서 ‘${live.name}’ 프리셋을 뺐어요`), fail);
     } else {
       void api
         .addCubeSetting(c.slot, { usage: live.id, stage: range })
@@ -261,7 +256,15 @@ export function Sheet({
             <h2 className="nm">{preset!.name}</h2>
           )}
           <small>
-            {preset && (isUsed(s, preset.id) ? <i className="tag use">사용 중</i> : <i className="tag">쓰지 않음</i>)}
+            {preset && (
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => void api.setPresetInRotation(preset.id, !isUsed(s, preset.id)).catch(fail)}
+              >
+                {isUsed(s, preset.id) ? "보관함으로 이동" : "큐브 전환 목록에 추가"}
+              </button>
+            )}
             {frameLabel(s.frames, src.frame)}
             {preset && (
               <span>
@@ -349,10 +352,7 @@ export function Sheet({
             </div>
           )}
           <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked} onToggle={toggle} />
-          <p className="note">
-            담으면 그 큐브의 전환 목록에 들어가요. AI 모드에서 큐브를 돌리면 이 목록에서 골라요. 어느 큐브에도 담지 않은
-            프리셋은 쓰지 않는 프리셋이에요.
-          </p>
+          <p className="note">다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요.</p>
           {preset && (
             <div className="acts">
               <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>

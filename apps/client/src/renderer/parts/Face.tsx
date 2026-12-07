@@ -14,8 +14,19 @@ const P = 27.2 / 8;
 const f2 = (n: number) => Math.round(n * 100) / 100;
 
 // 큐브 윗면(시안 face()): 검정 몸체, LED 창, 8 × 8 칸. 켜진 칸은 흐린 겹을 한 번 더 깔아 번지게 한다.
-// tiny는 목록용 작은 그림(꺼진 칸과 번짐 없음), dim은 패드 밖이거나 연결을 모를 때.
-export function Face({ icon, dim = false, tiny = false }: { icon: string; dim?: boolean; tiny?: boolean }) {
+// tiny는 목록용 작은 그림(꺼진 칸과 번짐 없음), dim은 장치 연결이 끊기거나 작은 목록 그림을 흐리게 표시할 때.
+export function Face({
+  icon,
+  dim = false,
+  tiny = false,
+  brightness,
+}: {
+  icon: string;
+  dim?: boolean;
+  tiny?: boolean;
+  brightness?: number;
+}) {
+  const intensity = brightness ?? (dim ? (tiny ? 0.34 : 0.52) : 1);
   const ref = useRef<SVGSVGElement>(null);
   const shown = useRef(`${icon}|${dim}`);
   // 그려 둔 큐브 그림이 바뀌면 한 번 번쩍인다(시안 FRESH: 0.5초, --p1o). 처음 그릴 때와 움직임 줄이기에서는 안 한다
@@ -52,12 +63,14 @@ export function Face({ icon, dim = false, tiny = false }: { icon: string; dim?: 
       <rect className="rim" x=".35" y=".35" width="35.3" height="35.3" rx="4.3" />
       <rect className="well" x="3.6" y="3.6" width="28.8" height="28.8" rx="2.6" />
       {!tiny && <g className="off">{off}</g>}
-      {!tiny && !dim && (
-        <g filter="url(#bloom)" opacity=".8">
-          {lit}
-        </g>
-      )}
-      <g opacity={dim ? 0.34 : 1}>{lit}</g>
+      <g opacity={intensity}>
+        {!tiny && !dim && (
+          <g filter="url(#bloom)" opacity={intensity}>
+            {lit}
+          </g>
+        )}
+        <g className={!dim && !tiny ? "lit" : undefined}>{lit}</g>
+      </g>
     </svg>
   );
 }

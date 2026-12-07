@@ -108,7 +108,7 @@ test("good은 시안의 견본이다: 패드 위 A · B · C, 도크 D · E, 책
   // 전환 목록은 core 개발 견본과 같다(발표 자료는 어디에도 담지 않는다)
   expect(Object.fromEntries(s.cubes.map((c) => [c.name, c.settings.map((x) => `${x.usage}|${x.stage}`)]))).toEqual({
     A: ["u3|implement"],
-    B: ["u1|plan", "u3|implement"],
+    B: ["u1|plan"],
     C: [],
     D: ["u2|all"],
     E: ["u5|all"],

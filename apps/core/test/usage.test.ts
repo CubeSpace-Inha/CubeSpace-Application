@@ -19,6 +19,7 @@ import { applyFrames } from "../src/frames";
 import { createLibrary } from "../src/library";
 import { attachPersist, DATA_FILE, loadData, type Persisted } from "../src/persist";
 import { seedDev, seedUsages } from "../src/seed";
+import { usageItems } from "../src/picker";
 import { createStore, emptySnapshot } from "../src/store";
 import { fakeConn } from "./fakeConn";
 import { A, anyDir, B, noAccount, defaultLibrary, noCloud, noSkills, rig, setup } from "./rig";
@@ -56,6 +57,10 @@ let dir: string;
 let store: ReturnType<typeof createStore>;
 let api: ReturnType<typeof createApi>;
 const cube = (slot: number) => store.get().cubes[slot]!;
+function legacySettings(settings: Cube["settings"], current = 0) {
+  store.change((s) => Object.assign(s.cubes[0]!, { settings, current }));
+}
+
 const readFile = () => JSON.parse(readFileSync(join(dir, DATA_FILE), "utf8")) as Persisted;
 
 // 등록 · 복원 시험은 견본 없이 빈 store에 큐브 A 하나만 넣는다(패드 위, 창 모드)
@@ -218,26 +223,51 @@ describe("용도 API", () => {
     expect(await api.saveUsage(draft("새"))).toBe("u6");
   });
 
-  it("큐브에 담기는 끝에 덧붙이고, 같은 것은 두 번 담기지 않고, 없는 단계는 거절한다", async () => {
+  it("큐브에 담으면 이전 범위를 교체하고 잘못된 요청은 배정을 보존한다", async () => {
     const id = await api.saveUsage(draft("웹 앱 개발"));
     await api.addCubeSetting(0, { usage: id, stage: "all" });
     await api.addCubeSetting(0, { usage: id, stage: "plan" });
     await api.addCubeSetting(0, { usage: id, stage: "plan" });
-    expect(cube(0).settings).toEqual([
-      { usage: id, stage: "all" },
-      { usage: id, stage: "plan" },
-    ]);
-    expect(cube(0).current).toBe(0);
     await expect(api.addCubeSetting(0, { usage: id, stage: "nope" })).rejects.toThrow("없는 용도나 단계");
     await expect(api.addCubeSetting(0, { usage: "zz", stage: "all" })).rejects.toThrow("없는 용도나 단계");
+    expect(cube(0)).toMatchObject({ settings: [{ usage: id, stage: "plan" }], current: 0 });
+  });
+
+  it("프리셋을 교체하면 고른 범위 하나만 남고 모드·창과 다른 큐브는 유지된다", async () => {
+    const a = await api.saveUsage(draft("A"));
+    const b = await api.saveUsage(draft("B"));
+    await api.addCubeSetting(0, { usage: a, stage: "plan" });
+    await api.addCubeSetting(1, { usage: a, stage: "all" });
+    store.change((s) => {
+      s.cubes[0]!.window = "w1";
+    });
+    await api.selectCubePreset(0, a);
+    expect(cube(0).settings).toEqual([{ usage: a, stage: "plan" }]);
+    await api.selectCubePreset(0, b);
+    expect(cube(0).settings).toEqual([{ usage: b, stage: "all" }]);
+    await api.selectCubePreset(0, a, "design");
+    await expect(api.selectCubePreset(0, a, "missing")).rejects.toThrow("단계");
+    await expect(api.selectCubePreset(0, "missing")).rejects.toThrow("없는 프리셋");
+    expect(cube(0)).toMatchObject({
+      settings: [{ usage: a, stage: "design" }],
+      current: 0,
+      mode: "window",
+      window: "w1",
+    });
+    expect(cube(1).settings).toEqual([{ usage: a, stage: "all" }]);
+    expect(store.get().usages.map((u) => u.id)).toEqual([a, b]);
   });
 
   it("용도를 지우면 큐브 전환 목록에서도 빠지고 current가 범위 안에 남는다", async () => {
     const idA = await api.saveUsage(draft("A"));
     const idB = await api.saveUsage(draft("B"));
-    await api.addCubeSetting(0, { usage: idA, stage: "all" });
-    await api.addCubeSetting(0, { usage: idB, stage: "all" });
-    store.change((s) => (s.cubes[0]!.current = 1));
+    legacySettings(
+      [
+        { usage: idA, stage: "all" },
+        { usage: idB, stage: "all" },
+      ],
+      1,
+    );
     await api.deleteUsage(idB);
     expect(cube(0).settings).toEqual([{ usage: idA, stage: "all" }]);
     expect(cube(0).current).toBe(0);
@@ -251,8 +281,10 @@ describe("용도 API", () => {
       await api.saveUsage(draft("b")),
       await api.saveUsage(draft("c")),
     ];
-    for (const id of [a, b, c]) await api.addCubeSetting(0, { usage: id, stage: "all" });
-    store.change((s) => (s.cubes[0]!.current = 1));
+    legacySettings(
+      [a, b, c].map((usage) => ({ usage, stage: "all" })),
+      1,
+    );
     await api.deleteUsage(a);
     expect(cube(0).settings.map((x) => x.usage)).toEqual([b, c]);
     expect(cube(0).settings[cube(0).current]!.usage).toBe(b);
@@ -266,8 +298,10 @@ describe("용도 API", () => {
   ])("빼면 current가 맞춰진다 %j", async (list, cur, del, left, next) => {
     const ids: Record<string, string> = {};
     for (const n of list) ids[n] = await api.saveUsage(draft(n));
-    for (const n of list) await api.addCubeSetting(0, { usage: ids[n]!, stage: "all" });
-    store.change((s) => (s.cubes[0]!.current = cur));
+    legacySettings(
+      list.map((n) => ({ usage: ids[n]!, stage: "all" })),
+      cur,
+    );
     await api.removeCubeSetting(0, ids[del]!);
     expect(cube(0).settings.map((x) => x.usage)).toEqual(left.map((n) => ids[n]));
     expect(cube(0).current).toBe(next);
@@ -277,20 +311,22 @@ describe("용도 API", () => {
   it("한 프리셋이 범위만 달리해 두 줄 있으면 둘 다 빠진다", async () => {
     const a = await api.saveUsage(draft("a"));
     const b = await api.saveUsage(draft("b"));
-    await api.addCubeSetting(0, { usage: a, stage: "all" });
-    await api.addCubeSetting(0, { usage: a, stage: "plan" });
-    await api.addCubeSetting(0, { usage: b, stage: "all" });
+    legacySettings([
+      { usage: a, stage: "all" },
+      { usage: a, stage: "plan" },
+      { usage: b, stage: "all" },
+    ]);
     await api.removeCubeSetting(0, a);
     expect(cube(0).settings).toEqual([{ usage: b, stage: "all" }]);
   });
 
-  it("고르는 중에 빼면 목록에서도 빠지고, 하나 남으면 고르기가 닫힌다", async () => {
+  it("고르는 중에 보관하면 목록에서도 빠지고, 하나 남으면 고르기가 닫힌다", async () => {
     const a = await api.saveUsage(draft("a"));
     const b = await api.saveUsage(draft("b"));
     const c = await api.saveUsage(draft("c"));
-    for (const id of [a, b, c]) await api.addCubeSetting(0, { usage: id, stage: "all" });
+    for (const id of [a, b, c]) await api.setPresetInRotation(id, true);
+    await api.selectCubePreset(0, b);
     store.change((s) => {
-      s.cubes[0]!.current = 1;
       s.picker = {
         slot: 0,
         kind: "usage",
@@ -300,11 +336,48 @@ describe("용도 API", () => {
         until: Date.now() + 1000,
       };
     });
-    await api.removeCubeSetting(0, a);
+    await api.setPresetInRotation(a, false);
     expect(store.get().picker!.items.map((i) => i.id)).toEqual([`${b}|all`, `${c}|all`]);
     expect(store.get().picker!.index).toBe(0); // 강조는 b 그대로
-    await api.removeCubeSetting(0, c);
+    await api.setPresetInRotation(c, false);
     expect(store.get().picker).toBeNull();
+  });
+
+  it("새 프리셋은 확정 즉시 다이얼 후보가 되고 보관한 뒤 다시 편집하면 보관함에 남는다", async () => {
+    const d = draft("새 후보");
+    const id = await api.saveUsage(d);
+    expect(usageItems(store.get(), cube(0)).map((x) => x.id)).toContain(`${id}|all`);
+    expect(cube(0).settings).toEqual([]);
+    await api.setPresetInRotation(id, false);
+    await api.saveUsage({ ...d, name: "수정한 후보" }, id);
+    expect(usageItems(store.get(), cube(0)).map((x) => x.id)).not.toContain(`${id}|all`);
+  });
+
+  it("중간에 놓은 프리셋은 편집하고 재시작해도 다이얼 순서와 큐브 배정을 유지한다", async () => {
+    attachPersist(store, dir);
+    const a = await api.saveUsage(draft("첫째"));
+    const b = await api.saveUsage(draft("둘째"));
+    const c = await api.saveUsage(draft("셋째"));
+    await api.selectCubePreset(0, c);
+    await api.setPresetInRotation(b, true, null);
+    await api.setPresetInRotation(a, true, c);
+    await api.saveUsage(draft("고친 첫째"), a);
+    const restored = createStore();
+    attachPersist(restored, dir);
+    const s = restored.get();
+    expect(usageItems(s, s.cubes[0]!).map((item) => item.id)).toEqual([a, c, b].map((id) => id + "|all"));
+    expect(s.cubes[0]!.settings).toEqual([{ usage: c, stage: "all" }]);
+  });
+
+  it("큐브에서 해제한 전환 후보는 다시 시작해도 보관함으로 가지 않는다", async () => {
+    attachPersist(store, dir);
+    const id = await api.saveUsage(draft("공유 후보"));
+    await api.selectCubePreset(0, id);
+    await api.removeCubeSetting(0, id);
+    const restored = createStore();
+    attachPersist(restored, dir);
+    expect(restored.get().usages.find((u) => u.id === id)?.inRotation).toBe(true);
+    expect(restored.get().cubes.flatMap((c) => c.settings)).not.toContainEqual({ usage: id, stage: "all" });
   });
 
   it("setPrefs가 값을 바꾸고 새 store로 다시 읽어도 남는다", async () => {
@@ -318,9 +391,13 @@ describe("용도 API", () => {
 
   it("같은 프리셋을 다른 틀로 고치면 사라진 과정을 가리키던 큐브 줄이 빠진다", async () => {
     const id = await api.saveUsage(draft("X"));
-    await api.addCubeSetting(0, { usage: id, stage: "design" });
-    await api.addCubeSetting(0, { usage: id, stage: "all" });
-    store.change((s) => (s.cubes[0]!.current = 1));
+    legacySettings(
+      [
+        { usage: id, stage: "design" },
+        { usage: id, stage: "all" },
+      ],
+      1,
+    );
     expect(await api.saveUsage(draft("X", "lecture"), id)).toBe(id);
     expect(cube(0).settings).toEqual([{ usage: id, stage: "all" }]);
     expect(cube(0).current).toBe(0);
@@ -585,11 +662,11 @@ describe("저장 파일", () => {
         "usage가 글자가 아닌 줄",
         (f) => {
           f.cubes[0]!.settings.unshift(null as never, { usage: 1, stage: "all" } as never);
-          f.cubes[0]!.current = 3;
+          f.cubes[0]!.current = 2;
         },
         (s, good) => {
           expect(s.cubes[0]!.settings[0]).toEqual({ usage: good, stage: "all" });
-          expect(s.cubes[0]!.current).toBe(1);
+          expect(s.cubes[0]!.current).toBe(0);
         },
       ],
     ])("%s", async (_, spoil, check) => {
@@ -597,8 +674,10 @@ describe("저장 파일", () => {
       addCubeA();
       const good = await api.saveUsage(draft("좋은"));
       const bad = await api.saveUsage(draft("나쁜"));
-      await api.addCubeSetting(0, { usage: good, stage: "all" });
-      await api.addCubeSetting(0, { usage: bad, stage: "all" });
+      legacySettings([
+        { usage: good, stage: "all" },
+        { usage: bad, stage: "all" },
+      ]);
       await api.setRules({ lift: "close" });
       store.change((s) => (s.skills = [mine]));
       const f = readFile() as Raw;
@@ -663,19 +742,21 @@ describe("저장 파일", () => {
     attachPersist(store, dir);
     addCubeA();
     const id = await api.saveUsage(draft("웹 앱 개발"));
-    await api.addCubeSetting(0, { usage: id, stage: "all" });
-    await api.addCubeSetting(0, { usage: id, stage: "plan" });
-    store.change((s) => (s.cubes[0]!.current = 1));
+    legacySettings(
+      [
+        { usage: id, stage: "all" },
+        { usage: id, stage: "plan" },
+      ],
+      1,
+    );
 
     // 패드와 장치 추가까지 잇는 새 core로 다시 켠다
     const { store: store2, api: api2, pad } = setup();
     attachPersist(store2, dir);
     expect(store2.get().cubes.map((c) => [c.slot, c.mac4])).toEqual([[0, "A2:F0"]]);
-    expect(store2.get().cubes[0]!.settings).toEqual([
-      { usage: id, stage: "all" },
-      { usage: id, stage: "plan" },
-    ]);
-    expect(store2.get().cubes[0]!.current).toBe(1);
+    expect(store2.get().cubes[0]!.settings).toEqual([{ usage: id, stage: "plan" }]);
+    expect(readFile().cubes[0]).toMatchObject({ settings: [{ usage: id, stage: "plan" }], current: 0 });
+    expect(store2.get().cubes[0]!.current).toBe(0);
 
     // 패드가 붙으면 자리 · 연결만 옮겨지고, 확인점에 올려도 다시 등록되지 않는다
     const p = fakeConn();
@@ -686,7 +767,7 @@ describe("저장 파일", () => {
         { id: "A2:F1", xy: null, link: "up", battPct: 80 },
       ],
     });
-    expect(store2.get().cubes[0]).toMatchObject({ link: "up", xy: [40, 60], current: 1 });
+    expect(store2.get().cubes[0]).toMatchObject({ link: "up", xy: [40, 60], current: 0 });
     expect(await api2.startPairing()).toBe(1);
     p.emit("cube", { id: "A2:F0", xy: PAD_CHECK.xy });
     expect(store2.get().cubes).toHaveLength(1);
@@ -722,9 +803,13 @@ describe("저장 파일", () => {
       attachPersist(store, dir);
       addCubeA();
       const id = await api.saveUsage(draft("X"));
-      await api.addCubeSetting(0, { usage: id, stage: "design" });
-      await api.addCubeSetting(0, { usage: id, stage: "all" });
-      store.change((s) => (s.cubes[0]!.current = 1));
+      legacySettings(
+        [
+          { usage: id, stage: "design" },
+          { usage: id, stage: "all" },
+        ],
+        1,
+      );
       const store2 = createStore();
       attachPersist(store2, dir);
       return { id, store2, api2: createApi(store2, side) };
@@ -792,10 +877,7 @@ describe("개발 견본", () => {
     expect(s.usages[1]!.stages[2]).toMatchObject({ key: "write", title: "작성", access: "write", provider: "codex" });
     expect(s.usages.every((u) => u.flags.length === 0)).toBe(true);
 
-    expect(cube(1).settings).toEqual([
-      { usage: "u1", stage: "plan" },
-      { usage: "u3", stage: "implement" },
-    ]);
+    expect(cube(1).settings).toEqual([{ usage: "u1", stage: "plan" }]);
     expect(cube(5).settings).toEqual([{ usage: "u1", stage: "all" }]);
     expect(cube(3).settings).toEqual([{ usage: "u2", stage: "all" }]);
     expect(cube(0).settings).toEqual([{ usage: "u3", stage: "implement" }]);
@@ -830,10 +912,7 @@ describe("개발 견본", () => {
     const again = boot();
     expect(again.st.get().cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D", "E"]);
     expect(again.st.get().usages).toHaveLength(5);
-    expect(again.st.get().cubes[1]!.settings).toEqual([
-      { usage: "u1", stage: "plan" },
-      { usage: "u3", stage: "implement" },
-    ]);
+    expect(again.st.get().cubes[1]!.settings).toEqual([{ usage: "u1", stage: "plan" }]);
   });
 
   it("프리셋을 모두 지우고 다시 켜면 빈 목록이다", async () => {

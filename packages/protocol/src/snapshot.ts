@@ -83,8 +83,8 @@ export type Cube = {
   icon: string; // 큐브 윗면 8 × 8 도안 키
   docked: boolean; // 도크에 있다
   charging: boolean; // 충전 중
-  settings: CubeSetting[]; // 전환 목록(담은 프리셋과 범위)
-  current: number; // 지금 세팅의 자리(settings가 비면 0)
+  settings: CubeSetting[]; // 배정한 프리셋과 범위 한 쌍. 미배정이면 빈 배열
+  current: number; // 이전 다중 배정 파일 호환용. 복원·배정 후에는 0
   ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
@@ -105,6 +105,8 @@ export type UsageStage = {
   skills: string[]; // 스킬 id
 };
 export type Usage = {
+  listOrder?: number; // 드래그로 정한 목록 안 순서
+  inRotation?: boolean; // 이전 저장본에는 없어 기존 배정으로 초기화한다
   id: string;
   name: string; // 프리셋 이름(NAME_MAX자까지)
   purpose: string; // 사용자가 적은 용도 글

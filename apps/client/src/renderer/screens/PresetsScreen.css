@@ -29,6 +29,9 @@
   font-weight: 600;
   color: var(--faint);
 }
+.lib [data-preset-divider] {
+  border-top: 1px solid var(--line2);
+}
 .lib h3 i {
   font-style: normal;
   margin-left: 6px;

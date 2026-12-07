@@ -16,8 +16,8 @@ it("맡은 창은 제목과 앱 이름이고 제목이 없으면 앱 이름이�
 });
 
 it("창 모드는 앱 아이콘, AI 모드는 틀 아이콘이다", () => {
-  expect(faceOf(s, cube("A"))).toEqual({ icon: "VS Code", dim: false });
-  expect(faceOf(s, cube("B"))).toEqual({ icon: "code", dim: false });
+  expect(faceOf(s, cube("A"))).toEqual({ icon: "VS Code", dim: false, brightness: 0.94 });
+  expect(faceOf(s, cube("B"))).toEqual({ icon: "code", dim: false, brightness: 0.94 });
   const t = structuredClone(s);
   cube("B", t).current = 0;
   cube("B", t).settings = [{ usage: "u2", stage: "all" }];
@@ -27,26 +27,29 @@ it("창 모드는 앱 아이콘, AI 모드는 틀 아이콘이다", () => {
 it("맡은 것이 없으면 패드 위는 물음표, 밖은 점이다", () => {
   const t = structuredClone(s);
   cube("C", t).window = null;
-  expect(faceOf(t, cube("C", t))).toEqual({ icon: "q", dim: false });
+  expect(faceOf(t, cube("C", t))).toEqual({ icon: "q", dim: false, brightness: 0.94 });
   expect(faceOf(s, cube("E"))).toMatchObject({ icon: "full" });
   const u = structuredClone(s);
   Object.assign(cube("F", u), { settings: [] });
-  expect(faceOf(u, cube("F", u))).toEqual({ icon: "dot", dim: true });
+  expect(faceOf(u, cube("F", u))).toEqual({ icon: "dot", dim: false, brightness: 0.55 });
 });
 
 it("도크에서 맡은 것이 없으면 충전 그림이고 100%면 가득 찬 그림이다", () => {
   const t = structuredClone(s);
   const d = cube("D", t);
   d.window = null;
-  expect(faceOf(t, d)).toEqual({ icon: "chg", dim: true });
-  expect(faceOf(t, cube("E", t))).toEqual({ icon: "full", dim: true });
+  expect(faceOf(t, d)).toEqual({ icon: "chg", dim: false, brightness: 0.73 });
+  expect(faceOf(t, cube("E", t))).toEqual({ icon: "full", dim: false, brightness: 0.73 });
 });
 
-it("도크에서 맡은 것이 있으면 그 아이콘을 어둡게 보인다", () => {
-  expect(faceOf(s, cube("D"))).toEqual({ icon: "Chrome", dim: true });
+it("도크에서도 연결된 큐브의 앱 아이콘은 밝게 보인다", () => {
+  expect(faceOf(s, cube("D"))).toEqual({ icon: "Chrome", dim: false, brightness: 0.73 });
 });
 
 it("패드 연결이나 무선이 끊기면 어둡게 한다", () => {
+  const t = structuredClone(s);
+  Object.assign(cube("D", t), { link: "down", downReason: "dock" });
+  expect(faceOf(t, cube("D", t))).toMatchObject({ dim: true, brightness: 0.4 });
   expect(faceOf(FIXTURES.usb!, cube("A", FIXTURES.usb!)).dim).toBe(true);
   expect(faceOf(FIXTURES.lost!, cube("F", FIXTURES.lost!)).dim).toBe(true);
 });
@@ -54,7 +57,7 @@ it("패드 연결이나 무선이 끊기면 어둡게 한다", () => {
 it("지금 프리셋은 current가 가리키는 줄이다", () => {
   expect(heldPreset(s, cube("B"))).toMatchObject({ title: "웹 앱 개발", sub: "기획만", icon: "code" });
   const t = structuredClone(s);
-  cube("B", t).current = 1;
+  cube("B", t).settings = [{ usage: "u3", stage: "implement" }];
   expect(heldPreset(t, cube("B", t))).toMatchObject({ title: "버그 고치기", sub: "구현만" });
   expect(heldPreset(s, cube("C"))).toBeNull();
 });

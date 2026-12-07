@@ -17,7 +17,7 @@
   --ink: #1D1D1F; --on-ink: #FFFFFF; --muted: #6C6C70; --faint: #8E8E93; --accent: #1E6EF4; --accent-ink: #1E6EF4; --thumb: #FFFFFF;
   --ok: #008932; --warn: #A16A00; --bad: #E9152D; --ok-l: #34C759; --warn-l: #FF8D28; --bad-l: #FF383C;
   --z1: #12B5D6; --z2: #F0457A; --z3: #FF8A1F; --z4: #7C5CFF;
-  --hw: #0D0E10; --hw2: #1D1E23; --hw-rim: rgba(255, 255, 255, .13); --hw-edge: rgba(0, 0, 0, 0); --hw-shadow: rgba(20, 22, 36, .30);
+  --hw: #17191C; --hw2: #2B2D33; --hw-rim: rgba(255, 255, 255, .13); --hw-edge: rgba(0, 0, 0, 0); --hw-shadow: rgba(20, 22, 36, .30);
   --on-hw: rgba(255, 255, 255, .9); --on-hw-muted: rgba(255, 255, 255, .56);
   --scr1: #DFE2E9; --scr2: #ECEDF2; --wbg: #FFFFFF; --wline: rgba(22, 23, 27, .08); --tbar: rgba(255, 255, 255, .62);
   --win-line: rgba(0, 0, 0, .1); --win-shadow: 0 40px 80px -34px rgba(0, 0, 0, .34), 0 2px 12px rgba(0, 0, 0, .06);
@@ -33,7 +33,7 @@
     --page: #000000; --bg: #1C1C1E; --side: #242426; --raise: #2C2C2E; --sunk: rgba(118, 118, 128, .24); --sunk2: rgba(118, 118, 128, .36); --desk: #2C2C2E; --line: #3A3A3C; --line2: #48484A;
     --ink: #F5F5F7; --on-ink: #1C1C1E; --muted: #AEAEB2; --faint: #7C7C80; --accent: #1E6EF4; --accent-ink: #5CB8FF; --thumb: #636366;
     --ok: #30D158; --warn: #FFA056; --bad: #FF6165; --ok-l: #30D158; --warn-l: #FF9230; --bad-l: #FF4245;
-    --hw: #060607; --hw2: #17181C; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
+    --hw: #101114; --hw2: #23252B; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
     --scr1: #1D1F26; --scr2: #16181D; --wbg: #282B33; --wline: rgba(255, 255, 255, .07); --tbar: rgba(0, 0, 0, .38);
     --win-line: rgba(255, 255, 255, .08); --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, .8);
     --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .3); --mat: rgba(44, 44, 46, .84); --mat-line: rgba(255, 255, 255, .14); --thumb-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 0 0 .5px rgba(255, 255, 255, .08);
@@ -45,7 +45,7 @@
   --page: #000000; --bg: #1C1C1E; --side: #242426; --raise: #2C2C2E; --sunk: rgba(118, 118, 128, .24); --sunk2: rgba(118, 118, 128, .36); --desk: #2C2C2E; --line: #3A3A3C; --line2: #48484A;
   --ink: #F5F5F7; --on-ink: #1C1C1E; --muted: #AEAEB2; --faint: #7C7C80; --accent: #1E6EF4; --accent-ink: #5CB8FF; --thumb: #636366;
   --ok: #30D158; --warn: #FFA056; --bad: #FF6165; --ok-l: #30D158; --warn-l: #FF9230; --bad-l: #FF4245;
-  --hw: #060607; --hw2: #17181C; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
+  --hw: #101114; --hw2: #23252B; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
   --scr1: #1D1F26; --scr2: #16181D; --wbg: #282B33; --wline: rgba(255, 255, 255, .07); --tbar: rgba(0, 0, 0, .38);
   --win-line: rgba(255, 255, 255, .08); --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, .8);
   --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .3); --mat: rgba(44, 44, 46, .84); --mat-line: rgba(255, 255, 255, .14); --thumb-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 0 0 .5px rgba(255, 255, 255, .08);
@@ -79,6 +79,7 @@ ul, ol { list-style: none; padding: 0; }
 .face { display: block; width: 100%; height: 100%; }
 .face .rim { fill: none; stroke: var(--hw-rim); stroke-width: .5; }
 .face .well { fill: #040405; }
+.face .lit { filter: brightness(1.25); }
 .face .off { fill: rgba(255, 255, 255, .055); }
 .ct { font-style: normal; display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(var(--hw2), var(--hw)); box-shadow: inset 0 0 0 1px var(--hw-edge); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .ct[style] { box-shadow: inset 0 0 0 1px var(--hw-edge), 0 2px 0 -0.5px var(--z); }
@@ -194,7 +195,7 @@ ul, ol { list-style: none; padding: 0; }
 .pside .pmeta, .pside .pcus { grid-column: 2; }
 .pside .pcus { flex-wrap: wrap; margin-top: 7px; overflow: visible; }
 .pside .pnone { align-items: flex-start; flex-direction: column; padding: 6px 10px; }
-/* 쓰지 않는 프리셋: 어느 큐브의 전환 목록에도 없는 것. 구분선 아래에 흐린 한 줄로 따로 묶는다 */
+/* 보관함: 어느 큐브에도 담지 않은 것. 구분선 아래에 흐린 한 줄로 따로 묶는다 */
 .psh.un { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line2); font-weight: 600; color: var(--muted); }
 .prow.un b { font-weight: 500; color: var(--muted); }
 .prow.un:hover b { color: var(--ink); }
@@ -417,19 +418,13 @@ button.mrow:not(.now):hover { background: var(--sunk); } button.mrow:not(.now):h
 .lc small { font-size: 11px; color: var(--faint); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .lc[aria-pressed="true"] small { color: var(--ink); font-weight: 600; }
 .scope { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-/* 꾹 눌러 끌기: 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오르고, 놓을 자리 둘이 나타난다. 큐브 글자에 놓으면 그 큐브에 담겨 사용할 프리셋이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다 */
+/* 꾹 눌러 끌기: 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오르고, 놓을 자리 둘이 나타난다. 큐브 글자에 놓으면 그 큐브에 담겨 큐브 전환 목록이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다 */
 .lib .pitem:not([data-sel="draft"]), .pside .prow { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .press { transform: scale(.97); transition: transform .3s var(--p1o); }
 .dsrc { opacity: .3; }
 .dghost { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; border-radius: 12px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), 0 18px 40px -8px rgba(0, 0, 0, .36); color: var(--ink); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .dghost > span { display: flex; align-items: center; gap: 10px; rotate: -2deg; animation: popin .2s var(--back) backwards; }
 .dghost .face { width: 26px; height: 26px; }
-.dzone { display: grid; gap: 9px; margin: 2px 4px 8px; padding: 10px 10px 11px; border-radius: 12px; border: 1.5px dashed var(--line2); font-size: 12px; font-weight: 600; color: var(--muted); animation: rise .16s var(--p1o) backwards; transition: border-color .15s, background .15s, color .15s; }
-.dzone.dover { border-color: var(--accent-ink); background: color-mix(in srgb, var(--accent-ink) 9%, transparent); color: var(--ink); }
-.dcubes { display: grid; grid-template-columns: repeat(6, minmax(0, 28px)); justify-content: space-between; gap: 4px; }
-.dcubes .ct { width: 100%; height: auto; aspect-ratio: 1; border-radius: 6px; font-size: 13px; transition: transform .2s var(--back), box-shadow .15s, opacity .15s; }
-.dcubes .ct.has { opacity: .3; }
-.dcubes .ct.dover { transform: scale(1.22); box-shadow: 0 0 0 2px var(--accent-ink); }
 /* 지금 화면에서는 그림의 큐브에 바로 놓아도 담긴다 */
 .cube.dover::after { opacity: .9; }
 .node.cn.dover .tile { transform: scale(1.5); }
@@ -682,6 +677,186 @@ button.skr:disabled { cursor: default; opacity: .55; }
   .pmeta, .pcus { grid-column: 2; } .pcus { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .wire .sig, .usb .sig { display: none; } }
+.app:has(.pside.picking)::after { content: ''; position: absolute; inset: 0; z-index: 16; background: rgb(0 0 0 / 24%); pointer-events: none; }
+.pside.picking { position: relative; z-index: 17; }
+.pside.picking .psh:first-child { position: relative; padding-inline-end: 60px; }
+.pside [data-cancel-preset] { position: absolute; inset-inline-end: 10px; inset-block-start: 0; }
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) b {
+  color: var(--muted);
+}
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) .face {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.pside .prow[aria-expanded="true"] {
+  align-items: center;
+  padding-bottom: 3px;
+  background: transparent;
+}
+.pside .prow[aria-expanded="true"] .face {
+  grid-row: auto;
+}
+.pside .prow[aria-expanded="true"] b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pside .prow[aria-expanded="true"] :is(.pmeta, .pcus) {
+  display: none;
+}
+.pside .pcus {
+  display: grid;
+  gap: 4px;
+}
+.pcu:has(.pcu-tiles) {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.pcu-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+}
+.pcu-scope {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preset-stages {
+  display: grid;
+  gap: 3px;
+  margin: 0 12px 14px 43px;
+}
+.prow.un + .preset-stages {
+  margin-inline-start: 39px;
+}
+.preset-stages button {
+  font: inherit;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.preset-stages .preset-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 9px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+.preset-all svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.preset-stage-line {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.preset-stage-line button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.preset-stage-line button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% + 10px);
+  top: 19px;
+  width: calc(100% - 20px);
+  border-top: 1px solid var(--line2);
+  pointer-events: none;
+}
+.preset-stage-line i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--dot-color, var(--line2));
+  background: var(--dot-color, transparent);
+  color: var(--dot-ink, var(--muted));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.preset-stage-line button:is(:hover, :focus-visible, [aria-pressed="true"]) span {
+  color: var(--ink);
+}
+.preset-stages .preset-all[aria-pressed="true"]::before,
+.preset-stage-line button[aria-pressed="true"] span::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  border: solid var(--accent-ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.preset-stage-line button[aria-pressed="true"] span::after {
+  margin-inline-start: 4px;
+}
+.preset-stages .preset-all::before {
+  order: 1;
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preset-stage-line i {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+  }
+}
+.preset-stages:has(.preset-all[aria-pressed="true"]) .preset-stage-line button,
+.preset-stage-line button[aria-pressed="true"] {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages:has(button:is(:hover, :focus-visible)) .preset-stage-line button {
+  --dot-color: initial;
+  --dot-ink: initial;
+}
+.preset-stages:has(.preset-all:hover) .preset-stage-line button,
+.preset-stages:not(:has(button:hover)):has(.preset-all:focus-visible) .preset-stage-line button,
+.preset-stages:has(.preset-stage-line) .preset-stage-line button:hover,
+.preset-stages:not(:has(button:hover)) .preset-stage-line button:focus-visible {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages .preset-all:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--accent-ink);
+}
+.lib [data-grp="none"] { border-top: 1px solid var(--line2); }
+
+[data-insert-edge] { position: relative; }
+[data-insert-edge]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  height: 7px;
+  background: linear-gradient(var(--line2), var(--line2)) center / 100% 1px no-repeat, var(--side);
+  z-index: 1;
+  pointer-events: none;
+}
+[data-insert-edge="before"]::after { top: -3px; }
+[data-insert-edge="after"]::after { bottom: -3px; }
 </style>
 </head>
 <body>
@@ -747,12 +922,12 @@ button.skr:disabled { cursor: default; opacity: .55; }
         <li><b>견본 자료예요</b>큐브 자리, 배터리, 창 이름, 프리셋 내용은 모두 꾸민 값이에요. 대화도 AI를 부르지 않고 견본으로 채워요.</li>
         <li><b>큐브 윗면 그림은 실제 도안</b>저장소의 8×8 LED 아이콘 파일에 있는 도안을 그대로 그렸어요. 패드의 창 테두리 색도 문서의 창 자리 색과 같아요.</li>
         <li><b>도크는 짐작으로 그려요</b>도크는 통신을 하지 않아서 전원은 큐브의 충전 여부로 짐작하고, 어느 칸인지는 몰라 앞 칸부터 채워요.</li>
-        <li><b>큐브에 올리면 정보가 떠요</b>무슨 창이나 프리셋을 맡았는지는 큐브에 마우스를 올리면 떠요. 누르면 모드를 바꾸는 창이 뜨고, 그 큐브의 전환 목록도 거기에 보여요.</li>
+        <li><b>큐브에 올리면 정보가 떠요</b>무슨 창이나 프리셋을 맡았는지는 큐브에 마우스를 올리면 떠요. 누르면 모드를 바꾸는 창이 뜨고, 그 큐브가 맡은 프리셋과 범위도 거기에 보여요.</li>
         <li><b>열린 창 목록</b>연결 줄의 PC를 누르면 나와요. 보기만 하는 목록이에요.</li>
-        <li><b>사용할 프리셋과 쓰지 않는 프리셋</b>어느 큐브든 전환 목록에 담은 프리셋이 사용할 프리셋이에요. 큐브를 돌리면 그 큐브에 담은 것만 떠요. 어디에도 담지 않은 프리셋은 아래에 흐리게 따로 묶여요. 큐브 글자 아래 보라 밑줄은 그 큐브가 지금 고른 프리셋이라는 뜻이에요.</li>
+        <li><b>큐브 전환 목록과 보관함</b>큐브 전환 목록은 모든 큐브가 공유해요. 새 프리셋은 확정하면 이 목록에 바로 들어가요. 각 큐브는 그중 한 프리셋과 실행 범위를 기억해요. 보관함에 둔 프리셋은 큐브를 돌릴 때 건너뛰어요. 큐브 글자 아래 보라 밑줄은 그 큐브가 지금 고른 프리셋이라는 뜻이에요.</li>
         <li><b>프리셋 바</b>첫 화면 오른쪽에 있어요. 줄에 올리면 과정이 뜨고, 누르면 프리셋 화면으로 가요. 아래 '프리셋 자리'에서 아래 목록과 견줘 볼 수 있어요.</li>
         <li><b>작업 크기는 입력칸에서</b>[새 프리셋]을 누르고 입력칸 아래 줄의 ‘큰 작업’을 누르면 목록이 떠요. 채팅 앱에서 모델을 고르는 것과 같은 자리예요. 용도를 보내 초안이 생기면 고른 크기만 보이고 잠겨요.</li>
-        <li><b>꾹 눌러 끌기</b>프리셋 줄을 꾹 누르고 있으면 줄이 떠올라요. 큐브 글자에 놓으면 그 큐브에 담겨 사용할 프리셋이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠져요. 프리셋 화면의 목록과 첫 화면의 프리셋 바 둘 다 돼요. 첫 화면에서는 그림의 큐브에 바로 놓아도 돼요.</li>
+        <li><b>꾹 눌러 끌기</b>프리셋 줄을 꾹 누르고 있으면 줄이 떠올라요. 큐브 글자에 놓으면 그 큐브에 담겨 큐브 전환 목록이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠져요. 프리셋 화면의 목록과 첫 화면의 프리셋 바 둘 다 돼요. 첫 화면에서는 그림의 큐브에 바로 놓아도 돼요.</li>
         <li><b>AI 창</b>패드 위 큐브가 AI 모드에 들어가면 켜지는, 앱과 따로 뜨는 창이에요. 그 큐브가 맡은 화면 칸에 떠요. 시안에서는 앱 창이 놓인 자리를 화면으로 보고 그 칸에 띄워서, 큐브 A는 왼쪽 절반, B는 오른쪽 위, C는 오른쪽 아래에 떠요. AI 모드 큐브가 여럿이면 창도 큐브마다 하나씩 각자의 칸에 떠요(위의 ‘큐브 둘’). 첫 화면에서 패드 위 큐브를 눌러 AI 줄을 누르거나 위의 ‘AI 창’에서 열어 보세요. 일하는 모습은 견본이고 AI를 부르지 않아요.</li>
         <li><b>AI 창의 흐름</b>일하는 모습은 GPT의 중간 말, 한 일(읽기, 목록, 찾기, 고침, 실행), 마지막 답이 차례로 쌓여요. Codex를 서버 모드로 실제로 돌려 본 기록의 차례를 따랐고, 내용은 견본이에요. 프리셋의 할 일은 체크되는 줄이 아니라 GPT가 첫 말에서 순서로 읊어요.</li>
         <li><b>AI 창의 스킬</b>CLI에서처럼 쓰여요. GPT가 일하다가 맞는 스킬을 스스로 불러 읽고, 그 읽기가 한 일 한 줄로 남아요. 입력칸 아래의 ‘스킬 N개’를 누르거나 입력칸에 $를 치면 이 과정의 스킬 목록이 뜨고, 줄을 누르면 $이름으로 직접 부를 수 있어요. 아직 받지 않았거나 웹에 나가는 도구를 꺼 둬서 못 쓰는 스킬은 목록에 까닭과 함께 나와요(‘웹 앱 개발’을 설계 범위로 패드 위 큐브에 담으면 볼 수 있어요).</li>
@@ -794,8 +969,8 @@ button.skr:disabled { cursor: default; opacity: .55; }
       const ch = rows[r][c], at = `x="${f2(4.4 + c * P + .38)}" y="${f2(4.4 + r * P + .38)}" width="2.64" height="2.64" rx=".7"`;
       if (ch === '.') { if (!o.tiny) off += `<rect ${at}/>`; } else lit += `<rect ${at} fill="rgb(${PAL[ch]})"/>`;
     }
-    const a = o.dim ? .34 : 1;
-    return `<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4.6" fill="url(#gBody)"/><rect class="rim" x=".35" y=".35" width="35.3" height="35.3" rx="4.3"/><rect class="well" x="3.6" y="3.6" width="28.8" height="28.8" rx="2.6"/><g class="off">${off}</g>${o.tiny || o.dim ? '' : `<g filter="url(#bloom)" opacity=".8">${lit}</g>`}<g opacity="${a}">${lit}</g></svg>`;
+    const a = o.brightness ?? (o.dim ? (o.tiny ? .34 : .52) : 1);
+    return `<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4.6" fill="url(#gBody)"/><rect class="rim" x=".35" y=".35" width="35.3" height="35.3" rx="4.3"/><rect class="well" x="3.6" y="3.6" width="28.8" height="28.8" rx="2.6"/><g class="off">${off}</g><g opacity="${a}">${o.tiny || o.dim ? '' : `<g filter="url(#bloom)" opacity="${a}">${lit}</g>`}<g class="${!o.dim && !o.tiny ? 'lit' : ''}">${lit}</g></g></svg>`;
   }
   const I = {
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -857,7 +1032,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
   const presets = [
     { id: 'p1', ver: 2, saved: '11월 24일', ...build(SAMPLES[0]), cubes: { B: 'plan', F: 'all' } },
     { id: 'p2', ver: 1, saved: '11월 22일', ...build(SAMPLES[1]), cubes: { D: 'all' } },
-    { id: 'p3', ver: 3, saved: '11월 20일', ...build(SAMPLES[0]), name: '버그 고치기', purpose: '이미 있는 코드의 버그를 찾아 고치기', cubes: { A: 'implement', B: 'implement' } },
+    { id: 'p3', ver: 3, saved: '11월 20일', ...build(SAMPLES[0]), name: '버그 고치기', purpose: '이미 있는 코드의 버그를 찾아 고치기', cubes: { A: 'implement' } },
     { id: 'p4', ver: 1, saved: '11월 18일', ...build(SAMPLES[1]), name: '발표 자료', purpose: '팀 발표에 쓸 슬라이드 만들기', cubes: {} },
     { id: 'p5', ver: 2, saved: '11월 15일', ...build(SAMPLES[0]), name: 'API 서버', purpose: 'Node로 만드는 API 서버 개발', cubes: { E: 'all' } },
   ];
@@ -873,14 +1048,14 @@ button.skr:disabled { cursor: default; opacity: .55; }
   ];
   // 큐브: 패드 위 자리는 LED 영역 기준 mm(200 × 133.33). 창 자리는 LED 칸(24 × 16)
   const CUBES = [
-    { n: 'A', slot: 0, batt: 78, at: 'pad', x: 52, y: 82, mode: 'win', win: 'w1', zone: [0, 11, 0, 15], cur: 'p3' },
-    { n: 'B', slot: 1, batt: 64, at: 'pad', x: 150, y: 30, mode: 'ai', win: null, aiwin: 'w2', zone: [12, 23, 0, 7], cur: 'p1' },
+    { n: 'A', slot: 0, batt: 78, at: 'pad', x: 52, y: 82, mode: 'win', win: 'w1', zone: [0, 11, 0, 15] },
+    { n: 'B', slot: 1, batt: 64, at: 'pad', x: 150, y: 30, mode: 'ai', win: null, aiwin: 'w2', zone: [12, 23, 0, 7] },
     { n: 'C', slot: 2, batt: 41, at: 'pad', x: 153, y: 92, mode: 'win', win: 'w3', zone: [12, 23, 8, 15] },
-    { n: 'D', slot: 3, batt: 92, at: 'dock', mode: 'win', win: 'w4', cur: 'p2' },
-    { n: 'E', slot: 4, batt: 100, at: 'dock', mode: 'win', win: null, cur: 'p5' },
-    { n: 'F', slot: 5, batt: 12, at: 'desk', mode: 'ai', win: null, cur: 'p1' },
+    { n: 'D', slot: 3, batt: 92, at: 'dock', mode: 'win', win: 'w4' },
+    { n: 'E', slot: 4, batt: 100, at: 'dock', mode: 'win', win: null },
+    { n: 'F', slot: 5, batt: 12, at: 'desk', mode: 'ai', win: null },
   ];
-  const S = { view: 'home', scn: 'good', pop: null, play: true, sg: 0, toast: '', finding: null, pside: 'right', acc: 'on', key: 'on' };
+  const S = { view: 'home', scn: 'good', pop: null, presetTarget: null, expandedPreset: null, play: true, sg: 0, toast: '', finding: null, pside: 'right', acc: 'on', key: 'on' };
   const sw = { drop: true, top: true, ask: true, web: false, boot: true, tray: true, log: false };
   const tpl = { 2: 0, 3: 0, 4: 0 }, seg = { lift: 0, theme: 0 };
   let toastT, timer, findT, hovT, accT, hovEl = null;
@@ -895,12 +1070,21 @@ button.skr:disabled { cursor: default; opacity: .55; }
     return { k: 'ok', t: c.at === 'pad' ? '패드 위' : '책상 위' };
   }
   const scopeName = (p, sc) => sc === 'all' ? (p.stages.length > 1 ? '전체 과정' : p.stages[0].title) :`${p.stages.find(s => s.key === sc)?.title ?? ''}만`;
-  // 큐브 전환 목록: 그 큐브에 담은 프리셋들(AI 모드에서 큐브를 돌리면 뜨는 목록). 지금 줄은 큐브의 cur이고, 없으면 첫 줄
-  const listOf = c => presets.filter(p => p.cubes[c.n]);
-  const curOf = c => { const l = listOf(c); return l.find(p => p.id === c.cur) ?? l[0] ?? null; };
+  const curOf = c => presets.find(p => p.cubes[c.n]) ?? null;
   const isCur = (p, n) => curOf(cube(n)) === p;
-  // 사용할 프리셋 = 어느 큐브든 전환 목록에 든 것. 쓰지 않는 프리셋 = 어디에도 없는 것
-  const used = p => Object.keys(p.cubes).length > 0;
+  function assignPreset(n, p, scope) {
+    for (const previous of presets) {
+      if (previous !== p) delete previous.cubes[n];
+    }
+    p.inRotation = true;
+    p.cubes[n] = scope;
+  }
+  for (const p of presets) p.inRotation = Object.keys(p.cubes).length > 0;
+  const used = p => !!p.inRotation;
+  function movePreset(p, enabled) {
+    p.inRotation = enabled;
+    if (!enabled) p.cubes = {};
+  }
   const aiOf = c => { const p = curOf(c); return p ? { title: p.name, sub: scopeName(p, p.cubes[c.n]), icon: FRAMES[p.frame].icon } : null; };
   const winOf = c => { const w = WINS.find(w => w.id === c.win); return w ? { title: w.title || w.app, sub: w.app, icon: w.icon } : null; };
   const cur = c => c.mode === 'win' ? winOf(c) : aiOf(c);
@@ -908,7 +1092,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
   const zcol = c => { if (!padOn() || c.at !== 'pad' || !c.zone) return null; if (c.mode === 'ai') return 'var(--z4)';
     return ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)'][CUBES.filter(x => x.at === 'pad' && x.zone).indexOf(c)]; };
   const faceKey = c => { const s = stateOf(c), v = cur(c); if (c.at === 'dock') return v ? v.icon : c.batt >= 100 ? 'full' : 'chg'; return v ? v.icon : c.at === 'pad' ? 'q' : 'dot'; };
-  const faceOf = c => face(faceKey(c), { dim: c.at !== 'pad' || !padOn() || stateOf(c).k === 'lost' });
+  const faceOf = c => { const dim = !padOn() || stateOf(c).k === 'lost'; return face(faceKey(c), { dim, brightness: dim ? .4 : {pad: .94, dock: .73, desk: .55}[c.at] }); };
   const bat = (c, s = stateOf(c)) => { const lv = c.batt <= 10 ? ' crit' : c.batt <= 30 ? ' low' : '', ch = s.k === 'chg' && c.batt < 100 ? ' chg' : '';
     return `<span class="bat${lv}${ch}"><svg viewBox="0 0 21 11" aria-hidden="true"><rect class="o" x=".6" y=".6" width="17.3" height="9.8" rx="2.6"/><rect class="n" x="19" y="3.4" width="1.6" height="4.2" rx=".8"/><rect class="f" x="2.2" y="2.2" width="${f2(Math.max(1.6, 14.1 * c.batt / 100))}" height="6.6" rx="1.3"/></svg>${c.batt}%</span>`; };
   const ctile = (n, z) => `<i class="ct"${z ? ` style="--z:${z}"` : ''}>${n}</i>`;
@@ -975,27 +1159,46 @@ button.skr:disabled { cursor: default; opacity: .55; }
     h += `<text x="${f2((cx(0) + cx(1)) / 2)}" y="${Y + 17}" text-anchor="middle"${usb ? '' : ' class="bad"'}>${W > 520 ? 'USB' : ''}</text><text x="${f2((cx(1) + cx(2)) / 2)}" y="${Y + 17}" text-anchor="middle">${W > 520 ? '무선' : ''}</text>`;
     svg.setAttribute('viewBox', `0 0 ${W} 34`); svg.innerHTML = h;
   }
-  // 지금 화면의 프리셋 목록. 사용할 프리셋은 줄마다 이름, 틀과 판, 담긴 큐브와 범위(그 큐브가 지금 고른 것이면 큐브 글자 아래 보라 밑줄). 쓰지 않는 프리셋은 이름만 흐리게
-  const cuChips = (p, now) => Object.keys(p.cubes).map(n => `<span class="pcu">${ctile(n, isCur(p, n) ? 'var(--z4)' : '')}${esc(scopeName(p, p.cubes[n]))}${now && isCur(p, n) ? '<em>지금</em>' : ''}</span>`).join('');
+  // 지금 화면의 프리셋 목록. 큐브 전환 목록은 줄마다 이름, 틀과 판, 담긴 큐브와 범위(그 큐브가 지금 고른 것이면 큐브 글자 아래 보라 밑줄). 보관함은 이름만 흐리게
+  const cuChips = (p, now) => {
+    const groups = new Map();
+    for (const n of Object.keys(p.cubes)) {
+      const key = now ? JSON.stringify([p.cubes[n], isCur(p, n)]) : p.cubes[n];
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(n);
+    }
+    return [...groups.values()].map(names => {
+      const n = names[0];
+      const tiles = names.map(c => ctile(c, isCur(p, c) ? 'var(--z4)' : '')).join('');
+      return `<span class="pcu"><span class="pcu-tiles">${tiles}</span><span class="pcu-scope">${esc(scopeName(p, p.cubes[n]))}</span>${now && isCur(p, n) ? '<em>지금</em>' : ''}</span>`;
+    }).join('');
+  };
+  const pickState = p => S.presetTarget ? ` aria-expanded="${S.expandedPreset === p.id}"` : '';
+  const scopeChoices = p => {
+    if (!S.presetTarget || S.expandedPreset !== p.id) return '';
+    const pressed = key => p.cubes[S.presetTarget] === key;
+    return `<div class="preset-stages" role="group" aria-label="${esc(p.name)} 실행 범위"><button class="preset-all" type="button" data-home-scope="all" aria-pressed="${pressed('all')}"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 7 7-4 7 4-7 4zM3 10l7 4 7-4M3 13l7 4 7-4" /></svg>전체 과정</button><div class="preset-stage-line">${p.stages.map(({key, title}, i) => `<button type="button" aria-label="${esc(title)}" data-home-scope="${esc(key)}" aria-pressed="${pressed(key)}"><i aria-hidden="true">${i+1}</i><span>${esc(title)}</span></button>`).join('')}</div></div>`;
+
+  };
   const usedRow = p => { const cs = Object.keys(p.cubes);
-    return `<li><button type="button" class="prow" data-preset="${p.id}" data-cubes="${cs.join(' ')}" aria-label="${esc(p.name)} 프리셋, ${cs.map(n => `큐브 ${n}에 ${scopeName(p, p.cubes[n])}${isCur(p, n) ? ', 지금' : ''}`).join(', ')}">${face(FRAMES[p.frame].icon, { tiny: true })}<b>${esc(p.name)}</b><span class="pmeta">${frm(p.frame)}, ${p.ver}판</span><span class="pcus">${cuChips(p)}</span></button></li>`; };
-  const unusedRow = p => `<li><button type="button" class="prow un" data-preset="${p.id}" data-cubes="" aria-label="${esc(p.name)} 프리셋, 쓰지 않음">${face(FRAMES[p.frame].icon, { tiny: true, dim: true })}<b>${esc(p.name)}</b></button></li>`;
-  const NONE = '<li class="pnone">아직 저장한 프리셋이 없어요.<button type="button" class="btn sm" data-nav="ai">프리셋 만들기</button></li>', NOUSE = '<li class="pnone">큐브에 담은 프리셋이 없어요. 프리셋을 열어 큐브에 담으면 여기로 올라와요.</li>';
+    return `<li><button type="button" class="prow" data-preset="${p.id}"${pickState(p)} data-cubes="${cs.join(' ')}" aria-label="${esc(p.name)} 프리셋, ${cs.map(n => `큐브 ${n}에 ${scopeName(p, p.cubes[n])}${isCur(p, n) ? ', 지금' : ''}`).join(', ')}">${face(FRAMES[p.frame].icon, { tiny: true })}<b>${esc(p.name)}</b><span class="pmeta">${esc(FRAMES[p.frame].name)} 템플릿 · v${p.ver}</span><span class="pcus">${cuChips(p)}</span></button>${scopeChoices(p)}</li>`; };
+  const unusedRow = p => `<li><button type="button" class="prow un" data-preset="${p.id}"${pickState(p)} data-cubes="" aria-label="${esc(p.name)} 프리셋, 쓰지 않음">${face(FRAMES[p.frame].icon, { tiny: true, dim: true })}<b>${esc(p.name)}</b></button>${scopeChoices(p)}</li>`;
+  const NONE = '<li class="pnone">아직 저장한 프리셋이 없어요.<button type="button" class="btn sm" data-nav="ai">프리셋 만들기</button></li>', NOUSE = '<li class="pnone">큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.</li>';
   // 오른쪽 바: 두 묶음 전부(넘치면 바 안에서 굴림)
-  const presetBar = () => { const u = presets.filter(used), n = presets.filter(p => !used(p));
-    if (!presets.length) return `<div class="psh">프리셋</div><ul class="plist">${NONE}</ul>`;
-    return `<div class="psh" data-grp="use">사용할 프리셋<i>${u.length}</i></div><ul class="plist">${u.map(usedRow).join('') || NOUSE}</ul>${n.length ? `<div class="psh un" data-grp="none">쓰지 않는 프리셋<i>${n.length}</i></div><ul class="plist">${n.map(unusedRow).join('')}</ul>` : ''}`; };
-  // 아래 목록(견줘 보는 안): 사용할 프리셋 넷까지, 나머지와 쓰지 않는 프리셋은 수만
-  const presetBottom = () => { const u = presets.filter(used), n = presets.length - u.length, max = 4, more = [u.length > max ? `그 밖에 ${u.length - max}개` : '', n ? `쓰지 않는 프리셋 ${n}개` : ''].filter(Boolean).join(', ');
+  const presetBar = () => { const cancel = S.presetTarget ? '<button class="btn sm ghost" type="button" data-cancel-preset>취소</button>' : ''; const u = presets.filter(used), n = presets.filter(p => !used(p));
+    if (!presets.length) return `<div class="psh">프리셋${cancel}</div><ul class="plist">${NONE}</ul>`;
+    return `<div class="psh" data-grp="use" data-preset-list="rotation">큐브 전환 목록<i>${u.length}</i>${cancel}</div><ul class="plist" data-preset-list="rotation">${u.map(usedRow).join('') || NOUSE}</ul>${n.length ? `<div class="psh un" data-grp="none" data-preset-list="unused">보관함<i>${n.length}</i></div><ul class="plist" data-preset-list="unused">${n.map(unusedRow).join('')}</ul>` : ''}`; };
+  // 아래 목록(견줘 보는 안): 큐브 전환 목록 넷까지, 나머지와 보관함은 수만
+  const presetBottom = () => { const u = presets.filter(used), n = presets.length - u.length, max = 4, more = [u.length > max ? `그 밖에 ${u.length - max}개` : '', n ? `보관함 ${n}개` : ''].filter(Boolean).join(', ');
     return (presets.length ? u.slice(0, max).map(usedRow).join('') || NOUSE : NONE) + (more ? `<li><button type="button" class="pmore" data-nav="ai">${more}</button></li>` : ''); };
   // 프리셋에 마우스를 올리면 뜨는 정보: 틀과 판, 과정 넷과 맡는 AI, 담긴 큐브와 범위
   function hovPreset(p) { const cs = Object.keys(p.cubes);
     return `<div class="thead"><b>${esc(p.name)}</b><span>${frm(p.frame)}</span><span class="ver">${p.ver}판</span></div>
       <ol class="pst">${p.stages.map(st => `<li><b>${esc(st.title)}</b><small>${AGENT[st.access]}</small></li>`).join('')}</ol>
-      <div class="pcl">${cs.length ? cuChips(p, true) : '쓰지 않는 프리셋이에요. 어느 큐브의 전환 목록에도 없어요'}</div>`; }
+      <div class="pcl">${cs.length ? cuChips(p, true) : used(p) ? '현재 배정된 큐브가 없어요' : '보관함에 있어 큐브 전환에서 제외돼요'}</div>`; }
   function home() {
     const v = verdict(), usb = padOn(), pads = CUBES.filter(c => c.at === 'pad'), docked = CUBES.filter(c => c.at === 'dock'), free = CUBES.filter(c => c.at === 'desk');
-    const bar = S.pside === 'right';
+    const bar = S.pside === 'right' || !!S.presetTarget;
     return `<div class="homew ${bar ? 'pr' : 'pb'}"><div class="home${S.play ? ' play' : ''}" id="home">
       <div class="verdict ${v.k}"><h1 aria-label="${v.h}"><i class="lamp"></i>${split(v.h)}</h1><p>${v.p}</p>${v.tip ? `<p class="tip">${v.tip}</p>` : ''}${v.act ? `<button type="button" class="btn pri" data-vact>${v.act}</button>` : ''}</div>
       <div class="rail" id="rail" role="group" aria-label="연결"><svg class="wire" id="wire" aria-hidden="true"></svg>${nodes()}</div>
@@ -1003,8 +1206,8 @@ button.skr:disabled { cursor: default; opacity: .55; }
         <div class="fig"><div class="hw pad">${padSvg()}${pads.map(c => cubeBtn(c, `left:calc(${f2(11.5 + c.x)} * var(--mm));top:calc(${f2(3.335 + c.y)} * var(--mm))`)).join('')}</div><div class="figc">패드${usb ? '' : '<span class="bad">USB 빠짐</span>'}</div></div>
         <div class="fig"><div class="hw dock">${dockSvg()}${docked.map((c, i) => cubeBtn(c, `left:calc(${f2(26.825 + (i % 3) * 45.075)} * var(--mm));top:calc(${f2(31.52 + Math.floor(i / 3) * 49.77)} * var(--mm))`)).join('')}</div><div class="figc">도크${usb && docked.length && !dockOn() ? '<span class="hold">전원 확인</span>' : ''}</div></div>
         ${free.length ? `<div class="fig"><div class="free">${free.map(c => cubeBtn(c)).join('')}</div><div class="figc">책상 위</div></div>` : ''}
-      </section>${bar ? '' : `<div class="prs" role="group" aria-label="프리셋"><span class="prl">사용할 프리셋</span><ul class="plist">${presetBottom()}</ul></div>`}</div>
-      ${bar ? `<aside class="pside" aria-label="프리셋"><div class="pscroll">${presetBar()}</div></aside>` : ''}</div>`;
+      </section>${bar ? '' : `<div class="prs" role="group" aria-label="프리셋"><span class="prl">큐브 전환 목록</span><ul class="plist">${presetBottom()}</ul></div>`}</div>
+      ${bar ? `<aside class="pside${S.presetTarget ? ' picking' : ''}" aria-label="${S.presetTarget ? `큐브 ${S.presetTarget} 프리셋 변경` : '프리셋'}"><div class="pscroll">${presetBar()}</div></aside>` : ''}</div>`;
   }
   function popHtml(id) {
     const X = `<button type="button" class="x" data-close aria-label="닫기"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
@@ -1013,20 +1216,19 @@ button.skr:disabled { cursor: default; opacity: .55; }
     const c = cube(id), s = stateOf(c);
     return `<header><span class="tile">${faceOf(c)}</span><div><b>큐브 ${c.n}</b><small>${s.t}</small></div>${s.k === 'lost' ? `<span class="bat crit">마지막 ${c.batt}%</span>` : bat(c, s)}${X}</header>
       <div class="mlist" role="radiogroup" aria-label="큐브 ${c.n}의 모드">${held(c, true)}</div>
-      <p class="note">줄을 누르면 그 모드로 바뀌어요. 큐브는 창 하나와 프리셋 하나를 따로 기억해요.${listOf(c).length > 1 ? ' AI 줄 아래는 큐브를 돌려 바꿀 수 있는 프리셋이에요.' : ''}</p>
-      <div class="acts"><button type="button" class="btn sm" data-find="${c.n}">큐브 찾기</button><button type="button" class="btn sm ghost" data-goto="ai">프리셋 담기</button></div>`;
+      <p class="note">줄을 누르면 그 모드로 바뀌어요. 큐브는 창 하나와 프리셋 하나를 따로 기억해요.</p>
+      <div class="acts"><button type="button" class="btn sm" data-find="${c.n}">큐브 찾기</button><button type="button" class="btn sm ghost" data-pick-for="${c.n}">프리셋 변경</button></div>`;
   }
   // 큐브가 맡은 것 두 줄. pick이면 누를 수 있는 줄(모드 바꾸기)이고 둘 다 보인다. 아니면 보기만 하고, 다른 모드의 빈 줄은 뺀다
-  function held(c, pick) { const w = winOf(c), a = aiOf(c), rest = pick ? listOf(c).filter(p => p !== curOf(c)) : [];
+  function held(c, pick) { const w = winOf(c), a = aiOf(c);
     return [['win', w, '창', '맡은 창 없음'], ['ai', a, 'AI', '담은 프리셋 없음']].map(([kind, v, tag, none]) => { const on = c.mode === kind; if (!pick && !v && !on) return '';
       const body = `<u>${tag}</u>${v ? face(v.icon, { tiny: true }) : '<span class="nof"></span>'}<p><b>${v ? esc(v.title) : none}</b>${v ? `<span>${esc(v.sub)}</span>` : ''}</p><small>${on ? (pick ? '지금' : '') : v ? '기억 중' : ''}</small>`;
-      const row = pick ? `<button type="button" class="mrow${on ? ' now' : ''}" role="radio" aria-checked="${on}" data-mode="${kind}" data-c="${c.n}">${body}</button>` : `<div class="mrow${on ? ' now' : ''}">${body}</div>`;
-      // 전환 목록의 나머지 줄: 큐브를 돌리면 이 가운데로 바꿀 수 있다
-      return kind === 'ai' ? row + rest.map(p => `<div class="mrow sub"><u></u>${face(FRAMES[p.frame].icon, { tiny: true, dim: true })}<p><b>${esc(p.name)}</b><span>${esc(scopeName(p, p.cubes[c.n]))}</span></p><small></small></div>`).join('') : row; }).join(''); }
+      return pick ? `<button type="button" class="mrow${on ? ' now' : ''}" role="radio" aria-checked="${on}" data-mode="${kind}" data-c="${c.n}">${body}</button>` : `<div class="mrow${on ? ' now' : ''}">${body}</div>`;
+    }).join(''); }
   // 큐브에 마우스를 올리면 뜨는 정보: 지금 모드에서 맡은 것과, 다른 모드에서 기억 중인 것. 보기만 하고, 바꾸는 일은 눌러서 뜨는 창에서 한다
   function hovHtml(c) { const s = stateOf(c), z = zcol(c);
     return `<div class="thead">${z ? `<i class="zd" style="--z:${z}"></i>` : ''}<b>큐브 ${c.n}</b><span>${s.t}</span>${s.k === 'lost' ? `<span class="bat crit">마지막 ${c.batt}%</span>` : bat(c, s)}</div>${held(c, false)}`; }
-  function showHov(el) { const p = el.dataset.preset && presets.find(x => x.id === el.dataset.preset), c = !p && cube(el.dataset.cube); if ((!p && !c) || S.pop || S.view !== 'home') return;
+  function showHov(el) { const p = el.dataset.preset && presets.find(x => x.id === el.dataset.preset), c = !p && cube(el.dataset.cube); if ((!p && !c) || S.presetTarget || S.pop || S.view !== 'home') return;
     document.getElementById('hov')?.remove();
     const d = document.createElement('div'); d.className = 'hov'; d.id = 'hov'; d.setAttribute('role', 'tooltip'); d.innerHTML = p ? hovPreset(p) : hovHtml(c); app.appendChild(d);
     const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, below = el.classList.contains('node') || r.top - a.top - h - 10 < 58;
@@ -1074,18 +1276,18 @@ button.skr:disabled { cursor: default; opacity: .55; }
       <div class="composer"><textarea id="msg" rows="2" maxlength="2000" aria-label="${ai.draft || saved ? '바꿀 것' : '용도'}" placeholder="${ai.draft || saved ? (sm ? '예: 맞춤법 보기' : '예: 검토에서 성능도 봐 줘') : sm ? '예: 문서와 주석의 오타 고치기' : '예: React와 TypeScript로 만드는 웹 앱 개발'}">${esc(ai.input)}</textarea>
         <div class="cbar">${sizePick()}<button type="button" class="send" id="send" aria-label="보내기"${making() ? ' disabled' : ''}>${I.up}</button></div></div></section>`; }
   function lib() { const d = ai.draft, u = presets.filter(used), n = presets.filter(p => !used(p));
-    const item = (id, p, sub, un) => `<button type="button" class="pitem${un ? ' un' : ''}" aria-current="${ai.sel === id}" data-sel="${id}">${face(FRAMES[p.frame].icon, { tiny: true, dim: un })}<b${id === 'draft' ? ' id="dname"' : ''}>${esc(p.name || '이름 없음')}</b><small>${Object.keys(p.cubes).map(k => ctile(k)).join('')}${sub}</small></button>`;
+    const item = (id, p, sub, un) => `<button type="button" class="pitem${un ? ' un' : ''}" aria-current="${ai.sel === id}" data-sel="${id}" data-preset-list="${id === 'draft' ? '' : un ? 'unused' : 'rotation'}">${face(FRAMES[p.frame].icon, { tiny: true, dim: un })}<b${id === 'draft' ? ' id="dname"' : ''}>${esc(p.name || '이름 없음')}</b><small>${Object.keys(p.cubes).map(k => ctile(k)).join('')}${sub}</small></button>`;
     const row = (p, un) => item(p.id, p, `${frm(p.frame)}, ${p.ver}판`, un);
     return `<aside class="lib" aria-label="프리셋 목록"><button type="button" class="btn" id="newp">${I.plus}새 프리셋</button>
       ${d ? `<h3>${d.editId ? '고치는 중' : '만드는 중'}</h3>${item('draft', d, frm(d.frame))}` : ''}
-      ${presets.length ? `<h3 data-grp="use">사용할 프리셋<i>${u.length}</i></h3>${u.map(p => row(p)).join('') || '<p class="note" style="padding:4px 10px">큐브에 담은 프리셋이 없어요. 프리셋을 열어 큐브에 담으면 여기로 올라와요.</p>'}${n.length ? `<h3 data-grp="none">쓰지 않는 프리셋<i>${n.length}</i></h3>${n.map(p => row(p, true)).join('')}` : ''}`
+      ${presets.length ? `<h3 data-grp="use" data-preset-list="rotation">큐브 전환 목록<i>${u.length}</i></h3>${u.map(p => row(p)).join('') || '<p class="note" data-preset-list="rotation" style="padding:4px 10px">큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.</p>'}${n.length ? `<h3 data-grp="none" data-preset-list="unused">보관함<i>${n.length}</i></h3>${n.map(p => row(p, true)).join('')}` : ''}`
         : '<h3>프리셋</h3><p class="note" style="padding:4px 10px">아직 없어요. 용도를 적으면 여기에 모여요.</p>'}</aside>`; }
   function sheet() { const p = obj(); if (!p) return `<aside class="sheet"><p class="note">왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요.</p></aside>`;
     const draft = ai.sel === 'draft', busy = draft && making(), nDone = draft ? Math.max(0, ai.prog - 1) : 4, si = Math.min(ai.stage, p.stages.length - 1), st = p.stages[si], shown = si < nDone, sm = isSmall(p);
     const skills = st.skills.map(id => `<span class="chipx">${esc(id)}<small>${SKILLS.find(k => k.id === id)?.kind ?? ''}</small><button type="button" class="xb" aria-label="${esc(st.title)}에서 ${esc(id)} 빼기" data-rm-skill="${id}">${I.x}</button></span>`).join('');
     const pick = ai.pick ? `<div class="pick">${SKILLS.filter(k => !st.skills.includes(k.id)).map(k => `<button type="button" data-add-skill="${k.id}"><b>${k.id}<small>${k.kind}</small></b><span>${esc(k.d)}</span>${k.need ? '<i class="tag warn">설치 필요</i>' : k.web ? '<i class="tag warn">웹에 나감</i>' : '<i></i>'}</button>`).join('')}</div>` : '';
     return `<aside class="sheet" aria-label="프리셋">
-      <div class="sh">${face(FRAMES[p.frame].icon)}<div>${draft ? `<input class="tin" id="pname" maxlength="20" aria-label="프리셋 이름" value="${esc(p.name)}">` : `<p class="nm">${esc(p.name)}</p>`}<small>${draft ? '' : used(p) ? '<i class="tag use">사용 중</i>' : '<i class="tag">쓰지 않음</i>'}${frm(p.frame)}${draft ? '' : `<span>${p.ver}판, ${p.saved} 저장</span>`}</small></div>
+      <div class="sh">${face(FRAMES[p.frame].icon)}<div>${draft ? `<input class="tin" id="pname" maxlength="20" aria-label="프리셋 이름" value="${esc(p.name)}">` : `<p class="nm">${esc(p.name)}</p>`}<small>${draft ? '' : `<button type="button" class="btn sm ghost" data-rotation>${used(p) ? '보관함으로 이동' : '큐브 전환 목록에 추가'}</button>`}${frm(p.frame)}${draft ? '' : `<span>${p.ver}판, ${p.saved} 저장</span>`}</small></div>
         ${draft ? `<button type="button" class="btn pri" id="save"${busy ? ' disabled' : ''}>${p.editId ? '고친 판 저장' : '저장'}</button>` : `<button type="button" class="btn" data-edit="${p.id}">고치기</button>`}</div>
       <div class="blk"><h4>일하는 태도</h4><div class="chips">${p.pri.map(n => draft ? `<span class="chipx">${esc(n)}<button type="button" class="xb" aria-label="${esc(n)} 빼기" data-rm-pri="${esc(n)}">${I.x}</button></span>` : `<span class="chipx ro">${esc(n)}</span>`).join('')}${draft ? '<input class="tin" id="pri-add" maxlength="16" aria-label="일하는 태도 더하기" placeholder="더하고 Enter">' : ''}</div></div>
       <div class="blk"><h4>과정</h4><div class="pipe" role="group" aria-label="과정">${p.stages.map((s, i) => `<button type="button" class="pn${i < nDone ? '' : ' wait'}" aria-pressed="${i === si}" data-stage="${i}"><span class="num">${i + 1}</span><b>${esc(s.title)}</b><small>${AGENT[s.access]}</small></button>`).join('')}</div>
@@ -1095,8 +1297,8 @@ button.skr:disabled { cursor: default; opacity: .55; }
             ${draft ? `<div class="task"><span class="n">＋</span><input class="tin" id="t-add" maxlength="60" aria-label="${esc(st.title)}에 할 일 더하기" placeholder="할 일을 적고 Enter"></div>` : ''}</div>`}
           <div class="chips">${skills || '<span class="note">스킬 없음</span>'}<button type="button" class="addb" aria-expanded="${ai.pick}" id="pickb">스킬 넣기</button></div>${pick}</div>` : `<div class="sd" aria-busy="true"><p class="note">이 과정을 만들고 있어요.</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i></div></div>`}</div>
       ${busy ? '' : `<div class="blk"><h4>큐브에 담기</h4>${sm ? '' : `<div class="scope"><div class="seg" role="group" aria-label="담을 범위">${[['all', '전체 과정'], ...p.stages.map(s => [s.key, s.title])].map(([k, t]) => `<button type="button" aria-pressed="${ai.scope === k}" data-scope="${k}">${esc(t)}</button>`).join('')}</div></div>`}
-        <div class="load">${CUBES.map(c => `<button type="button" class="lc" aria-pressed="${!!p.cubes[c.n]}" aria-label="큐브 ${c.n}" data-load="${c.n}">${ctile(c.n)}<small>${p.cubes[c.n] ? esc(scopeName(p, p.cubes[c.n])) : (n => n ? `다른 것 ${n}개` : '비어 있음')(presets.filter(x => x !== p && x.id !== p.editId && x.cubes[c.n]).length)}</small></button>`).join('')}</div>
-        <p class="note">담으면 그 큐브의 전환 목록에 들어가요. AI 모드에서 큐브를 돌리면 이 목록에서 골라요. 어느 큐브에도 담지 않은 프리셋은 쓰지 않는 프리셋이에요.</p>${draft ? '' : `<div class="acts"><button type="button" class="btn sm ghost${ai.arm === p.id ? ' danger' : ''}" data-del="${p.id}">${ai.arm === p.id ? '한 번 더 누르면 지워요' : '프리셋 지우기'}</button></div>`}</div>`}
+        <div class="load">${CUBES.map(c => `<button type="button" class="lc" aria-pressed="${!!p.cubes[c.n]}" aria-label="큐브 ${c.n}" data-load="${c.n}">${ctile(c.n)}<small>${p.cubes[c.n] ? esc(scopeName(p, p.cubes[c.n])) : (presets.find(x => x !== p && x.id !== p.editId && x.cubes[c.n]) ? '다른 프리셋' : '비어 있음')}</small></button>`).join('')}</div>
+        <p class="note">담으면 그 큐브의 프리셋과 실행 범위가 바뀌어요. 큐브에서 배정을 해제해도 전환 목록에 남아요.</p>${draft ? '' : `<div class="acts"><button type="button" class="btn sm ghost${ai.arm === p.id ? ' danger' : ''}" data-del="${p.id}">${ai.arm === p.id ? '한 번 더 누르면 지워요' : '프리셋 지우기'}</button></div>`}</div>`}
     </aside>`; }
 
   /* 설정 */
@@ -1168,7 +1370,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     GLIDE.forEach(([box, host, lv]) => app.querySelectorAll(box).forEach((bx, i) => { const el = bx.querySelector(host); if (el) at.set(box + i + sc[lv], el.getBoundingClientRect()); }));
     FRESH.forEach(([sel, key]) => app.querySelectorAll(sel).forEach(el => had.add(sel + key(el))));
     return { at, had, ...s, first: !drawn }; }
-  function move(b) { const now = { view: S.view, sg: S.sg, sel: ai.sel, pop: S.pop, toast: S.toast }; drawn = now; if (calm) return;
+  function move(b, instant) { const now = { view: S.view, sg: S.sg, sel: ai.sel, pop: S.pop, toast: S.toast }; drawn = now; if (calm || instant) return;
     const sc = scope(now), jobs = [], nav = b.first || b.view !== S.view || S.play, same = !nav && b.sg === S.sg && b.sel === ai.sel;
     // 자리를 재는 일을 먼저 끝내고 움직임은 그 뒤에 한꺼번에 건다
     GLIDE.forEach(([box, host, lv]) => app.querySelectorAll(box).forEach((bx, i) => { const el = bx.querySelector(host), a = b.at.get(box + i + sc[lv]); if (!el || !a) return;
@@ -1186,11 +1388,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     jobs.forEach(j => j()); }
   // 테마 바꾸기는 예전 화면과 새 화면이 겹쳐 녹는다. 브라우저가 못 하면 바로 바꾼다
   const fade = fn => { if (calm || !document.startViewTransition) return fn(); document.startViewTransition(fn); };
-  // 자리 옮김: 누른 프리셋의 그림이 제자리에서 프리셋 화면 머리 자리로 날아간다(0.6초). 한 번에 한 쌍만 옮긴다
-  const fly = a => { const el = app.querySelector('.sh .face'); if (calm || !el) return; el.closest('.sh').getAnimations().forEach(x => x.cancel()); const r = el.getBoundingClientRect();
-    el.animate([{ transform: `translate(${f2(a.left + a.width / 2 - r.left - r.width / 2)}px, ${f2(a.top + a.height / 2 - r.top - r.height / 2)}px) scale(${f2(a.width / r.width)})` }, { transform: 'none' }], { duration: 600, easing: EASE.eio }); };
-
-  function show(opt = {}) { clearTimeout(hovT); hovEl = null;
+  function show(opt = {}) { if (S.view !== 'home') S.presetTarget = null; clearTimeout(hovT); hovEl = null;
     const keep = id => document.getElementById(id)?.scrollTop ?? 0, mt = keep('msgs'), was = snap();
     // 돌아가는 움직임(도는 고리, 쓸고 지나가는 빛, 뛰는 점)이 다시 그려도 박자를 잃지 않게 시작 시각을 맞춘다
     app.style.setProperty('--t', -Math.round(performance.now()) + 'ms');
@@ -1202,7 +1400,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if (S.view === 'home') { fit(); drawWire(); placePop(); if (S.pop) document.querySelectorAll(`[data-cube="${S.pop}"], .node[data-dev="${S.pop}"]`).forEach(e => e.classList.add('sel')); }
     const m = document.getElementById('msgs'); if (m) m.scrollTop = opt.bottom ? 1e6 : mt;
     if (opt.focus) document.getElementById(opt.focus)?.focus();
-    move(was);
+    move(was, opt.instant);
     if (S.play) setTimeout(() => document.getElementById('home')?.classList.remove('play'), 1800);
     S.play = false;
     // 켜져 있는 AI 창도 함께 맞춘다(프리셋의 스킬이나 큐브에 담은 것이 바뀌었을 수 있다)
@@ -1229,13 +1427,19 @@ button.skr:disabled { cursor: default; opacity: .55; }
     const tick = () => { ai.prog++; if (ai.prog >= 2) ai.stage = ai.prog - 2; if (S.view === 'ai') show({ bottom: true }); if (making()) timer = setTimeout(tick, 750); };
     show({ bottom: true }); timer = setTimeout(tick, 750);
   }
-  function startEdit(p) { clearTimeout(timer); const { id, ver, saved, ...rest } = p; ai.draft = { ...JSON.parse(JSON.stringify(rest)), editId: id }; ai.prog = 5; ai.sel = 'draft'; ai.pick = false;
+  function startEdit(p) { clearTimeout(timer); const { id, ver, saved, ...rest } = p; ai.draft = { ...JSON.parse(JSON.stringify(rest)), editId: id, originalCubes: { ...p.cubes } }; ai.prog = 5; ai.sel = 'draft'; ai.pick = false;
     ai.msgs = [{ who: 'a', t: `‘${p.name}’ ${ver}판을 불러왔어요. 바꿀 것을 적거나 오른쪽에서 고친 뒤 저장하면 ${ver + 1}판이 돼요.` }]; }
-  function save() { const d = ai.draft; if (!d || making()) return; const name = d.name.trim() || '이름 없는 프리셋', { editId, ...rest } = d, cs = Object.keys(d.cubes);
+  function save() { const d = ai.draft; if (!d || making()) return;
+    const name = d.name.trim() || '이름 없는 프리셋', { editId, originalCubes = {}, cubes, ...rest } = d;
     let p = presets.find(x => x.id === editId);
-    CUBES.forEach(c => { c.cur = curOf(c)?.id ?? null; });
-    if (p) Object.assign(p, rest, { name, ver: p.ver + 1, saved: '방금' }); else presets.unshift(p = { ...rest, name, id: 'p' + ++seq, ver: 1, saved: '방금' });
-    cs.forEach(k => { const c = cube(k); if (!c.cur) c.cur = p.id; });
+    if (p) Object.assign(p, rest, { name, ver: p.ver + 1, saved: '방금' }); else presets.unshift(p = { ...rest, cubes: {}, inRotation: true, name, id: 'p' + ++seq, ver: 1, saved: '방금' });
+    // 고치는 동안 홈에서 바꾼 배정을 보존하려고 초안에서 바꾼 큐브만 반영한다.
+    const cs = [];
+    for (const { n } of CUBES) {
+      if (cubes[n] === originalCubes[n]) continue;
+      if (cubes[n]) { assignPreset(n, p, cubes[n]); cs.push(n); }
+      else delete p.cubes[n];
+    }
     ai.draft = null; ai.msgs = [{ who: 'a', t: GREET }]; ai.sel = p.id; ai.pick = false; ai.size = 'big';
     say(cs.length ? `‘${name}’ 프리셋을 저장하고 큐브 ${cs.join(', ')}에 담았어요` : `‘${name}’ 프리셋을 저장했어요`); show(); }
   // 계정 상태를 바꾸고 시안 밖 단추의 눌림을 맞춘다. 연결을 누르면 브라우저 로그인을 기다리다가 잠시 뒤 연결된다(견본)
@@ -1244,11 +1448,17 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if (k === 'wait') accT = setTimeout(() => { const f = document.activeElement?.id === 'acc'; setAcc('on'); if (S.view === 'set') { say('ChatGPT 계정을 연결했어요'); show(f ? { focus: 'acc' } : {}); } }, 2400);
     drawAll(); }
 
+  function finishPresetPick() {
+    const target = S.presetTarget;
+    S.presetTarget = null;
+    show();
+    app.querySelector(`.node[data-dev="${target}"]`)?.focus();
+  }
   app.addEventListener('click', e => { const q = s => e.target.closest(s); let el;
     if (ai.menu && !q('#szb, .szm')) ai.menu = false;
     if (q('#theme')) return fade(() => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; seg.theme = isDark() ? 2 : 1; show(); });
     // 메뉴를 바꾸면 기다림 없이 바로 그린다. 첫 화면의 긴 장면은 앱을 열 때와 상황이 바뀔 때만 보여 주고, 메뉴로 돌아올 때는 다시 틀지 않는다
-    if ((el = q('[data-nav]'))) { S.view = el.dataset.nav; S.pop = null; S.toast = ''; return show(); }
+    if ((el = q('[data-nav]'))) { S.presetTarget = null; S.view = el.dataset.nav; S.pop = null; S.toast = ''; return show(); }
     if ((el = q('[data-goto]'))) { S.view = el.dataset.goto; if (el.dataset.sgo) S.sg = +el.dataset.sgo; S.pop = null; return show(); }
     if (q('[data-close]')) { S.pop = null; return show(); }
     // 패드 위 큐브가 AI 모드에 들어가면 그 큐브의 AI 창이 제 칸에 켜진다(다른 큐브의 창은 그대로). 창 모드로 돌아가면 그 큐브의 AI 창만 닫힌다
@@ -1258,9 +1468,32 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if ((el = q('[data-find]'))) { const c = cube(el.dataset.find), k = stateOf(c).k;
       if (k === 'lost' || k === 'unk') say(`큐브 ${c.n}와 연결이 끊겨 있어 찾을 수 없어요`); else { S.finding = c.n; say(`큐브 ${c.n}의 윗면이 깜빡여요`); clearTimeout(findT); findT = setTimeout(() => { S.finding = null; if (S.view === 'home') show(); }, 2300); }
       return show(); }
-    if ((el = q('[data-preset]'))) { const at = el.querySelector('.face').getBoundingClientRect(); S.view = 'ai'; S.pop = null; ai.sel = el.dataset.preset; ai.pick = false; ai.arm = null; ai.stage = 0; show(); return fly(at); }
+    if ((el = q('[data-pick-for]'))) {
+      S.presetTarget = el.dataset.pickFor;
+      S.expandedPreset = null;
+      S.pop = null;
+      show();
+      const active = app.querySelector(`.pside [data-cubes~="${S.presetTarget}"]`);
+      (active ?? app.querySelector('.pside [data-preset], .pside .pnone button'))?.focus();
+      return;
+    }
+    if (q('[data-cancel-preset]')) return finishPresetPick();
+    if (S.presetTarget && (el = q('[data-preset]'))) {
+      const id = el.dataset.preset;
+      S.expandedPreset = S.expandedPreset === id ? null : id;
+      show();
+      app.querySelector(`.pside [data-preset="${id}"]`)?.focus();
+      return;
+    }
+    if (S.presetTarget && (el = q('[data-home-scope]'))) {
+      const p = presets.find(x => x.id === S.expandedPreset), n = S.presetTarget;
+      assignPreset(n, p, el.dataset.homeScope);
+      say(`큐브 ${n}에 ‘${p.name}’ 프리셋을 담았어요. 범위는 ${scopeName(p, el.dataset.homeScope)}`);
+      return finishPresetPick();
+    }
+    if ((el = q('[data-preset]'))) { S.view = 'ai'; S.pop = null; ai.sel = el.dataset.preset; ai.pick = false; ai.arm = null; ai.stage = 0; return show({ instant: true }); }
     if (S.view === 'home') { if (q('[data-vact]')) { say('시스템 설정의 손쉬운 사용 화면이 열려요'); return show(); }
-      if ((el = q('[data-dev]'))) { S.pop = S.pop === el.dataset.dev && !q('.cube:not(.node)') ? null : el.dataset.dev; return show(); }
+      if ((el = q('[data-dev]'))) { S.presetTarget = null; S.pop = S.pop === el.dataset.dev && !q('.cube:not(.node)') ? null : el.dataset.dev; return show(); }
       if (S.pop && !q('.pop')) { S.pop = null; return show(); } return; }
     if (S.view === 'set') { if ((el = q('[data-sg]'))) S.sg = +el.dataset.sg;
       // 스위치는 다시 그리지 않고 그 자리에서 바꾼다. 손잡이가 미끄러지는 것이 보인다
@@ -1283,6 +1516,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if ((el = q('[data-sel]'))) { ai.sel = el.dataset.sel; ai.pick = false; ai.arm = null; ai.stage = 0; return show(); }
     if ((el = q('[data-stage]'))) { ai.stage = +el.dataset.stage; ai.pick = false; return show(); }
     if ((el = q('[data-edit]'))) { startEdit(presets.find(x => x.id === el.dataset.edit)); return show({ focus: 'msg' }); }
+    if (p?.id && q('[data-rotation]')) { movePreset(p, !used(p)); return show(); }
     if ((el = q('[data-del]'))) { const id = el.dataset.del; if (ai.arm !== id) ai.arm = id; else { const i = presets.findIndex(x => x.id === id), [d] = presets.splice(i, 1); ai.arm = null; ai.sel = ai.draft ? 'draft' : presets[0]?.id ?? 'draft'; say(`‘${d.name}’ 프리셋을 지웠어요. 담았던 큐브에서도 빠져요`); } return show(); }
     if (!p || !st) return;
     if (q('#pickb')) { ai.pick = !ai.pick; return show(); }
@@ -1292,9 +1526,14 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if ((el = q('[data-rm-pri]'))) { p.pri = p.pri.filter(n => n !== el.dataset.rmPri); return show(); }
     if ((el = q('[data-scope]'))) { ai.scope = el.dataset.scope; return show(); }
     if ((el = q('[data-load]'))) { const n = el.dataset.load;
-      const c = cube(n), was = curOf(c);
-      if (p.cubes[n]) { delete p.cubes[n]; if (p.id) { if (was === p) c.cur = null; say(`큐브 ${n}에서 ‘${p.name}’ 프리셋을 뺐어요${used(p) ? '' : '. 이제 쓰지 않는 프리셋이에요'}`); } }
-      else { p.cubes[n] = p.stages.some(s => s.key === ai.scope) ? ai.scope : 'all'; if (p.id) { c.cur = (was ?? p).id; say(`큐브 ${n}에 ‘${p.name}’ 프리셋을 담았어요${isSmall(p) ? '' : `. 범위는 ${scopeName(p, p.cubes[n])}`}`); } }
+      const scope = p.stages.some(st => st.key === ai.scope) ? ai.scope : 'all';
+      if (p.cubes[n] === scope) {
+        delete p.cubes[n];
+        if (p.id) say(`큐브 ${n}에서 ‘${p.name}’ 프리셋을 뺐어요`);
+      } else if (p.id) {
+        assignPreset(n, p, scope);
+        say(`큐브 ${n}에 ‘${p.name}’ 프리셋을 담았어요. 범위는 ${scopeName(p, scope)}`);
+      } else p.cubes[n] = scope;
       return show(); }
   });
   app.addEventListener('change', e => { const t = e.target; if (t.dataset.ti === undefined || !ai.draft) return; const st = ai.draft.stages[Math.min(ai.stage, 3)], v = t.value.trim(); if (v) st.tasks[+t.dataset.ti] = v; else t.value = st.tasks[+t.dataset.ti]; });
@@ -1303,6 +1542,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     // 작업 크기 목록: Esc로 닫고 위아래 화살표로 줄을 옮긴다
     if (ai.menu && e.key === 'Escape') { ai.menu = false; return show({ focus: 'szb' }); }
     if (ai.menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const its = [...app.querySelectorAll('.szm button')], i = its.indexOf(document.activeElement); return its[(i + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length]?.focus(); }
+    if (e.key === 'Escape' && S.presetTarget) return finishPresetPick();
     if (e.key === 'Escape' && S.pop) { S.pop = null; return show(); } if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; const t = e.target, d = ai.draft;
     if (t.id === 'msg') { if (e.shiftKey) return; e.preventDefault(); send(t.value); }
     else if (t.id === 't-add' && d) { const v = t.value.trim(); if (v) { d.stages[Math.min(ai.stage, 3)].tasks.push(v); show({ focus: 't-add' }); } }
@@ -1330,34 +1570,51 @@ button.skr:disabled { cursor: default; opacity: .55; }
   app.addEventListener('pointerleave', free);
 
   /* 꾹 눌러 끌기: 프리셋 줄(프리셋 화면의 목록, 첫 화면의 프리셋 바)을 0.35초 누르고 있으면 줄이 떠오르고 놓을 자리가 나타난다.
-     큐브 글자(첫 화면에서는 그림의 큐브도)에 놓으면 그 큐브의 전환 목록에 전체 과정으로 담기고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다.
+     큐브 글자(첫 화면에서는 그림의 큐브도)에 놓으면 그 큐브가 맡은 프리셋을 전체 과정으로 교체하고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다.
      누르자마자 움직이면 끌기가 아니고, 짧게 누르면 예전처럼 그 프리셋이 열린다. 끄는 중 Esc는 그만두기 */
   const DRAG = '.lib .pitem:not([data-sel="draft"]), .pside .prow[data-preset]';
   let drag = null, pressT, skipClick = false;
-  const dragEnd = () => { clearTimeout(pressT); if (!drag) return; drag.ghost?.remove(); document.querySelectorAll('.dzone').forEach(x => x.remove());
+  const dragEnd = () => { clearTimeout(pressT); if (!drag) return; drag.marker?.removeAttribute("data-insert-edge"); drag.ghost?.remove(); drag.empty?.remove();
     document.querySelectorAll('.dover').forEach(x => x.classList.remove('dover')); drag.src.classList.remove('press', 'dsrc'); drag = null; };
   // 끌려오는 줄은 마우스 아래쪽에 둔다(놓을 큐브 글자를 가리지 않게)
   const dragAt = (x, y) => { const d = drag; d.ghost.style.translate = `${x + 10}px ${y + 16}px`; document.querySelectorAll('.dover').forEach(el => el.classList.remove('dover'));
-    const t = document.elementFromPoint(x, y), cu = t?.closest('[data-dropc]') ?? (S.view === 'home' ? t?.closest('.cube[data-cube], .node.cn[data-cube]') : null), nz = t?.closest('[data-dropn]');
-    const n = cu ? cu.dataset.dropc ?? cu.dataset.cube : null, has = !!n && !!d.p.cubes[n];
-    d.to = n ? (has ? null : { cube: n }) : nz ? { none: true } : null;
-    if (cu && !has) { cu.classList.add('dover'); d.use.classList.add('dover'); } if (nz) nz.classList.add('dover');
-    d.use.firstChild.textContent = n ? (has ? `이미 큐브 ${n}에 담겨 있어요` : `큐브 ${n}에 담기`) : '담을 큐브에 놓으세요'; };
-  const dragStart = () => { const d = drag, p = d.p, box = d.src.closest('.lib, .pscroll'); d.on = true; skipClick = true; hideHov(); d.src.classList.remove('press'); d.src.classList.add('dsrc');
+    const t = document.elementFromPoint(x, y), cu = S.view === 'home' && t?.closest('.cube[data-cube], .node.cn[data-cube]');
+    const divider = t?.closest('.pside,.lib')?.querySelector('[data-grp="none"]');
+    const list = t?.closest('[data-preset-list]')?.dataset.presetList || (divider && (y < divider.getBoundingClientRect().top ? 'rotation' : 'unused'));
+    const panel = d.src.closest('.pside,.lib');
+    d.marker?.removeAttribute('data-insert-edge');
+    d.to = cu ? { cube: cu.dataset.cube } : null;
+    if (list && !cu) {
+      const rows = [...panel.querySelectorAll(DRAG)].filter(el => el !== d.src && el.closest('[data-preset-list]').dataset.presetList === list);
+      const bounds = el => (el.closest('li') || el).getBoundingClientRect();
+      const before = rows.find(el => { const r = bounds(el); return y < r.top + r.height / 2; });
+      const anchor = before || rows.at(-1);
+      d.marker = anchor ? anchor.closest('li') || anchor : panel.querySelector('[data-grp="' + (list === 'rotation' ? 'use' : 'none') + '"]');
+      d.marker.dataset.insertEdge = before ? 'before' : 'after';
+      d.to = { list, before: before?.dataset.sel ?? before?.dataset.preset };
+    }
+    if (cu) cu.classList.add('dover'); };
+  const dragStart = () => { clearTimeout(pressT); const d = drag, p = d.p, box = d.src.closest('.lib, .pscroll'); d.on = true; skipClick = true; hideHov(); d.src.classList.remove('press'); d.src.classList.add('dsrc');
     d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; d.ghost.innerHTML = `<span>${face(FRAMES[p.frame].icon, { tiny: true })}${esc(p.name)}</span>`; document.body.appendChild(d.ghost);
-    d.use = document.createElement('div'); d.use.className = 'dzone'; d.use.innerHTML = `<span>담을 큐브에 놓으세요</span><div class="dcubes">${CUBES.map(c => `<i class="ct${p.cubes[c.n] ? ' has' : ''}" data-dropc="${c.n}">${c.n}</i>`).join('')}</div>`;
-    box.querySelector('[data-grp="use"]').after(d.use);
-    if (used(p)) { const z = document.createElement('div'); z.className = 'dzone'; z.dataset.dropn = ''; z.textContent = '여기에 놓으면 모든 큐브에서 빠져요'; const h = box.querySelector('[data-grp="none"]'); if (h) h.after(z); else box.append(z); }
+    if (!box.querySelector('[data-grp="none"]')) {
+      const h = d.empty = document.createElement(box.matches('.lib') ? 'h3' : 'div');
+      h.className = 'psh un'; h.dataset.grp = 'none'; h.dataset.presetList = 'unused'; h.innerHTML = '보관함<i>0</i>'; box.append(h);
+    }
     dragAt(d.x, d.y); };
   const drop = (p, to) => { if (!to) return;
-    if (to.none) { const ns = Object.keys(p.cubes); ns.forEach(n => { const c = cube(n); if (curOf(c) === p) c.cur = null; delete p.cubes[n]; }); say(`‘${p.name}’ 프리셋을 큐브 ${ns.join(', ')}에서 뺐어요. 이제 쓰지 않는 프리셋이에요`); }
-    else { const c = cube(to.cube), was = curOf(c); p.cubes[to.cube] = 'all'; c.cur = (was ?? p).id; say(`큐브 ${to.cube}에 ‘${p.name}’ 프리셋을 담았어요${isSmall(p) ? '' : '. 범위는 전체 과정'}`); }
+    if (to.list) {
+      const rotation = to.list === 'rotation';
+      if (used(p) !== rotation) movePreset(p, rotation);
+      presets.splice(presets.indexOf(p), 1);
+      const index = to.before ? presets.findIndex(item => item.id === to.before) : presets.length;
+      presets.splice(index, 0, p); say(`‘${p.name}’ 프리셋을 ${to.list === 'rotation' ? '큐브 전환 목록' : '보관함'}으로 옮겼어요`); }
+    else { assignPreset(to.cube, p, 'all'); say(`큐브 ${to.cube}에 ‘${p.name}’ 프리셋을 담았어요${isSmall(p) ? '' : '. 범위는 전체 과정'}`); }
     show(); from(app.querySelector(`.lib [data-sel="${p.id}"], .pside [data-preset="${p.id}"]`), { opacity: 0, transform: 'scale(.94)' }, BACK); };
   app.addEventListener('pointerdown', e => { if (e.button !== 0) return; dragEnd(); const src = e.target.closest(DRAG), p = src && presets.find(x => x.id === (src.dataset.sel ?? src.dataset.preset)); if (!p) return;
     drag = { src, p, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false }; src.classList.add('press'); pressT = setTimeout(dragStart, 350); });
-  document.addEventListener('pointermove', e => { const d = drag; if (!d) return; d.x = e.clientX; d.y = e.clientY; if (d.on) dragAt(d.x, d.y); else if (Math.hypot(d.x - d.x0, d.y - d.y0) > 8) dragEnd(); });
+  document.addEventListener('pointermove', e => { const d = drag; if (!d) return; d.x = e.clientX; d.y = e.clientY; if (d.on) dragAt(d.x, d.y); else if (Math.hypot(d.x - d.x0, d.y - d.y0) > 8) { if (e.pointerType === 'touch') dragEnd(); else dragStart(); } });
   // 끌고 난 뒤 손을 떼면 따라오는 누름은 삼킨다(끈 줄이 열리지 않게)
-  document.addEventListener('pointerup', () => { const d = drag; dragEnd(); if (d?.on) drop(d.p, d.to); if (skipClick) setTimeout(() => { skipClick = false; }); });
+  document.addEventListener('pointerup', e => { const d = drag; if (d?.on) dragAt(e.clientX, e.clientY); dragEnd(); if (d?.on) drop(d.p, d.to); if (skipClick) setTimeout(() => { skipClick = false; }); });
   document.addEventListener('pointercancel', dragEnd);
   // 뜬 목록(작업 크기, AI 창의 스킬)은 바깥을 누르면 닫힌다
   document.addEventListener('pointerdown', e => {
@@ -1445,7 +1702,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
       const face = W.ask ? ', 큐브 윗면에 ? 깜빡임' : W.effOn ? `, 큐브 윗면에 칸 ${W.eff + 1}개` : W.err ? ', 큐브 윗면에 에러 눈' : '';
       // 막 켜졌을 때는 이 과정에서 GPT에게 맡기는 일을 글로만 보인다. 일을 시키면 앞서 끝난 과정은 한 줄로 접히고 지금 과정의 흐름이 쌓인다
       const body = idle ? `<div class="a"><p>‘${esc(p.name)}’ 프리셋으로 ${sm ? '바로 할게요' : `${span}${many ? ' 차례로' : ''} 맡을게요`}. 이번에 할 일을 적어 주세요.</p><h4 class="aicap">${sm ? '맡기는 일' : esc(st.title) + '에서 맡기는 일'}</h4><ul class="aitasks">${st.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
-          <div class="exs"><button type="button" class="btn sm" data-aiex>${TASK[p.frame]}</button></div>${listOf(c).length > 1 ? '<p class="note">큐브를 돌리면 이 큐브에 담은 다른 프리셋으로 바꿀 수 있어요.</p>' : ''}`
+          <div class="exs"><button type="button" class="btn sm" data-aiex>${TASK[p.frame]}</button></div>`
         : `<div class="u">${esc(W.task)}</div>${sts.slice(0, si).map(s => `<p class="fprev">${I.check}${esc(s.title)} 과정을 끝냈어요</p>`).join('')}<div class="a flow">${flow}</div>${ans}${ask}${fin ? '<p class="note">이어서 시킬 일을 적어 주세요.</p>' : run ? '' : W.err ? '<p class="note">일하다 멈췄어요. 테스트가 실패했어요. 이어서 시킬 일을 적어 주세요.</p>' : '<p class="note">멈췄어요. 이어서 시킬 일을 적어 주세요.</p>'}`;
       aiw.innerHTML = head(esc(p.name), `큐브 ${c.n}, ${esc(scopeName(p, p.cubes[c.n]))}${face}`) + pipe + `<div class="aim">${body}${W.hint ? `<p class="note">${esc(W.hint)}</p>` : ''}</div>
         <div class="composer"><textarea id="aimsg-${n}" rows="1" maxlength="2000" aria-label="이번에 할 일" placeholder="${idle ? '예: ' + TASK[p.frame] : '이어서 시킬 일'}">${esc(W.input)}</textarea>
@@ -1477,7 +1734,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     if (k === 'tap2') { if (W.ask) return aiAnswer(n, false); if (run) return hintAiw(n, '일하는 중에는 두 번 두드려도 모드가 바뀌지 않아요. 멈추려면 멈추기를 눌러요.');
       cube(n).mode = 'win'; closeAiw(n); return show(); }
     if (k === 'tap3') return W.ask ? hintAiw(n, '물음에 먼저 답해 주세요.') : effMode(n, !W.effOn);
-    if (!W.effOn) return hintAiw(n, run ? '일하는 중에는 다이얼로 프리셋을 바꾸지 않아요. 생각 세기는 세 번 두드린 뒤 돌려요.' : '다이얼은 이 큐브에 담은 프리셋을 넘겨요. 생각 세기는 세 번 두드린 뒤 돌려요.');
+    if (!W.effOn) return hintAiw(n, '생각 세기는 세 번 두드린 뒤 돌려요.');
     W.eff = Math.max(0, Math.min(2, W.eff + (k === 'dr' ? 1 : -1))); effMode(n, true); }
   function openAiw(n, st = 'ready') { const p = curOf(cube(n)), was = AIW[n], ok = p && S.acc === 'on'; clearTimeout(was?.t);
     const asking = st === 'ask', fail = st === 'fail'; if (asking) st = 'run'; if (fail) st = 'halt';

@@ -4,7 +4,7 @@ import { cubeList } from "../../model/presets";
 import { CubeTile } from "../../parts/CubeTile";
 import { ease, from } from "../../parts/motion";
 
-// 큐브에 담기(시안 .load): 등록한 큐브마다 한 칸. 담겼으면 범위(label), 아니면 그 큐브 전환 목록의 다른 줄 수나 "비어 있음"이 아래에 적힌다.
+// 큐브에 담기(시안 .load): 등록한 큐브마다 한 칸. 담겼으면 범위(label), 아니면 현재 배정된 다른 프리셋 이름나 "비어 있음"이 아래에 적힌다.
 // usage = 이 프리셋의 id(아직 저장하지 않은 초안이면 없다). 새로 담긴 칸은 0.92배에서 살짝 넘쳤다 돌아온다.
 export function LoadCubes({
   s,
@@ -17,7 +17,7 @@ export function LoadCubes({
   usage?: string;
   label: (c: Cube) => string | null;
   disabled?: boolean;
-  onToggle: (c: Cube, held: boolean) => void;
+  onToggle: (c: Cube) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const was = useRef<Set<string> | null>(null);
@@ -41,7 +41,7 @@ export function LoadCubes({
     <div ref={ref} className="load">
       {s.cubes.map((c) => {
         const line = label(c);
-        const others = cubeList(s, c).filter((r) => r.u.id !== usage).length;
+        const other = cubeList(s, c).find((r) => r.u.id !== usage);
         return (
           <button
             key={c.slot}
@@ -51,10 +51,10 @@ export function LoadCubes({
             aria-label={`큐브 ${c.name}`}
             data-cube={c.name}
             disabled={disabled}
-            onClick={() => onToggle(c, !!line)}
+            onClick={() => onToggle(c)}
           >
             <CubeTile name={c.name} />
-            <small>{line ?? (others ? `다른 것 ${others}개` : "비어 있음")}</small>
+            <small>{line ?? other?.u.name ?? "비어 있음"}</small>
           </button>
         );
       })}
