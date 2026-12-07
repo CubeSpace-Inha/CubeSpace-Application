@@ -94,7 +94,9 @@ export function LedPalette({
       </button>
       {open && (
         <ColorAdd
-          palette={pic.palette}
+          unavailable={pic.palette.filter(
+            (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),
+          )}
           onClose={() => setOpen(false)}
           onPick={(hex) => {
             onAdd(hex);

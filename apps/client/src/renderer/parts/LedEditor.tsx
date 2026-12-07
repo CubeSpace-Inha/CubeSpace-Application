@@ -3,7 +3,7 @@ import { LedPalette } from "./LedPalette";
 import { emptyHistory, record, undo, redo, type History } from "../model/history";
 import { LedTools, type Tool } from "./LedTools";
 import { LedActions, onMac } from "./LedActions";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { frameAt, type LedPic } from "@cubespace/protocol";
 import {
   addPaletteColor,
@@ -68,7 +68,7 @@ export function LedEditor({
     [mirror, setMirror] = useState(false),
     [alt, setAlt] = useState(false);
   const stroke = useRef<symbol | null>(null),
-    colorGroup = useRef<symbol | null>(null),
+    colorGroup = useRef<{ id: symbol; original: string } | null>(null),
     root = useRef<HTMLDivElement>(null);
   const activeTool = alt ? "pick" : tool;
   const key = JSON.stringify(initial);
@@ -136,7 +136,19 @@ export function LedEditor({
     setPlay(null);
     setSt((s) => ({ ...s, frame: i }));
   };
-  const setPicked = (c: number) => setSt((s) => ({ ...s, color: c }));
+  const rememberColor = useCallback(
+    (hex: string) => {
+      if (memo.recent[0] !== hex.toUpperCase()) setMemo({ ...memo, recent: pushRecent(memo.recent, hex) });
+    },
+    [memo, setMemo],
+  );
+  const setPicked = useCallback(
+    (c: number) => {
+      setSt((s) => ({ ...s, color: c }));
+      rememberColor(pic.palette[c - 1]);
+    },
+    [pic.palette, rememberColor],
+  );
   const dirty = JSON.stringify(compactPic(pic)) !== JSON.stringify(compactPic(fresh(initial).pic));
   const travel = (forward: boolean) => {
     setPlay(null);
@@ -162,6 +174,7 @@ export function LedEditor({
       if (!alt) setTool(v ? "pen" : "erase");
       return;
     }
+    if (activeTool !== "erase") rememberColor(pic.palette[color - 1]);
     if (activeTool === "fill") {
       update((p) => fill(p, frame, i, color));
       return;
@@ -222,7 +235,7 @@ export function LedEditor({
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [pic, tool, files]);
+  }, [pic, tool, files, setPicked]);
   const openImport = (files: File[]) => {
     setPlay(null);
     setSt((s) => ({ ...s, note: "" }));
@@ -348,21 +361,26 @@ export function LedEditor({
             setPicked(n);
             setTool("pen");
           }}
-          onColorFocus={() => (colorGroup.current = Symbol())}
-          onColorBlur={() => (colorGroup.current = null)}
-          onChange={(hex) => update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current)}
+          onColorFocus={() => (colorGroup.current = { id: Symbol(), original: pic.palette[color - 1].toUpperCase() })}
+          onColorBlur={() => {
+            const hex = pic.palette[color - 1].toUpperCase();
+            if (colorGroup.current && colorGroup.current.original !== hex) rememberColor(hex);
+            colorGroup.current = null;
+          }}
+          onChange={(hex) => update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current?.id)}
           onRemove={() => update((p) => removeColor(p, color - 1))}
           onAdd={(hex) => {
             const next = addPaletteColor(pic, hex);
             if (next.index < 0) return;
             if (next.pic === pic) setPicked(next.index);
-            else
+            else {
               update(
                 () => next.pic,
                 () => ({ color: next.index }),
               );
+              rememberColor(hex);
+            }
             setTool("pen");
-            setMemo({ ...memo, recent: pushRecent(memo.recent, hex) });
           }}
         />
       </div>

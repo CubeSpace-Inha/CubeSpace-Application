@@ -13,11 +13,11 @@ function hsv(h: number, [s, v]: [number, number]) {
   return ("#" + [5, 3, 1].map(channel).join("")).toUpperCase();
 }
 export function ColorAdd({
-  palette,
+  unavailable,
   onPick,
   onClose,
 }: {
-  palette: string[];
+  unavailable: string[];
   onPick: (hex: string) => void;
   onClose: () => void;
 }) {
@@ -49,7 +49,7 @@ export function ColorAdd({
             aria-label={hex}
             style={{ background: hex }}
             aria-pressed={pending === hex}
-            disabled={palette.some((c) => c.toUpperCase() === hex)}
+            disabled={unavailable.some((c) => c.toUpperCase() === hex)}
             onClick={() => setPending(hex)}
           />
         ))}

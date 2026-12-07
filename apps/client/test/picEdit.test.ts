@@ -177,19 +177,20 @@ it("15색에서 남는 색 정리 · 최근 10색 · 대소문자 중복", () =>
   const q = addPaletteColor(p, "#abcfde");
   expect(q.index).toBe(2);
   expect(q.pic.palette.at(-1)).toBe("#ABCFDE");
-  expect(recentColors(p, [])).toHaveLength(10);
+  expect(recentColors(p, [])).toEqual([]);
   expect(recentColors(paint(q.pic, 0, 0, 1), ["#ABCFDE", "#FFFFFF"])).toEqual([
     { hex: "#ABCFDE", index: 2 },
     { hex: "#FFFFFF", index: 0 },
   ]);
   expect(pushRecent(["#abcdef", "#FFFFFF"], "#ABCDEF")).toEqual(["#ABCDEF", "#FFFFFF"]);
 });
-it("최근 색은 현재 그림의 미사용 색 중 가장 최근에 더한 색부터 보인다", () => {
-  const p = addColor(addColor(blankPic(), "#FF0000"), "#FF9900");
-  expect(recentColors(p, ["#FF9900", "#443311", "#FF0000"]).map((c) => c.hex)).toEqual([
-    "#FF9900",
-    "#FF0000",
-    "#FFFFFF",
-    "#443311",
-  ]);
+it("사용 중 색과 다른 그림의 색도 최근 사용 순서대로 중복 없이 10개까지 보인다", () => {
+  const p = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
+  const other = Array.from({ length: 10 }, (_, i) => "#" + String(i).padStart(6, "0"));
+  const history = [other[0], "#ff0000", "#FF0000", ...other.slice(1)];
+  const colors = recentColors(p, history);
+  expect(colors.map((c) => c.hex)).toEqual([other[0], "#FF0000", ...other.slice(1, 9)]);
+  expect(colors[0].index).toBe(0);
+  expect(colors[1].index).toBe(2);
+  expect(pushRecent(history, "#FF0000")).toEqual(["#FF0000", ...other.slice(0, 9)]);
 });

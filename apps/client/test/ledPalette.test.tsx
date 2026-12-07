@@ -18,8 +18,24 @@ it("추천 색을 선택하면 펜과 고른 색 변경, 칠해야 사용 중 �
   click("1행 1열");
   expect(screen.getByText("1 / 15")).toBeTruthy();
   expect(btn("색 2").getAttribute("title")).toBe("색 2 (1)");
+  expect(btn("색 #FF3B30").getAttribute("aria-pressed")).toBe("true");
+  click("색 추가");
+  expect(btn("#FFFFFF").disabled).toBe(false);
+  click("닫기");
   click("되돌리기");
   expect(btn("색 #FF3B30")).toBeTruthy();
+});
+it("원래 그림의 색도 칠하면 최근에 남고 다시 고르면 맨 앞으로 온다", () => {
+  const pic = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
+  render(<LedEditor initial={pic} onSave={() => {}} />);
+  click("1행 2열");
+  click("색 2");
+  click("채우기");
+  click("1행 3열");
+  const recent = () => screen.getAllByRole("button", { name: /^색 #/ }).map((b) => b.getAttribute("aria-label"));
+  expect(recent()).toEqual(["색 #FF0000", "색 #FFFFFF"]);
+  click("색 #FFFFFF");
+  expect(recent()).toEqual(["색 #FFFFFF", "색 #FF0000"]);
 });
 it("Esc와 닫기는 취소하고 직접 고르기에서 조절한 색을 선택한다", () => {
   const memo = vi.fn();
@@ -56,4 +72,14 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
   click("최근 색 #112233 쓰기");
   expect(within(screen.getByRole("group", { name: "고른 색" })).getByText("#112233")).toBeTruthy();
+});
+it("고른 색을 바꾸면 확정한 색만 최근에 남는다", () => {
+  render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} />);
+  const input = screen.getByLabelText("고른 색 바꾸기");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "#123456" } });
+  fireEvent.change(input, { target: { value: "#654321" } });
+  fireEvent.blur(input);
+  expect(btn("색 #654321")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "최근 색 #123456 쓰기" })).toBeNull();
 });
