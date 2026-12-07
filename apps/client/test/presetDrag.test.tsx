@@ -231,3 +231,23 @@ it.each(["/home", "/presets"])("%s에서 선이 표시된 두 항목 사이에 �
   await drop(first, 14);
   expect(order().slice(0, 3)).toEqual(["u4", "u1", "u2"]);
 });
+
+it.each(["before", "after"])("두 열에서 포인터 아래 항목의 %s 경계를 쓴다", async (edge) => {
+  await open("/home");
+  const panel = screen.getByRole("complementary", { name: "프리셋" });
+  const rows = Array.from(panel.querySelectorAll<HTMLElement>(".plist:first-of-type [data-preset-row]"));
+  rows.forEach((el, i) =>
+    vi
+      .spyOn(el, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect((i % 2) * 200, 100 + Math.floor(i / 2) * 60, 180, 60)),
+  );
+  const right = rows[1]!;
+  hold(row(/^발표 자료 프리셋/));
+  under = right.querySelector("button")!;
+  const y = edge === "before" ? 112 : 148;
+  fireEvent.pointerMove(document, { clientX: 250, clientY: y });
+  expect(right.dataset.insertEdge).toBe(edge);
+  await drop(under, y);
+  const order = Array.from(panel.querySelectorAll<HTMLElement>("[data-preset-row]"), (el) => el.dataset.presetRow);
+  expect(order.indexOf("u4")).toBe(edge === "before" ? 1 : 2);
+});

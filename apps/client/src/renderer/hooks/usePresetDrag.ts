@@ -19,6 +19,19 @@ function placementAt(el: Element | null, key: string, list: string, y: number): 
     (row) =>
       row.dataset.presetRow !== key && row.closest<HTMLElement>("[data-preset-list]")?.dataset.presetList === list,
   );
+  const hit = el?.closest<HTMLElement>("[data-preset-row]");
+  const index = hit ? rows.indexOf(hit) : -1;
+  if (hit && index >= 0) {
+    const rect = hit.getBoundingClientRect();
+    if (rect.height > 0) {
+      const before = y < rect.top + rect.height / 2;
+      return {
+        before: (before ? hit : rows[index + 1])?.dataset.presetRow ?? null,
+        anchor: hit.dataset.presetRow!,
+        edge: before ? "before" : "after",
+      };
+    }
+  }
   const next = rows.find((row) => {
     const rect = row.getBoundingClientRect();
     return y < rect.top + rect.height / 2;

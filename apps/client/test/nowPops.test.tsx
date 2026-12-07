@@ -114,6 +114,9 @@ it.each(["A", "B"])("홈에서 큐브 %s의 모드를 유지하고 오른쪽에�
   await screen.findByRole("complementary", { name: "프리셋" });
   expect(within(picker).queryByRole("button", { name: "취소" })).toBeNull();
   const after = (await api.getSnapshot()).cubes.find((c) => c.name === name)!;
+  expect(
+    screen.getByText(`큐브 ${name}에 ‘발표 자료’ 적용 · ${name === "A" ? "전체 과정" : "자료 조사"}`),
+  ).toBeTruthy();
   expect(after.mode).toBe(before.mode);
   expect(after.window).toBe(before.window);
   expect(after.settings).toEqual([{ usage: "u4", stage: name === "A" ? "all" : "research" }]);
@@ -297,4 +300,20 @@ it("큐브에 올린 뒤 130ms가 지나면 말풍선이 뜨고, 그 큐브를 �
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("프리셋 선택 중 목록 끝에서 Tab으로 취소에 돌아가고 Esc로 큐브에 복귀한다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "프리셋 변경" }));
+  const picker = screen.getByRole("complementary", { name: "큐브 B 프리셋 변경" });
+  const cancel = within(picker).getByRole("button", { name: "취소" });
+  const last = within(picker).getAllByRole("button").at(-1)!;
+  last.focus();
+  fireEvent.keyDown(last, { key: "Tab" });
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.keyDown(cancel, { key: "Tab", shiftKey: true });
+  expect(document.activeElement).toBe(last);
+  fireEvent.keyDown(last, { key: "Escape" });
+  expect(document.activeElement?.getAttribute("data-cube")).toBe("B");
 });

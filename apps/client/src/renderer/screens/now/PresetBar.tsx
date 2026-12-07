@@ -69,7 +69,8 @@ export function PresetBar({
     setBusy(true);
     try {
       await api.selectCubePreset(target.slot, u.id, stage);
-      toast(`큐브 ${target.name}의 AI 프리셋을 ‘${u.name}’로 설정했어요`);
+      const scope = u.stages.find((item) => item.key === stage)?.title ?? "전체 과정";
+      toast(`큐브 ${target.name}에 ‘${u.name}’ 적용 · ${scope}`);
       if (bar?.isConnected && bar.dataset.target === target.mac4) onClose();
     } catch (error) {
       toast(errText(error));
@@ -164,7 +165,16 @@ export function PresetBar({
       className={target ? "pside choosing-preset" : "pside"}
       aria-label={target ? `큐브 ${target.name} 프리셋 변경` : "프리셋"}
       onKeyDown={(e) => {
-        if (target && e.key === "Escape" && !busy) onClose();
+        if (!target) return;
+        if (e.key === "Escape" && !busy && !drag.on) onClose();
+        if (e.key !== "Tab") return;
+        const buttons = e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (e.target === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first)?.focus();
+        }
       }}
     >
       <div ref={ref} className="pscroll" data-target={target?.mac4}>
