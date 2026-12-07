@@ -51,7 +51,7 @@ export function draftFrom(
   }
   const name = typeof r.name === "string" ? r.name.trim().slice(0, NAME_MAX).trim() : "";
   return {
-    name: name || purpose.trim().slice(0, 18),
+    name: name || purpose.trim().slice(0, 18).trim(),
     purpose,
     frame: frame.id,
     priorities: texts(r.priorities, PRIORITY_MAX, PRIORITY_COUNT),

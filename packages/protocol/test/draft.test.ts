@@ -53,6 +53,11 @@ it("이름이 비면 용도 글의 앞 18자", () => {
   expect(draftFrom(DEFAULT_FRAMES, r, "나".repeat(30), "big", SKILLS)!.name).toBe("나".repeat(18));
 });
 
+it("용도 글로 지은 이름은 18자에서 자른 뒤 끝 공백이 없다", () => {
+  const r = { ...good(), name: "" };
+  expect(draftFrom(DEFAULT_FRAMES, r, `${"나".repeat(17)} 다음 말`, "big", SKILLS)!.name).toBe("나".repeat(17));
+});
+
 it("할 일이 빈 과정은 null", () => {
   const r = good();
   r.stages[1]!.tasks = ["  "];

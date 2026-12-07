@@ -161,4 +161,33 @@ describe("초안과 클라우드", () => {
     expect(calls.fb).toHaveLength(1);
     expect(calls.fb[0]!.items).toEqual([{ skill: "s1", kind: "good", version: 2 }]);
   });
+
+  it("서버 초안을 고치지 않고 저장하면 평가의 edited가 false다", async () => {
+    // 이름이 비어 용도 글 앞 18자로 짓고, 그 18번째 글자가 공백이다
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res({ ...serverDraft(skillId), name: "" })) });
+    const r = await make(cloud);
+    const d = await r.api.draftUsage(`${"가".repeat(17)} 나머지 용도`, "big");
+    expect(d.from).toBe("server");
+    const id = await r.api.saveUsage(d);
+    r.store.change((s) => {
+      s.cubes[1]!.mode = "ai";
+      s.cubes[1]!.ai = {
+        phase: "done",
+        task: "일",
+        step: 6,
+        usage: id,
+        stage: "all",
+        name: "프리셋",
+        frame: d.frame,
+        frameVersion: 1,
+        stages: [],
+        at: 0,
+        flow: [],
+        workDir: "/work",
+        read: [{ id: "s1", version: 2 }],
+      };
+    });
+    await r.api.sendFeedback(1, [{ skill: "s1", kind: "good" }]);
+    expect(calls.fb[0]).toMatchObject({ planId: "plan1", edited: false });
+  });
 });
