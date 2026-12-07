@@ -71,3 +71,12 @@ it("채우기와 스포이트, 사용 중 색 단축키, 저장 시 팔레트 �
   expect(save.mock.calls[0][0].palette).toEqual(["#FF0000"]);
   expect(save.mock.calls[0][0].frames[0].px[0]).toBe(1);
 });
+it("스포이트로 누른 채 옆 칸으로 움직여도 칠하지 않는다", () => {
+  render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} />);
+  click("스포이트");
+  fireEvent.mouseDown(cell(1));
+  fireEvent.mouseEnter(cell(2), { buttons: 1 });
+  fireEvent.mouseUp(window);
+  expect(cell(2).style.background).toBe("");
+  expect(btn("되돌리기").disabled).toBe(true);
+});

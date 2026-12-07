@@ -310,7 +310,7 @@ export function LedEditor({
                 }}
                 onMouseDown={(e) => {
                   if (e.button !== 0) return;
-                  stroke.current = Symbol();
+                  stroke.current = activeTool === "pen" || activeTool === "erase" ? Symbol() : null;
                   draw(i, stroke.current);
                 }}
                 onMouseEnter={(e) => {

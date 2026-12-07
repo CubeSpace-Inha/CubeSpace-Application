@@ -158,8 +158,13 @@ export function recentColors(p: LedPic, recent: readonly string[]) {
   const used = usedColors(p),
     palette = p.palette.map(upper);
   const unused = palette.map((hex, i) => ({ hex, index: i + 1 })).filter((item) => !used.includes(item.index));
+  const ordered = [...new Set(recent.map(upper))];
+  const rank = (hex: string) => {
+    const i = ordered.indexOf(hex);
+    return i < 0 ? ordered.length : i;
+  };
   return [
-    ...unused,
-    ...[...new Set(recent.map(upper))].filter((c) => !palette.includes(c)).map((hex) => ({ hex, index: 0 })),
+    ...unused.sort((a, b) => rank(a.hex) - rank(b.hex)),
+    ...ordered.filter((c) => !palette.includes(c)).map((hex) => ({ hex, index: 0 })),
   ].slice(0, 10);
 }

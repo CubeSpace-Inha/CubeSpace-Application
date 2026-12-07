@@ -184,3 +184,12 @@ it("15색에서 남는 색 정리 · 최근 10색 · 대소문자 중복", () =>
   ]);
   expect(pushRecent(["#abcdef", "#FFFFFF"], "#ABCDEF")).toEqual(["#ABCDEF", "#FFFFFF"]);
 });
+it("최근 색은 현재 그림의 미사용 색 중 가장 최근에 더한 색부터 보인다", () => {
+  const p = addColor(addColor(blankPic(), "#FF0000"), "#FF9900");
+  expect(recentColors(p, ["#FF9900", "#443311", "#FF0000"]).map((c) => c.hex)).toEqual([
+    "#FF9900",
+    "#FF0000",
+    "#FFFFFF",
+    "#443311",
+  ]);
+});
