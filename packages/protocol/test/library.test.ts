@@ -268,4 +268,18 @@ describe("compatible", () => {
     const v2 = next((l) => (l.skills[0]!.version = 2));
     expect(compatible(v2, base)).toBe(false);
   });
+  it("틀 version이 2에서 1로 줄면 맞지 않다", () => {
+    const v2 = next((l) => (l.frames[0]!.version = 2));
+    const v1 = next((l) => (l.frames[0]!.version = 1));
+    expect(compatible(v2, v1)).toBe(false);
+    expect(compatible(v1, v2)).toBe(true);
+  });
+  it("틀 크기가 바뀌면 parseLibrary가 받아도 맞지 않다", () => {
+    // quick을 big으로 바꾸고 다른 small 틀을 더하면 라이브러리 모양은 올바르다
+    const frames = structuredClone(DEFAULT_FRAMES).map((f) => (f.id === "quick" ? { ...f, size: "big" } : f));
+    const q2 = { ...structuredClone(DEFAULT_FRAMES.find((f) => f.id === "quick")!), id: "q2" };
+    const resized = parseLibrary(lib({ frames: [...frames, q2] }));
+    expect(resized).not.toBeNull();
+    expect(compatible(base, resized!)).toBe(false);
+  });
 });

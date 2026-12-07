@@ -1,8 +1,9 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_FRAMES, parseLibrary, type Library, type Usage } from "@cubespace/protocol";
+import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Usage } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import serverLibrary from "../../server/library/library.json";
 import { createLibrary, DEFAULT_LIBRARY, LIBRARY_FILE } from "../src/library";
 import { createStore } from "../src/store";
 
@@ -46,6 +47,13 @@ describe("기본본", () => {
   it("DEFAULT_LIBRARY는 parseLibrary를 통과한다", () => {
     expect(parseLibrary(DEFAULT_LIBRARY)).toEqual(DEFAULT_LIBRARY);
     expect(DEFAULT_LIBRARY.version).toBe("default");
+  });
+
+  // 앱 기본본이 서버가 내는 라이브러리보다 앞서면 모든 설치가 서버 판을 조용히 버린다
+  it("서버가 내는 library.json은 기본본과 맞다", () => {
+    const server = parseLibrary({ version: "x", ...serverLibrary });
+    expect(server).not.toBeNull();
+    expect(compatible(DEFAULT_LIBRARY, server!)).toBe(true);
   });
 });
 
