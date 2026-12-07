@@ -1,6 +1,6 @@
 import type { ImageFrame } from "../model/imageToPic";
 
-const SIDE = 64; // 8 × 8로 줄일 거라 이 크기면 충분하다
+const MAX_SIDE = 512; // 확대할 여유를 두면서 장마다 보관할 픽셀 수를 제한한다
 
 type DecoderLike = {
   tracks: { ready: Promise<void>; selectedTrack?: { frameCount: number } };
@@ -9,14 +9,15 @@ type DecoderLike = {
 };
 type DecoderCtor = new (init: { data: ArrayBuffer; type: string }) => DecoderLike;
 
-function draw(src: CanvasImageSource): Uint8ClampedArray {
+function draw(src: CanvasImageSource, w: number, h: number, ms: number): ImageFrame {
   const canvas = document.createElement("canvas");
-  canvas.width = SIDE;
-  canvas.height = SIDE;
+  const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const width = (canvas.width = Math.max(1, Math.round(w * scale)));
+  const height = (canvas.height = Math.max(1, Math.round(h * scale)));
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("canvas");
-  ctx.drawImage(src, 0, 0, SIDE, SIDE);
-  return ctx.getImageData(0, 0, SIDE, SIDE).data;
+  ctx.drawImage(src, 0, 0, width, height);
+  return { rgba: ctx.getImageData(0, 0, width, height).data, width, height, ms };
 }
 
 // ImageDecoder가 있으면 움직이는 그림의 여러 장을, 없으면 첫 장만 읽는다
@@ -25,20 +26,22 @@ export async function readImageFrames(file: File): Promise<ImageFrame[]> {
   if (Decoder) {
     try {
       const dec = new Decoder({ data: await file.arrayBuffer(), type: file.type });
-      await dec.tracks.ready;
-      const count = Math.min(16, dec.tracks.selectedTrack?.frameCount ?? 1);
       const frames: ImageFrame[] = [];
-      for (let i = 0; i < count; i++) {
-        const { image } = await dec.decode({ frameIndex: i });
-        frames.push({
-          rgba: draw(image),
-          width: SIDE,
-          height: SIDE,
-          ms: Math.round((image.duration ?? 0) / 1000),
-        });
-        image.close();
+      try {
+        await dec.tracks.ready;
+        const count = Math.min(16, dec.tracks.selectedTrack?.frameCount ?? 1);
+
+        for (let i = 0; i < count; i++) {
+          const { image } = await dec.decode({ frameIndex: i });
+          try {
+            frames.push(draw(image, image.displayWidth, image.displayHeight, Math.round((image.duration ?? 0) / 1000)));
+          } finally {
+            image.close();
+          }
+        }
+      } finally {
+        dec.close();
       }
-      dec.close();
       if (frames.length) return frames;
     } catch {
       // 디코더가 이 형식을 못 읽으면 아래 <img> 길로 간다
@@ -50,7 +53,7 @@ export async function readImageFrames(file: File): Promise<ImageFrame[]> {
     const img = new Image();
     img.src = url;
     await img.decode();
-    return [{ rgba: draw(img), width: SIDE, height: SIDE, ms: 0 }];
+    return [draw(img, img.naturalWidth, img.naturalHeight, 0)];
   } finally {
     URL.revokeObjectURL(url);
   }
