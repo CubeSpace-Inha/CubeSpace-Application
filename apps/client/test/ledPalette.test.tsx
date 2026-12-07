@@ -64,7 +64,12 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
   click("색 2");
   click("기존 색 교체");
   expect(screen.getByRole("dialog", { name: "기존 색 교체" }).tagName).toBe("DIV");
+  expect(screen.getByRole("img", { name: "기존 색 #FF0000" }).style.backgroundColor).toBe("rgb(255, 0, 0)");
+  expect(screen.getByRole("img", { name: "새 색 미선택" })).toBeTruthy();
+  expect(btn("교체").disabled).toBe(true);
   click("#FF9500");
+  expect(screen.getByRole("img", { name: "새 색 #FF9500" }).style.backgroundColor).toBe("rgb(255, 149, 0)");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
   click("닫기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
   click("기존 색 교체");

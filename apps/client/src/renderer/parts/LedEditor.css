@@ -540,6 +540,36 @@
 .ledColorAdd header {
   justify-content: space-between;
 }
+.ledReplacePreview {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding-block: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink2);
+}
+.ledReplacePreview > div {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.ledReplacePreview i {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.ledReplacePreview i[data-empty] {
+  border: 1px dashed var(--muted);
+}
+.ledReplacePreview code {
+  font-size: 10px;
+  color: var(--muted);
+}
+.ledColorAdd footer button:only-child {
+  width: 100%;
+}
 .ledColorAdd header button {
   width: 22px;
   height: 22px;

@@ -46,7 +46,7 @@ export function ColorAdd({
   }, [onClose]);
   const title = initial ? "기존 색 교체" : "칠할 색 고르기";
   const [custom, setCustom] = useState(false),
-    [pending, setPending] = useState<string | null>(initial ?? null),
+    [pending, setPending] = useState<string | null>(null),
     [picker, setPicker] = useState(() => (initial ? toHsv(initial) : { h: 210, sv: [0.8, 0.9] as [number, number] }));
   return (
     <div className="ledColorAdd" ref={ref} role="dialog" aria-label={title}>
@@ -56,6 +56,26 @@ export function ColorAdd({
           <LedIcon name="close" size={12} />
         </button>
       </header>
+      {initial && (
+        <div className="ledReplacePreview">
+          <div>
+            <span>기존 색</span>
+            <i role="img" aria-label={`기존 색 ${initial}`} style={{ backgroundColor: initial }} />
+            <code>{initial}</code>
+          </div>
+          <LedIcon name="arrowRight" size={16} />
+          <div>
+            <span>새 색</span>
+            <i
+              role="img"
+              aria-label={`새 색 ${pending ?? "미선택"}`}
+              style={{ backgroundColor: pending ?? undefined }}
+              data-empty={!pending || undefined}
+            />
+            <code>{pending ?? "미선택"}</code>
+          </div>
+        </div>
+      )}
       <div className="ledSamples">
         {NEXT_COLORS.map((hex) => (
           <button
@@ -87,10 +107,14 @@ export function ColorAdd({
         />
       )}
       <footer>
-        <i style={{ background: pending ?? "var(--sunk)" }} />
-        <span>{pending ?? "—"}</span>
+        {!initial && (
+          <>
+            <i style={{ background: pending ?? "var(--sunk)" }} />
+            <span>{pending ?? "—"}</span>
+          </>
+        )}
         <button
-          disabled={!pending}
+          disabled={!pending || pending === initial}
           onClick={() => {
             if (pending) onPick(pending);
           }}
