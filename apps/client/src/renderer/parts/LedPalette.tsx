@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { LedPic } from "@cubespace/protocol";
 import { recentColors, usedColors } from "../model/picEdit";
 import { ColorAdd } from "./ColorAdd";
@@ -10,40 +10,31 @@ type Props = {
   recent: string[];
   onPick: (n: number) => void;
   onChange: (hex: string) => void;
-  onColorFocus: () => void;
-  onColorBlur: () => void;
   onRemove: () => void;
   onAdd: (hex: string) => void;
 };
-export function LedPalette({
-  pic,
-  color,
-  erasing,
-  recent,
-  onPick,
-  onChange,
-  onColorFocus,
-  onColorBlur,
-  onRemove,
-  onAdd,
-}: Props) {
-  const [open, setOpen] = useState(false);
+export function LedPalette({ pic, color, erasing, recent, onPick, onChange, onRemove, onAdd }: Props) {
+  const [open, setOpen] = useState<"edit" | "add" | null>(null);
+  const swatch = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(null);
+    if (open === "edit") requestAnimationFrame(() => swatch.current?.focus({ preventScroll: true }));
+  };
   const hex = pic.palette[color - 1].toUpperCase(),
     used = usedColors(pic),
     extras = recentColors(pic, recent);
   return (
     <section className="ledPalette" aria-label="팔레트">
       <div className="ledCurrent" role="group" aria-label="고른 색">
-        <label style={{ background: hex }}>
-          <input
-            type="color"
-            value={hex.toLowerCase()}
-            aria-label="고른 색 바꾸기"
-            onFocus={onColorFocus}
-            onBlur={onColorBlur}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        </label>
+        <button
+          ref={swatch}
+          className="ledSwatch"
+          style={{ background: hex }}
+          aria-label="고른 색 바꾸기"
+          aria-haspopup="dialog"
+          aria-expanded={open === "edit"}
+          onClick={() => setOpen("edit")}
+        />
         <span>
           고른 색<strong>{hex}</strong>
         </span>
@@ -86,21 +77,28 @@ export function LedPalette({
       <button
         className="ledColorPlus"
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={open === "add"}
         disabled={used.length === 15}
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen(open === "add" ? null : "add")}
       >
         <LedIcon name="plus" size={12} />색 추가
       </button>
       {open && (
         <ColorAdd
-          unavailable={pic.palette.filter(
-            (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),
-          )}
-          onClose={() => setOpen(false)}
+          key={open}
+          initial={open === "edit" ? hex : undefined}
+          unavailable={
+            open === "edit"
+              ? []
+              : pic.palette.filter(
+                  (_, i) => i + 1 === color || used.includes(i + 1) || extras.some((c) => c.index === i + 1),
+                )
+          }
+          onClose={close}
           onPick={(hex) => {
-            onAdd(hex);
-            setOpen(false);
+            if (open === "edit") onChange(hex);
+            else onAdd(hex);
+            close();
           }}
         />
       )}

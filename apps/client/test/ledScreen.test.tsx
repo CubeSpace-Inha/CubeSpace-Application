@@ -297,7 +297,7 @@ it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다",
   click("선택");
   await pickItem("찾는 중");
   click("최근 색 #AF52DE 쓰기");
-  expect(screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기").value).toBe("#af52de");
+  expect(within(screen.getByRole("group", { name: "고른 색" })).getByText("#AF52DE")).toBeTruthy();
 });
 
 it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 버리고 이동을 구분한다", async () => {

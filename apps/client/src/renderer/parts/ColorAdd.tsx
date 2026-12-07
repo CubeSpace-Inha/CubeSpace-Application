@@ -12,32 +12,67 @@ function hsv(h: number, [s, v]: [number, number]) {
   };
   return ("#" + [5, 3, 1].map(channel).join("")).toUpperCase();
 }
+function toHsv(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const v = Math.max(r, g, b),
+    delta = v - Math.min(r, g, b);
+  let h = 0;
+  if (delta) {
+    if (v === r) h = (g - b) / delta;
+    else if (v === g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+  }
+  return { h: (h * 60 + 360) % 360, sv: [v ? delta / v : 0, v] as [number, number] };
+}
 export function ColorAdd({
+  initial,
   unavailable,
   onPick,
   onClose,
 }: {
+  initial?: string;
   unavailable: string[];
   onPick: (hex: string) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement | HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog instanceof HTMLDialogElement) {
+      if (dialog.showModal) dialog.showModal();
+      else dialog.open = true;
+      return () => dialog.close?.();
+    }
+  }, []);
   useDialogFocus(ref, onClose);
   useEffect(() => {
+    if (initial) return;
     const outside = (e: PointerEvent) => {
       if (e.target instanceof Node && !ref.current?.parentElement?.contains(e.target)) onClose();
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [onClose]);
-  const [custom, setCustom] = useState(false),
-    [pending, setPending] = useState<string | null>(null),
-    [hue, setHue] = useState(210),
-    [sv, setSv] = useState<[number, number]>([0.8, 0.9]);
+  }, [initial, onClose]);
+  const title = initial ? "고른 색 바꾸기" : "색 추가";
+  const Container = initial ? "dialog" : "div";
+  const [custom, setCustom] = useState(!!initial),
+    [pending, setPending] = useState<string | null>(initial ?? null),
+    [picker, setPicker] = useState(() => (initial ? toHsv(initial) : { h: 210, sv: [0.8, 0.9] as [number, number] }));
   return (
-    <div className="ledColorAdd" ref={ref} role="dialog" aria-label="색 추가">
+    <Container
+      className="ledColorAdd"
+      ref={(el: HTMLDivElement | HTMLDialogElement | null) => {
+        ref.current = el;
+      }}
+      role="dialog"
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+    >
       <header>
-        <b>색 추가</b>
+        <b>{title}</b>
         <button aria-label="닫기" onClick={onClose}>
           <LedIcon name="close" size={12} />
         </button>
@@ -50,7 +85,10 @@ export function ColorAdd({
             style={{ background: hex }}
             aria-pressed={pending === hex}
             disabled={unavailable.some((c) => c.toUpperCase() === hex)}
-            onClick={() => setPending(hex)}
+            onClick={() => {
+              setPending(hex);
+              setPicker(toHsv(hex));
+            }}
           />
         ))}
       </div>
@@ -61,11 +99,10 @@ export function ColorAdd({
       </button>
       {custom && (
         <HsvPicker
-          hue={hue}
-          sv={sv}
+          hue={picker.h}
+          sv={picker.sv}
           onChange={(h, v) => {
-            setHue(h);
-            setSv(v);
+            setPicker({ h, sv: v });
             setPending(hsv(h, v));
           }}
         />
@@ -82,6 +119,6 @@ export function ColorAdd({
           선택
         </button>
       </footer>
-    </div>
+    </Container>
   );
 }

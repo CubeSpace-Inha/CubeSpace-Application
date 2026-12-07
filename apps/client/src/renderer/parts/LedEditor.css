@@ -39,7 +39,7 @@
   gap: 4px;
   padding: 16px;
   width: 100%;
-  max-width: 320px;
+  max-width: none;
   aspect-ratio: 1;
   box-sizing: border-box;
   border-radius: 28px;
@@ -435,7 +435,7 @@
 .ledCurrent {
   gap: 8px;
 }
-.ledCurrent label {
+.ledCurrent .ledSwatch {
   position: relative;
   width: 34px;
   height: 34px;
@@ -446,18 +446,10 @@
     0 0 0 2px var(--raise),
     0 0 0 4px var(--accent);
 }
-.ledCurrent label:focus-within,
+.ledCurrent .ledSwatch:focus-visible,
 .ledSv:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-}
-.ledCurrent input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
 }
 .ledCurrent span {
   flex: 1;
@@ -472,7 +464,7 @@
     monospace;
   color: var(--ink);
 }
-.ledCurrent button,
+.ledCurrent button:not(.ledSwatch),
 .ledColorAdd header button {
   width: 26px;
   height: 26px;
@@ -667,7 +659,9 @@
 .ledEd[data-layout="screen"] .ledBench {
   flex: 1;
   display: grid;
-  grid-template: "tools stage preview" auto "tools stage palette" auto / auto minmax(0, 400px) 168px;
+  grid-template:
+    "tools stage preview" auto "tools stage palette" auto / auto minmax(0, min(520px, calc(100dvh - 156px)))
+    168px;
   align-items: center;
   place-content: center;
   gap: 16px 20px;
@@ -688,7 +682,7 @@
 }
 .ledEd[data-layout="screen"] .ledGrid {
   width: 100%;
-  max-width: 400px;
+  max-width: none;
   gap: 5px;
   padding: 18px;
   border-radius: 32px;
@@ -844,4 +838,68 @@
   .ledEd[data-layout="screen"] .ledFrameStrip {
     flex-basis: 70%;
   }
+}
+
+.ledCanvasWindow {
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  aspect-ratio: 1;
+}
+.ledEd[data-layout="screen"] .ledCanvasWindow {
+  max-width: none;
+}
+.ledCanvasWindow[data-zoomed] {
+  overflow: auto;
+  border-radius: 12px;
+}
+.ledCanvasWindow .ledGrid {
+  margin-inline: auto;
+}
+.ledZoom {
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--sunk);
+  padding: 2px;
+}
+.ledZoom button {
+  min-width: 30px;
+  height: 26px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink);
+  border-radius: 6px;
+}
+.ledZoom button:nth-child(2) {
+  min-width: 50px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ledZoom button:hover:not(:disabled) {
+  background: var(--raise);
+}
+.ledZoom button:disabled {
+  color: var(--faint);
+}
+dialog.ledColorAdd {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(260px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  padding: 16px;
+  color: var(--ink);
+  background: var(--raise);
+}
+dialog.ledColorAdd::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+dialog.ledColorAdd header button {
+  width: 30px;
+  height: 30px;
+  background: var(--sunk);
 }

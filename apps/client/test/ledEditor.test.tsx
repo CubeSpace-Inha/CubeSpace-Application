@@ -441,8 +441,7 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
   pick([file("red.png")]);
   await confirmImport();
   await screen.findByText("이미지 1장을 1장에 넣었어요.");
-  const input = screen.getByLabelText<HTMLInputElement>("고른 색 바꾸기");
-  expect(input.value).toMatch(/^#[0-9a-f]{6}$/);
+  expect(within(screen.getByRole("group", { name: "고른 색" })).getByText(/^#[0-9A-F]{6}$/)).toBeTruthy();
   fireEvent.click(btn("저장"));
   expect(onSave).toHaveBeenCalledTimes(1);
 });
@@ -515,4 +514,13 @@ it("판은 한 번만 탭으로 진입하고 방향키로 경계 안에서 이�
     fireEvent.keyDown(document.activeElement!, { key });
   expect(document.activeElement).toBe(cells[9]);
   expect(cells[9].tabIndex).toBe(0);
+});
+
+it("확대와 축소는 그림을 바꾸지 않고 기본 배율로 돌아간다", () => {
+  render(<LedEditor initial={null} layout="screen" onSave={() => {}} />);
+  fireEvent.click(btn("확대"));
+  expect(screen.getByText("125%")).toBeTruthy();
+  fireEvent.click(btn("축소"));
+  expect(screen.getByText("100%")).toBeTruthy();
+  expect(screen.queryByText("저장 안 함")).toBeNull();
 });

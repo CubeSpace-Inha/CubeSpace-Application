@@ -58,12 +58,14 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
   const p = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
   render(<LedEditor initial={p} memo={{ ...DEFAULT_MEMO, recent: ["#112233"] }} onSave={() => {}} />);
   click("색 2");
-  const input = screen.getByLabelText("고른 색 바꾸기");
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: "#123456" } });
-  fireEvent.change(input, { target: { value: "#654321" } });
-  fireEvent.blur(input);
-  expect(btn("1행 1열").style.background).toBe("rgb(101, 67, 33)");
+  click("고른 색 바꾸기");
+  click("#FF9500");
+  click("닫기");
+  expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
+  click("고른 색 바꾸기");
+  click("#007AFF");
+  click("선택");
+  expect(btn("1행 1열").style.background).toBe("rgb(0, 122, 255)");
   click("되돌리기");
   expect(btn("1행 1열").style.background).toBe("rgb(255, 0, 0)");
   click("이 색 빼기");
@@ -75,11 +77,10 @@ it("색 변경 · 색 빼기는 그림에 적용되고 되돌아간다. 최근 �
 });
 it("고른 색을 바꾸면 확정한 색만 최근에 남는다", () => {
   render(<LedEditor initial={paint(blankPic(), 0, 0, 1)} onSave={() => {}} />);
-  const input = screen.getByLabelText("고른 색 바꾸기");
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: "#123456" } });
-  fireEvent.change(input, { target: { value: "#654321" } });
-  fireEvent.blur(input);
-  expect(btn("색 #654321")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "최근 색 #123456 쓰기" })).toBeNull();
+  click("고른 색 바꾸기");
+  click("#FF9500");
+  click("#007AFF");
+  click("선택");
+  expect(btn("색 #007AFF")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "최근 색 #FF9500 쓰기" })).toBeNull();
 });

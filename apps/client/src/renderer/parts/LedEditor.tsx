@@ -72,7 +72,6 @@ export function LedEditor({
     [mirror, setMirror] = useState(false),
     [alt, setAlt] = useState(false);
   const stroke = useRef<symbol | null>(null),
-    colorGroup = useRef<{ id: symbol; original: string } | null>(null),
     root = useRef<HTMLDivElement>(null);
   const activeTool = alt ? "pick" : tool;
   const key = JSON.stringify(initial);
@@ -84,6 +83,7 @@ export function LedEditor({
   const setMemo = onMemo ?? setLocalMemo;
   const onion = memo.onion;
   const playing = play !== null;
+  const [zoom, setZoom] = useState(100);
   const [focusCell, setFocusCell] = useState(0);
   const [dragging, setDragging] = useState(false);
   // 그림의 내용이 바뀌면 안쪽 상태를 새로 시작한다(렌더 중 조정이라 effect가 필요 없다). 같은 내용의 새 객체
@@ -322,61 +322,80 @@ export function LedEditor({
         )}
         <LedTools tool={activeTool} mirror={mirror} onTool={setTool} onMirror={() => setMirror(!mirror)} />
         <div className="ledStage">
-          <div className="ledGrid" role="group" aria-label="8 × 8 칠하는 판" data-playing={playing ? "" : undefined}>
-            {f.px.map((v, i) => (
-              <button
-                key={i}
-                type="button"
-                className="ledCell"
-                tabIndex={i === focusCell ? 0 : -1}
-                onFocus={() => setFocusCell(i)}
-                onKeyDown={(e) => {
-                  const col = i % 8;
-                  let next: number;
-                  switch (e.key) {
-                    case "ArrowLeft":
-                      next = col > 0 ? i - 1 : i;
-                      break;
-                    case "ArrowRight":
-                      next = col < 7 ? i + 1 : i;
-                      break;
-                    case "ArrowUp":
-                      next = Math.max(col, i - 8);
-                      break;
-                    case "ArrowDown":
-                      next = Math.min(56 + col, i + 8);
-                      break;
-                    default:
-                      return;
-                  }
-                  e.preventDefault();
-                  (e.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus();
-                }}
-                aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
-                data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
-                style={{
-                  boxShadow: v !== 0 ? `0 0 ${layout === "screen" ? 9 : 8}px ${pic.palette[v - 1]}` : undefined,
-                  background:
-                    v !== 0
-                      ? pic.palette[v - 1]
-                      : ghost && ghost[i] > 0
-                        ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
-                        : undefined,
-                }}
-                onMouseDown={(e) => {
-                  if (e.button !== 0) return;
-                  stroke.current = activeTool === "pen" || activeTool === "erase" ? Symbol() : null;
-                  draw(i, stroke.current);
-                }}
-                onMouseEnter={(e) => {
-                  if (e.buttons === 1 && stroke.current && (activeTool === "pen" || activeTool === "erase"))
+          <div className="ledCanvasWindow" data-zoomed={zoom > 100 || undefined}>
+            <div
+              style={{ width: zoom + "%" }}
+              className="ledGrid"
+              role="group"
+              aria-label="8 × 8 칠하는 판"
+              data-playing={playing ? "" : undefined}
+            >
+              {f.px.map((v, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className="ledCell"
+                  tabIndex={i === focusCell ? 0 : -1}
+                  onFocus={() => setFocusCell(i)}
+                  onKeyDown={(e) => {
+                    const col = i % 8;
+                    let next: number;
+                    switch (e.key) {
+                      case "ArrowLeft":
+                        next = col > 0 ? i - 1 : i;
+                        break;
+                      case "ArrowRight":
+                        next = col < 7 ? i + 1 : i;
+                        break;
+                      case "ArrowUp":
+                        next = Math.max(col, i - 8);
+                        break;
+                      case "ArrowDown":
+                        next = Math.min(56 + col, i + 8);
+                        break;
+                      default:
+                        return;
+                    }
+                    e.preventDefault();
+                    (e.currentTarget.parentElement?.children[next] as HTMLButtonElement)?.focus();
+                  }}
+                  aria-label={`${Math.floor(i / 8) + 1}행 ${(i % 8) + 1}열`}
+                  data-ghost={ghost && v === 0 && ghost[i] > 0 ? "" : undefined}
+                  style={{
+                    boxShadow: v !== 0 ? `0 0 ${layout === "screen" ? 9 : 8}px ${pic.palette[v - 1]}` : undefined,
+                    background:
+                      v !== 0
+                        ? pic.palette[v - 1]
+                        : ghost && ghost[i] > 0
+                          ? pic.palette[ghost[i] - 1] + GHOST_ALPHA // 화면 표시뿐, 저장 그림에는 넣지 않는다
+                          : undefined,
+                  }}
+                  onMouseDown={(e) => {
+                    if (e.button !== 0) return;
+                    stroke.current = activeTool === "pen" || activeTool === "erase" ? Symbol() : null;
                     draw(i, stroke.current);
-                }}
-                onClick={(e) => {
-                  if (e.detail === 0) draw(i, null);
-                }}
-              />
-            ))}
+                  }}
+                  onMouseEnter={(e) => {
+                    if (e.buttons === 1 && stroke.current && (activeTool === "pen" || activeTool === "erase"))
+                      draw(i, stroke.current);
+                  }}
+                  onClick={(e) => {
+                    if (e.detail === 0) draw(i, null);
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="ledZoom" role="group" aria-label="편집판 배율">
+            <button aria-label="축소" disabled={zoom <= 75} onClick={() => setZoom((z) => Math.max(75, z - 25))}>
+              −
+            </button>
+            <button aria-label="기본 배율로" title="기본 배율로" onClick={() => setZoom(100)}>
+              {zoom}%
+            </button>
+            <button aria-label="확대" disabled={zoom >= 200} onClick={() => setZoom((z) => Math.min(200, z + 25))}>
+              +
+            </button>
           </div>
           <span className="ledCaption">
             {playing && (
@@ -403,13 +422,11 @@ export function LedEditor({
             setPicked(n);
             setTool("pen");
           }}
-          onColorFocus={() => (colorGroup.current = { id: Symbol(), original: pic.palette[color - 1].toUpperCase() })}
-          onColorBlur={() => {
-            const hex = pic.palette[color - 1].toUpperCase();
-            if (colorGroup.current && colorGroup.current.original !== hex) rememberColor(hex);
-            colorGroup.current = null;
+          onChange={(hex) => {
+            if (hex.toUpperCase() === pic.palette[color - 1].toUpperCase()) return;
+            update((p) => setColor(p, color - 1, hex));
+            rememberColor(hex);
           }}
-          onChange={(hex) => update((p) => setColor(p, color - 1, hex), undefined, colorGroup.current?.id)}
           onRemove={() => update((p) => removeColor(p, color - 1))}
           onAdd={(hex) => {
             const next = addPaletteColor(pic, hex);
