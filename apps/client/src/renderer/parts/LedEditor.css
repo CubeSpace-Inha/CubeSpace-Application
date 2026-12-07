@@ -119,6 +119,7 @@
   align-items: flex-start;
   gap: inherit;
   min-width: 0;
+  transform: translateY(4px);
 }
 .ledThumbs {
   flex: 1;
