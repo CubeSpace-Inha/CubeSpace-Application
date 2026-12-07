@@ -410,6 +410,7 @@ describe("저장 파일", () => {
       installed: true,
       access: "read",
       license: null,
+      version: 0,
     });
     attachPersist(store, dir);
     store.change((s) => (s.skills = [skill("frontend-design", "list"), skill("my-notes", "pc")]));
@@ -542,6 +543,7 @@ describe("저장 파일", () => {
       installed: true,
       access: "write",
       license: null,
+      version: 0,
     };
     // 큐브 A에 [좋은/all, 나쁜/all], 내 PC 스킬 하나, lift: close를 저장한 파일을 bad로 망가뜨린다
     type Raw = Persisted & Record<string, unknown>;

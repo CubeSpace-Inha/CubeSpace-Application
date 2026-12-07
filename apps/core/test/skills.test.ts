@@ -3,14 +3,15 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createSkills, LIST, rawUrl, skillHash, type ListItem } from "../src/skills";
+import type { Library, LibSkill } from "@cubespace/protocol";
+import { createSkills, rawUrl, skillHash, VERSIONS_FILE } from "../src/skills";
 import { createStore } from "../src/store";
 
 const FILES = [
   { path: "SKILL.md", text: "본문" },
   { path: "ref/x.md", text: "참고" },
 ];
-const item: ListItem = {
+const item: LibSkill = {
   id: "t-good",
   name: "good",
   desc: "설명",
@@ -21,9 +22,11 @@ const item: ListItem = {
   sha256: skillHash(FILES),
   access: "read",
   license: "MIT",
+  version: 1,
 };
-const bad: ListItem = { ...item, id: "t-bad", sha256: "0".repeat(64) };
+const bad: LibSkill = { ...item, id: "t-bad", sha256: "0".repeat(64) };
 
+let lib: Library;
 let dir: string;
 let home: string;
 let fetched: string[];
@@ -31,7 +34,13 @@ let fetchText: (url: string) => Promise<string>;
 const store = () => createStore();
 
 function make(st = store()) {
-  const skills = createSkills({ dataDir: dir, home, fetchText: (u) => (fetched.push(u), fetchText(u)), store: st });
+  const skills = createSkills({
+    dataDir: dir,
+    home,
+    fetchText: (u) => (fetched.push(u), fetchText(u)),
+    store: st,
+    library: () => lib,
+  });
   skills.refresh();
   return { skills, st };
 }
@@ -43,11 +52,9 @@ beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), "skills-home-"));
   fetched = [];
   fetchText = (u) => Promise.resolve(body(u));
-  LIST.push(item, bad);
+  lib = { version: "t", frames: [], skills: [item, bad] };
 });
 afterEach(() => {
-  LIST.splice(LIST.indexOf(item), 1);
-  LIST.splice(LIST.indexOf(bad), 1);
   vi.useRealTimers();
   rmSync(dir, { recursive: true, force: true });
   rmSync(home, { recursive: true, force: true });
@@ -66,14 +73,6 @@ it("주소는 마디마다 인코딩한다", () => {
   expect(rawUrl({ ...item, repo: "o/r", commit: "abc", dir: "skills/a b" }, "ref/x#1.md")).toBe(
     "https://raw.githubusercontent.com/o/r/abc/skills/a%20b/ref/x%231.md",
   );
-});
-
-it("묶음 목록은 열세 개이고 견본 프리셋이 가리키는 둘이 들어 있다", () => {
-  const real = LIST.filter((x) => x !== item && x !== bad);
-  expect(real).toHaveLength(13);
-  const ids = real.map((x) => x.id);
-  expect(ids).toContain("anthropics-skills-frontend-design");
-  expect(ids).toContain("anthropics-skills-theme-factory");
 });
 
 it("목록 스킬은 받지 않음으로 스냅샷에 오르고 출처 주소를 가진다", () => {
@@ -95,7 +94,7 @@ it("받으면 폴더에 두고 받음으로 보인다", async () => {
   expect(readFileSync(join(dir, "skills", item.id, "SKILL.md"), "utf8")).toBe("본문");
   expect(readFileSync(join(dir, "skills", item.id, "ref", "x.md"), "utf8")).toBe("참고");
   expect(skill(st, item.id).installed).toBe(true);
-  expect(readdirSync(join(dir, "skills"))).toEqual([item.id]); // 임시 폴더가 남지 않는다
+  expect(readdirSync(join(dir, "skills")).sort()).toEqual([VERSIONS_FILE, item.id]); // 임시 폴더가 남지 않는다
 });
 
 it("해시가 다르면 버리고 알린다", async () => {
@@ -158,17 +157,17 @@ it.each([
   ["/가 든 id", { id: "t/evil" }],
   ["..인 id", { id: ".." }],
 ])("%s는 받지도 쓰지도 않고 거절한다", async (_, more) => {
-  const evil = { ...item, id: "t-evil", ...more };
+  const evil: LibSkill = { ...item, id: "t-evil", ...more };
   evil.sha256 = skillHash(evil.files.map((path) => ({ path, text: "글" }))); // 해시는 맞아도
   fetchText = () => Promise.resolve("글");
-  LIST.push(evil);
+  lib.skills.push(evil);
   try {
     const { skills } = make();
     await expect(skills.install(evil.id)).rejects.toThrow("파일 경로가 잘못된 스킬이에요");
     expect(fetched).toEqual([]);
     expect(readdirSync(dir)).toEqual([]);
   } finally {
-    LIST.splice(LIST.indexOf(evil), 1);
+    lib.skills.pop();
   }
 });
 
@@ -254,4 +253,97 @@ it("불러오기는 목록 스킬의 받음 표시를 건드리지 않는다", a
   await skills.install(item.id);
   skills.importLocal();
   expect(skill(st, item.id).installed).toBe(true);
+});
+
+const versions = () => JSON.parse(readFileSync(join(dir, "skills", VERSIONS_FILE), "utf8")) as Record<string, number>;
+const raise = (v: number, files = FILES) => {
+  const next = { ...item, version: v, sha256: skillHash(files), files: files.map((f) => f.path) };
+  lib = { ...lib, skills: [next, bad] };
+  return next;
+};
+
+it("목록 스킬은 라이브러리에서 오고 판 · 숨김이 실린다", () => {
+  lib = {
+    ...lib,
+    skills: [
+      { ...item, version: 3, state: "hidden" },
+      { ...bad, state: "revoked" },
+    ],
+  };
+  const { st } = make();
+  expect(st.get().skills.map((k) => k.id)).toEqual([item.id, bad.id]);
+  expect(skill(st, item.id)).toMatchObject({ version: 3, state: "hidden" });
+  expect(skill(st, bad.id)).toMatchObject({ state: "revoked", installed: false });
+});
+
+it("받으면 판을 기록하고, 기록이 없는 옛 사본은 1판으로 본다", async () => {
+  const { skills } = make();
+  expect(skills.installedVersion(item.id)).toBeNull();
+  await skills.install(item.id);
+  expect(versions()).toEqual({ [item.id]: 1 });
+  rmSync(join(dir, "skills", VERSIONS_FILE));
+  expect(skills.installedVersion(item.id)).toBe(1);
+});
+
+it("판이 오르면 받아 둔 사본을 새 판으로 바꾼다", async () => {
+  const { skills, st } = make();
+  await skills.install(item.id);
+  const files = [
+    { path: "SKILL.md", text: "새 본문" },
+    { path: "ref/x.md", text: "참고" },
+  ];
+  raise(2, files);
+  fetchText = (u) => Promise.resolve(files.find((f) => u.endsWith(`/${f.path}`))!.text);
+  await skills.update();
+  expect(readFileSync(join(dir, "skills", item.id, "SKILL.md"), "utf8")).toBe("새 본문");
+  expect(skills.installedVersion(item.id)).toBe(2);
+  expect(skill(st, item.id)).toMatchObject({ installed: true, version: 2 });
+  expect(readdirSync(join(dir, "skills")).sort()).toEqual([VERSIONS_FILE, item.id]);
+});
+
+it("받지 않은 스킬은 판이 올라도 update가 받지 않는다", async () => {
+  const { skills } = make();
+  raise(2);
+  await skills.update();
+  expect(fetched).toEqual([]);
+});
+
+it("다시 받기에 실패하면 옛 사본과 판이 그대로다", async () => {
+  const { skills, st } = make();
+  await skills.install(item.id);
+  raise(2);
+  fetchText = () => Promise.reject(new Error("503"));
+  await expect(skills.update()).resolves.toBeUndefined();
+  expect(readFileSync(join(dir, "skills", item.id, "SKILL.md"), "utf8")).toBe("본문");
+  expect(skills.installedVersion(item.id)).toBe(1);
+  expect(readdirSync(join(dir, "skills")).sort()).toEqual([VERSIONS_FILE, item.id]);
+  expect(skill(st, item.id).installed).toBe(true);
+});
+
+it("철회되면 사본을 지우고 installed가 false, install은 거절한다", async () => {
+  const { skills, st } = make();
+  await skills.install(item.id);
+  lib = { ...lib, skills: [{ ...item, state: "revoked" }, bad] };
+  await skills.update();
+  expect(existsSync(join(dir, "skills", item.id))).toBe(false);
+  expect(versions()).toEqual({});
+  expect(skill(st, item.id)).toMatchObject({ installed: false, state: "revoked" });
+  await expect(skills.install(item.id)).rejects.toThrow("철회된 스킬이에요");
+});
+
+it("받는 중에 철회되면 바꿔 넣지 않는다", async () => {
+  let release: (t: string) => void = () => {};
+  fetchText = () => new Promise<string>((r) => (release = r));
+  const { skills } = make();
+  const p = skills.install(item.id);
+  const rejected = expect(p).rejects.toThrow("철회된 스킬이에요");
+  lib = { ...lib, skills: [{ ...item, state: "revoked" }, bad] };
+  // 파일 둘을 차례로 풀어 준다
+  for (const f of FILES) {
+    await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(FILES.indexOf(f)));
+    release(f.text);
+  }
+  await rejected;
+  expect(existsSync(join(dir, "skills", item.id))).toBe(false);
+  expect(readdirSync(join(dir, "skills"))).toEqual([]);
 });

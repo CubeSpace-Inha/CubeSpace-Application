@@ -511,6 +511,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
       installed,
       access: "read",
       license: null,
+      version: 0,
     });
     const put = (dir: string, name: string) => {
       mkdirSync(dir, { recursive: true });
@@ -532,6 +533,12 @@ describe("실행기(대역 · 가짜 시계)", () => {
       prepare(["k-good", "k-not"], [skill("k-good", true), skill("k-not", false)]);
     });
     const skillFile = () => realpathSync(join(tmpOf(1), "k-good", "SKILL.md"));
+
+    it("철회된 스킬은 과정 임시 폴더에 복사하지 않는다", async () => {
+      prepare(["k-good"], [{ ...skill("k-good", true), state: "revoked" }]);
+      await start("그냥 고쳐 줘");
+      expect(readdirSync(tmpOf(1))).toEqual([]);
+    });
 
     it.each([
       ["$good-skill 써서 고쳐 줘", "user"],
@@ -618,6 +625,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
             installed: true,
             access: "read",
             license: null,
+            version: 0,
           },
         ];
       });
@@ -1179,6 +1187,7 @@ describe("실행기(가짜 서버 자식)", () => {
           installed: true,
           access: "read",
           license: null,
+          version: 0,
         },
       ];
     });

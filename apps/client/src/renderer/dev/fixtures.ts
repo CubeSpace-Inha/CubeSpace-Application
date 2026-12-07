@@ -71,6 +71,7 @@ const skill = (id: string, name: string, source: Skill["source"], installed: boo
   installed,
   access: "write",
   license: source === "list" ? "Apache-2.0" : null,
+  version: source === "list" ? 1 : 0,
 });
 
 const win = (id: string, app: string, title: string, owner: string | null = null): AppWindow => ({

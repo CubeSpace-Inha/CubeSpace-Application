@@ -159,6 +159,8 @@ export type Skill = {
   installed: boolean; // 앱 데이터 폴더에 받아 두었다
   access: "read" | "write";
   license: string | null;
+  version: number; // 라이브러리의 판. 내 PC 스킬은 0
+  state?: "hidden" | "revoked"; // 라이브러리가 숨기거나 철회한 스킬
 };
 
 // ---- 알림

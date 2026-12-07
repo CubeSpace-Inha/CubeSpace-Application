@@ -299,6 +299,33 @@ it("넣을 목록은 그 과정에 없는 스킬 전부이고 표지가 있다",
   expect(by("frontend-design").textContent).not.toContain("설치 필요");
 });
 
+const withState = (state: Record<string, "hidden" | "revoked">): Snapshot => ({
+  ...FIXTURES.good!,
+  skills: FIXTURES.good!.skills.map((k) => (state[k.name] ? { ...k, state: state[k.name] } : k)),
+});
+
+it("스킬 넣기 목록에 숨긴 · 철회된 스킬이 없다", async () => {
+  await renderPresets(withState({ "theme-factory": "hidden", "brand-guidelines": "revoked" }), "/presets?open=u4");
+  press("스킬 넣기");
+  const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button");
+  expect(rows).toHaveLength(2);
+  expect(
+    rows.some((r) => r.textContent!.includes("theme-factory") || r.textContent!.includes("brand-guidelines")),
+  ).toBe(false);
+});
+
+it("철회된 스킬 칩에 철회됨이 보인다", async () => {
+  const snap = withState({ "frontend-design": "revoked" });
+  snap.usages = snap.usages.map((u) =>
+    u.id === "u4"
+      ? { ...u, stages: u.stages.map((x, i) => (i ? x : { ...x, skills: ["anthropics-skills-frontend-design"] })) }
+      : u,
+  );
+  await renderPresets(snap, "/presets?open=u4");
+  const chip = within(sheet()).getByText("frontend-design");
+  expect(chip.querySelector("small")!.textContent).toBe("철회됨");
+});
+
 it("설치 필요인 스킬을 고르면 확인을 묻고 받는다", async () => {
   const fake = await renderPresets("good", "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");

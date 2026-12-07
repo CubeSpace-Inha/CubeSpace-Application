@@ -171,7 +171,7 @@ export function createAiExec(o: {
     const installed = new Set(
       o.store
         .get()
-        .skills.filter((k) => k.installed)
+        .skills.filter((k) => k.installed && k.state !== "revoked")
         .map((k) => k.id),
     );
     const out: string[] = [];

@@ -57,9 +57,15 @@ async function main() {
             return r.text();
           }),
         store,
+        library: library.current,
       })
     : null;
   skills?.refresh();
+  // 시작할 때와 새 판이 올 때: 철회된 사본을 지우고 판이 오른 사본을 다시 받는다
+  if (skills) {
+    void skills.update();
+    library.onChange(() => void skills.update());
+  }
   // 계정 · AI 실행도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
   const codex = findCodex({ path: arg("codex"), platform: process.platform, env: process.env, exists: existsSync });
   const open = () => {

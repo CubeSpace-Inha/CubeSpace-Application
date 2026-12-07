@@ -1,8 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Snapshot } from "@cubespace/protocol";
+import {
+  compatible,
+  DEFAULT_FRAMES,
+  parseLibrary,
+  type Library,
+  type LibSkill,
+  type Snapshot,
+} from "@cubespace/protocol";
 import { applyFrames } from "./frames";
-import { LIST } from "./skills";
+import list from "./skills/list.json";
 import type { Store } from "./store";
 
 // 라이브러리(틀 · 스킬 목록): 앱 기본본 < 저장본(library.json). 서버에서 받은 새 판은 offer로 들어온다.
@@ -13,7 +20,7 @@ export const LIBRARY_FILE = "library.json";
 export const DEFAULT_LIBRARY: Library = {
   version: "default",
   frames: DEFAULT_FRAMES,
-  skills: LIST.map((x) => ({ ...x, version: 1 })),
+  skills: (list as Omit<LibSkill, "version">[]).map((x) => ({ ...x, version: 1 })),
 };
 
 export type LibraryLink = {
