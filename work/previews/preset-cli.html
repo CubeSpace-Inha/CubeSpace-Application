@@ -1,0 +1,1306 @@
+<section id="cs-run-preview" lang="ko" aria-label="주간 리포트 AI 작업 창 시안">
+  <header class="workspace-head">
+    <div><b>주간 리포트</b><small data-head>전체 과정 · 실행 준비</small></div>
+    <details class="cube-tools">
+      <summary>큐브 01</summary>
+      <div class="popover">
+        <strong>큐브 조작 미리보기</strong>
+        <div class="device-keys">
+          <button class="btn sm" data-turn>다이얼 돌리기</button><button class="btn sm" data-tap>두드려 실행</button>
+        </div>
+      </div>
+    </details>
+    <button class="appearance" aria-label="테마 전환" title="테마 전환">☾</button>
+  </header>
+  <section class="preset-workspace" aria-label="프리셋 실행">
+    <header class="preset-workspace-tabs">
+      <div class="seg" role="group" aria-label="작업 방식">
+        <button data-mode="chat" aria-pressed="false">Chat</button
+        ><button data-mode="cli" aria-pressed="true">CLI</button>
+      </div>
+    </header>
+    <div class="preset-workspace-view" data-view="cli">
+      <section class="preset-cli" aria-label="CubeSpace CLI">
+        <header class="preset-cli-header">
+          <strong>CubeSpace CLI</strong>
+          <div class="preset-cli-toolbar">
+            <select class="preset-cli-scope" aria-label="CLI 실행 범위">
+              <option value="all">전체 과정</option>
+              <option value="0">자료 정리만</option>
+              <option value="1">보고서 작성만</option>
+            </select>
+            <button data-insert>CLI에 바로 넣기</button>
+            <details class="link-settings">
+              <summary>스킬 경로</summary>
+              <form class="popover">
+                <label
+                  >CLI 스킬 폴더<input name="path" required value="~/work/report-skills" spellcheck="false" /></label
+                ><label
+                  >report-writer/SKILL.md · 시안용 지시<textarea name="skill" rows="2" required>
+핵심 내용을 세 문장으로 요약한다.</textarea></label
+                ><button>적용</button>
+              </form>
+            </details>
+          </div>
+        </header>
+        <div class="preset-cli-terminal">
+          <pre class="preset-cli-log" role="log" aria-live="polite"></pre>
+          <form class="preset-cli-input">
+            <span aria-hidden="true">cubespace ~ %</span
+            ><input aria-label="CLI 지시" placeholder="지시 입력" autocomplete="off" spellcheck="false" />
+          </form>
+        </div>
+      </section>
+    </div>
+    <div class="preset-workspace-view" data-view="chat" hidden>
+      <div class="chat-view">
+        <p role="status" data-chat></p>
+        <form class="chat-input">
+          <input aria-label="채팅 지시" placeholder="이번에 할 일을 입력하세요" /><button class="btn sm">보내기</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</section>
+<style>
+  /* 색 · 그림자 · 글꼴 · 움직임 곡선 토큰. 시안 app-screens.html의 :root와 같은 이름 · 값. 다크는 시스템 설정을 따르고, data-theme이 있으면 그 값을 쓴다. */
+  :root {
+    --page: #e5e5ea;
+    --bg: #ffffff;
+    --side: #f2f2f7;
+    --raise: #ffffff;
+    --sunk: rgba(118, 118, 128, 0.12);
+    --sunk2: rgba(118, 118, 128, 0.2);
+    --desk: #f2f2f7;
+    --line: #e5e5ea;
+    --line2: #d1d1d6;
+    --ink: #1d1d1f;
+    --on-ink: #ffffff;
+    --muted: #6c6c70;
+    --faint: #8e8e93;
+    --accent: #1e6ef4;
+    --accent-ink: #1e6ef4;
+    --thumb: #ffffff;
+    --ok: #008932;
+    --warn: #a16a00;
+    --bad: #e9152d;
+    --ok-l: #34c759;
+    --warn-l: #ff8d28;
+    --bad-l: #ff383c;
+    --ink2: #3a3a3c;
+    --accent-t: rgba(30, 110, 244, 0.1);
+    --bad-t: rgba(215, 0, 21, 0.08);
+    --lift: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+    --z1: #12b5d6;
+    --z2: #f0457a;
+    --z3: #ff8a1f;
+    --z4: #7c5cff;
+    --hw: #17191c;
+    --hw2: #2b2d33;
+    --hw-rim: rgba(255, 255, 255, 0.13);
+    --hw-edge: rgba(0, 0, 0, 0);
+    --hw-shadow: rgba(20, 22, 36, 0.3);
+    --on-hw: rgba(255, 255, 255, 0.9);
+    --on-hw-muted: rgba(255, 255, 255, 0.56);
+    --scr1: #dfe2e9;
+    --scr2: #ecedf2;
+    --wbg: #ffffff;
+    --wline: rgba(22, 23, 27, 0.08);
+    --tbar: rgba(255, 255, 255, 0.62);
+    --win-line: rgba(0, 0, 0, 0.1);
+    --win-shadow: 0 40px 80px -34px rgba(0, 0, 0, 0.34), 0 2px 12px rgba(0, 0, 0, 0.06);
+    --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.06);
+    --float: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 6px 18px -8px rgba(0, 0, 0, 0.18);
+    --drawer: rgba(232, 232, 237, 0.94);
+    --mat: rgba(252, 252, 253, 0.92);
+    --mat-line: rgba(0, 0, 0, 0.1);
+    --thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+    --wire: #c7c7cc;
+    --font:
+      Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
+      sans-serif;
+    /* 움직임의 가속 곡선. 저장된 모션 표가 쓰는 GSAP 이름을 CSS 곡선으로 옮겼다: power1.out, power2.out, back.out(1.4)는 다항식이라 값이 그대로이고, power1.inOut, expo.out, expo.inOut, sine.inOut은 널리 쓰는 근사값이다 */
+    --p1o: cubic-bezier(0.333, 0.667, 0.667, 1);
+    --p2o: cubic-bezier(0.333, 1, 0.667, 1);
+    --back: cubic-bezier(0.333, 1.467, 0.667, 1);
+    --io: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+    --eo: cubic-bezier(0.19, 1, 0.22, 1);
+    --eio: cubic-bezier(0.87, 0, 0.13, 1);
+    --sine: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #000000;
+      --bg: #1c1c1e;
+      --side: #242426;
+      --raise: #2c2c2e;
+      --sunk: rgba(118, 118, 128, 0.24);
+      --sunk2: rgba(118, 118, 128, 0.36);
+      --desk: #2c2c2e;
+      --line: #3a3a3c;
+      --line2: #48484a;
+      --ink: #f5f5f7;
+      --on-ink: #1c1c1e;
+      --muted: #aeaeb2;
+      --faint: #7c7c80;
+      --accent: #1e6ef4;
+      --accent-ink: #5cb8ff;
+      --thumb: #636366;
+      --ok: #30d158;
+      --warn: #ffa056;
+      --bad: #ff6165;
+      --ok-l: #30d158;
+      --warn-l: #ff9230;
+      --bad-l: #ff4245;
+      --ink2: #d1d1d6;
+      --accent-t: rgba(61, 139, 255, 0.16);
+      --bad-t: rgba(255, 105, 97, 0.14);
+      --lift: 0 1px 3px rgba(0, 0, 0, 0.5);
+      --hw: #101114;
+      --hw2: #23252b;
+      --hw-rim: rgba(255, 255, 255, 0.22);
+      --hw-edge: rgba(255, 255, 255, 0.1);
+      --hw-shadow: rgba(0, 0, 0, 0.7);
+      --scr1: #1d1f26;
+      --scr2: #16181d;
+      --wbg: #282b33;
+      --wline: rgba(255, 255, 255, 0.07);
+      --tbar: rgba(0, 0, 0, 0.38);
+      --win-line: rgba(255, 255, 255, 0.08);
+      --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.8);
+      --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.3);
+      --float: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+      --drawer: rgba(32, 32, 34, 0.92);
+      --mat: rgba(44, 44, 46, 0.84);
+      --mat-line: rgba(255, 255, 255, 0.14);
+      --thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+      --wire: #545456;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #000000;
+    --bg: #1c1c1e;
+    --side: #242426;
+    --raise: #2c2c2e;
+    --sunk: rgba(118, 118, 128, 0.24);
+    --sunk2: rgba(118, 118, 128, 0.36);
+    --desk: #2c2c2e;
+    --line: #3a3a3c;
+    --line2: #48484a;
+    --ink: #f5f5f7;
+    --on-ink: #1c1c1e;
+    --muted: #aeaeb2;
+    --faint: #7c7c80;
+    --accent: #1e6ef4;
+    --accent-ink: #5cb8ff;
+    --thumb: #636366;
+    --ok: #30d158;
+    --warn: #ffa056;
+    --bad: #ff6165;
+    --ok-l: #30d158;
+    --warn-l: #ff9230;
+    --bad-l: #ff4245;
+    --ink2: #d1d1d6;
+    --accent-t: rgba(61, 139, 255, 0.16);
+    --bad-t: rgba(255, 105, 97, 0.14);
+    --lift: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --hw: #101114;
+    --hw2: #23252b;
+    --hw-rim: rgba(255, 255, 255, 0.22);
+    --hw-edge: rgba(255, 255, 255, 0.1);
+    --hw-shadow: rgba(0, 0, 0, 0.7);
+    --scr1: #1d1f26;
+    --scr2: #16181d;
+    --wbg: #282b33;
+    --wline: rgba(255, 255, 255, 0.07);
+    --tbar: rgba(0, 0, 0, 0.38);
+    --win-line: rgba(255, 255, 255, 0.08);
+    --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, 0.8);
+    --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.3);
+    --float: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+    --drawer: rgba(32, 32, 34, 0.92);
+    --mat: rgba(44, 44, 46, 0.84);
+    --mat-line: rgba(255, 255, 255, 0.14);
+    --thumb-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+    --wire: #545456;
+    color-scheme: dark;
+  }
+
+  /* 바탕 규칙. 시안 app-screens.html과 같은 값 */
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 14px/1.55 var(--font);
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  button,
+  input,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    border: 0;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    text-align: inherit;
+  }
+  ul,
+  ol {
+    list-style: none;
+    padding: 0;
+  }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent);
+    outline-offset: 1px;
+  }
+  /* 장치 몸체의 검정 흐름(SVG 그라디언트 멈춤 색) */
+  .s1 {
+    stop-color: var(--hw2);
+  }
+  .s2 {
+    stop-color: var(--hw);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* 앱 틀(시안 .app): 창을 채우고 탭 줄 아래 화면만 굴린다. 창 테두리와 그림자는 OS 창 틀이 맡는다 */
+  .app {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100%;
+    min-width: 0;
+    background: var(--bg);
+    overflow: clip;
+    container: app / inline-size;
+  }
+  .view {
+    min-width: 0;
+    overflow: auto;
+  }
+  .view > .spin {
+    margin: 48px auto;
+  }
+  .view > .fail {
+    padding: 34px 40px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* 공용 부품. 시안 app-screens.html의 값 그대로 */
+
+  /* 알림 글 */
+  .toast {
+    pointer-events: none;
+    position: absolute;
+    z-index: 30;
+    left: 50%;
+    bottom: 22px;
+    translate: -50% 0;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--ink) 86%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--on-ink);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: var(--pop-shadow);
+    animation: toast 0.4s var(--back);
+  }
+  @keyframes toast {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+  /* 사라질 때는 0.15초에 흐려진다(useToast가 0.15초 뒤에 떼어 낸다) */
+  .toast.leaving {
+    animation: toast-out 0.15s var(--io) forwards;
+  }
+  @keyframes toast-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* 도는 표시: 상태를 받기 전(시안 만드는 과정의 도는 표시와 같은 모양) */
+  .spin {
+    display: block;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line2);
+    border-top-color: transparent;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+
+  /* 장치 그림 공용 부품(시안 .face · .ct · .bat · .btn). 시안 app-screens.html의 값 그대로 */
+  .ledoff {
+    fill: rgba(255, 255, 255, 0.075);
+  }
+  .face {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .face .rim {
+    fill: none;
+    stroke: var(--hw-rim);
+    stroke-width: 0.5;
+  }
+  .face .well {
+    fill: #040405;
+  }
+  .face .lit {
+    filter: brightness(1.25);
+  }
+  .face .off {
+    fill: rgba(255, 255, 255, 0.055);
+  }
+  .ct {
+    font-style: normal;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    background: linear-gradient(var(--hw2), var(--hw));
+    box-shadow: inset 0 0 0 1px var(--hw-edge);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .ct[style] {
+    box-shadow:
+      inset 0 0 0 1px var(--hw-edge),
+      0 2px 0 -0.5px var(--z);
+  }
+  .bat {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bat svg {
+    width: 21px;
+    height: 11px;
+    flex: none;
+  }
+  .bat .o {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.2;
+    opacity: 0.55;
+  }
+  .bat .n,
+  .bat .f {
+    fill: currentColor;
+  }
+  .bat .n {
+    opacity: 0.55;
+  }
+  .bat.low {
+    color: var(--warn);
+  }
+  .bat.crit {
+    color: var(--bad);
+  }
+  .bat.chg .f {
+    fill: var(--ok-l);
+    animation: breathe 1.8s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 15px;
+    border-radius: 999px;
+    background: var(--sunk);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      transform 0.15s var(--p1o),
+      background 0.15s,
+      opacity 0.15s;
+  }
+  .btn:hover {
+    background: var(--sunk2);
+    transform: translateY(-1px);
+  }
+  .btn:active {
+    transform: scale(0.96);
+  }
+  .btn.pri {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn.pri:hover {
+    opacity: 0.86;
+  }
+  .btn.sm {
+    height: 28px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+  .btn.ghost {
+    background: none;
+    color: var(--muted);
+  }
+  .btn.ghost:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* 장치 정보가 뜨는 면(시안 .pop · .hov): 마우스를 올리면 뜨는 말풍선과 눌렀을 때 뜨는 창. 둘 다 테마를 따르는 재질이고(뒤가 흐리게 비친다),
+   꼬리가 가리키는 장치의 것이다. 테두리는 바깥 그림자 한 줄로 긋고 꼬리는 바깥쪽 절반만 그린다(비치는 면이 겹쳐 꼬리 자리만 진해지는 일을 막는다) */
+  .pop,
+  .hov {
+    position: absolute;
+    color: var(--ink);
+    background: var(--mat);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+    box-shadow:
+      0 0 0 1px var(--mat-line),
+      var(--pop-shadow);
+  }
+  .pop::before,
+  .hov::before {
+    content: "";
+    position: absolute;
+    left: var(--ox, 50%);
+    top: -5.5px;
+    width: 11px;
+    height: 11px;
+    translate: -50% 0;
+    rotate: 45deg;
+    background: var(--mat);
+    border: 1px solid var(--mat-line);
+    border-right: 0;
+    border-bottom: 0;
+    border-top-left-radius: 3px;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  .hov.up::before {
+    top: auto;
+    bottom: -5.5px;
+    rotate: 225deg;
+  }
+  .hov.side::before {
+    left: auto;
+    right: -5.5px;
+    top: var(--oy, 50%);
+    translate: 0 -50%;
+    rotate: 135deg;
+  }
+  .pop {
+    z-index: 20;
+    width: 316px;
+    padding: 14px;
+    border-radius: 16px;
+    display: grid;
+    gap: 12px;
+    animation: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    transform-origin: var(--ox, 50%) 0;
+  }
+  .pop.wide {
+    width: 388px;
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96) translateY(-4px);
+    }
+  }
+  .pop header {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding-left: 2px;
+  }
+  .pop header .tile {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+  }
+  .pop header > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .pop header b {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pop header small {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .pop .x {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--sunk);
+    color: var(--muted);
+  }
+  .pop .x:hover {
+    background: var(--sunk2);
+    color: var(--ink);
+  }
+  .ic {
+    width: 15px;
+    height: 15px;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hov {
+    z-index: 15;
+    min-width: 224px;
+    max-width: 336px;
+    padding: 11px 5px 5px;
+    border-radius: 14px;
+    display: grid;
+    gap: 5px;
+    pointer-events: none;
+    animation: hov 0.14s ease-out;
+  }
+  @keyframes hov {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+  }
+
+  /* 표지(시안 .tag) */
+  .tag {
+    font-style: normal;
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--sunk);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tag.warn {
+    color: var(--warn);
+  }
+  .tag.use {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn.danger {
+    color: var(--bad);
+  }
+
+  /* 알약 고르기(시안 .seg). 고른 조각은 ::before로 그려 옮길 때 조각만 미끄러진다 */
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 999px;
+    background: var(--sunk);
+  }
+  .seg button {
+    position: relative;
+    isolation: isolate;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    transition:
+      transform 0.15s var(--p1o),
+      translate 0.12s var(--p1o),
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .seg button:active {
+    transform: scale(0.96);
+  }
+  .seg .segCount {
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .seg button[aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .seg button[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--thumb);
+    box-shadow: var(--thumb-shadow);
+  }
+
+  /* 스위치(시안 .sw): 누르고 있는 동안 손잡이가 늘어난다 */
+  .sw {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 22px;
+    border-radius: 11px;
+    background: var(--sunk2);
+    transition: background 0.2s;
+  }
+  .sw::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+    transition:
+      translate 0.2s var(--p2o),
+      width 0.2s var(--p2o);
+  }
+  .sw[aria-checked="true"] {
+    background: var(--accent);
+  }
+  .sw[aria-checked="true"]::after {
+    translate: 16px 0;
+  }
+  .sw:active::after {
+    width: 22px;
+  }
+  .sw[aria-checked="true"]:active::after {
+    translate: 12px 0;
+  }
+
+  /* 꾹 눌러 끌기(시안 .press · .dsrc · .dghost): 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오른다 */
+  .lib .pitem,
+  .pside .prow {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .press {
+    transform: scale(0.97);
+    transition: transform 0.3s var(--p1o);
+  }
+  .dsrc {
+    opacity: 0.3;
+  }
+  .dghost {
+    position: fixed;
+    z-index: 60;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 44px;
+    padding: 0 16px 0 10px;
+    border-radius: 12px;
+    background: var(--mat);
+    -webkit-backdrop-filter: saturate(180%) blur(28px);
+    backdrop-filter: saturate(180%) blur(28px);
+    box-shadow:
+      0 0 0 1px var(--mat-line),
+      0 18px 40px -8px rgba(0, 0, 0, 0.36);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .dghost > span {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    rotate: -2deg;
+    animation: dgin 0.2s var(--back) backwards;
+  }
+  .dghost .face {
+    width: 26px;
+    height: 26px;
+  }
+  @keyframes dgin {
+    from {
+      opacity: 0;
+      transform: translateY(16px) scale(0.92);
+    }
+  }
+
+  [data-insert-edge] {
+    position: relative;
+  }
+  [data-insert-edge]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 10px;
+    height: 7px;
+    background:
+      linear-gradient(var(--line2), var(--line2)) center / 100% 1px no-repeat,
+      var(--side);
+    z-index: 1;
+    pointer-events: none;
+  }
+  [data-insert-edge="before"]::after {
+    top: -3px;
+  }
+  [data-insert-edge="after"]::after {
+    bottom: -3px;
+  }
+  .thin {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .thin label {
+    width: 34px;
+    flex: none;
+  }
+  .thin > span {
+    white-space: nowrap;
+    width: 30px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  .thin > span[data-changed="true"] {
+    color: var(--ink);
+  }
+  .thinTrack {
+    position: relative;
+    flex: 1;
+    height: 24px;
+  }
+  .thinTrack i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 10px;
+    height: 4px;
+    background: var(--sunk2);
+    border-radius: 4px;
+  }
+  .thinTrack i + i,
+  .thinTrack b {
+    background: var(--ink);
+  }
+  .thinTrack input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .thinTrack b {
+    position: absolute;
+    top: 4px;
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    pointer-events: none;
+    transition: transform 0.12s ease;
+  }
+  .thin:hover b {
+    transform: scaleY(1.15);
+  }
+  .thinTrack input:active + b {
+    transform: scaleY(1.25);
+  }
+  .thinTrack input:focus-visible + b {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .preset-workspace-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+  }
+  .preset-workspace-tabs .seg {
+    gap: 2px;
+    padding: 3px;
+  }
+  .preset-workspace-tabs .seg button {
+    width: 56px;
+    height: 24px;
+    padding-inline: 6px;
+    text-align: center;
+  }
+  .preset-workspace-view {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+  }
+  .preset-workspace-view[hidden] {
+    display: none;
+  }
+  .preset-cli {
+    --cli-gutter: clamp(14px, 1.6cqw, 24px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+    font:
+      12px/1.6 ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      monospace;
+  }
+  .preset-cli-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 8px var(--cli-gutter) 4px;
+    font: 13px/1.5 var(--font);
+  }
+  .preset-cli-header span {
+    color: var(--muted);
+  }
+  .preset-cli-terminal {
+    min-height: 0;
+    overflow: auto;
+    padding: 8px var(--cli-gutter) 16px;
+    cursor: text;
+  }
+  .preset-cli-log {
+    margin: 0 0 8px;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .preset-cli-input {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .preset-cli-input span {
+    flex: none;
+    color: var(--muted);
+  }
+  .preset-cli-input input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    caret-color: var(--accent-ink);
+    font: inherit;
+  }
+  .preset-cli-input input:focus {
+    outline: none;
+  }
+  .preset-cli-input:focus-within span {
+    color: var(--accent-ink);
+  }
+  @container app (max-width: 1140px) {
+    .preset-workspace-view > .talk {
+      min-height: 380px;
+    }
+    .preset-cli {
+      min-height: 285px;
+    }
+  }
+  @container app (max-width: 620px) {
+    .preset-workspace-view > .talk {
+      min-height: 320px;
+    }
+  }
+  .preset-cli-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .preset-cli-toolbar button {
+    border-radius: 7px;
+    padding: 4px 10px;
+    background: var(--sunk);
+    color: var(--accent-ink);
+  }
+  .preset-cli-toolbar button:not(:disabled):hover {
+    background: var(--accent-t);
+  }
+  .preset-cli-toolbar button:disabled {
+    opacity: 0.6;
+  }
+  .preset-cli-scope {
+    min-width: 0;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--line2);
+    border-radius: 7px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+  }
+  .preset-cli-scope:disabled {
+    opacity: 0.6;
+  }
+
+  #cs-run-preview {
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.55 var(--font);
+    margin: auto;
+    max-width: 840px;
+  }
+  #cs-run-preview [hidden] {
+    display: none !important;
+  }
+  .workspace-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .workspace-head > div:first-child {
+    flex: 1;
+  }
+  .workspace-head b,
+  .workspace-head small {
+    display: block;
+  }
+  .workspace-head small,
+  .cube-tools summary,
+  .link-settings summary {
+    font: 12px/1.5 var(--font);
+    color: var(--muted);
+  }
+  .workspace-head b {
+    font-weight: 600;
+  }
+  .appearance {
+    color: var(--muted);
+    font-size: 18px;
+    padding: 3px;
+  }
+  .cube-tools,
+  .link-settings {
+    position: relative;
+  }
+  .cube-tools summary,
+  .link-settings summary {
+    cursor: pointer;
+  }
+  .popover {
+    position: absolute;
+    inset-inline-end: 0;
+    top: calc(100% + 6px);
+    z-index: 3;
+    width: min(276px, 80vw);
+    background: var(--raise);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: var(--pop-shadow);
+    border-radius: 12px;
+    padding: 14px;
+    font: 13px/1.5 var(--font);
+  }
+  .popover label {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+    color: var(--muted);
+  }
+  .popover input,
+  .popover textarea {
+    width: 100%;
+    padding: 5px 8px;
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    background: var(--bg);
+    font: inherit;
+    color: var(--ink);
+  }
+  .popover textarea {
+    resize: vertical;
+  }
+  .device-keys {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  #cs-run-preview .preset-cli {
+    min-height: 310px;
+    overflow: visible;
+    grid-template-rows: auto 1fr;
+  }
+  #cs-run-preview .preset-cli-log {
+    line-height: 1.7;
+  }
+  .chat-view {
+    min-height: 310px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 18px;
+  }
+  .chat-input {
+    margin-top: auto;
+    display: flex;
+    gap: 8px;
+    border: 1px solid var(--line2);
+    border-radius: 22px;
+    padding: 6px 8px 6px 14px;
+  }
+  .chat-input input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: none;
+  }
+  @media (max-width: 560px) {
+    #cs-run-preview .preset-cli-header {
+      align-items: flex-start;
+    }
+    #cs-run-preview .preset-cli-toolbar {
+      gap: 6px;
+    }
+    .link-settings .popover {
+      position: fixed;
+      inset: 128px 14px auto auto;
+    }
+    .workspace-head {
+      padding: 10px 14px;
+    }
+  }
+</style>
+<script>
+  (() => {
+    const root = document.getElementById("cs-run-preview");
+    const q = (sel) => root.querySelector(sel);
+    const cli = q(".preset-cli-input input"),
+      scope = q("select"),
+      settings = q(".link-settings form");
+    const titles = ["자료 정리", "보고서 작성"],
+      skills = ["collect-notes", "report-writer"];
+    let mode = "cli",
+      folder = settings.elements.path.value,
+      skill = settings.elements.skill.value,
+      active = false,
+      stageTimer,
+      status = "실행 준비";
+    const transcript = [],
+      chat = [];
+    const stages = () => (scope.value === "all" ? [0, 1] : [Number(scope.value)]);
+    const scopeLabel = () => scope.selectedOptions[0].textContent;
+    const presetText = () => "주간 리포트 · " + scopeLabel() + " 실행";
+    function render() {
+      for (const button of root.querySelectorAll("[data-mode]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+        button.disabled = active;
+      }
+      for (const view of root.querySelectorAll("[data-view]")) view.hidden = view.dataset.view !== mode;
+      q("[data-head]").textContent = scopeLabel() + " · " + status;
+      q(".preset-cli-log").textContent = transcript.length
+        ? transcript.join("\n")
+        : "프리셋 지시를 입력하고 Enter를 눌러 실행하세요.";
+      q("[data-chat]").textContent = chat.length ? chat.join(" ") : "주간 리포트에 어떤 작업을 맡길까요?";
+      scope.disabled = active;
+      q("[data-insert]").disabled = active;
+      q("[data-turn]").disabled = active;
+      q("[data-tap]").textContent = active ? "작업 중지" : "두드려 실행";
+    }
+    function selectMode(next) {
+      if (active) return;
+      mode = next;
+      render();
+      if (mode === "cli") cli.focus();
+    }
+    function finish() {
+      active = false;
+      status = "완료";
+      (mode === "cli" ? transcript : chat).push("주간 리포트 작업을 마쳤어요.");
+      render();
+    }
+    function run(text) {
+      const history = mode === "cli" ? transcript : chat;
+      history.push((mode === "cli" ? "cubespace ~ % " : "") + text);
+      if (active) {
+        history.push("현재 단계에 후속 지시를 전달했어요.");
+        render();
+        return;
+      }
+      active = true;
+      const queue = stages();
+      function step(index) {
+        const stage = queue[index];
+        status = titles[stage] + " 진행 중";
+        history.push("", "[" + String(stage + 1) + "/2] " + titles[stage]);
+        if (mode === "cli") history.push("스킬 읽음  " + folder.replace(/\/$/, "") + "/" + skills[stage] + "/SKILL.md");
+        history.push(
+          stage === 0
+            ? "이번 주 회의 메모에서 결정 사항을 정리합니다."
+            : mode === "cli"
+              ? skill
+              : "결정 사항과 다음 할 일을 리포트로 정리합니다.",
+        );
+        render();
+        stageTimer = setTimeout(index + 1 < queue.length ? () => step(index + 1) : finish, 6500);
+      }
+      step(0);
+    }
+    for (const b of root.querySelectorAll("[data-mode]")) b.onclick = () => selectMode(b.dataset.mode);
+    q("[data-insert]").onclick = () => {
+      cli.value = presetText();
+      cli.focus();
+    };
+    q(".preset-cli-input").onsubmit = (e) => {
+      e.preventDefault();
+      const text = cli.value.trim();
+      if (!text) return;
+      cli.value = "";
+      if (text === "clear") {
+        transcript.length = 0;
+        render();
+      } else if (text === "help" || text === "preset") {
+        transcript.push(
+          "cubespace ~ % " + text,
+          text === "help" ? "preset  프리셋 보기    clear  출력 지우기" : "주간 리포트 · " + titles.join(" → "),
+        );
+        render();
+      } else run(text);
+    };
+    q(".chat-input").onsubmit = (e) => {
+      e.preventDefault();
+      const input = q(".chat-input input");
+      if (input.value.trim()) {
+        run(input.value.trim());
+        input.value = "";
+      }
+    };
+    for (const input of [cli, q(".chat-input input")])
+      input.onkeydown = (e) => {
+        if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+      };
+    q("[data-turn]").onclick = () => selectMode(mode === "cli" ? "chat" : "cli");
+    q("[data-tap]").onclick = () => {
+      q(".cube-tools").open = false;
+      if (active) {
+        clearTimeout(stageTimer);
+        active = false;
+        status = "중지";
+        (mode === "cli" ? transcript : chat).push("작업을 중지했어요.");
+        render();
+      } else run(presetText());
+    };
+    scope.onchange = () => {
+      cli.value = "";
+      render();
+    };
+    settings.onsubmit = (e) => {
+      e.preventDefault();
+      if (!settings.elements.path.value.trim() || !settings.elements.skill.value.trim()) return;
+      folder = settings.elements.path.value.trim();
+      skill = settings.elements.skill.value.trim();
+      q(".link-settings").open = false;
+      transcript.push("스킬 경로 연결  " + folder);
+      render();
+      cli.focus();
+    };
+    const appearance = q(".appearance"),
+      system = window.matchMedia("(prefers-color-scheme: dark)");
+    function syncTheme() {
+      const dark = document.documentElement.dataset.theme
+        ? document.documentElement.dataset.theme === "dark"
+        : system.matches;
+      appearance.textContent = dark ? "☀" : "☾";
+      appearance.setAttribute("aria-label", dark ? "밝게 보기" : "어둡게 보기");
+    }
+    appearance.onclick = () => {
+      document.documentElement.dataset.theme = appearance.getAttribute("aria-label") === "밝게 보기" ? "light" : "dark";
+      syncTheme();
+    };
+    system.addEventListener("change", syncTheme);
+    syncTheme();
+    render();
+  })();
+</script>
