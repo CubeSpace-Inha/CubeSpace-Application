@@ -1,6 +1,7 @@
 import type { Limits } from "./config";
 import { postPreset } from "./presets";
 import { postDraft } from "./drafts";
+import { postGuides } from "./guides";
 import { postFeedback } from "./feedback";
 import { codeOf, fail } from "./http";
 import { postInstall } from "./installs";
@@ -44,6 +45,7 @@ export function createHandler(d: Deps): (req: Request, ctx: Ctx) => Promise<Resp
     ["POST /revisions", { name: "revisions", run: (body, req, ctx) => postPreset(d, "revisions", body, req, ctx) }],
     ["POST /reviews", { name: "reviews", run: (body, req, ctx) => postPreset(d, "reviews", body, req, ctx) }],
     ["POST /drafts", { name: "drafts", run: (body, req, ctx) => postDraft(d, body, req, ctx) }],
+    ["POST /guides", { name: "guides", run: (body, req) => postGuides(d, body, req) }],
     ["POST /skill-likes", { name: "skill-likes", run: (body, req) => postSkillLikes(d, body, req) }],
     ["POST /feedback", { name: "feedback", run: (body, req, ctx) => postFeedback(d, body, req, ctx) }],
     [

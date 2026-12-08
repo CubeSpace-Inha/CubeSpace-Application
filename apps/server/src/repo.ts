@@ -1,4 +1,12 @@
-import type { FeedbackLine, SkillLikeCounts, UsageDraft, WorkSize } from "@cubespace/protocol";
+import { memoryGuides } from "./guideRepo";
+import type {
+  GuideCommand,
+  GuideShelf,
+  FeedbackLine,
+  SkillLikeCounts,
+  UsageDraft,
+  WorkSize,
+} from "@cubespace/protocol";
 
 export type Day = string;
 export type UsageKind = "installIp" | "draftKey" | "revisionKey" | "llm";
@@ -26,6 +34,7 @@ export type FeedbackRow = {
   at: number;
 };
 export type Repo = {
+  guides(owner: string, cmd: GuideCommand): Promise<GuideShelf | null>;
   addInstall(id: string, keyHash: string, at: number): Promise<void>;
   installOf(keyHash: string): Promise<string | null>;
   syncSkillLikes(installId: string, selection: string[], publicIds: string[]): Promise<SkillLikeCounts>;
@@ -49,6 +58,7 @@ export function memoryRepo(): Repo & { dump(): unknown } {
     usage.get(cell(day, kind, subject)) ?? { day, kind, subject, n: 0, tokens: 0 };
 
   return {
+    guides: memoryGuides(),
     async addInstall(id, keyHash, at) {
       installs.set(keyHash, { id, keyHash, at });
     },
