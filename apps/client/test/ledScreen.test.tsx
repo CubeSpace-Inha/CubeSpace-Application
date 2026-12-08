@@ -1,7 +1,8 @@
+import { pickWhite } from "./pickWhite";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { PIC_CODE, type Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -37,6 +38,7 @@ it("메뉴에 'LED'가 있고 누르면 LED 화면", async () => {
 it("장면 '미지정'을 골라 칠하고 저장하면 snapshot led.scenes[6]이 생긴다", async () => {
   const fake = renderLed();
   await pickItem("미지정");
+  pickWhite();
   click("1행 1열");
   click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]).toBeTruthy());
@@ -57,12 +59,14 @@ it("그림 없는 장면은 '바꾸지 않았어요' 안내, 그림이 있으면
   expect(screen.getByText("큐브에서는 더 어둡게 보여요")).toBeTruthy();
 });
 
-it("'기본으로 되돌리기'면 led.scenes[6]이 사라진다", async () => {
+it("'기본으로'면 led.scenes[6]이 사라진다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   snap.led.scenes[6] = paint(blankPic(), 0, 0, 1);
   const fake = renderLed(snap);
   await pickItem("미지정");
-  click("기본으로 되돌리기");
+  click("기본으로");
+  expect((await fake.api.getSnapshot()).led.scenes[6]).toBeTruthy();
+  click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]).toBeUndefined());
 });
 
@@ -72,6 +76,7 @@ it("앱 목록에 지금 창의 앱이 나오고, 앱 그림을 저장하면 led
   tab("앱 아이콘");
   await pickItem("카카오톡");
   expect(screen.getByText("기본 아이콘이 없어 큐브 등록 아이콘이 떠요")).toBeTruthy();
+  pickWhite();
   click("2행 2열");
   click("저장");
   await waitFor(async () => expect((await fake.api.getSnapshot()).led.apps["카카오톡"]).toBeTruthy());
@@ -139,10 +144,14 @@ it("탭을 바꾸면 그 탭의 칸이 보이고 첫 항목을 고른다", async
   expect(screen.getByRole("button", { name: "카카오톡, 기본 아이콘 없음" })).toBeTruthy();
   expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
   expect(screen.queryByRole("button", { name: "모든 큐브에 다시 올리기" })).toBeNull();
+  for (const group of (await list()).getAllByRole("region")) {
+    const items = within(group).queryAllByRole("button").length;
+    expect(within(group).getByRole("heading", { name: `${group.getAttribute("aria-label")} ${items}개` })).toBeTruthy();
+  }
   tab("상호작용");
   expect(screen.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
   const groups = (await list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-  expect(groups).toEqual(["연결8", "움직임7", "두드림6", "배터리5", "그 밖3"]);
+  expect(groups).toEqual(["연결8개", "움직임7개", "두드림6개", "배터리5개", "그 밖3개"]);
 });
 
 it("칸 이름에 상태가 붙고 요약이 바꾼 수를 센다", async () => {
@@ -155,7 +164,7 @@ it("칸 이름에 상태가 붙고 요약이 바꾼 수를 센다", async () => 
   expect(l.getByRole("button", { name: "미지정, 바꾼 그림" })).toBeTruthy();
   expect(l.getByRole("button", { name: "흔들기, 큐브에 못 올림" })).toBeTruthy();
   expect(l.getByRole("button", { name: "부팅, 기본" }).getAttribute("aria-pressed")).toBe("true");
-  expect(screen.getByText("29개 중 2개를 바꿨어요. 나머지는 펌웨어 기본 눈을 써요.")).toBeTruthy();
+  expect(screen.getByText("29개 중 2개를 바꿨어요.")).toBeTruthy();
 });
 
 it("실패 줄의 '다시 올리기'는 모든 큐브에 다시 올리기와 같다", async () => {
@@ -267,4 +276,94 @@ it("그림이 없는 장면은 data-kind가 plain", async () => {
   renderLed();
   await list();
   expect(screen.getByRole("status").parentElement!.getAttribute("data-kind")).toBe("plain");
+});
+
+it("머리 동작 줄, 그리기 작업대, 큐브 상태와 타임라인이 한 편집기에 있다", async () => {
+  renderLed(structuredClone(FIXTURES.led!));
+  await pickItem("미지정");
+  const actions = screen.getByRole("heading", { name: "미지정" }).closest(".ledActions");
+  expect(actions).toBeTruthy();
+  for (const n of ["되돌리기", "다시 하기", "기본으로", "저장"])
+    expect(within(actions as HTMLElement).getByRole("button", { name: n })).toBeTruthy();
+  const card = screen.getByLabelText("큐브 미리보기");
+  expect(within(card).getByRole("status")).toBeTruthy();
+  expect(within(card).getByRole("img", { name: "큐브에 보이는 모습" })).toBeTruthy();
+  expect(screen.getByRole("toolbar", { name: "그리기 도구" })).toBeTruthy();
+  expect(screen.getByRole("region", { name: "팔레트" })).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "장" })).getByRole("group", { name: "고른 장" })).toBeTruthy();
+});
+it("항목을 바꿔도 추가했던 색을 최근에서 다시 쓸 수 있다", async () => {
+  renderLed();
+  await pickItem("미지정");
+  click("칠할 색 고르기");
+  click("#AF52DE");
+  click("선택");
+  await pickItem("찾는 중");
+  click("최근 색 #AF52DE 쓰기");
+  expect(within(screen.getByRole("group", { name: "고른 색" })).getByText("#AF52DE")).toBeTruthy();
+});
+
+it("편집 중 항목 이동은 계속 편집, 저장하고 이동, 저장하지 않고 이동을 구분한다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("1행 1열");
+  await pickItem("찾는 중");
+  click("계속 편집");
+  expect(screen.getByText("저장 안 함")).toBeTruthy();
+  await pickItem("찾는 중");
+  click("저장하고 이동");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("찾는 중"));
+  expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
+  click("이 장 복제");
+  tab("앱 아이콘");
+  click("저장하지 않고 이동");
+  expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(appGroups(FIXTURES.good!).withIcon[0]);
+});
+
+it("저장하고 이동이 실패하면 편집을 보존하고 다시 저장할 수 있다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("1행 1열");
+  vi.spyOn(fake.api, "setScenePic").mockRejectedValueOnce(new Error("저장 실패"));
+  await pickItem("찾는 중");
+  click("저장하고 이동");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 2, name: "미지정" })).toBeTruthy();
+  click("저장하고 이동");
+  await waitFor(() => expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("찾는 중"));
+  expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1);
+});
+it("메뉴를 오가면 선택한 항목과 편집 중인 장, 색, 되돌리기가 복원된다", async () => {
+  renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("이 장 복제");
+  click("1행 1열");
+  click("홈");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  fireEvent.keyDown(window, { key: "z", ctrlKey: true, metaKey: true });
+  click("LED");
+  expect(screen.getByRole("heading", { name: "미지정" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "2장, 0.1초" }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("#FFFFFF")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "1행 1열" }).style.background).toBeTruthy();
+  await pickItem("찾는 중");
+  click("계속 편집");
+  click("되돌리기");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "1행 1열" }).style.background).toBe("");
+});
+it("일반 저장 실패는 되돌리기와 그림을 보존하고 재시도한다", async () => {
+  const fake = renderLed();
+  await pickItem("미지정");
+  pickWhite();
+  click("1행 1열");
+  vi.spyOn(fake.api, "setScenePic").mockRejectedValueOnce(new Error("저장 실패"));
+  click("저장");
+  expect((await screen.findByRole("alert")).textContent).toContain("다시");
+  expect(screen.getByRole<HTMLButtonElement>("button", { name: "되돌리기" }).disabled).toBe(false);
+  click("저장");
+  await waitFor(async () => expect((await fake.api.getSnapshot()).led.scenes[6]?.frames[0].px[0]).toBe(1));
+  expect(screen.queryByRole("alert")).toBeNull();
 });

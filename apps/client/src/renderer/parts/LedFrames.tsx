@@ -15,7 +15,10 @@ export function LedFrames({
   playing,
   onPick,
   onEdit,
-  note,
+  onPlay,
+  canPlay,
+  onion,
+  onOnion,
   onAddImage,
 }: {
   pic: LedPic;
@@ -23,7 +26,10 @@ export function LedFrames({
   playing?: number; // 재생 중인 장
   onPick: (i: number) => void;
   onEdit: (fn: (p: LedPic) => LedPic, frame?: number) => void; // frame을 주면 편집 뒤 그 장을 고른다
-  note?: string; // 이미지 넣기 결과. 있는 동안 안내 줄 자리에 보인다
+  onPlay: () => void;
+  canPlay: boolean;
+  onion: boolean;
+  onOnion: (on: boolean) => void;
   onAddImage: () => void;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
@@ -45,78 +51,128 @@ export function LedFrames({
           {n} / {MAX_FRAMES}
         </span>
       </div>
-      <div className="ledThumbs">
-        {pic.frames.map((fr, i) => (
+      <div className="ledFrameStrip">
+        <button
+          className="ledPlayback"
+          title="재생"
+          aria-label={playing === undefined ? "재생" : "멈춤"}
+          disabled={!canPlay}
+          aria-pressed={playing !== undefined}
+          onClick={onPlay}
+        >
+          {playing === undefined ? <LedIcon name="play" size={22} /> : <LedIcon name="stop" size={18} />}
+        </button>
+        <div className="ledThumbs">
+          {pic.frames.map((fr, i) => (
+            <button
+              key={i}
+              type="button"
+              className="ledThumb"
+              draggable
+              aria-label={`${i + 1}장, ${msText(fr.ms)}`}
+              aria-pressed={i === frame}
+              data-shown={i === shown || undefined}
+              data-dragging={i === dragging || undefined}
+              data-over={(i === over && i !== dragging) || undefined}
+              onClick={() => onPick(i)}
+              onDragStart={() => setDragging(i)}
+              onDragEnd={endDrag}
+              onDragOver={(e) => {
+                if (isFiles(e)) return;
+                e.preventDefault();
+                if (dragging !== null) setOver(i);
+              }}
+              onDragLeave={(e) => {
+                // 단추 안쪽 요소로 옮겨 갈 때는 놓을 자리 표시를 지키고, 밖으로 나갈 때만 지운다
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === i ? null : o));
+              }}
+              onDrop={(e) => {
+                if (isFiles(e)) return; // 파일은 편집기 뿌리가 받는다. 장 옮기기와 섞지 않는다
+                e.preventDefault();
+                if (dragging !== null) move(dragging, i);
+                endDrag();
+              }}
+            >
+              <span className="ledThumbBox">
+                <PicView pic={{ ...pic, frames: [fr] }} size={46} look="thumb" label={`${i + 1}장 그림`} />
+              </span>
+              <span className="ledThumbNum">{i + 1}</span>
+            </button>
+          ))}
           <button
-            key={i}
             type="button"
-            className="ledThumb"
-            draggable
-            aria-label={`${i + 1}장, ${msText(fr.ms)}`}
-            aria-pressed={i === frame}
-            data-shown={i === shown || undefined}
-            data-dragging={i === dragging || undefined}
-            data-over={(i === over && i !== dragging) || undefined}
-            onClick={() => onPick(i)}
-            onDragStart={() => setDragging(i)}
-            onDragEnd={endDrag}
-            onDragOver={(e) => {
-              if (isFiles(e)) return;
-              e.preventDefault();
-              if (dragging !== null) setOver(i);
-            }}
-            onDragLeave={(e) => {
-              // 단추 안쪽 요소로 옮겨 갈 때는 놓을 자리 표시를 지키고, 밖으로 나갈 때만 지운다
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver((o) => (o === i ? null : o));
-            }}
-            onDrop={(e) => {
-              if (isFiles(e)) return; // 파일은 편집기 뿌리가 받는다. 장 옮기기와 섞지 않는다
-              e.preventDefault();
-              if (dragging !== null) move(dragging, i);
-              endDrag();
-            }}
+            className="ledAddTile"
+            aria-label="빈 장 추가"
+            disabled={n >= MAX_FRAMES}
+            onClick={() => onEdit(addFrame, n)}
           >
-            <span className="ledThumbBox">
-              <PicView pic={{ ...pic, frames: [fr] }} size={38} look="thumb" label={`${i + 1}장 그림`} />
+            <span className="ledAddBox">
+              <LedIcon name="plus" />
             </span>
-            <span className="ledThumbNum">{i + 1}</span>
+            <span className="ledThumbNum">빈 장</span>
           </button>
-        ))}
+          <button
+            type="button"
+            className="ledAddTile ledAddImage"
+            aria-label="이미지 넣기"
+            title="여러 장을 고르면 파일 이름 순서대로 장이 돼요"
+            onClick={onAddImage}
+          >
+            <span className="ledAddBox">
+              <LedIcon name="image" size={18} />
+            </span>
+            <span className="ledThumbNum">이미지</span>
+          </button>
+        </div>
+      </div>
+      <div className="ledFrameTools" role="group" aria-label="고른 장">
         <button
           type="button"
-          className="ledAddTile"
-          aria-label="빈 장 추가"
-          disabled={n >= MAX_FRAMES}
-          onClick={() => onEdit(addFrame, n)}
+          aria-label="이 장을 앞으로 옮기기"
+          title="앞으로 옮기기"
+          disabled={frame <= 0}
+          onClick={() => move(frame, frame - 1)}
         >
-          <span className="ledAddBox">
-            <LedIcon name="plus" />
-          </span>
-          <span className="ledThumbNum">빈 장</span>
+          <LedIcon name="left" />
         </button>
         <button
           type="button"
-          className="ledAddTile ledAddImage"
-          aria-label="이미지 넣기"
-          title="여러 장을 고르면 파일 이름 순서대로 장이 돼요"
-          onClick={onAddImage}
+          aria-label="이 장을 뒤로 옮기기"
+          title="뒤로 옮기기"
+          disabled={frame >= n - 1}
+          onClick={() => move(frame, frame + 1)}
         >
-          <span className="ledAddBox">
-            <LedIcon name="image" size={18} />
-          </span>
-          <span className="ledThumbNum">이미지</span>
+          <LedIcon name="right" />
+        </button>
+        <button
+          type="button"
+          aria-label="이 장 복제"
+          title="복제"
+          disabled={n >= MAX_FRAMES}
+          onClick={() => onEdit((p) => dupFrame(p, frame), frame + 1)}
+        >
+          <LedIcon name="copy" />
+        </button>
+        <button
+          type="button"
+          aria-label="이 장 빼기"
+          title="빼기"
+          disabled={n <= 1}
+          onClick={() => onEdit((p) => removeFrame(p, frame))}
+        >
+          <LedIcon name="trash" />
         </button>
       </div>
-      {note ? (
-        <p className="ledNote" data-result role="status">
-          {note}
-        </p>
-      ) : (
-        <p className="ledNote">
-          이미지는 여러 장을 한 번에 넣을 수 있어요. 파일 이름 순서대로 장이 되고, 장은 끌어서 순서를 바꿔요.
-        </p>
-      )}
       <div className="ledRow">
+        <button
+          className="ledOnion"
+          aria-label="앞 장 흐리게"
+          title="앞 장을 흐리게 겹쳐 보여요. 반복이 켜져 있으면 1장에서는 마지막 장을 보여요."
+          aria-pressed={onion}
+          onClick={() => onOnion(!onion)}
+        >
+          <LedIcon name="onion" size={17} />
+        </button>
         <div className="ledStepper">
           <button
             type="button"
@@ -138,45 +194,6 @@ export function LedFrames({
           <Switch label="반복" checked={pic.loop} onChange={(loop) => onEdit((p) => ({ ...p, loop }))} />
           반복
         </span>
-        <span className="ledGrow" />
-        <div className="ledFrameTools">
-          <button
-            type="button"
-            aria-label="이 장을 앞으로 옮기기"
-            title="앞으로 옮기기"
-            disabled={frame <= 0}
-            onClick={() => move(frame, frame - 1)}
-          >
-            <LedIcon name="left" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장을 뒤로 옮기기"
-            title="뒤로 옮기기"
-            disabled={frame >= n - 1}
-            onClick={() => move(frame, frame + 1)}
-          >
-            <LedIcon name="right" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장 복제"
-            title="복제"
-            disabled={n >= MAX_FRAMES}
-            onClick={() => onEdit((p) => dupFrame(p, frame), frame + 1)}
-          >
-            <LedIcon name="copy" />
-          </button>
-          <button
-            type="button"
-            aria-label="이 장 빼기"
-            title="빼기"
-            disabled={n <= 1}
-            onClick={() => onEdit((p) => removeFrame(p, frame))}
-          >
-            <LedIcon name="trash" />
-          </button>
-        </div>
       </div>
     </section>
   );
