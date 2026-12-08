@@ -35,8 +35,7 @@ export function presetWorkflow(
   type Receipt = { content: string; id?: string; version?: number; saved?: string };
   const receipts = new Map<string, Receipt>();
   function connected() {
-    if (!assistant || snapshot().account.state !== "on")
-      throw new Error("첨삭과 검토를 하려면 ChatGPT 계정을 연결해 주세요");
+    if (!assistant || !snapshot().cloud.on) throw new Error("첨삭과 검토는 서버에 연결해야 해요");
     return assistant;
   }
   function existing(id?: string) {
@@ -122,10 +121,6 @@ export function presetWorkflow(
       const receipt = token ? receipts.get(token) : undefined;
       if (token && receipt && receipt.id === (id ?? undefined) && receipt.content === JSON.stringify(d)) {
         if (receipt.saved) return receipt.saved;
-        if (snapshot().account.state !== "on") {
-          receipts.delete(token);
-          throw new Error("ChatGPT 계정을 연결한 뒤 현재 초안을 다시 검토해 주세요");
-        }
         const old = checkVersion(id, receipt.version);
         const issues = stageIssues(d, snapshot().skills);
         if (issues.length) throw new Error(issues.join("\n") + "\n현재 초안을 다시 검토해 주세요");

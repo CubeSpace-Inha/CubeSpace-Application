@@ -12,6 +12,7 @@ import {
   OUTBOX_FILE,
   OUTBOX_MAX,
 } from "../src/cloud";
+import { createPresetAssistant } from "../src/presetAssistant";
 import { DEFAULT_LIBRARY } from "../src/library";
 import { createStore } from "../src/store";
 
@@ -40,7 +41,7 @@ const fb = (id: string): FeedbackReq => ({
   items: [{ skill: "s1", kind: "good", version: 1 }],
 });
 
-type Route = "installs" | "library" | "drafts" | "feedback" | "skill-likes";
+type Route = "installs" | "library" | "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes";
 // delay 동안 signal이 끊기면 거기서 실패한다(실제 fetch처럼)
 type Reply = { status: number; body?: unknown; text?: string; delay?: number; gate?: Promise<void> } | "fail";
 type Call = {
@@ -82,6 +83,7 @@ function setup(
           ? { status: 200, body: RES }
           : { status: 204 };
   const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    expect(new URL(String(input)).origin).toBe(URL0);
     const route = new URL(String(input)).pathname.slice(1) as Route;
     calls.push({
       route,
@@ -578,4 +580,48 @@ it("사용자 정의 과정이 가능한 앱은 초안 요청에 이를 표시�
   const { cloud, calls } = setup();
   await cloud.draft({ ...REQ, customStages: true }, soon());
   expect(calls.at(-1)?.body).toEqual({ ...REQ, customStages: true });
+});
+
+it.each([502, 429, 404, 503])("검토가 %s이면 키를 갱신한 뒤 까닭을 알린다", async (status) => {
+  const { cloud, calls } = setup({ replies: { reviews: [{ status: 401 }, { status }] } });
+  await expect(cloud.review({ draft: RES.draft, skills: [] }, Date.now() + 1000)).rejects.toThrow(
+    status === 502 ? /끝내지/ : status === 429 ? /한도/ : /연결할 수/,
+  );
+  expect(calls.map((x) => x.route)).toEqual(["installs", "reviews", "installs", "reviews"]);
+});
+
+it("초안 · 대화 · 검토는 설정한 서버로만 보내고 작업 설정은 전송하지 않는다", async () => {
+  const { cloud, calls } = setup({
+    replies: {
+      revisions: [
+        {
+          status: 200,
+          body: {
+            promptVersion: "revise-v1",
+            revision: {
+              reply: "확인",
+              name: null,
+              purpose: null,
+              priorities: null,
+              stageEdits: [],
+              removeKeys: [],
+              stageOrder: null,
+            },
+          },
+        },
+      ],
+      reviews: [{ status: 200, body: { promptVersion: "review-v1", errors: [], suggestions: [] } }],
+    },
+  });
+  const response = await cloud.draft(REQ, soon());
+  const draft = {
+    ...response.draft,
+    stages: [{ key: "a", title: "준비", access: "read" as const, tasks: ["확인"], skills: [] }],
+    runSettings: { workDir: "private-path", model: "private-model" },
+  };
+  const assistant = createPresetAssistant(cloud);
+  await assistant.revise(draft, [{ who: "u", text: "확인해 줘" }], []);
+  await assistant.review(draft, []);
+  expect(routes(calls)).toEqual(["installs", "drafts", "revisions", "reviews"]);
+  expect(JSON.stringify(calls)).not.toContain("private-");
 });

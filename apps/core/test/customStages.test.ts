@@ -35,6 +35,7 @@ it.each([2, 5])("확정한 %i단계를 다시 열면 큐브의 배정과 전체�
       expect(c.settings).toEqual([{ usage: id, stage: "custom-1" }]);
       Object.assign(c, { mode: "ai", xy: [1, 1], link: "up" });
       s.pad.session = "up";
+      s.account.state = "on";
     });
     const stages = () => restarted.get().cubes[0]!.ai?.stages.map((x) => [x.key, x.access]);
     await next.startAi(0, "후속 단계");

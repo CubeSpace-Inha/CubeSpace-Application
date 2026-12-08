@@ -99,7 +99,7 @@ describe("초안과 클라우드", () => {
     expect(d.stages[0]!.skills).toEqual([skillId]);
   });
 
-  it("Codex 연결 없이도 서버에서 두 단계를 받고, 연결한 뒤 검토한 권한과 순서대로 저장한다", async () => {
+  it("Codex 연결 없이도 서버에서 두 단계를 받고 서버가 검토한 권한과 순서대로 저장한다", async () => {
     const d = serverDraft(skillId);
     d.stages = [
       { key: "ignored", title: "자료 조사", access: "read", tasks: ["출처 확인"], skills: [skillId] },
