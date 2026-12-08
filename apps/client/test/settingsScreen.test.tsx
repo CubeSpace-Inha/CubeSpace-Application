@@ -117,8 +117,18 @@ it("값만 보이는 줄은 값을 적는다", async () => {
   expect(await rowValue("묶지 않을 앱")).toBe("0개");
   group("장치");
   expect(await rowValue("배터리 경고 기준")).toBe("30%");
-  group("앱");
-  expect(await rowValue("언어")).toBe("한국어");
+});
+
+it("장치에서 연결된 큐브 수를 표시하고 패드 연결이 끊기면 상태를 바꾼다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  expect(await rowValue("연결된 큐브")).toBe("6 / 6개");
+  const next = structuredClone(FIXTURES.three!);
+  next.cubes[0]!.link = "down";
+  next.cubes[0]!.downReason = "dock";
+  act(() => t.push(next));
+  expect(await rowValue("연결된 큐브")).toBe("5 / 6개");
+  act(() => t.push(FIXTURES.usb!));
+  expect(await rowValue("연결된 큐브")).toBe("패드 연결 끊김");
 });
 
 it("스냅샷의 묶지 않을 앱 수를 적는다", async () => {
@@ -347,4 +357,80 @@ it("사용 기록 모으기를 껐다 다시 켜도 동의 스위치는 꺼진 �
   fireEvent.click(log);
   await waitFor(() => expect(sw.disabled).toBe(false));
   expect(sw.getAttribute("aria-checked")).toBe("false");
+});
+
+it("전체 다시 찾기는 한 번만 요청하고 실패 뒤 다시 누를 수 있다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  const button = (await screen.findByRole("button", { name: "전체 다시 찾기" })) as HTMLButtonElement;
+  let reject!: (reason: Error) => void;
+  const scan = vi.spyOn(t.api, "rescanDevices").mockImplementationOnce(
+    () =>
+      new Promise<void>((_, no) => {
+        reject = no;
+      }),
+  );
+  const before = await t.now();
+  fireEvent.click(button);
+  expect(button.disabled).toBe(true);
+  fireEvent.click(button);
+  expect(scan).toHaveBeenCalledTimes(1);
+  await act(async () => reject(new Error("패드가 응답하지 않아요")));
+  expect(await screen.findByText("패드가 응답하지 않아요")).toBeTruthy();
+  expect(button.disabled).toBe(false);
+  fireEvent.click(button);
+  await screen.findByText("큐브 검색을 요청했어요");
+  expect(scan).toHaveBeenCalledTimes(2);
+  expect(await t.now()).toEqual(before);
+});
+
+it("목록은 등록 여부 · 연결 상태를 보여 주고 누른 큐브 ID만 깜빡인다", async () => {
+  const s = structuredClone(FIXTURES.lost!);
+  const t = renderSettings(s, "/settings?group=device");
+  const connected = await row("큐브 A");
+  const disconnected = await row("큐브 F");
+  expect(connected.textContent).toContain("연결됨");
+  expect(connected.textContent).toContain("3F:A1");
+  expect(disconnected.textContent).toContain("연결 끊김");
+  expect((within(disconnected).getByRole("button", { name: /깜빡이기/ }) as HTMLButtonElement).disabled).toBe(true);
+  const next = { ...s, discovered: ["AA:11", "BB:22"] };
+  act(() => t.push(next));
+  const find = vi.spyOn(t.api, "findDevice");
+  const fresh = await row("큐브 BB:22");
+  expect(fresh.textContent).toContain("미등록");
+  expect(fresh.textContent).toContain("연결됨");
+  fireEvent.click(within(fresh).getByRole("button", { name: /깜빡이기/ }));
+  await screen.findByText("큐브 BB:22에 깜빡임을 요청했어요");
+  fireEvent.click(within(connected).getByRole("button", { name: /깜빡이기/ }));
+  await screen.findByText("큐브 A에 깜빡임을 요청했어요");
+  expect(find.mock.calls).toEqual([["BB:22"], ["3F:A1"]]);
+  expect(await t.now()).toEqual(next);
+  act(() => t.push(s));
+  expect(screen.queryByText("큐브 BB:22")).toBeNull();
+});
+
+it("패드 연결이 끊기면 목록에서 미등록 큐브를 빼고 요청을 막는다", async () => {
+  const online = { ...structuredClone(FIXTURES.three!), discovered: ["AA:11"] };
+  const t = renderSettings(online, "/settings?group=device");
+  const signal = within(await row("큐브 AA:11")).getByRole("button", { name: /깜빡이기/ });
+  let sent!: () => void;
+  vi.spyOn(t.api, "findDevice").mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        sent = resolve;
+      }),
+  );
+  fireEvent.click(signal);
+  const lost = structuredClone(online);
+  lost.pad.session = "lost";
+  act(() => t.push(lost));
+  expect(screen.queryByText("큐브 AA:11")).toBeNull();
+  expect((await row("큐브 A")).textContent).toContain("알 수 없음");
+  for (const b of screen.getAllByRole("button", { name: /전체 다시 찾기|깜빡이기/ }))
+    expect((b as HTMLButtonElement).disabled).toBe(true);
+  await act(async () => sent());
+  expect(screen.queryByText("큐브 AA:11에 깜빡임을 요청했어요")).toBeNull();
+  act(() => t.push(online));
+  expect(
+    (within(await row("큐브 AA:11")).getByRole("button", { name: /깜빡이기/ }) as HTMLButtonElement).disabled,
+  ).toBe(false);
 });

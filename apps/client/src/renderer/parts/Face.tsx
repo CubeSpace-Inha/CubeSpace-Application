@@ -1,11 +1,15 @@
 import { useEffect, useRef } from "react";
-import { APP_ICONS, glyphPixels } from "../cube/appIcons";
-import { ICON_ROWS, toPixels, type Pixels } from "../cube/led";
+import { appIconPic, type LedPic } from "@cubespace/protocol";
+import { usePicFrame } from "../hooks/usePicFrame";
+import { ICON_ROWS, picPixels, toPixels, type Pixels } from "../cube/led";
 
 // 아이콘 키는 두 가지다. 앱 이름(APP_ICONS의 키: 창 모드 큐브가 맡은 창의 앱)이면 앱 도안을, 아니면 LED 도안 이름
 // (ICON_ROWS의 키: code · doc · q · dot · chg · full …)이면 그 도안을, 둘 다 아니면 빈 틀을 그린다. 앱 이름이 먼저다.
-export function pixelsOf(icon: string): Pixels {
-  if (Object.hasOwn(APP_ICONS, icon)) return glyphPixels(APP_ICONS[icon]!);
+export function pixelsOf(icon: string | Pixels, pic?: LedPic | null, frame = 0): Pixels {
+  if (pic) return picPixels(pic, frame);
+  if (typeof icon !== "string") return icon;
+  const app = appIconPic(icon);
+  if (app) return picPixels(app);
   if (Object.hasOwn(ICON_ROWS, icon)) return toPixels(ICON_ROWS[icon as keyof typeof ICON_ROWS]);
   return toPixels(ICON_ROWS.frame);
 }
@@ -17,15 +21,18 @@ const f2 = (n: number) => Math.round(n * 100) / 100;
 // tiny는 목록용 작은 그림(꺼진 칸과 번짐 없음), dim은 장치 연결이 끊기거나 작은 목록 그림을 흐리게 표시할 때.
 export function Face({
   icon,
+  pic,
   dim = false,
   tiny = false,
   brightness,
 }: {
-  icon: string;
+  icon: string | Pixels;
+  pic?: LedPic | null;
   dim?: boolean;
   tiny?: boolean;
   brightness?: number;
 }) {
+  const frame = usePicFrame(pic);
   const intensity = brightness ?? (dim ? (tiny ? 0.34 : 0.52) : 1);
   const ref = useRef<SVGSVGElement>(null);
   const shown = useRef(`${icon}|${dim}`);
@@ -45,7 +52,7 @@ export function Face({
 
   const off: React.ReactNode[] = [];
   const lit: React.ReactNode[] = [];
-  pixelsOf(icon).forEach((color, i) => {
+  pixelsOf(icon, pic, frame).forEach((color, i) => {
     const at = {
       x: f2(4.4 + (i % 8) * P + 0.38),
       y: f2(4.4 + Math.floor(i / 8) * P + 0.38),

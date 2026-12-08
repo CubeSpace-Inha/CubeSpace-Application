@@ -137,8 +137,7 @@ it("기존 프리셋의 용도만 첨삭하면 확정 전에 최신 용도가 �
   });
   press("보내기");
   await screen.findByText("용도를 바꿨어요.");
-  expect(sheet.getByText(purpose)).toBeTruthy();
-  expect(sheet.queryByText(before.purpose)).toBeNull();
+  expect((sheet.getByRole("textbox", { name: "프리셋 용도" }) as HTMLTextAreaElement).value).toBe(purpose);
   expect((await api.getSnapshot()).usages.find((u) => u.id === "u1")!.purpose).toBe(before.purpose);
   press("검토하기");
   fireEvent.click(await sheet.findByRole("button", { name: "확정" }));

@@ -1,4 +1,5 @@
 import type { Snapshot, Cube } from "@cubespace/protocol";
+import { usePicFrame } from "../../hooks/usePicFrame";
 import { faceOf } from "../../model/held";
 import { pixelsOf } from "../../parts/Face";
 const round = (n: number) => Math.round(n * 100) / 100;
@@ -21,8 +22,9 @@ const perspectiveU = (skewX * leftEdgeY - leftEdgeX * skewY) / determinant;
 const perspectiveV = (rightEdgeX * skewY - skewX * rightEdgeY) / determinant;
 
 export function CubeLeds({ snapshot, cube }: { snapshot: Snapshot; cube: Cube }) {
-  const { icon, dim, brightness } = faceOf(snapshot, cube);
-  const pixels = dim ? [] : pixelsOf(icon);
+  const { icon, pic, dim, brightness } = faceOf(snapshot, cube);
+  const frame = usePicFrame(dim ? null : pic);
+  const pixels = dim ? [] : pixelsOf(icon, pic, frame);
   const point = (x: number, y: number) => {
     const margin = 0.14,
       span = 1 - 2 * margin;

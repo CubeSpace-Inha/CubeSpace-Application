@@ -97,6 +97,7 @@ const win = (id: string, app: string, title: string, owner: string | null = null
 // 견본 상태: 시안 app-screens.html의 견본 그대로. 패드 위 A(창) · B(AI) · C(창), 도크 D(충전 중) · E(다 참), 책상 위 F.
 // 전환 목록은 core 개발 견본(seed.ts)과 같다. 장치 없이 화면을 그릴 때와 테스트에 쓴다.
 export const OK: Snapshot = {
+  aiTemplates: [],
   pad: { session: "up", fw: "a1b2c3d4", badSensors: [] },
   notices: [],
   cubes: [
@@ -348,6 +349,7 @@ export const FIXTURES: Record<string, Snapshot> = {
   }),
   // 큐브 A~C만 등록했다
   three: scene((s) => {
+    s.discovered = s.cubes.slice(3).map((c) => c.mac4);
     s.cubes = s.cubes.slice(0, 3);
     for (const w of s.windows) if (w.owner && !s.cubes.some((c) => c.name === w.owner)) w.owner = null;
   }),

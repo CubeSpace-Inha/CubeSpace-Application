@@ -35,7 +35,7 @@ export function PresetBar({
   if (disclosure.target !== targetMac) setDisclosure({ target: targetMac, usage: null });
   const expanded = disclosure.usage;
   const navigate = useNavigate();
-  const { hot } = useContext(NowUi);
+  const { hot, sel } = useContext(NowUi);
   const ref = useRef<HTMLDivElement>(null);
   const { used, unused } = presetGroups(s);
   const dragged = drag.on ? s.usages.find((u) => u.id === drag.id) : undefined;
@@ -88,7 +88,7 @@ export function PresetBar({
     const cls = [
       "prow",
       un && "un",
-      names.some((n) => hot.has(n)) && "hot",
+      names.some((n) => n === sel || hot.has(n)) && "hot",
       drag.id === u.id && (drag.on ? "dsrc" : "press"),
     ]
       .filter(Boolean)
