@@ -350,6 +350,7 @@ export function PresetsScreen() {
         />
         {archive && renderArchive(() => setArchive(false))}
         <Talk
+          cloudOn={s.cloud.on}
           frames={s.frames}
           state={state}
           saved={u}

@@ -240,7 +240,7 @@ export function Sheet({
           <button
             type="button"
             className="btn pri"
-            disabled={busy || draft.saving || !!draft.pending}
+            disabled={!s.cloud.on || busy || draft.saving || !!draft.pending}
             onClick={draft.review?.token ? draft.onSave : draft.onReview}
           >
             {draft.saving

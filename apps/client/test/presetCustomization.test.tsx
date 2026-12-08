@@ -95,13 +95,13 @@ it("검토와 채팅 답변을 기다리면서 고친 초안을 늦은 응답이
 it("연결이 끊겨도 초안과 채팅이 남고 재연결 후 다시 검토할 수 있다", async () => {
   const { api, push } = await editSaved();
   const saved = structuredClone(await api.getSnapshot());
-  await act(async () => push({ ...saved, account: { state: "off", plan: null } }));
   change("단계 이름", "발표 준비");
   change("바꿀 것", "출처도 확인해 줘");
   click("보내기");
-  await screen.findByText(/첨삭과 검토를 하려면/);
-  click("검토하기");
-  await screen.findByRole("region", { name: "검토 결과" });
+  await screen.findByText("출처도 확인해 줘");
+  await act(async () => push({ ...saved, cloud: { ...saved.cloud, on: false } }));
+  expect(screen.getByText("서버에 연결해야 프리셋을 고치고 확정할 수 있어요")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "검토하기" }) as HTMLButtonElement).disabled).toBe(true);
   absent("확정");
   expect(screen.getByDisplayValue("발표 준비")).toBeTruthy();
   expect(screen.getByText("출처도 확인해 줘")).toBeTruthy();

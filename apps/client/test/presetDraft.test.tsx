@@ -1412,3 +1412,9 @@ it("집계 연결이 복구되면 내 표를 동기화하고 늦은 이전 응�
   fireEvent.click(like);
   await settle();
 });
+
+it("서버가 꺼져도 견본을 만들고 검토 전 연결을 안내한다", async () => {
+  await finished({ ...FIXTURES.good!, cloud: { on: false, share: false } });
+  expect(screen.getByText("서버에 연결해야 프리셋을 고치고 확정할 수 있어요")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "검토하기" }) as HTMLButtonElement).disabled).toBe(true);
+});

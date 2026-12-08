@@ -89,6 +89,7 @@ export function PresetWorkSettings({
               ))}
             </select>
           </label>
+          <small>모델과 생각 세기는 실제 작업 실행에만 쓰여요.</small>
           {error && (
             <div role="alert">
               {error}{" "}

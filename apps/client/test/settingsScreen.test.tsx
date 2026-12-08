@@ -302,14 +302,14 @@ const consentTitle = "초안 개선에 내 용도 글과 초안 보내기";
 it("클라우드가 켜져 있을 때만 동의 줄과 고지 문구가 보인다", async () => {
   renderSettings("good", "/settings?group=app");
   expect(await row(consentTitle)).toBeTruthy();
-  expect(screen.getByText(/초안을 만들 때 용도 글은 AI 회사\(Anthropic\)로 보내져요/)).toBeTruthy();
+  expect(screen.getByText(/초안을 만들고 고칠 때 용도 글과 초안은 AI 회사\(Anthropic\)로 보내져요/)).toBeTruthy();
   cleanup();
   const off = structuredClone(FIXTURES.good!);
   off.cloud.on = false;
   renderSettings(off, "/settings?group=app");
   await screen.findByText("사용 기록 모으기", { selector: ".row b" });
   expect(screen.queryByText(consentTitle)).toBeNull();
-  expect(screen.queryByText(/초안을 만들 때 용도 글은 AI 회사/)).toBeNull();
+  expect(screen.queryByText(/초안을 만들고 고칠 때 용도 글과 초안은 AI 회사/)).toBeNull();
 });
 
 it("사용 기록 모으기가 꺼져 있으면 동의 스위치가 꺼져 있고 누를 수 없다", async () => {
