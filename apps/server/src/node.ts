@@ -5,12 +5,12 @@ import { fail } from "./http";
 
 const MAX_BODY = 64 * 1024;
 
-async function readBody(req: Readable): Promise<Buffer | null> {
+async function readBody(req: Readable, maxBytes: number): Promise<Buffer | null> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const c of req) {
     size += (c as Buffer).length;
-    if (size > MAX_BODY) return null;
+    if (size > maxBytes) return null;
     chunks.push(c as Buffer);
   }
   return Buffer.concat(chunks);
@@ -24,7 +24,10 @@ export function serve(
     void (async () => {
       let out: Response;
       try {
-        const body = await readBody(req);
+        const body = await readBody(
+          req,
+          /^\/(revisions|reviews)(\?|$)/.test(req.url ?? "") ? 4 * 1024 * 1024 : MAX_BODY,
+        );
         if (body === null) {
           out = fail(413, "bad");
           // 남은 본문을 다 받지 않고 끊는다

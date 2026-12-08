@@ -305,6 +305,9 @@ importers:
       '@cubespace/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
+      ajv:
+        specifier: 6.15.0
+        version: 6.15.0
       pg:
         specifier: 8.23.1
         version: 8.23.1

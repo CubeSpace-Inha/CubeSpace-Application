@@ -80,10 +80,10 @@ async function main() {
   }
   // 계정 · AI 실행도 저장 폴더가 있을 때만 된다. Codex 설정 폴더는 그 안의 앱 전용 폴더다(Codex는 없는 폴더를 받지 않는다)
   const codex = findCodex({ path: arg("codex"), platform: process.platform, env: process.env, exists: existsSync });
-  const open = (presetCwd?: string) => {
+  const open = () => {
     const home = join(data!, "codex-home");
     mkdirSync(home, { recursive: true });
-    return openCodex({ cmd: codex, home, presetCwd });
+    return openCodex({ cmd: codex, home });
   };
   const account = data ? createAccount({ store, open }) : null;
   // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
@@ -108,7 +108,7 @@ async function main() {
           }
         }
       : undefined,
-    assistant: data ? createPresetAssistant(open) : undefined,
+    assistant: createPresetAssistant(cloud),
     padCubes: () => pad.cubes(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),

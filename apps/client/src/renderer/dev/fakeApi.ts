@@ -114,6 +114,7 @@ export function createFakeApi(initial: Snapshot = OK) {
         return Promise.reject(new Error("연결이 끊겨 있어 찾을 수 없어요"));
       return Promise.resolve();
     },
+    // core와 같은 서버 연결 조건과 검토 영수증을 쓴다.
     ...presetWorkflow(
       () => current,
       {

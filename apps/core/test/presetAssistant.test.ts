@@ -1,7 +1,5 @@
-import { existsSync, readdirSync } from "node:fs";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { UsageDraft } from "@cubespace/protocol";
-import { codexDouble } from "./codexDouble";
 import { createPresetAssistant } from "../src/presetAssistant";
 
 const draft: UsageDraft = {
@@ -13,70 +11,27 @@ const draft: UsageDraft = {
   stages: [{ key: "body", title: "직접 바꾼 본문", access: "write", tasks: ["사례 작성"], skills: [] }],
 };
 
-function setup(answer: unknown, options: { silent?: boolean; mcp?: boolean; fail?: boolean } = {}) {
-  let cwd = "";
-  const c = codexDouble({
-    onCall(method, _, tools) {
-      if (method === "thread/start") return { thread: { id: "T" } };
-      if (method === "mcpServerStatus/list") return { data: options.mcp ? [{ name: "shared" }] : [], nextCursor: null };
-      if (method !== "turn/start") throw new Error(method);
-      if (!options.silent) {
-        tools.note("item/completed", {
-          threadId: "T",
-          turnId: "U",
-          item: { type: "agentMessage", phase: "final_answer", text: JSON.stringify(answer) },
-        });
-        tools.note("turn/completed", {
-          threadId: "T",
-          turn: { id: "U", status: options.fail ? "failed" : "completed" },
-        });
-      }
-      return { turn: { id: "U" } };
-    },
+function setup(answer: unknown, options: { fail?: boolean } = {}) {
+  const revise = vi.fn<(body: unknown) => Promise<{ promptVersion: string; revision: unknown }>>(async () => {
+    return { promptVersion: "v", revision: answer };
   });
-  const a = createPresetAssistant(
-    async (dir) => {
-      cwd = dir;
-      expect(readdirSync(dir)).toEqual([]);
-      return c;
+  const review = vi.fn<(body: unknown) => Promise<{ promptVersion: string; errors: string[]; suggestions: string[] }>>(
+    async () => {
+      if (options.fail) throw new Error("server");
+      return { promptVersion: "v", ...(answer as { errors: string[]; suggestions: string[] }) };
     },
-    options.silent ? 25 : 3_000,
   );
-  return { a, c, cwd: () => cwd };
+  const a = createPresetAssistant({ revise, review });
+  return { a, revise, review };
 }
-
 const change = { name: null, purpose: null, removeKeys: [], priorities: null, stageOrder: null, stageEdits: [] };
 
-it("빈 작업 폴더에서 읽기 전용으로 검토하고 폴더와 프로세스를 정리한다", async () => {
-  const { a, c, cwd } = setup({ errors: [], suggestions: [] });
-  await a.review(draft, []);
-  expect(c.calls[0]?.params).toMatchObject({
-    cwd: cwd(),
-    sandbox: "read-only",
-    environments: [],
-    ephemeral: true,
-    approvalPolicy: "never",
-  });
-  expect(c.calls.find((x) => x.method === "turn/start")?.params).toMatchObject({ outputSchema: { type: "object" } });
-  expect(existsSync(cwd())).toBe(false);
-  expect(c.closed).toBe(true);
-});
-
-it("첨삭·검토에서 선택한 모델과 세기를 쓰고 로컬 작업 폴더는 보내지 않는다", async () => {
-  const settings = { model: "chosen", effort: "high", workDir: "/private/local-folder" };
-  const d = { ...draft, runSettings: settings };
-  const rev = setup({ ...change, reply: "어느 단계인가요?" });
-  await rev.a.revise(d, [], []);
-  const check = setup({ errors: [], suggestions: [] });
-  await check.a.review(d, []);
-  for (const { c } of [rev, check]) {
-    expect(c.calls.find((x) => x.method === "thread/start")!.params).toMatchObject({
-      model: "chosen",
-      sandbox: "read-only",
-    });
-    expect(c.calls.find((x) => x.method === "turn/start")!.params).toMatchObject({ effort: "high" });
-    expect(JSON.stringify(c.calls)).not.toContain(settings.workDir);
-  }
+it("작업 설정과 폴더는 서버에 보내지 않는다", async () => {
+  const d = { ...draft, runSettings: { model: "private-model", workDir: "private-path" } };
+  const r = setup({ ...change, reply: "답", errors: [], suggestions: [] });
+  await r.a.revise(d, [], []);
+  await r.a.review(d, []);
+  expect(JSON.stringify([r.revise.mock.calls, r.review.mock.calls])).not.toContain("private-");
 });
 
 it("기존 키와 수동 첨삭은 보존하고 새 과정을 앞에 넣는다. 후속 대화는 새 키로 일부 필드만 고친다", async () => {
@@ -104,8 +59,7 @@ it("기존 키와 수동 첨삭은 보존하고 새 과정을 앞에 넣는다. 
     ...draft,
     stages: [{ key, title: "자료 조사", access: "read", tasks: ["찾기", "출처 확인"], skills: [] }, ...draft.stages],
   });
-  const turn = edit.c.calls.find((x) => x.method === "turn/start")!.params as { input: { text: string }[] };
-  expect(JSON.parse(turn.input[0]!.text)).toMatchObject({ messages, draft: { stages: [{ key }, { key: "body" }] } });
+  expect(edit.revise.mock.calls[0][0]).toMatchObject({ messages, draft: { stages: [{ key }, { key: "body" }] } });
 });
 
 it("변경 없는 확인 질문에는 초안을 내지 않고, 없는 키를 수정한 응답은 거절한다", async () => {
@@ -128,16 +82,6 @@ it("내용 충돌과 선택 의견을 분리하고 오류 턴·깨진 검토 결
   await expect(setup(advice, { fail: true }).a.review(draft, [])).rejects.toThrow();
 });
 
-it("공유 MCP가 보이면 데이터를 보내기 전에 종료하고 제한 시간이 지나도 프로세스를 회수한다", async () => {
-  const unsafe = setup(null, { mcp: true });
-  await expect(unsafe.a.review(draft, [])).rejects.toThrow();
-  expect(unsafe.c.calls.some((x) => x.method === "turn/start")).toBe(false);
-  const timed = setup(null, { silent: true });
-  await expect(timed.a.review(draft, [])).rejects.toThrow(/시간/);
-  expect(timed.c.closed).toBe(true);
-  expect(existsSync(timed.cwd())).toBe(false);
-});
-
 it("첨삭은 목록과 연결한 PC 스킬, 검토는 현재 연결한 스킬만 전송한다", async () => {
   const skills = ["list", "attached", "private"].map((id) => ({
     id,
@@ -152,7 +96,7 @@ it("첨삭은 목록과 연결한 PC 스킬, 검토는 현재 연결한 스킬�
   }));
   const d = { ...draft, stages: draft.stages.map((st) => ({ ...st, skills: ["attached"] })) };
   function input(run: ReturnType<typeof setup>) {
-    return (run.c.calls.find((x) => x.method === "turn/start")!.params as { input: { text: string }[] }).input[0]!.text;
+    return JSON.stringify((run.revise.mock.calls[0] ?? run.review.mock.calls[0])[0]);
   }
   const revise = { key: "body", title: null, access: null, tasks: ["사례 요약"], skills: [] };
   const rev = setup({ ...change, reply: "지침을 바꿨어요", stageEdits: [revise] });

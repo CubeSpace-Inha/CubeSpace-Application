@@ -65,9 +65,9 @@ export function usageStageAccess(u: Usage, stage: UsageStage, frames: FrameLike[
 
 // 검토된 구조와 현재 라이브러리로만 본문을 만든다. 저장 파일의 임의 md는 실행하지 않는다.
 export function reviewedRunMd(frame: LibFrame, stage: UsageStage) {
-  const template = frame.stages.find(
-    (s) => s.key === stage.key && s.title === stage.title && s.access === stage.access,
-  );
+  // 단계는 key로 이어진다: 이름을 바꾸거나 서버가 과정 제목을 고쳐도 지시문은 따라간다.
+  // 권한이 달라지면 틀의 하지 말 것 · 결과 형식이 맞지 않으므로 붙이지 않는다
+  const template = frame.stages.find((s) => s.key === stage.key && s.access === stage.access);
   const header = `---
 id: ${frame.id}.${stage.key}
 frame: ${frame.id}

@@ -66,9 +66,10 @@ describe("readConfig", () => {
       TRUST_PROXY: "1",
       INSTALLS_PER_IP_DAY: "5",
       DRAFTS_PER_KEY_DAY: "6",
+      REVISIONS_PER_KEY_DAY: "8",
       LLM_TOKENS_PER_DAY: "7",
     });
     expect(c).toMatchObject({ port: 9000, host: "0.0.0.0", trustProxy: true });
-    expect(c.limits).toEqual({ installsPerIpDay: 5, draftsPerKeyDay: 6, llmTokensPerDay: 7 });
+    expect(c.limits).toEqual({ installsPerIpDay: 5, draftsPerKeyDay: 6, revisionsPerKeyDay: 8, llmTokensPerDay: 7 });
   });
 });

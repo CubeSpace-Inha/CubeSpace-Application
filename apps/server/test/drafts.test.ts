@@ -265,3 +265,56 @@ it("새 앱은 서버에서 문장형 사용자 지정 단계를 받고 예전 �
   });
   expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(502);
 });
+
+describe.each(["revisions", "reviews"])("POST /%s", (route) => {
+  const draft = {
+    name: "편집",
+    purpose: PURPOSE,
+    frame: "dev",
+    priorities: [],
+    stages: [{ key: "a", title: "조사", tasks: ["조사"], skills: [], access: "read" }],
+  };
+  const messages = [{ who: "u", text: "대화 표식" }];
+  const input = { draft, skills: [], ...(route === "revisions" && { messages, autoSkills: true, readOnly: false }) };
+  const revision = {
+    reply: "모델 표식",
+    name: null,
+    purpose: null,
+    priorities: null,
+    stageEdits: [],
+    removeKeys: [],
+    stageOrder: null,
+  };
+  const advice = { errors: [], suggestions: ["모델 표식"] };
+  it("인증하고 본문을 검사하며 내용은 저장하거나 기록하지 않는다", async () => {
+    const s = setup({ value: route === "revisions" ? revision : advice, limits: { revisionsPerKeyDay: 1 } });
+    const key = await withKey(s);
+    const post = (body: unknown, k?: string) => call(s.handler, "POST", "/" + route, { body, key: k });
+    expect((await post(input)).status).toBe(401);
+    for (const bad of [
+      { draft: { ...draft, stages: [] } },
+      { draft: { ...draft, stages: Array(13).fill(draft.stages[0]) } },
+      { skills: Array(201).fill({}) },
+      ...(route === "revisions"
+        ? [
+            { messages: [] },
+            { messages: Array(41).fill(messages[0]) },
+            { messages: [{ who: "u", text: "x".repeat(2001) }] },
+          ]
+        : []),
+    ])
+      expect((await post({ ...input, ...bad }, key)).status).toBe(400);
+    expect((await post(input, key)).body).toEqual(
+      route === "revisions" ? { promptVersion: "revise-v1", revision } : { promptVersion: "review-v1", ...advice },
+    );
+    expect((await post(input, key)).status).toBe(429);
+    for (const marker of [PURPOSE, "대화 표식", "모델 표식"])
+      expect(JSON.stringify([s.repo.dump(), logs])).not.toContain(marker);
+  });
+  it("깨진 답에 쓴 토큰도 초안 한도에 포함한다", async () => {
+    const s = setup({ value: {}, limits: { llmTokensPerDay: 1 } });
+    const key = await withKey(s);
+    expect((await call(s.handler, "POST", "/" + route, { body: input, key })).status).toBe(502);
+    expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(429);
+  });
+});

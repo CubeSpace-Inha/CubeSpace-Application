@@ -52,7 +52,8 @@ export function AppGroup({ s, api, fail }: GroupProps) {
             />
           </Row>
           <p className="note">
-            초안을 만들 때 용도 글은 AI 회사(Anthropic)로 보내져요. 위 스위치를 꺼 두면 우리 서버에는 남지 않아요.
+            초안을 만들고 고칠 때 용도 글과 초안은 AI 회사(Anthropic)로 보내져요. 위 스위치를 꺼 두면 우리 서버에는 남지
+            않아요.
           </p>
         </>
       )}

@@ -5,7 +5,7 @@ import { anyDir, defaultLibrary, noCloud, noAccount, noSkills } from "./rig";
 
 export function presetTestApi(store: Store) {
   store.change((s) => {
-    s.account.state = "on";
+    s.cloud.on = true;
   });
   const api = createApi(store, {
     padCubes: () => [],

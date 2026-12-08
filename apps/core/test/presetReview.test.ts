@@ -7,7 +7,7 @@ import { anyDir, defaultLibrary, noCloud, noAccount, noSkills } from "./rig";
 function setup() {
   const store = createStore();
   store.change((s) => {
-    s.account.state = "on";
+    s.cloud.on = true;
   });
   const assistant = {
     revise: async () => ({ draft: null, reply: "어느 단계를 바꿀까요?" }),
@@ -49,7 +49,7 @@ describe("최신 초안만 확정", () => {
     assistant.review.mockResolvedValueOnce({ errors: ["서로 충돌하는 지시"], suggestions: [] });
     expect((await api.reviewUsage(d)).token).toBeUndefined();
     store.change((s) => {
-      s.account.state = "off";
+      s.cloud.on = false;
     });
     await expect(api.reviewUsage(d)).rejects.toThrow(/연결/);
   });
@@ -76,7 +76,7 @@ it("같은 기존 판에서 두 편집자가 검토해도 먼저 확정한 판�
   expect([saved.name, saved.version]).toEqual(["첫 편집", 2]);
 });
 
-it("첨삭 도중 계정을 끊으면 늦게 도착한 모델 응답을 적용하지 않는다", async () => {
+it("첨삭 도중 서버를 끄면 늦게 도착한 모델 응답을 적용하지 않는다", async () => {
   const { api, store, d, assistant } = setup();
   let revised!: (value: { draft: null; reply: string }) => void;
   vi.spyOn(assistant, "revise").mockReturnValueOnce(
@@ -86,7 +86,7 @@ it("첨삭 도중 계정을 끊으면 늦게 도착한 모델 응답을 적용�
   );
   const revising = api.reviseUsage(d, [{ who: "u", text: "다시 정리해 줘" }]);
   store.change((s) => {
-    s.account.state = "off";
+    s.cloud.on = false;
   });
   revised({ draft: null, reply: "변경했어요" });
   await expect(revising).rejects.toThrow(/연결/);
@@ -100,18 +100,11 @@ it("기존 그림을 그대로 적용하면 같은 판을 유지한다", async (
   expect(store.get().usages[0]?.version).toBe(1);
 });
 
-it("검토 뒤 연결이 끊긴 채 확정하면 초안은 저장하지 않고 다시 검토할 수 있다", async () => {
+it("서버 검토 영수증을 받은 뒤에는 오프라인에서도 확정한다", async () => {
   const { api, store, d } = setup();
-  const first = await api.reviewUsage(d);
+  const { token } = await api.reviewUsage(d);
   store.change((s) => {
-    s.account.state = "off";
+    s.cloud.on = false;
   });
-  await expect(api.saveUsage(d, undefined, first.token)).rejects.toThrow(/다시 검토/);
-  expect(store.get().usages).toHaveLength(0);
-  store.change((s) => {
-    s.account.state = "on";
-  });
-  await expect(api.saveUsage(d, undefined, first.token)).rejects.toThrow(/다시 검토/);
-  const second = await api.reviewUsage(d);
-  expect(await api.saveUsage(d, undefined, second.token)).toBe("u1");
+  expect(await api.saveUsage(d, undefined, token)).toBe("u1");
 });

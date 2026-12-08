@@ -1,7 +1,7 @@
 import type { FeedbackLine, SkillLikeCounts, UsageDraft, WorkSize } from "@cubespace/protocol";
 
 export type Day = string;
-export type UsageKind = "installIp" | "draftKey" | "llm";
+export type UsageKind = "installIp" | "draftKey" | "revisionKey" | "llm";
 export type DraftRow = {
   planId: string;
   installId: string;

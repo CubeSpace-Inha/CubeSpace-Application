@@ -1,6 +1,17 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { DraftReq, DraftRes, FeedbackReq, InstallRes, SampleWhy, SkillLikeCounts } from "@cubespace/protocol";
+import type {
+  ReviseReq,
+  ReviseRes,
+  ReviewReq,
+  ReviewRes,
+  DraftReq,
+  DraftRes,
+  FeedbackReq,
+  InstallRes,
+  SampleWhy,
+  SkillLikeCounts,
+} from "@cubespace/protocol";
 import type { LibraryLink } from "./library";
 import type { Store } from "./store";
 
@@ -44,13 +55,15 @@ export type Cloud = {
   syncLibrary(until?: number): Promise<void>; // GET /library(키 없음) → library.offer. until(Date.now 기준 ms)이 있으면 그때까지만 기다린다. 실패해도 던지지 않는다
   syncSkillLikes(ids: string[]): Promise<SkillLikeCounts | null>;
   draft(req: DraftReq, until: number): Promise<DraftRes>; // 키 받기 · 401 뒤 새 키 · 다시 보내기를 모두 until 안에서 한다(단계마다 남은 시간만 준다). 실패는 CloudFail
+  revise(req: ReviseReq, until: number): Promise<ReviseRes>;
+  review(req: ReviewReq, until: number): Promise<ReviewRes>;
   feedback(req: FeedbackReq): void; // outbox에 넣고 flush
   flush(): Promise<void>; // 실패해도 던지지 않는다
   share(): boolean;
   setShare(on: boolean): void; // install.json에 쓰고 snapshot.cloud.share를 맞춘다
 };
 
-type Route = "installs" | "library" | "drafts" | "feedback" | "skill-likes";
+type Route = "installs" | "library" | "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes";
 type Install = { url: string; key: string | null; share: boolean };
 
 const whyOf = (status: number): SampleWhy =>
@@ -116,6 +129,12 @@ export function createCloud(o: {
       syncLibrary: async () => {},
       syncSkillLikes: async () => null,
       draft: () => Promise.reject(new CloudFail("off")),
+      revise: async () => {
+        throw new Error("첨삭과 검토는 서버에 연결해야 해요");
+      },
+      review: async () => {
+        throw new Error("첨삭과 검토는 서버에 연결해야 해요");
+      },
       feedback() {},
       flush: async () => {},
       share: () => false,
@@ -217,7 +236,7 @@ export function createCloud(o: {
 
   // 키를 붙여 보낸다. 401이면 키를 버리고 새 키로 한 번만 다시 보낸다(서버 DB 초기화 등)
   async function authed(
-    route: "drafts" | "feedback" | "skill-likes",
+    route: "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes",
     body: unknown,
     until: () => number,
   ): Promise<Response> {
@@ -229,6 +248,28 @@ export function createCloud(o: {
     }
   }
 
+  async function preset(route: "revisions" | "reviews", body: ReviseReq | ReviewReq, until: number) {
+    const end = Math.min(until, Date.now() + 120_000);
+    const down = "서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요";
+    const limit = "오늘 첨삭 · 검토 한도에 걸렸어요. 내일 다시 해 주세요";
+    const incomplete = "서버가 답을 끝내지 못했어요. 다시 해 주세요";
+    let res: Response;
+    try {
+      res = await authed(route, body, () => end);
+    } catch (e) {
+      throw new Error(e instanceof CloudFail && e.why === "limit" ? limit : down, { cause: e });
+    }
+    if (!res.ok) throw new Error(res.status === 502 ? incomplete : res.status === 429 ? limit : down);
+    try {
+      const data = (await res.json()) as Record<string, unknown> | null;
+      if (typeof data?.promptVersion !== "string") throw new SyntaxError();
+      return { ...data, promptVersion: data.promptVersion };
+    } catch (e) {
+      throw new Error(e instanceof SyntaxError ? incomplete : down, {
+        cause: e,
+      });
+    }
+  }
   async function syncLibrary(until?: number): Promise<void> {
     try {
       const res = await call("library", until ?? Date.now() + ms.call);
@@ -323,6 +364,19 @@ export function createCloud(o: {
     },
     syncLibrary,
     syncSkillLikes,
+    async revise(req, until) {
+      const data = await preset("revisions", req, until);
+      if (!("revision" in data) || !data.revision) throw new Error("서버가 답을 끝내지 못했어요. 다시 해 주세요");
+      return { promptVersion: data.promptVersion, revision: data.revision };
+    },
+    async review(req, until) {
+      const data = await preset("reviews", req, until);
+      const strings = (xs: unknown): xs is string[] =>
+        Array.isArray(xs) && xs.every((x) => typeof x === "string" && x.trim());
+      if (!("errors" in data) || !("suggestions" in data) || !strings(data.errors) || !strings(data.suggestions))
+        throw new Error("서버가 답을 끝내지 못했어요. 다시 해 주세요");
+      return { promptVersion: data.promptVersion, errors: data.errors, suggestions: data.suggestions };
+    },
     async draft(req, until) {
       const end = Math.min(until, Date.now() + ms.draft);
       // 지원하는 앱만 사용자 정의 과정을 요청한다.

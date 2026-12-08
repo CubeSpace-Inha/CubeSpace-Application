@@ -201,12 +201,6 @@ describe("openCodex", () => {
     await c.exited;
   });
 
-  it("프리셋 전용 프로세스는 실행 환경을 비울 수 있게 초기화한다", async () => {
-    const c = await openCodex({ ...scenario({}), presetCwd: dir });
-    opened.push(c);
-    expect(log()[1]).toMatchObject({ method: "initialize", params: { capabilities: { experimentalApi: true } } });
-  });
-
   it("알림이 onNote로 오고, 돌려받은 함수로 끊으면 더 오지 않는다", async () => {
     const c = await open({
       turns: [

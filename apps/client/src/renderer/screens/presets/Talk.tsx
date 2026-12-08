@@ -12,6 +12,7 @@ import { SizePick } from "./SizePick";
 // 글 상자의 글은 이 칸이 쥐고 스냅샷과 상관없이 그대로다. 스크롤도 대화가 바뀔 때만 움직인다.
 // 글 상자 아래 줄에는 작업 크기 고르기와 보내기가 있다. 크기는 초안이 생기거나 저장한 프리셋을 열면 잠긴다.
 export function Talk({
+  cloudOn,
   frames,
   state,
   saved,
@@ -21,6 +22,7 @@ export function Talk({
   onSize,
   onStage,
 }: {
+  cloudOn: boolean;
   frames: FrameInfo[];
   state: DraftState;
   saved: Usage | null;
@@ -49,7 +51,7 @@ export function Talk({
 
   const send = () => {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || (!cloudOn && refining)) return;
     setText("");
     onSend(t);
   };
@@ -58,6 +60,7 @@ export function Talk({
 
   return (
     <section className="talk" aria-label="대화">
+      {!cloudOn && <p className="note">서버에 연결해야 프리셋을 고치고 확정할 수 있어요</p>}
       <div ref={box} className="msgs">
         {saved ? (
           <div className="a" data-k="0">
@@ -136,7 +139,14 @@ export function Talk({
                 area.current?.focus();
               }}
             />
-            <button type="button" className="send" aria-label="보내기" disabled={busy} onClick={send} {...pull}>
+            <button
+              type="button"
+              className="send"
+              aria-label="보내기"
+              disabled={busy || (!cloudOn && refining)}
+              onClick={send}
+              {...pull}
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 19V5M6 11l6-6 6 6" />
               </svg>

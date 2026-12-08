@@ -1,7 +1,17 @@
-export type Limits = { installsPerIpDay: number; draftsPerKeyDay: number; llmTokensPerDay: number };
+export type Limits = {
+  installsPerIpDay: number;
+  draftsPerKeyDay: number;
+  revisionsPerKeyDay: number;
+  llmTokensPerDay: number;
+};
 
 // 스펙 7장의 열린 질문: Sungwo가 정할 때까지의 처음 값
-export const DEFAULT_LIMITS: Limits = { installsPerIpDay: 20, draftsPerKeyDay: 30, llmTokensPerDay: 2_000_000 };
+export const DEFAULT_LIMITS: Limits = {
+  installsPerIpDay: 20,
+  draftsPerKeyDay: 30,
+  revisionsPerKeyDay: 100,
+  llmTokensPerDay: 2_000_000,
+};
 
 export type Config = {
   port: number;
@@ -43,6 +53,7 @@ export function readConfig(env: Record<string, string | undefined>): Config {
     trustProxy: env.TRUST_PROXY === "1",
     limits: {
       installsPerIpDay: int(env, "INSTALLS_PER_IP_DAY", DEFAULT_LIMITS.installsPerIpDay, bad),
+      revisionsPerKeyDay: int(env, "REVISIONS_PER_KEY_DAY", DEFAULT_LIMITS.revisionsPerKeyDay, bad),
       draftsPerKeyDay: int(env, "DRAFTS_PER_KEY_DAY", DEFAULT_LIMITS.draftsPerKeyDay, bad),
       llmTokensPerDay: int(env, "LLM_TOKENS_PER_DAY", DEFAULT_LIMITS.llmTokensPerDay, bad),
     },

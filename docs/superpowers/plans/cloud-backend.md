@@ -904,3 +904,10 @@ export function createCloud(o: { url: string | null; dataDir?: string; store: St
 - [ ] **Step 9:** sandbox 밖에서 루트 `pnpm check`. Expected: PASS.
 
 그 뒤 `/codex review` → PR. 배포(EC2 인스턴스 종류 · HTTPS 프록시와 인증서 · DB 백업 · `CUBESPACE_CLOUD_URL` 설치본 값)는 공식 문서를 확인하는 별도 배포 계획에서 정한다.
+
+## 5.11 첨삭 · 검토 서버 이전
+
+1. 메모리 저장소와 가짜 LLM으로 인증, 본문 검사, 첨삭 · 검토 공용 횟수 한도, 초안과 공유하는 토큰 한도, 본문 미저장을 검증한다.
+2. core의 가짜 fetch로 전송 목적지와 필드, 401 재시도와 오류 문구를 검증한다. 검토 영수증은 검토한 최신본에만 발급하고 확정 단계에서는 로컬에서 확인한다.
+3. 서버 주소가 꺼진 상태에서 견본을 만들고 대화 안내와 검토 단추를 확인한다. 로컬 서버와 Electron에서 ChatGPT 미연결 상태로 첨삭부터 확정까지 확인한다.
+4. 루트에서 `pnpm check`를 실행한다. 서버를 먼저 배포한 뒤 앱을 배포한다.
