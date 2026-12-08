@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/cube-face.svg" width="120" alt="큐브 기본 표정(초록 눈 두 개)" />
+<img src=".github/blink.gif" width="120" alt="무지갯빛 눈을 띤 CUBE SPACE 큐브" />
 
 # CUBE SPACE
 
