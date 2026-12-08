@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   type PresetReview,
+  PURPOSE_MAX,
   settingLabel,
   type Cube,
   type CubeSpaceApi,
@@ -259,7 +260,22 @@ export function Sheet({
       </div>
       <div className="blk presetPurpose">
         <h4>용도</h4>
-        <p>{src.purpose}</p>
+        {draft ? (
+          <textarea
+            rows={2}
+            className="tin"
+            aria-label="프리셋 용도"
+            maxLength={PURPOSE_MAX}
+            disabled={locked || busy}
+            value={draft.draft.purpose}
+            onChange={(e) => {
+              const purpose = e.target.value;
+              draft.onEdit((x) => ({ ...x, purpose }));
+            }}
+          />
+        ) : (
+          <p>{src.purpose}</p>
+        )}
       </div>
       <PresetWorkSettings
         value={src.runSettings}

@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import "./dialogSetup";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PresetReview, PresetRevision, UsageDraft } from "@cubespace/protocol";
@@ -150,4 +151,86 @@ it("직접 수정 뒤 여러 차례 보완해도 이전 검토 의견과 선택�
   const history = revise.mock.calls[1]![1];
   expect(history.filter((m) => m.text.includes("날짜 확인"))).toHaveLength(1);
   expect(history.at(-1)).toMatchObject({ text: "두 번째도 적용", stageKey: "plan" });
+});
+
+it("AI 템플릿의 원문으로 새 초안을 시작하고 수정된 복사본만 확정한다", async () => {
+  const { api } = await editSaved();
+  const generate = vi.spyOn(api, "draftUsage");
+  const revise = vi.spyOn(api, "reviseUsage");
+  const purpose = "자료를 읽고\n결론을 정리";
+  change("프리셋 용도", purpose);
+  change("단계 이름", "자료 확인");
+  change("자료 확인 할 일 1", "인용문은 원문 그대로 둔다.");
+  click("AI 템플릿");
+  click("과정 템플릿");
+  fireEvent.click(within(screen.getByRole("region", { name: "현재 프리셋" })).getByRole("button"));
+  click("AI 템플릿으로 저장");
+  change("템플릿 이름", "보고서");
+  click("템플릿 저장");
+  await screen.findByText("‘보고서’ 템플릿을 저장했어요.");
+  click("목록으로");
+  click("프리셋으로");
+  click("새 프리셋");
+  click("AI 템플릿");
+  click("과정 템플릿");
+  click("보고서");
+  click("프리셋 만들기");
+  expect((screen.getByRole("textbox", { name: "자료 확인 할 일 1" }) as HTMLInputElement).value).toBe(
+    "인용문은 원문 그대로 둔다.",
+  );
+  expect(generate).not.toHaveBeenCalled();
+  expect(revise).not.toHaveBeenCalled();
+  change("프리셋 이름", "개발팀 보고서");
+  const field = screen.getByRole("textbox", { name: "프리셋 용도" }) as HTMLTextAreaElement;
+  expect(field.value).toBe(purpose);
+  change("프리셋 용도", field.value + "한다.");
+  change("자료 확인 할 일 1", "개발팀 결정 사항을 적는다.");
+  change("바꿀 것", "자료 확인 단계에 출처를 적어 줘");
+  click("보내기");
+  await screen.findByText(/자료 확인 과정에 한 줄로 넣었어요/);
+  expect(revise).toHaveBeenCalledTimes(1);
+  click("검토하기");
+  await screen.findByRole("button", { name: "확정" });
+  click("확정");
+  await screen.findByRole("heading", { name: "개발팀 보고서" });
+  const snapshot = await api.getSnapshot();
+  expect(snapshot.aiTemplates[0]!.purpose).toBe(purpose);
+  expect(snapshot.usages.find((u) => u.name === "개발팀 보고서")?.purpose).toBe(purpose + "한다.");
+  expect(snapshot.aiTemplates[0]!.stages[0]!.tasks[0]).toBe("인용문은 원문 그대로 둔다.");
+  expect(snapshot.usages.find((u) => u.name === "개발팀 보고서")?.stages[0]?.tasks[0]).toBe(
+    "개발팀 결정 사항을 적는다.",
+  );
+  expect(snapshot.usages.find((u) => u.id === "u4")?.version).toBe(1);
+});
+
+it("추천 템플릿을 내 템플릿에 저장하고 같은 단계와 문장으로 시작한다", async () => {
+  const { api } = createFakeApi();
+  render(
+    <MemoryRouter initialEntries={["/presets"]}>
+      <App api={api} />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "AI 템플릿" });
+  click("AI 템플릿");
+  click("과정 템플릿");
+  for (const title of ["자료 요약", "선택지 비교", "실행 계획", "초안 다듬기"]) {
+    click(title);
+    expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+    click("목록으로");
+  }
+  click("선택지 비교");
+  expect(screen.getByText("이번 선택의 목표와 꼭 지켜야 할 조건을 정리해 줘.")).toBeTruthy();
+  expect(screen.getByText("어떤 조건에서 어느 선택지가 적합한지 이유와 함께 정리해 줘.")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /2 비교하기/ }));
+  expect(screen.getByText("각 선택지를 같은 기준으로 비교하고, 확인되지 않은 항목은 비워 둬.")).toBeTruthy();
+  click("AI 템플릿으로 저장");
+  change("템플릿 이름", "나의 비교 기준");
+  click("템플릿 저장");
+  await screen.findByRole("heading", { name: "나의 비교 기준" });
+  click("목록으로");
+  click("나의 비교 기준");
+  click("프리셋 만들기");
+  const saved = (await api.getSnapshot()).aiTemplates[0]!;
+  expect(saved.stages).toHaveLength(3);
+  expect(screen.getByDisplayValue(saved.stages[0]!.tasks[0]!)).toBeTruthy();
 });
