@@ -1,3 +1,4 @@
+import { pickWhite } from "./pickWhite";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -64,6 +65,7 @@ it("만드는 중인 초안에서 LED를 칠해 저장하면, 초안을 저장�
   await settle();
   for (let i = 0; i < 5; i++) await tick(750);
   press("프리셋 LED 고치기");
+  pickWhite();
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   applyLed();
   expect(within(sheet()).getByRole("img", { name: "프리셋 LED" })).toBeTruthy();
@@ -81,6 +83,7 @@ it("저장한 프리셋의 LED를 고치면 saveUsage로 저장되고 판이 오
   const fake = await open("/presets?open=u1");
   const before = await usage(fake, "u1");
   press("프리셋 LED 고치기");
+  pickWhite();
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   applyLed();
   await settle();
@@ -89,15 +92,18 @@ it("저장한 프리셋의 LED를 고치면 saveUsage로 저장되고 판이 오
   expect(after.led?.frames[0]?.px[0]).toBe(1);
 });
 
-it("'기본으로 되돌리기'면 led가 사라진다", async () => {
+it("'기본으로'면 led가 사라진다", async () => {
   const fake = await open("/presets?open=u1");
   const before = await usage(fake, "u1");
   press("프리셋 LED 고치기");
+  pickWhite();
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   applyLed();
   await settle();
   expect((await usage(fake, "u1")).led).toBeTruthy();
-  press("기본으로 되돌리기");
+  press("기본으로");
+  expect((await usage(fake, "u1")).led).toBeTruthy();
+  applyLed();
   await settle();
   const after = await usage(fake, "u1");
   expect(after.led).toBeUndefined();
@@ -108,13 +114,14 @@ it("저장한 프리셋의 LED를 저장하는 동안은 단추가 잠기고 두
   const hold = { calls: 0 } as { release?: () => void; calls: number };
   await open("/presets?open=u1", hold);
   press("프리셋 LED 고치기");
+  pickWhite();
   fireEvent.click(screen.getByRole("button", { name: "1행 1열" }));
   applyLed();
   await settle();
   expect(hold.calls).toBe(1);
   const b = within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" });
   expect(b.disabled).toBe(true);
-  expect(within(sheet()).queryByRole("button", { name: "기본으로 되돌리기" })).toBeNull();
+  expect(within(sheet()).queryByRole("button", { name: "기본으로" })).toBeNull();
   await act(async () => hold.release!());
   await settle();
   expect(within(sheet()).getByRole<HTMLButtonElement>("button", { name: "프리셋 LED 고치기" }).disabled).toBe(false);
