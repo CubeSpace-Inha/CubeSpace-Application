@@ -64,7 +64,7 @@ export type Cloud = {
 };
 
 type Route = "installs" | "library" | "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes";
-type Install = { url: string; key: string | null; share: boolean };
+type Install = { url: string; key: string | null; share: boolean; limitedUntil?: number };
 
 const whyOf = (status: number): SampleWhy =>
   status === 429 ? "limit" : status === 400 || status === 404 ? "bad" : "down";
@@ -77,14 +77,16 @@ function readIn(dir: string, name: string): unknown {
   }
 }
 
-function writeIn(dir: string, name: string, v: unknown, log: (m: string) => void): void {
+function writeIn(dir: string, name: string, v: unknown, log: (m: string) => void): boolean {
   try {
     mkdirSync(dir, { recursive: true });
     const file = join(dir, name);
     writeFileSync(file + ".tmp", JSON.stringify(v), { mode: 0o600 });
     renameSync(file + ".tmp", file);
+    return true;
   } catch (e) {
     log(`[core] 클라우드 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
+    return false;
   }
 }
 
@@ -158,7 +160,19 @@ export function createCloud(o: {
     saved?.url === url
       ? { url, key: typeof saved.key === "string" && saved.key ? saved.key : null, share: saved.share === true }
       : { url, key: null, share: false };
-  const saveInstall = () => write(INSTALL_FILE, install);
+  if (saved?.url === url && typeof saved.limitedUntil === "number" && saved.limitedUntil > Date.now()) {
+    install.limitedUntil = Math.min(saved.limitedUntil, new Date().setUTCHours(24, 0, 0, 0));
+  }
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let saveRetry: ReturnType<typeof setTimeout> | undefined;
+  function saveInstall() {
+    clearTimeout(saveRetry);
+    if (!write(INSTALL_FILE, install) && timer) {
+      // 쓰기가 복구되면 메모리에 받은 키를 그대로 저장한다.
+      saveRetry = setTimeout(saveInstall, 60_000);
+      saveRetry.unref?.();
+    }
+  }
   let installStale = saved?.url !== url;
 
   const box = read(OUTBOX_FILE) as { url?: unknown; items?: unknown } | null;
@@ -211,18 +225,28 @@ export function createCloud(o: {
   }
 
   let keyReq: Promise<string> | null = null;
+  let generation = 0;
   async function newKey(until: number): Promise<string> {
+    const activeGeneration = generation;
     const res = await call("installs", until);
+    if (res.status === 429 && generation === activeGeneration) {
+      // 서버의 IP 발급 한도는 UTC 날짜가 바뀌면 풀린다.
+      const tomorrow = new Date();
+      install.limitedUntil = tomorrow.setUTCHours(24, 0, 0, 0);
+      saveInstall();
+    }
     if (!res.ok) throw new CloudFail(whyOf(res.status));
     const key = ((await json("installs", res)) as Partial<InstallRes> | null)?.key;
     if (typeof key !== "string" || !key) throw fail("installs", "bad");
-    install = { ...install, key };
+    if (generation !== activeGeneration) throw new CloudFail("down");
+    install = { url: install.url, share: install.share, key };
     saveInstall();
     return key;
   }
   // 키가 없으면 받는다. 동시에 여럿이 필요해도 요청은 하나다
   function getKey(until: number): Promise<string> {
     if (install.key) return Promise.resolve(install.key);
+    if (Date.now() < (install.limitedUntil ?? 0)) return Promise.reject(new CloudFail("limit"));
     keyReq ??= newKey(until).finally(() => {
       keyReq = null;
     });
@@ -341,7 +365,19 @@ export function createCloud(o: {
     return flushing;
   }
 
-  let timer: ReturnType<typeof setInterval> | null = null;
+  let installRetry: ReturnType<typeof setTimeout> | undefined;
+  async function registerInstall(activeGeneration: number): Promise<void> {
+    if (install.key) return;
+    try {
+      await getKey(Date.now() + ms.call);
+    } catch {
+      if (activeGeneration !== generation) return;
+      const delay =
+        install.limitedUntil && install.limitedUntil > Date.now() ? install.limitedUntil - Date.now() : 60_000;
+      installRetry = setTimeout(() => void registerInstall(activeGeneration), delay);
+      installRetry.unref?.();
+    }
+  }
 
   return {
     on: true,
@@ -354,6 +390,7 @@ export function createCloud(o: {
         void syncLibrary();
         void flush();
       };
+      void registerInstall(generation);
       tick();
       timer = setInterval(tick, LIBRARY_EVERY_MS);
       timer.unref?.(); // 이 타이머 때문에 core가 끝나지 못하면 안 된다
@@ -361,6 +398,9 @@ export function createCloud(o: {
     stop() {
       if (timer) clearInterval(timer);
       timer = null;
+      generation++;
+      clearTimeout(installRetry);
+      clearTimeout(saveRetry);
     },
     syncLibrary,
     syncSkillLikes,

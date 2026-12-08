@@ -10,6 +10,7 @@
     "sim": "pnpm --filter @cubespace/pad-sim dev",
     "pad": "pnpm --filter @cubespace/pad-usb dev",
     "build": "pnpm -r build",
+    "package:desktop": "node scripts/package-desktop.mjs",
     "build:mac": "sh drivers/mac-driver/build.sh",
     "test:mac": "sh drivers/mac-driver/build.sh test",
     "check:mac": "drivers/mac-driver/bin/MacDriver --check-fixtures packages/protocol/fixtures/win",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "electron-builder": "26.18.0",
     "eslint": "10.12.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.13.0",

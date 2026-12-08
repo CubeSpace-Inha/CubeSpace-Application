@@ -8,7 +8,7 @@ import { listAiModels } from "./aiModels";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, killAllCodex, openCodex } from "./codex";
-import { cloudUrl, createCloud } from "./cloud";
+import { createCloud } from "./cloud";
 import { createLibrary } from "./library";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
@@ -17,13 +17,14 @@ import { attachPersist } from "./persist";
 import { attachAiRun } from "./aiRun";
 import { attachPicker } from "./picker";
 import { createSkills } from "./skills";
+import { runtimeCloudUrl } from "./runtimeCloud";
 import { seedDev, seedUsages } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
 import { supervise } from "./supervisor";
 import { createWinLink } from "./winLink";
 
-// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--codex <Codex 실행 파일>] [--dev-seed]
+// core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--cloud-config <HTTPS 주소 파일>] [--codex <Codex 실행 파일>] [--dev-seed]
 // 하위 프로그램을 주지 않으면 띄우지 않고 그 pipe에 붙기만 한다. --codex가 없으면 PATH의 codex를 쓴다.
 // Electron이 ELECTRON_RUN_AS_NODE=1로 띄운다. .cjs는 같은 실행 파일(process.execPath)로 띄운다.
 
@@ -48,8 +49,9 @@ async function main() {
     seedDev(store);
     seedUsages(store);
   }
-  const url = cloudUrl(process.env.CUBESPACE_CLOUD_URL);
-  if (process.env.CUBESPACE_CLOUD_URL && !url) log("클라우드 주소가 규칙에 맞지 않아 꺼짐"); // 주소는 적지 않는다
+  const cloudConfig = arg("cloud-config");
+  const url = runtimeCloudUrl(cloudConfig, process.env.CUBESPACE_CLOUD_URL);
+  if ((cloudConfig || process.env.CUBESPACE_CLOUD_URL) && !url) log("클라우드 주소를 사용할 수 없어 꺼짐"); // 주소는 적지 않는다
   const library = createLibrary({ store, dataDir: data, url, log: console.log });
   const cloud = createCloud({
     url,
@@ -176,6 +178,7 @@ async function main() {
       name: "pad",
       pipe: pipePath("pad"),
       ...command(arg("pad")),
+      waitForDevice: true,
       onConn: (c) => pad.attach(c),
       log,
     }),
