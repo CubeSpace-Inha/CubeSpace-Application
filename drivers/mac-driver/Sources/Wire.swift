@@ -88,6 +88,7 @@ enum Wire {
         }
         switch type {
         case "applyLayout": guard items(p) != nil, p["monitor"] is Int else { throw Bad(description: "applyLayout") }
+        case "cancelPlacement": guard p["hwnds"] is [String] else { throw Bad(description: "cancelPlacement") }
         case "command": guard p["hwnd"] is String, p["cmd"] is String, p["monitor"] is Int else { throw Bad(description: "command") }
         case "launch": guard p["exe"] is String, p["args"] is [String] else { throw Bad(description: "launch") }
         case "listWindows": guard p["monitor"] is Int else { throw Bad(description: "listWindows") }

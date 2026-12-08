@@ -53,6 +53,7 @@ object? Handle(string type, JsonNode payload)
             Watcher.Know(list);
             return list;
         case "listMonitors": return Windows.Monitors();
+        case "cancelPlacement": return null; // Windows 배치는 지연 보정이 없다
         case "applyLayout":
             return Layout.Apply((int)payload["monitor"]!, payload["items"].Deserialize<List<LayoutItem>>(json)!);
         case "command":
@@ -113,6 +114,7 @@ int CheckFixtures(string dir)
             var v = p["value"];
             _ = (string)e["type"]! switch
             {
+                "cancelPlacement" => p["hwnds"].Deserialize<string[]>(json)!.Length,
                 "applyLayout" => p["items"].Deserialize<List<LayoutItem>>(json)!.Count + (int)p["monitor"]!,
                 "command" => ((string)p["hwnd"]! + (string)p["cmd"]! + (int)p["monitor"]!).Length,
                 "launch" => ((string)p["exe"]!).Length + p["args"].Deserialize<string[]>(json)!.Length,

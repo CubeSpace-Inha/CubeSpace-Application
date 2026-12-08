@@ -7,16 +7,34 @@ struct LayoutError: Error, CustomStringConvertible {
     init(_ description: String) { self.description = description }
 }
 
+// 되살림·느린 응답의 지연 보정은 그 창의 마지막 요청에만 속한다.
+struct PlacementFollowUps {
+    private var pending: [UInt32: (token: UUID, fromLayout: Bool)] = [:]
+
+    mutating func beginLayout() { pending = pending.filter { !$0.value.fromLayout } }
+    mutating func cancel(_ id: UInt32) { pending.removeValue(forKey: id) }
+    mutating func track(_ id: UInt32, fromLayout: Bool) -> UUID {
+        let token = UUID()
+        pending[id] = (token, fromLayout)
+        return token
+    }
+    func isCurrent(_ id: UInt32, _ token: UUID) -> Bool { pending[id]?.token == token }
+}
+
 // 창 옮기기 · 창 명령(C#의 Layout.cs와 같은 일)
 enum Layout {
-    private static var gen: [UInt32: Int] = [:]  // 창마다 배치 요청 차례. 더 새 요청이 온 창의 뒤따라 넣기는 아무것도 안 한다
+    private static var followUps = PlacementFollowUps()
 
-    static func apply(_ items: [LayoutItem], work: CGRect, ax: AXProbe) -> [ItemResult] {
-        items.map { item in
+    static func cancelPlacement(_ hwnds: [String]) {
+        for id in hwnds.compactMap(UInt32.init) { followUps.cancel(id) }
+    }
+
+    static func apply(_ items: [LayoutItem], work: CGRect, ax: AXProbe, fullLayout: Bool = true) -> [ItemResult] {
+        if fullLayout { followUps.beginLayout() }
+        return items.map { item in
             func fail(_ e: String) -> ItemResult { ItemResult(hwnd: item.hwnd, ok: false, error: e) }
             guard let id = UInt32(item.hwnd) else { return fail("창 없음") }
-            gen[id, default: 0] += 1
-            let mine = gen[id]
+            followUps.cancel(id)
             guard let el = ax.element(id) else { return fail("창 없음") }
             if AXProbe.copy(el, "AXFullScreen") as? Bool == true { return fail("전체 화면 창") }
             var restored = false
@@ -35,9 +53,12 @@ enum Layout {
             // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤나 setter가 느렸던(.cannotComplete) 창은
             // 자리가 안 맞을 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
             if needsFollowUp(restored: restored, setterResult: e) {
+                let mine = followUps.track(id, fromLayout: fullLayout)
                 for delay in [0.3, 0.7] {
                     DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                        guard gen[id] == mine, AXProbe.copy(el, kAXMinimizedAttribute) as? Bool != true,
+                        guard followUps.isCurrent(id, mine) else { return }
+                        defer { if delay == 0.7 { followUps.cancel(id) } }
+                        guard AXProbe.copy(el, kAXMinimizedAttribute) as? Bool != true,
                               let p = AXProbe.point(el), let s = AXProbe.size(el), drifted(p, s, from: r)
                         else { return }
                         _ = place(el, r)
@@ -75,6 +96,7 @@ enum Layout {
     static func command(hwnd: String, cmd: String, work: CGRect, ax: AXProbe) throws {
         guard let id = UInt32(hwnd), let el = ax.element(id) else { throw LayoutError("창 없음") }
         func check(_ e: AXError) throws { if e != .success { throw LayoutError("AX 오류 \(e.rawValue)") } }
+        if ["minOnly", "min", "close"].contains(cmd) { followUps.cancel(id) }
         let minimized = { AXProbe.copy(el, kAXMinimizedAttribute) as? Bool == true }
         switch cmd {
         case "minOnly":
@@ -89,7 +111,7 @@ enum Layout {
             guard let button, CFGetTypeID(button) == AXUIElementGetTypeID() else { throw LayoutError("AX 오류 \(AXError.noValue.rawValue)") }
             try check(AXUIElementPerformAction(button as! AXUIElement, kAXPressAction as CFString))
         case "left", "right":
-            let r = apply([LayoutItem(hwnd: hwnd, rect: cmd == "left" ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1])], work: work, ax: ax)[0]
+            let r = apply([LayoutItem(hwnd: hwnd, rect: cmd == "left" ? [0, 0, 0.5, 1] : [0.5, 0, 1, 1])], work: work, ax: ax, fullLayout: false)[0]
             if !r.ok { throw LayoutError(r.error ?? "") }
         default:  // top · launch와 모르는 명령
             throw LayoutError("Mac에서는 하지 않음")

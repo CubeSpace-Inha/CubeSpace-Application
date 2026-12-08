@@ -317,6 +317,17 @@ check(Layout.needsFollowUp(restored: false, setterResult: .cannotComplete), "느
 check(!Layout.needsFollowUp(restored: false, setterResult: .success), "안 되살림 + 성공은 안 봄")
 check(!Layout.needsFollowUp(restored: false, setterResult: .invalidUIElement), "다른 AX 오류는 안 봄")
 
+// 새 전체 배치는 빠진 창의 보정까지 취소한다. 개별 창 명령은 다른 창을 건드리지 않는다.
+var followUps = PlacementFollowUps()
+let removed = followUps.track(1, fromLayout: true)
+let separate = followUps.track(2, fromLayout: false)
+followUps.beginLayout()
+check(!followUps.isCurrent(1, removed) && followUps.isCurrent(2, separate), "빠진 창의 옛 보정 취소")
+let replaced = followUps.track(1, fromLayout: true)
+check(!followUps.isCurrent(1, removed) && followUps.isCurrent(1, replaced), "다시 놓아도 옛 보정은 취소")
+followUps.cancel(2)
+check(!followUps.isCurrent(2, separate) && followUps.isCurrent(1, replaced), "최소화·닫기는 해당 창만 취소")
+
 // 앱 이름을 모르면(빈 글) app 칸을 보내지 않는다
 var unnamed = wi
 unnamed.app = ""

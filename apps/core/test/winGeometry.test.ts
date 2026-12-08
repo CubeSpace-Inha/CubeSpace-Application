@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LayoutItem, WinInfo } from "@cubespace/protocol";
-import { setup } from "./rig";
+import type { ItemResult, LayoutItem, WinInfo } from "@cubespace/protocol";
+import { A, B, setup } from "./rig";
+import { seedDev } from "../src/seed";
+import { bindWindow } from "../src/bind";
 import { fakeConn } from "./fakeConn";
 
 const info = (hwnd: string, more: Partial<WinInfo> = {}): WinInfo => ({
@@ -52,6 +54,27 @@ describe("winLink 창 자리", () => {
     await win.attach(w2.conn);
     await vi.advanceTimersByTimeAsync(250);
     expect(polls(w2)).toBe(2);
+  });
+
+  it("옛 드라이버의 첫 창 목록과 닫힘 사건이 새 연결의 창을 바꾸지 않는다", async () => {
+    const { store, win } = setup();
+    let answer!: (list: WinInfo[]) => void;
+    const late = new Promise<WinInfo[]>((resolve) => {
+      answer = resolve;
+    });
+    const monitors = [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }];
+    const old = fakeConn((type) => (type === "listWindows" ? late : monitors));
+    const fresh = fakeConn((type) =>
+      type === "listMonitors" ? monitors : type === "listWindows" ? [info("new")] : [],
+    );
+    const attaching = win.attach(old.conn);
+    await vi.advanceTimersByTimeAsync(0);
+    await win.attach(fresh.conn);
+    old.emit("windowClosed", { hwnd: "new" });
+    answer([info("old")]);
+    await attaching;
+    expect(store.get().windows.map((w) => w.id)).toEqual(["new"]);
+    expect(fresh.sent.filter((m) => m.type === "applyLayout")).toHaveLength(1);
   });
 
   it("한 번이 2 ms를 넘으면 주기를 늘린다", async () => {
@@ -155,18 +178,133 @@ describe("배치 요청은 한 번에 하나(끄는 동안 요청이 쌓이지 �
   // hold() 뒤의 applyLayout 답은 붙잡아 두고 waits로 하나씩 푼다(성공 · 실패)
   const slow = () => {
     let held = false;
-    const waits: { ok: () => void; fail: (e: Error) => void }[] = [];
+    const waits: { ok: (results?: ItemResult[]) => void; fail: (e: Error) => void }[] = [];
     const w = fakeConn((type, payload) => {
       if (type === "listMonitors") return MON;
-      if (type === "listWindows") return [info("w1")];
+      if (type === "listWindows") return [info("w1"), info("w2")];
       if (type !== "applyLayout") return null;
       const results = (payload as { items: LayoutItem[] }).items.map((i) => ({ hwnd: i.hwnd, ok: true }));
-      return held ? new Promise((ok, fail) => waits.push({ ok: () => ok(results), fail })) : results;
+      return held ? new Promise((ok, fail) => waits.push({ ok: (reply) => ok(reply ?? results), fail })) : results;
     });
     const layouts = () =>
       w.sent.filter((x) => x.type === "applyLayout").map((x) => (x.payload as { items: LayoutItem[] }).items);
     return { ...w, hold: () => void (held = true), waits, layouts };
   };
+
+  async function twoCubes() {
+    const { store, win, pad } = setup();
+    seedDev(store);
+    const w = slow();
+    await win.attach(w.conn);
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 80 },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
+    store.change((s) => {
+      bindWindow(s, s.cubes[0]!, "w1");
+      bindWindow(s, s.cubes[1]!, "w2");
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    return { store, win, w, p, move: (x: number) => p.emit("cube", { id: A, xy: [x, 60] }) };
+  }
+
+  it("빠르게 선을 여러 번 밀면 옛 자리의 실패는 최신 배치에서 창을 빼지 않는다", async () => {
+    const { w, store, move } = await twoCubes();
+    w.hold();
+    move(90);
+    move(100);
+    move(110);
+    const target = structuredClone(store.get().layout);
+    w.waits[0]!.ok([{ hwnd: "w1", ok: false, error: "이전 자리 실패" }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.get().layout).toEqual(target);
+    expect(store.get().windows[0]!.status).toBe("linked");
+    expect(w.layouts().at(-1)).toEqual(target.map((l) => ({ hwnd: l.window, rect: l.rect })));
+  });
+
+  it("큐브를 뺀 뒤 도착한 실패는 최소화 상태와 남은 창을 보존한다", async () => {
+    const { w, store, move, p } = await twoCubes();
+    w.hold();
+    move(90);
+    p.emit("cube", { id: A, xy: null });
+    w.waits[0]!.ok([{ hwnd: "w1", ok: false, error: "이전 자리 실패" }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.get().windows[0]!.status).toBe("minimized");
+    expect(w.layouts().at(-1)).toEqual([{ hwnd: "w2", rect: [0, 0, 1, 1] }]);
+  });
+
+  it.each([false, true])(
+    "저전압으로 풀린 창에는 옛 오류와 대기 중이던 배치를 적용하지 않는다 (대기 %s)",
+    async (queued) => {
+      const { w, store, move, p } = await twoCubes();
+      w.hold();
+      move(90);
+      if (queued) move(100);
+      const target = structuredClone(store.get().layout);
+      p.emit("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
+      w.waits[0]!.ok([{ hwnd: "w1", ok: false, error: "지난 배치" }]);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.get().windows[0]).toMatchObject({ status: "linked", owner: null });
+      expect(store.get().layout).toEqual(target);
+      if (queued) expect(w.layouts().at(-1)).toEqual([{ hwnd: "w2", rect: target[1]!.rect }]);
+    },
+  );
+
+  it.each(["lowVolt", "radio"])("배치 그림이 그대로인 %s 해제는 빠진 창의 지연 보정만 취소한다", async (reason) => {
+    const { w, store, p } = await twoCubes();
+    const layout = store.get().layout;
+    const count = w.layouts().length;
+    if (reason === "lowVolt") p.emit("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
+    else {
+      p.emit("sync", {
+        cubes: [
+          { id: A, xy: [40, 60], link: "down", battPct: 80 },
+          { id: B, xy: [150, 60], link: "up", battPct: 80 },
+        ],
+      });
+      p.emit("cube", { id: A, xy: null });
+    }
+    await vi.advanceTimersByTimeAsync(700);
+    expect(w.sent.filter((m) => m.type === "cancelPlacement").map((m) => m.payload)).toEqual([{ hwnds: ["w1"] }]);
+    expect(w.layouts()).toHaveLength(count);
+    expect(store.get().layout).toEqual(layout);
+  });
+
+  it("드라이버가 다시 붙으면 밀어 둔 경계선을 한 번 복원하고 옛 연결의 늦은 실패는 버린다", async () => {
+    const { w, win, store, move } = await twoCubes();
+    w.hold();
+    move(90);
+    const target = structuredClone(store.get().layout);
+    const fresh = slow();
+    w.conn.close();
+    await win.attach(fresh.conn);
+    await vi.advanceTimersByTimeAsync(0);
+    w.waits[0]!.ok([{ hwnd: "w1", ok: false, error: "옛 연결" }]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(store.get().windows[0]!.status).toBe("linked");
+    expect(store.get().layout).toEqual(target);
+    expect(fresh.layouts()).toEqual([target.map((l) => ({ hwnd: l.window, rect: l.rect }))]);
+  });
+
+  it("성공 응답과 정지한 큐브의 같은 좌표가 배치나 불필요한 성공 스냅샷을 추가하지 않는다", async () => {
+    const { w, store, move } = await twoCubes();
+    w.hold();
+    move(90);
+    const writes = vi.fn();
+    const unsub = store.subscribe(writes);
+    const n = w.layouts().length;
+    w.waits[0]!.ok();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writes).not.toHaveBeenCalled();
+    for (let i = 0; i < 10; i++) move(90);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(w.layouts()).toHaveLength(n);
+    unsub();
+  });
 
   it("답을 기다리는 동안 배치가 세 번 바뀌면 첫 것과 마지막 것만 보낸다", async () => {
     const { store, win } = setup();
