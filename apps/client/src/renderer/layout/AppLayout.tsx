@@ -1,4 +1,6 @@
-import { Outlet } from "react-router";
+import { Activity, useState } from "react";
+import { LedScreen } from "../screens/LedScreen";
+import { Outlet, useMatch } from "react-router";
 import type { CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 import type { ShellApi } from "../../shell";
 import { useSnapshot } from "../hooks/useSnapshot";
@@ -20,6 +22,9 @@ export type LayoutContext = {
 export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi }) {
   const { snapshot, error } = useSnapshot(api);
   const toast = useToast();
+  const ledActive = !!useMatch("/led");
+  const [visitedLed, setVisitedLed] = useState(ledActive);
+  if (ledActive && !visitedLed) setVisitedLed(true);
   return (
     <DraftProvider>
       <div className="app">
@@ -27,7 +32,14 @@ export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi 
         <TopBar snapshot={snapshot} />
         <main className="view">
           {snapshot ? (
-            <Outlet context={{ snapshot, api, toast: toast.show, shell } satisfies LayoutContext} />
+            <>
+              {visitedLed && (
+                <Activity mode={ledActive ? "visible" : "hidden"}>
+                  <LedScreen snapshot={snapshot} api={api} />
+                </Activity>
+              )}
+              <Outlet context={{ snapshot, api, toast: toast.show, shell } satisfies LayoutContext} />
+            </>
           ) : error ? (
             <p className="fail" role="alert">
               상태를 받지 못했습니다: {error}

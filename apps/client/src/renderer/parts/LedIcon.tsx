@@ -1,7 +1,15 @@
+const toolStroke = { strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 export type LedIconName =
   | "thumbUp"
   | "thumbDown"
   | "heart"
+  | "pen"
+  | "erase"
+  | "fill"
+  | "pick"
+  | "mirror"
+  | "undo"
+  | "redo"
   | "play"
   | "close"
   | "grid"
@@ -21,8 +29,15 @@ export type LedIconName =
   | "check"
   | "alert";
 
-// 아이콘마다 시안의 굵기 · 끝 모양을 그대로 쓴다. 재생 · 멈춤만 채우고 나머지는 선이다.
+// 아이콘마다 시안의 굵기 · 끝 모양을 그대로 쓴다.
 const STROKE = {
+  pen: toolStroke,
+  erase: toolStroke,
+  fill: toolStroke,
+  pick: toolStroke,
+  mirror: toolStroke,
+  undo: toolStroke,
+  redo: toolStroke,
   close: { strokeWidth: 1.8, strokeLinecap: "round" },
   grid: { strokeWidth: 1.6 },
   arrowRight: { strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" },
@@ -46,6 +61,27 @@ const STROKE = {
 
 function shape(name: LedIconName) {
   switch (name) {
+    case "pen":
+      return <path d="M4 16l1-4 8-8 3 3-8 8zM12 5l3 3" />;
+    case "erase":
+      return <path d="M8 16h8M4.5 12.5l6.8-6.8a1.5 1.5 0 012.1 0l1.4 1.4a1.5 1.5 0 010 2.1L9 16H7z" />;
+    case "fill":
+      return <path d="M4 10l6-6 6 6-6 6zM16 13.5c0 1 .7 2 1.5 2s1.5-1 1.5-2-1.5-2.5-1.5-2.5S16 12.5 16 13.5z" />;
+    case "pick":
+      return (
+        <>
+          <path d="m10.6 7.4-6.8 6.8-.8 2.8 2.8-.8 6.8-6.8" />
+          <path d="m9.3 5.9 4.8 4.8" />
+          <path fill="currentColor" d="m11 7.5 1.5-3.3a2.9 2.9 0 1 1 3.3 3.3L12.5 9z" />
+        </>
+      );
+    case "mirror":
+      return <path d="M10 3v14M7.5 6L3 10l4.5 4M12.5 6L17 10l-4.5 4" />;
+    case "undo":
+      return <path d="M7 5L3.5 8.5 7 12M4 8.5h8a4 4 0 010 8H9" />;
+    case "redo":
+      return <path d="M13 5l3.5 3.5L13 12M16 8.5H8a4 4 0 000 8h3" />;
+
     case "close":
       return <path d="M5 5l10 10M15 5L5 15" />;
     case "grid":
@@ -78,7 +114,7 @@ function shape(name: LedIconName) {
     case "heart":
       return <path d="M10 17s-7.8-4.9-7.8-9.6a4.2 4.2 0 0 1 7.8-2 4.2 4.2 0 0 1 7.8 2C17.8 12.1 10 17 10 17z" />;
     case "play":
-      return <path d="M6.5 4.6v10.8a.8.8 0 0 0 1.2.7l8.6-5.4a.8.8 0 0 0 0-1.4L7.7 3.9a.8.8 0 0 0-1.2.7z" />;
+      return <polygon points="6,4 16,10 6,16" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" />;
     case "stop":
       return <rect x="5" y="5" width="10" height="10" rx="1.5" />;
     case "onion":

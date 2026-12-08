@@ -140,3 +140,57 @@ it("nextColor: 목록에서 아직 없는 첫 색, 모두 있으면 첫 색", ()
   ];
   expect(nextColor(all)).toBe("#FF3B30");
 });
+
+import {
+  fill,
+  mirrorOf,
+  paintCells,
+  usedColors,
+  compactPic,
+  addPaletteColor,
+  recentColors,
+  pushRecent,
+} from "../src/renderer/model/picEdit";
+it("채우기는 상하좌우 연결만 칠하고 대칭은 같은 행이다", () => {
+  const p = paintCells({ ...blankPic(), palette: ["#111111", "#222222"] }, 0, [0, 1, 2, 3, 4, 5, 6, 7, 8, 17], 1);
+  const q = fill(p, 0, 0, 2);
+  expect(q.frames[0].px.slice(0, 9)).toEqual(Array(9).fill(2));
+  expect(q.frames[0].px[17]).toBe(1);
+  expect(fill(q, 0, 0, 2)).toBe(q);
+  expect([mirrorOf(0), mirrorOf(19)]).toEqual([7, 20]);
+});
+it("모든 장의 사용 색만 저장하고 번호를 다시 매긴다", () => {
+  const p = paint(paint(addFrame({ ...blankPic(), palette: ["#111111", "#222222", "#333333"] }), 0, 0, 3), 1, 2, 1);
+  expect(usedColors(p)).toEqual([1, 3]);
+  const q = compactPic(p);
+  expect(q.palette).toEqual(["#111111", "#333333"]);
+  expect(q.frames[0].px[0]).toBe(2);
+  expect(q.frames[1].px[2]).toBe(1);
+  expect(compactPic(blankPic())).toEqual(blankPic());
+});
+it("15색에서 남는 색 정리 · 최근 10색 · 대소문자 중복", () => {
+  const p = {
+    ...blankPic(),
+    palette: Array.from({ length: 15 }, (_, i) => "#" + (i + 10).toString(16).padStart(6, "0")),
+  };
+  expect(addPaletteColor(p, "#00000A")).toEqual({ pic: p, index: 1 });
+  const q = addPaletteColor(p, "#abcfde");
+  expect(q.index).toBe(2);
+  expect(q.pic.palette.at(-1)).toBe("#ABCFDE");
+  expect(recentColors(p, [])).toEqual([]);
+  expect(recentColors(paint(q.pic, 0, 0, 1), ["#ABCFDE", "#FFFFFF"])).toEqual([
+    { hex: "#ABCFDE", index: 2 },
+    { hex: "#FFFFFF", index: 0 },
+  ]);
+  expect(pushRecent(["#abcdef", "#FFFFFF"], "#ABCDEF")).toEqual(["#ABCDEF", "#FFFFFF"]);
+});
+it("사용 중 색과 다른 그림의 색도 최근 사용 순서대로 중복 없이 10개까지 보인다", () => {
+  const p = paint(addColor(blankPic(), "#FF0000"), 0, 0, 2);
+  const other = Array.from({ length: 10 }, (_, i) => "#" + String(i).padStart(6, "0"));
+  const history = [other[0], "#ff0000", "#FF0000", ...other.slice(1)];
+  const colors = recentColors(p, history);
+  expect(colors.map((c) => c.hex)).toEqual([other[0], "#FF0000", ...other.slice(1, 9)]);
+  expect(colors[0].index).toBe(0);
+  expect(colors[1].index).toBe(2);
+  expect(pushRecent(history, "#FF0000")).toEqual(["#FF0000", ...other.slice(0, 9)]);
+});
