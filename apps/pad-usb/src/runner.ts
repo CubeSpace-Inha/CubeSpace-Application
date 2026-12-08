@@ -71,9 +71,9 @@ export function createRunner(
     if (slot !== undefined) toPad(ledLine(slot, cmd, headings.get(id)));
   }
   // 장면 0이 떠 있으면 led가 그것을 지우므로 대신 장면 0을 다시 올린다
-  const sendLastLed = (id: string, fallback?: LedCommand) => {
+  const sendLastLed = (id: string) => {
     if (queue.hasLive(id)) return queue.reshow(id);
-    const cmd = leds.get(id) ?? fallback;
+    const cmd = leds.get(id);
     if (cmd) sendLed(id, cmd);
   };
   // 말한 적 없는 큐브는 끔으로 맞춘다(앞 연결에서 켠 표시가 남아 있을 수 있다)
@@ -134,8 +134,26 @@ export function createRunner(
     for (const [id, until] of [...finds])
       if (padMs >= until) {
         finds.delete(id);
-        sendLastLed(id, { cubeId: id, glyph: "off", color: "#000000", blink: false });
+        sendLastLed(id);
       }
+  }
+
+  function updateLink(slot: number, mac: string | null, now: number, deferSync = false) {
+    const gone = slotOf.get(slot);
+    if (!mac) {
+      slotOf.delete(slot);
+      if (gone) queue.cubeDown(gone);
+    } else {
+      slotOf.set(slot, cubeId(mac));
+    }
+    const events = identity.link(slot, mac, now);
+    emit(deferSync ? events.filter((o) => !(o.to === "core" && o.type === "sync")) : events, false);
+    if (mac) {
+      const id = cubeId(mac);
+      queue.forget(id);
+      sendLastLed(id);
+      sendError(id);
+    }
   }
 
   function handle(l: Exclude<PadLine, { k: "H" | "#" }>, now: number) {
@@ -145,22 +163,20 @@ export function createRunner(
         emit(identity.tick(l.ms), false);
         endFinds();
         break;
-      case "C": {
-        if (!l.up) {
-          const gone = slotOf.get(l.slot);
-          slotOf.delete(l.slot);
-          if (gone) queue.cubeDown(gone);
-          emit(identity.link(l.slot, null, now), false);
-          break;
-        }
-        const id = cubeId(l.mac);
-        slotOf.set(l.slot, id);
-        emit(identity.link(l.slot, l.mac, now), false);
-        queue.forget(id);
-        sendLastLed(id);
-        sendError(id);
+      case "C":
+        updateLink(l.slot, l.up ? l.mac : null, now);
         break;
-      }
+      case "L":
+        // 슬롯이 바뀐 큐브도 한 목록으로 알린다. 같은 슬롯은 식별 상태와 표시를 지킨다.
+        for (const [slot, id] of slotOf) {
+          const mac = l.slots[slot - 1];
+          if (!mac || cubeId(mac) !== id) updateLink(slot, null, now, true);
+        }
+        l.slots.forEach((mac, i) => {
+          if (mac && !slotOf.has(i + 1)) updateLink(i + 1, mac, now, true);
+        });
+        send({ to: "core", type: "sync" });
+        break;
       case "E":
         emit(identity.event(l.slot, l.seq, l.ev, now), false);
         break;
@@ -256,6 +272,10 @@ export function createRunner(
       leds.set(cmd.cubeId, cmd);
       if (!finds.has(cmd.cubeId) && !queue.hasLive(cmd.cubeId)) sendLed(cmd.cubeId, cmd);
     },
+    rescan() {
+      toPad(out.scan());
+      send({ to: "core", type: "sync" });
+    },
     pic: queue.pic,
     picClear: queue.clear,
     coreLost: queue.coreLost,
@@ -272,6 +292,9 @@ export function createRunner(
     // 켬 도안 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
     // 맡은 도안을 쓰면 안 묶인 큐브(빈 도안)는 깜빡여도 아무것도 안 보인다
     find(id: string) {
+      if (slotFor(id) === undefined) return;
+      // 깜빡임 중에 끊겨도 다음 연결에 기본 얼굴을 복원한다.
+      if (!leds.has(id)) leds.set(id, { cubeId: id, glyph: "none", color: "#FFFFFF", blink: false });
       finds.set(id, padMs + FIND_MS);
       sendLed(id, { cubeId: id, glyph: "on", color: "#FFFFFF", blink: true });
       queue.forget(id); // 깜빡임도 led 명령이라 큐브가 장면 0을 지운다: 끝나면 다시 올린다

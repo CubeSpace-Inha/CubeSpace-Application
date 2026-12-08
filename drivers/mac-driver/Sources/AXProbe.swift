@@ -16,6 +16,7 @@ final class AXProbe: Probe {
     private var elements: [UInt32: AXUIElement] = [:]
     private var pids: [UInt32: Int32] = [:]
     private var standard: Set<UInt32> = []
+    private let icons = AppIcon()
 
     var count: Int { elements.count }  // 기억한 창(표준이 아닌 창도 든다)
     var standardCount: Int { standard.count }
@@ -49,8 +50,17 @@ final class AXProbe: Probe {
         }
         // 한도를 넘겨 nil로 돌려준 앱은 앞에 기억한 요소를 그대로 둔다(fate가 닫힘으로 잘못 보지 않게)
         for (id, w) in seenEls { elements[id] = w; pids[id] = pid }
-        for f in out { if f.standard { standard.insert(f.id) } else { standard.remove(f.id) } }
+        let icon = out.contains(where: { $0.standard }) ? icons.read(app) : nil
+        for i in out.indices {
+            if out[i].standard { standard.insert(out[i].id); out[i].iconRgba = icon }
+            else { standard.remove(out[i].id) }
+        }
         return out
+    }
+
+    func title(of id: UInt32) -> String? {
+        guard let el = elements[id] else { return nil }
+        return AXProbe.copy(el, kAXTitleAttribute) as? String
     }
 
     func fate(of id: UInt32, pid: Int32) -> Fate? {

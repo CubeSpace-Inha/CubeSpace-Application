@@ -4,7 +4,7 @@ import Foundation
 struct WinInfo: Codable, Equatable {
     var hwnd: String; var exe: String; var title: String
     var minimized: Bool; var elevated: Bool; var top: Bool
-    var rect: [Double]; var z: Int; var app: String?
+    var rect: [Double]; var z: Int; var app: String?; var iconRgba: String?
 }
 struct MonitorInfo: Codable, Equatable { var no: Int; var primary: Bool; var work: [Int] }  // work = x, y, 너비, 높이
 struct LayoutItem: Codable, Equatable { var hwnd: String; var rect: [Double] }
@@ -88,6 +88,7 @@ enum Wire {
         }
         switch type {
         case "applyLayout": guard items(p) != nil, p["monitor"] is Int else { throw Bad(description: "applyLayout") }
+        case "cancelPlacement": guard p["hwnds"] is [String] else { throw Bad(description: "cancelPlacement") }
         case "command": guard p["hwnd"] is String, p["cmd"] is String, p["monitor"] is Int else { throw Bad(description: "command") }
         case "launch": guard p["exe"] is String, p["args"] is [String] else { throw Bad(description: "launch") }
         case "listWindows": guard p["monitor"] is Int else { throw Bad(description: "listWindows") }
