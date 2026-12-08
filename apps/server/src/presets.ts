@@ -1,0 +1,86 @@
+import Ajv from "ajv";
+import {
+  NAME_MAX,
+  PURPOSE_MAX,
+  PRIORITY_MAX,
+  TASK_MAX,
+  type ReviseReq,
+  type ReviewRes,
+  type ReviseRes,
+} from "@cubespace/protocol";
+import { rules } from "../prompts/presetSchema";
+import { revision, reviseRules, reviseVersion } from "../prompts/revise-v1";
+import { review, reviewRules, reviewVersion } from "../prompts/review-v1";
+import type { Ctx, Deps } from "./handler";
+import { dayOf, fail, installOf, json } from "./http";
+import { LlmError } from "./llm";
+
+const validator = new Ajv({ logger: false });
+const str = (maxLength: number) => ({ type: "string", minLength: 1, maxLength, pattern: "\\S" });
+const arr = (items: object, maxItems: number, minItems = 0) => ({ type: "array", items, maxItems, minItems });
+const obj = (properties: Record<string, object>, required = Object.keys(properties)) => ({
+  type: "object",
+  properties,
+  required,
+  additionalProperties: false,
+});
+const id = str(256);
+const access = { enum: ["read", "write"] };
+const stage = obj({ key: id, title: str(500), access, tasks: arr(str(TASK_MAX), 200), skills: arr(id, 200) });
+const common = {
+  draft: obj({
+    name: str(NAME_MAX),
+    purpose: str(PURPOSE_MAX),
+    frame: id,
+    priorities: arr(str(PRIORITY_MAX), 200),
+    stages: arr(stage, 12, 1),
+  }),
+  skills: arr(obj({ id, name: str(500), desc: { type: "string", maxLength: 2000 }, access }), 200),
+};
+const message = obj({ who: { enum: ["a", "u"] }, text: str(2000), stageKey: id }, ["who", "text"]);
+const reviseInput = validator.compile(
+  obj({ ...common, messages: arr(message, 40, 1), autoSkills: { type: "boolean" }, readOnly: { type: "boolean" } }),
+);
+const reviewInput = validator.compile(obj(common));
+const reviseOutput = validator.compile(revision);
+const reviewOutput = validator.compile(review);
+
+export async function postPreset(d: Deps, route: "revisions" | "reviews", body: unknown, req: Request, ctx: Ctx) {
+  const install = await installOf(req, d.repo);
+  if (!install) return fail(401, "auth");
+  const editing = route === "revisions";
+  if (!(editing ? reviseInput : reviewInput)(body)) return fail(400, "bad");
+  const day = dayOf(ctx.now);
+  if (
+    (await d.repo.count(day, "llm", "all")).tokens >= d.limits.llmTokensPerDay ||
+    !(await d.repo.take(day, "revisionKey", install, d.limits.revisionsPerKeyDay))
+  )
+    return fail(429, "limit");
+  const options = body as ReviseReq;
+  const instructions = editing
+    ? [
+        reviseRules,
+        options.autoSkills ? "" : "기존 연결을 유지하고 새 단계의 스킬은 비워 둔다.",
+        options.readOnly ? "모든 단계를 읽기 권한으로 유지한다." : "",
+      ].join("\n")
+    : reviewRules;
+  let answer;
+  try {
+    answer = await d.llm.ask(
+      { system: rules + "\n" + instructions, user: JSON.stringify(body), schema: editing ? revision : review },
+      { timeout: 100_000, maxTokens: 16384 },
+    );
+  } catch (e) {
+    if (e instanceof LlmError && e.tokens > 0) await d.repo.bump(day, "llm", "all", 1, e.tokens);
+    return fail(502, "llm");
+  }
+  await d.repo.bump(day, "llm", "all", 1, answer.tokens);
+  if (editing && reviseOutput(answer.value))
+    return json(200, { promptVersion: reviseVersion, revision: answer.value } satisfies ReviseRes);
+  if (!editing && reviewOutput(answer.value))
+    return json(200, {
+      promptVersion: reviewVersion,
+      ...(answer.value as Pick<ReviewRes, "errors" | "suggestions">),
+    } satisfies ReviewRes);
+  return fail(502, "llm");
+}

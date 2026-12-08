@@ -53,3 +53,8 @@ describe("serve", () => {
     expect(b.seen[0]!.ip).toMatch(/127\.0\.0\.1/);
   });
 });
+
+it("긴 한글 첨삭 대화를 핸들러에 전달한다", async () => {
+  const { url } = await start(false);
+  expect((await fetch(url + "/revisions", { method: "POST", body: "한".repeat(80_000) })).status).toBe(201);
+});

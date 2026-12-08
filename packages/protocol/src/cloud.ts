@@ -50,3 +50,15 @@ export function cleanPlan(p: unknown): DraftPlan | undefined {
   if (typeof x?.id !== "string" || typeof x.promptVersion !== "string" || typeof x.hash !== "string") return undefined;
   return { id: x.id, promptVersion: x.promptVersion, hash: x.hash };
 }
+
+export type ReviewReq = {
+  draft: Pick<UsageDraft, "name" | "purpose" | "priorities" | "frame" | "stages">;
+  skills: Pick<import("./snapshot").Skill, "id" | "name" | "desc" | "access">[];
+};
+export type ReviseReq = ReviewReq & {
+  messages: import("./api").PresetMessage[];
+  autoSkills: boolean;
+  readOnly: boolean;
+};
+export type ReviewRes = { promptVersion: string; errors: string[]; suggestions: string[] };
+export type ReviseRes = { promptVersion: string; revision: unknown };
