@@ -1,10 +1,18 @@
-import { PicView } from "./PicView";
 import { LedPalette } from "./LedPalette";
 import { emptyHistory, record, undo, redo, type History } from "../model/history";
 import { LedTools, type Tool } from "./LedTools";
 import { LedActions, onMac } from "./LedActions";
-import { useCallback, useEffect, useImperativeHandle, type Ref, useRef, useState, type ReactNode } from "react";
-import { frameAt, type LedPic } from "@cubespace/protocol";
+import {
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  type Ref,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { checkPic, frameAt, type LedPic } from "@cubespace/protocol";
 import {
   addPaletteColor,
   blankPic,
@@ -46,6 +54,7 @@ const hasFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includ
 
 export function LedEditor({
   initial,
+  defaultPic: defaultDrawing = null,
   draftRef,
   saveLabel = "저장",
   onSave,
@@ -55,26 +64,33 @@ export function LedEditor({
   layout = "compact",
   head,
   status,
+  factoryScene,
+  renderPreview,
 }: {
   initial: LedPic | null;
+  defaultPic?: LedPic | null;
   draftRef?: Ref<LedDraft>;
   layout?: "compact" | "screen";
   head?: ReactNode;
   status?: ReactNode;
+  factoryScene?: { animation: LedPic; timingNote?: string } | null;
+  renderPreview?: (pic: LedPic, frame: number) => ReactNode;
   saveLabel?: string; // 둘레에 다른 저장 단추가 있으면 헷갈리지 않게 이름을 바꾼다
   onSave: (p: LedPic) => void | Promise<void>;
   onReset?: () => void | Promise<void>;
   memo?: EditorMemo;
   onMemo?: (m: EditorMemo) => void;
 }) {
-  const [st, setSt] = useState(() => fresh(initial));
+  const defaultPic = factoryScene?.animation ?? defaultDrawing;
+  const base = initial ?? defaultPic;
+  const [st, setSt] = useState(() => fresh(base));
   const [tool, setTool] = useState<Tool>("pen"),
     [mirror, setMirror] = useState(false),
     [alt, setAlt] = useState(false);
   const stroke = useRef<symbol | null>(null),
     root = useRef<HTMLDivElement>(null);
   const activeTool = alt ? "pick" : tool;
-  const key = JSON.stringify(initial);
+  const key = useMemo(() => JSON.stringify([initial !== null, base]), [initial, base]);
   const [seen, setSeen] = useState(key);
   const [files, setFiles] = useState<File[] | null>(null);
   const [play, setPlay] = useState<number | null>(null); // 재생 중인 장. null이면 재생 아님
@@ -83,6 +99,7 @@ export function LedEditor({
   const setMemo = onMemo ?? setLocalMemo;
   const onion = memo.onion;
   const playing = play !== null;
+  const [factoryFrame, setFactoryFrame] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [colorHint, setColorHint] = useState(0);
@@ -99,14 +116,28 @@ export function LedEditor({
     setSeen(key);
     setColorHint(0);
     setSaveError(false);
+    setFactoryFrame(null);
     setTool("pen");
     setAlt(false);
     setFiles(null);
-    setSt(fresh(initial));
+    setSt(fresh(base));
     setPlay(null);
   }
 
-  const { pic, frame, color } = st;
+  const { pic: draftPic, color } = st;
+  const validDraft = useMemo(() => checkPic(draftPic), [draftPic]);
+  const comparing = factoryFrame !== null && !!factoryScene;
+  const pic = comparing ? factoryScene.animation : draftPic;
+  const frame = comparing ? factoryFrame : st.frame;
+  const readOnly = comparing || !validDraft;
+  const setFrame = useCallback(
+    (i: number) => {
+      setPlay(null);
+      if (comparing) setFactoryFrame(i);
+      else setSt((s) => ({ ...s, frame: i }));
+    },
+    [comparing],
+  );
   const shown = play ?? frame;
   const f = pic.frames[shown];
 
@@ -118,12 +149,11 @@ export function LedEditor({
     const id = setInterval(() => {
       const elapsed = Date.now() - start;
       if (!pic.loop && elapsed >= total) {
-        setSt((s) => ({ ...s, frame: pic.frames.length - 1 }));
-        setPlay(null);
+        setFrame(pic.frames.length - 1);
       } else setPlay(frameAt(pic, elapsed));
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [playing, pic]);
+  }, [playing, pic, setFrame]);
 
   // 빠른 끌기에서 렌더 전에 여러 번 불려도 앞 칸이 지워지지 않게 늘 최신 상태에서 이어 만든다
   const update = (
@@ -131,6 +161,7 @@ export function LedEditor({
     pick?: (next: LedPic) => Partial<Pick<State, "frame" | "color" | "note">>,
     group: symbol | null = null,
   ) => {
+    setFactoryFrame(null);
     setPlay(null); // 편집하면 재생을 멈춘다(칠하기는 재생 중 막혀 여기 오지 않는다)
     setSt((s) => {
       const next = fn(s.pic);
@@ -149,10 +180,6 @@ export function LedEditor({
         note: sel.note ?? "",
       };
     });
-  };
-  const setFrame = (i: number) => {
-    setPlay(null);
-    setSt((s) => ({ ...s, frame: i }));
   };
   const rememberColor = useCallback(
     (hex: string) => {
@@ -222,8 +249,14 @@ export function LedEditor({
       if (screenPick.current === request) screenPick.current = null;
     }
   };
-  const value = st.reset ? null : compactPic(pic);
-  const dirty = st.reset ? initial !== null : JSON.stringify(value) !== JSON.stringify(compactPic(fresh(initial).pic));
+  const edited = useMemo(() => (validDraft ? compactPic(draftPic) : null), [draftPic, validDraft]);
+  const dirty = useMemo(() => {
+    if (st.reset) return initial !== null;
+    return draftPic !== base && JSON.stringify(edited) !== JSON.stringify(compactPic(base ?? blankPic()));
+  }, [base, draftPic, edited, initial, st.reset]);
+  const usesFactory = st.reset || (!initial && !dirty);
+  const canSave = !(factoryScene && !dirty && (!initial || comparing));
+  const value = st.reset || (!initial && defaultPic && !dirty) ? null : edited;
   useImperativeHandle(draftRef, () => ({ dirty, value, saving }), [dirty, value, saving]);
   const travel = (forward: boolean) => {
     setPlay(null);
@@ -241,7 +274,7 @@ export function LedEditor({
     });
   };
   const draw = (i: number, group: symbol | null) => {
-    if (playing) return;
+    if (playing || readOnly) return;
     if (activeTool === "pick") {
       const v = f.px[i];
       if (v) setPicked(v);
@@ -299,11 +332,12 @@ export function LedEditor({
         return;
       if (e.target instanceof Element && e.target.closest("input,textarea,select,[contenteditable=true]")) return;
       const k = e.key.toLowerCase();
-      if (k === "z" && (onMac() ? e.metaKey : e.ctrlKey) && !e.altKey) {
+      if (!comparing && k === "z" && (onMac() ? e.metaKey : e.ctrlKey) && !e.altKey) {
         e.preventDefault();
         travel(e.shiftKey);
         return;
       }
+      if (readOnly) return;
       if (k === "alt") {
         setAlt(true);
         return;
@@ -334,6 +368,7 @@ export function LedEditor({
     if (!hasFiles(e)) return;
     e.preventDefault();
     setDragging(false);
+    if (readOnly) return;
     const dropped = sortImageFiles(Array.from(e.dataTransfer.files));
     if (dropped.length) openImport(dropped);
   };
@@ -350,11 +385,11 @@ export function LedEditor({
       data-layout={layout}
       aria-busy={saving || undefined}
       inert={saving}
-      onDragEnter={(e) => hasFiles(e) && setDragging(true)}
+      onDragEnter={(e) => !readOnly && hasFiles(e) && setDragging(true)}
       onDragOver={(e) => {
         if (!hasFiles(e)) return;
         e.preventDefault();
-        setDragging(true);
+        if (!readOnly) setDragging(true);
       }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDragging(false)}
       onDrop={dropFiles}
@@ -366,25 +401,26 @@ export function LedEditor({
       )}
       <LedActions
         head={head}
-        canUndo={!!st.hist.past.length}
-        canRedo={!!st.hist.future.length}
+        canUndo={!comparing && !!st.hist.past.length}
+        canRedo={!comparing && !!st.hist.future.length}
         onUndo={() => travel(false)}
         onRedo={() => travel(true)}
         dirty={dirty}
-        canReset={!!onReset && !st.reset && (initial !== null || dirty)}
+        canReset={!comparing && !!onReset && !st.reset && (initial !== null || dirty)}
         onReset={() => {
           setPlay(null);
           setSt((s) => ({
-            ...fresh(null),
+            ...fresh(defaultPic),
             reset: true,
             hist: record(s.hist, { pic: s.pic, frame: s.frame, reset: s.reset, color: s.color }),
           }));
         }}
+        canSave={canSave}
         saveLabel={saveLabel}
         saving={saving}
         saveError={saveError}
         onSave={async () => {
-          if (saving) return;
+          if (saving || !canSave) return;
           setPlay(null);
           setSaveError(false);
           try {
@@ -404,18 +440,35 @@ export function LedEditor({
       <div className="ledBench">
         {status && (
           <aside className="ledPreviewCard" aria-label="큐브 미리보기">
-            <div className="ledPreviewCube">
-              <PicView pic={{ ...pic, frames: [f] }} size={52} look="tile" glow={4} label="큐브에 보이는 모습" />
-            </div>
+            {renderPreview?.(pic, shown)}
+            {factoryScene && (usesFactory || comparing) && pic.frames.length > 1 && (
+              <button className="ledReplay" type="button" onClick={() => setPlay(playing ? null : 0)}>
+                {playing ? "기본 표정 멈춤" : "기본 표정 재생"}
+              </button>
+            )}
+            {factoryScene && !usesFactory && (
+              <button
+                className="ledReplay"
+                type="button"
+                onClick={() => {
+                  setPlay(null);
+                  setFactoryFrame(comparing ? null : 0);
+                }}
+              >
+                {comparing ? "편집 그림 보기" : "기본 표정 보기"}
+              </button>
+            )}
             {status}
           </aside>
         )}
-        <LedTools
-          tool={activeTool}
-          mirror={mirror}
-          onTool={(next) => void chooseTool(next)}
-          onMirror={() => setMirror(!mirror)}
-        />
+        {!readOnly && (
+          <LedTools
+            tool={activeTool}
+            mirror={mirror}
+            onTool={(next) => void chooseTool(next)}
+            onMirror={() => setMirror(!mirror)}
+          />
+        )}
         <div className="ledStage">
           <div className="ledGrid" role="group" aria-label="8 × 8 칠하는 판" data-playing={playing ? "" : undefined}>
             {f.px.map((v, i) => (
@@ -423,6 +476,7 @@ export function LedEditor({
                 key={i}
                 type="button"
                 className="ledCell"
+                aria-disabled={readOnly || undefined}
                 tabIndex={i === focusCell ? 0 : -1}
                 onFocus={() => setFocusCell(i)}
                 onKeyDown={(e) => {
@@ -482,38 +536,63 @@ export function LedEditor({
             {ghostDrawn && <span>흐린 칸은 {ghostFrom + 1}장 · </span>}
             <span>{DARK_NOTE}</span>
           </span>
-          {st.note && (
+          {!comparing && st.note && (
             <p className="ledNote" data-result role="status">
               {st.note}
             </p>
           )}
         </div>
 
-        <LedPalette
-          pic={pic}
-          color={color}
-          colorHint={colorHint}
-          erasing={activeTool === "erase"}
-          recent={memo.recent}
-          onPick={(n) => {
-            setPicked(n);
-            setTool("pen");
-          }}
-          onChange={(index, hex) => {
-            if (hex.toUpperCase() === pic.palette[index - 1].toUpperCase()) return;
-            update((p) => setColor(p, index - 1, hex));
-            rememberColor(hex);
-          }}
-          onRemove={() =>
-            update(
-              (p) => removeColor(p, color - 1),
-              (next) => ({ color: usedColors(next)[0] ?? 0 }),
-            )
-          }
-          onAdd={pickColor}
-        />
+        {readOnly ? (
+          <section className="ledPalette ledOriginal" aria-label="원본 팔레트">
+            <strong>원본 {pic.palette.length}색</strong>
+            <div className="ledOriginalColors">
+              {pic.palette.map((hex) => (
+                <i key={hex} title={hex} style={{ background: hex }} />
+              ))}
+            </div>
+            {!comparing && (
+              <>
+                <p>사용자 그림은 최대 16장, 15색까지 저장할 수 있어요.</p>
+                <button
+                  className="ledReplay"
+                  type="button"
+                  onClick={() => update(blankPic, () => ({ frame: 0, color: 0 }))}
+                >
+                  새 그림 그리기
+                </button>
+              </>
+            )}
+          </section>
+        ) : (
+          <LedPalette
+            pic={pic}
+            color={color}
+            colorHint={colorHint}
+            erasing={activeTool === "erase"}
+            recent={memo.recent}
+            onPick={(n) => {
+              setPicked(n);
+              setTool("pen");
+            }}
+            onChange={(index, hex) => {
+              if (hex.toUpperCase() === pic.palette[index - 1].toUpperCase()) return;
+              update((p) => setColor(p, index - 1, hex));
+              rememberColor(hex);
+            }}
+            onRemove={() =>
+              update(
+                (p) => removeColor(p, color - 1),
+                (next) => ({ color: usedColors(next)[0] ?? 0 }),
+              )
+            }
+            onAdd={pickColor}
+          />
+        )}
       </div>
       <LedFrames
+        timingNote={usesFactory || comparing ? factoryScene?.timingNote : undefined}
+        readOnly={readOnly}
         pic={pic}
         frame={frame}
         playing={play ?? undefined}

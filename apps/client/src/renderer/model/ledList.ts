@@ -1,7 +1,10 @@
 import {
   ALL_SCENES,
-  APP_ICON_KEY,
-  ICON_ROWS,
+  APP_ICONS,
+  appIconPic,
+  iconName,
+  savedAppPic,
+  windowAppPic,
   LIVE_SCENE,
   PIC_CODE,
   type Cube,
@@ -16,7 +19,12 @@ type SyncPick = LedPick | { kind: "preset"; usage: string };
 
 // 앱 그림 목록: 기본 아이콘이 있는 앱 + 지금 창의 앱 + 그림을 넣어 둔 앱
 export function appKeys(s: Snapshot): string[] {
-  const all = new Set([...Object.keys(APP_ICON_KEY), ...s.windows.map((w) => w.app), ...Object.keys(s.led.apps)]);
+  const all = new Set([
+    ...Object.keys(APP_ICONS),
+    ...Object.keys(s.appIconCatalog ?? {}),
+    ...s.windows.map((w) => iconName(w.app)),
+    ...Object.keys(s.led.apps).map(iconName),
+  ]);
   return [...all].sort((a, b) => a.localeCompare(b, "ko"));
 }
 
@@ -33,10 +41,13 @@ export function padText(s: Snapshot): string | null {
 function rowsFor(s: Snapshot, pick: SyncPick): LedSync[] {
   if (pick.kind === "scene")
     return s.ledSync.filter((r) => r.scene === pick.scene || (r.scene === ALL_SCENES && r.state === "failed"));
-  const shows = (c: Cube) =>
-    pick.kind === "app"
-      ? c.mode === "window" && s.windows.find((w) => w.id === c.window)?.app === pick.app
-      : c.mode === "ai" && c.settings[c.current]?.usage === pick.usage;
+  const shows = (c: Cube) => {
+    if (pick.kind === "preset") return c.mode === "ai" && c.settings[c.current]?.usage === pick.usage;
+    const w = c.mode === "window" && s.windows.find((w) => w.id === c.window);
+    if (!w || (w.app !== pick.app && iconName(w.app) !== pick.app && w.site !== pick.app)) return false;
+    const expected = picOf(s, pick) ?? (w.site === pick.app ? null : w.icon) ?? appIconPic(pick.app, s.appIconCatalog);
+    return windowAppPic(s.led.apps, w, s.appIconCatalog) === expected;
+  };
   const cubes = s.cubes.filter(shows).map((c) => c.mac4);
   return s.ledSync.filter((r) => r.scene === LIVE_SCENE && cubes.includes(r.cubeId));
 }
@@ -59,24 +70,16 @@ export function syncText(s: Snapshot, pick: SyncPick): string | null {
 export type ItemState = "mine" | "failed" | "default" | "noIcon";
 export type StatusLine = { text: string; tone: "bad" | "busy" | "ok" | "plain"; retry: boolean };
 
-// 앱 탭: 기본 도안이 있는 앱과 그 밖의 앱(순서 유지)
-export function appGroups(s: Snapshot): { withIcon: string[]; others: string[] } {
-  const keys = appKeys(s);
-  return {
-    withIcon: keys.filter((a) => Object.hasOwn(APP_ICON_KEY, a)),
-    others: keys.filter((a) => !Object.hasOwn(APP_ICON_KEY, a)),
-  };
+// 앱 단위 편집기에는 해당 앱의 기본 도안, 또는 열린 창에서 얻은 OS 아이콘을 보여 준다.
+export function defaultAppPic(app: string, s: Snapshot): LedPic | null {
+  return appIconPic(app, s.appIconCatalog) ?? s.windows.find((w) => w.app === app && w.icon)?.icon ?? null;
 }
 
-// 기본 앱 도안 미리보기. core가 흰색으로 보내므로 팔레트는 흰색 한 색이다
-export function defaultAppPic(app: string): LedPic | null {
-  if (!Object.hasOwn(APP_ICON_KEY, app)) return null;
-  const px = ICON_ROWS[APP_ICON_KEY[app]!].flatMap((row) => [...row].map((ch) => (ch === "." ? 0 : 1)));
-  return { loop: true, palette: ["#FFFFFF"], frames: [{ ms: 100, px }] };
+export function picOf(s: Snapshot, pick: LedPick): LedPic | undefined {
+  if (pick.kind === "scene") return s.led.scenes[pick.scene];
+  const w = s.windows.find((w) => iconName(w.app) === pick.app && Object.hasOwn(s.led.apps, w.app));
+  return savedAppPic(s.led.apps, w?.app ?? pick.app);
 }
-
-const picOf = (s: Snapshot, pick: LedPick): LedPic | undefined =>
-  pick.kind === "scene" ? s.led.scenes[pick.scene] : s.led.apps[pick.app];
 
 const failedRows = (s: Snapshot, pick: LedPick): LedSync[] =>
   rowsFor(s, pick).filter((r) => r.state === "failed" && r.code !== PIC_CODE.unsupported);
@@ -84,7 +87,7 @@ const failedRows = (s: Snapshot, pick: LedPick): LedSync[] =>
 export function itemState(s: Snapshot, pick: LedPick): ItemState {
   if (failedRows(s, pick).length) return "failed";
   if (picOf(s, pick)) return "mine";
-  return pick.kind === "app" && !Object.hasOwn(APP_ICON_KEY, pick.app) ? "noIcon" : "default";
+  return pick.kind === "app" && !defaultAppPic(pick.app, s) ? "noIcon" : "default";
 }
 
 // 상태 줄: 앞의 것이 있으면 그것 하나만 보인다
@@ -105,7 +108,7 @@ export function statusLine(s: Snapshot, pick: LedPick): StatusLine {
   const text =
     pick.kind === "scene"
       ? "바꾸지 않았어요. 큐브는 펌웨어 기본 눈을 보여요"
-      : Object.hasOwn(APP_ICON_KEY, pick.app)
+      : defaultAppPic(pick.app, s)
         ? "기본 아이콘을 쓰고 있어요"
         : "기본 아이콘이 없어 큐브 등록 아이콘이 떠요";
   return { text, tone: "plain", retry: false };

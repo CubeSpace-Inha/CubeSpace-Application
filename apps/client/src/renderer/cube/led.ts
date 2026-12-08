@@ -1,10 +1,13 @@
 // LED 도안과 계산. 시안 pad-home.html의 ICON_PALETTE · ICON_ROWS와 패드 LED 테두리(ledFrame).
 
-import { ICON_ROWS, REG_ICONS } from "@cubespace/protocol";
+import { ICON_ROWS, REG_ICONS, type LedPic } from "@cubespace/protocol";
 
 export { ICON_ROWS, REG_ICONS };
 
 export type Pixels = (string | null)[]; // 8 × 8 = 64칸, 행 우선. null = 꺼짐, 나머지는 CSS 색
+
+export const picPixels = (pic: LedPic, frame = 0): Pixels =>
+  pic.frames[frame].px.map((color) => (color ? pic.palette[color - 1] : null));
 
 // 도안 글자 → 색. '.'은 꺼짐.
 export const ICON_PALETTE: Record<string, string> = {
