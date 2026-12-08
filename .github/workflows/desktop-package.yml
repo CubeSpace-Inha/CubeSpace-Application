@@ -1,0 +1,48 @@
+name: desktop-package
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/package-desktop.mjs"
+      - "apps/client/**"
+      - "apps/core/**"
+      - "apps/pad-usb/**"
+      - "drivers/win-driver/**"
+      - "packages/protocol/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/desktop-package.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  windows-install:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: pnpm package:desktop local
+      - name: Install and start CubeSpace
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:RUNNER_TEMP 'CubeSpace install'
+          $setup = Start-Process 'dist/desktop/local/CubeSpace-windows-x64.exe' -ArgumentList "/S /D=$dest" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Installer exit code $($setup.ExitCode)" }
+          $data = Join-Path $env:RUNNER_TEMP "cubespace-user-$env:GITHUB_RUN_ID"
+          $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($data))
+          $tag = [Convert]::ToHexString($hash).Substring(0, 12).ToLowerInvariant()
+          Start-Process "$dest/CubeSpace.exe" -ArgumentList "--user-data-dir=`"$data`""
+          $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', "cubespace-core-$tag", 'InOut')
+          try {
+            $pipe.Connect(30000)
+            $reader = [System.IO.StreamReader]::new($pipe)
+            $line = $reader.ReadLineAsync().WaitAsync([TimeSpan]::FromSeconds(10)).GetAwaiter().GetResult()
+            if (($line | ConvertFrom-Json).type -ne 'snapshot') { throw 'Missing initial core snapshot' }
+          } finally { $pipe.Dispose() }
+          & "$dest/resources/cubespace/win/WinDriver.exe" --check-fixtures packages/protocol/fixtures/win
+          if ($LASTEXITCODE -ne 0) { throw "Installed driver exit code $LASTEXITCODE" }

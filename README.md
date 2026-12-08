@@ -65,6 +65,21 @@ pnpm build:win         # macOS는 pnpm build:mac
 
 macOS는 `drivers/mac-driver/bin/MacDriver --probe`로 앱 없이 창 인식을 확인할 수 있다.
 
+### 설치 파일 만들기
+
+Apple Silicon Mac은 Xcode, Windows x64는 .NET 8 SDK를 준비한 뒤 저장소 루트에서 `pnpm install --frozen-lockfile`을 실행한다. 설치 파일을 받는 PC에는 이 개발 도구가 필요 없다.
+
+| 명령                           | 결과                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------ |
+| `pnpm package:desktop local`   | `dist/desktop/local/`에 로컬 시험본 생성. 기본 API는 `https://127.0.0.1:57464` |
+| `pnpm package:desktop release` | `dist/desktop/release/`에 서명 검증을 마친 공개용 설치 파일 생성               |
+
+파일명은 `CubeSpace-mac-arm64.dmg`와 `CubeSpace-windows-x64.exe`다. macOS에서는 DMG를 열고 앱을 응용 프로그램 폴더로 옮긴다. 실제 창을 배치하려면 시스템 설정의 **개인정보 보호 및 보안 → 손쉬운 사용** 권한이 필요하다. Windows에서는 설치 EXE를 실행한다.
+
+공개용 빌드는 `CUBESPACE_CLOUD_URL`에 인증 정보 없는 공개 HTTPS API 기본 주소를 설정한다. 이 주소만 설치 파일에 들어가며 사용자는 환경 변수 없이 실행한다. macOS 배포 환경에 Developer ID Application 인증서와 Apple 공증 자격을, Windows 배포 환경에 Authenticode 서명 자격을 준비한다. 빌드는 Mac 앱의 공증 티켓과 Windows 설치 파일의 서명을 검사한다. [electron-builder 서명 설정](https://www.electron.build/v26/docs/features/code-signing/)
+
+두 OS에서 설치와 첫 실행을 확인한 뒤 검증한 두 파일을 HTTPS 다운로드 위치에 올리고 랜딩페이지 링크를 연다. 이 저장소의 패키징 명령은 로컬 파일을 생성한다.
+
 ### 자주 쓰는 명령
 
 | 명령                                          | 하는 일                                                 |

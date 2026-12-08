@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router";
+import { BrowserRouter, MemoryRouter } from "react-router";
 import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -61,6 +61,8 @@ const ai = parseAiSlot(params.get("ai"));
 if (ai !== null) document.documentElement.classList.add("aihost");
 
 // 고르기 목록 창은 ?picker=1로 열려 목록만 그린다
+// file: 문서에서 /home으로 이동하면 설치 폴더 밖의 파일을 찾으므로 창 안에서 경로를 관리한다.
+const Router = location.protocol === "file:" ? MemoryRouter : BrowserRouter;
 const picker = params.has("picker");
 if (picker) document.documentElement.classList.add("pickhost");
 
@@ -71,9 +73,9 @@ createRoot(document.getElementById("root")!).render(
     ) : picker ? (
       <PickerScreen api={bridge} />
     ) : (
-      <BrowserRouter>
+      <Router>
         <App api={bridge} shell={shell} />
-      </BrowserRouter>
+      </Router>
     )}
   </StrictMode>,
 );

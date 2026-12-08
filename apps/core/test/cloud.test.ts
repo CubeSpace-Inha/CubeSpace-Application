@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DraftReq, DraftRes, FeedbackReq } from "@cubespace/protocol";
@@ -181,6 +181,80 @@ describe("꺼짐", () => {
 });
 
 describe("설치 키", () => {
+  it("첫 실행에서 로그인 없이 등록하고 재시작하면 같은 키를 사용한다", async () => {
+    const first = setup();
+    first.cloud.start();
+    try {
+      await vi.waitFor(() => expect(readJson(INSTALL_FILE)).toMatchObject({ key: "install-key-1" }));
+      expect(routes(first.calls).filter((r) => r === "installs")).toHaveLength(1);
+      expect(routes(first.calls)).not.toContain("drafts");
+      expect(JSON.stringify(first.store.get().cloud)).not.toContain("install-key");
+      expect(first.lines.join(" ")).not.toContain("install-key");
+    } finally {
+      first.cloud.stop();
+    }
+    const again = setup();
+    again.cloud.start();
+    try {
+      await again.cloud.draft(REQ, soon());
+      expect(routes(again.calls)).not.toContain("installs");
+      expect(again.calls.find((c) => c.route === "drafts")?.auth).toBe("Bearer install-key-1");
+    } finally {
+      again.cloud.stop();
+    }
+  });
+
+  it("디스크를 다시 쓸 수 있으면 같은 키를 저장하고 재발급하지 않는다", async () => {
+    vi.useFakeTimers();
+    const blocked = join(dir, INSTALL_FILE + ".tmp");
+    mkdirSync(blocked);
+    const { cloud, calls } = setup();
+    cloud.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(existsSync(join(dir, INSTALL_FILE))).toBe(false);
+    rmSync(blocked, { recursive: true });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(readJson(INSTALL_FILE)).toMatchObject({ key: "install-key-1" });
+    expect(routes(calls).filter((r) => r === "installs")).toHaveLength(1);
+    cloud.stop();
+  });
+
+  it("첫 실행이 오프라인이면 자동 재시도하고 stop 뒤에는 요청하지 않는다", async () => {
+    vi.useFakeTimers();
+    const { cloud, calls, offers } = setup({ replies: { installs: ["fail"] } });
+    cloud.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(offers).toEqual([LIB]);
+    expect(routes(calls).filter((r) => r === "installs")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(readJson(INSTALL_FILE)).toMatchObject({ key: "install-key-1" });
+    cloud.stop();
+    writeJson(INSTALL_FILE, { url: URL0, key: null, share: false });
+    const stopped = setup({ replies: { installs: ["fail"] } });
+    stopped.cloud.start();
+    await vi.advanceTimersByTimeAsync(0);
+    stopped.cloud.stop();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(routes(stopped.calls).filter((r) => r === "installs")).toHaveLength(1);
+  });
+
+  it("설치 발급 한도면 당일 기능 요청도 재발급을 반복하지 않는다", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-09T23:50:00Z"));
+    const { cloud, calls } = setup({ replies: { installs: [{ status: 429 }] } });
+    cloud.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await why(cloud.draft(REQ, soon()))).toBe("limit");
+    const restarted = setup();
+    expect(await why(restarted.cloud.draft(REQ, soon()))).toBe("limit");
+    expect(restarted.calls).toEqual([]);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(routes(calls).filter((r) => r === "installs")).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(8 * 60_000 + 1);
+    expect(readJson(INSTALL_FILE)).toMatchObject({ key: "install-key-1" });
+    cloud.stop();
+  });
+
   it("첫 초안 때 키를 받아 저장하고 다음 요청에 Bearer로 붙인다", async () => {
     const { cloud, store, calls } = setup();
     expect(store.get().cloud).toEqual({ on: true, share: false });
@@ -198,12 +272,16 @@ describe("설치 키", () => {
     expect(again.calls.map((c) => [c.route, c.auth])).toEqual([["drafts", "Bearer install-key-1"]]);
   });
 
-  it("키가 없을 때 초안과 평가가 함께 와도 키 요청은 하나다", async () => {
+  it("첫 실행과 초안·평가가 함께 와도 키 요청은 하나다", async () => {
     const { cloud, calls } = setup();
+    cloud.start();
     cloud.feedback(fb("f1"));
     await Promise.all([cloud.draft(REQ, soon()), cloud.draft(REQ, soon()), cloud.flush()]);
     expect(routes(calls).filter((r) => r === "installs")).toHaveLength(1);
-    expect(calls.filter((c) => c.route !== "installs").every((c) => c.auth === "Bearer install-key-1")).toBe(true);
+    expect(
+      calls.filter((c) => ["drafts", "feedback"].includes(c.route)).every((c) => c.auth === "Bearer install-key-1"),
+    ).toBe(true);
+    cloud.stop();
   });
 
   it("초안 요청 본문은 purpose · size · log · consent 네 칸뿐이다", async () => {
@@ -239,7 +317,7 @@ describe("설치 키", () => {
     const { cloud, calls } = setup({ replies: { installs: [{ status: 429, body: { code: "limit" } }] } });
     expect(await why(cloud.draft(REQ, soon()))).toBe("limit");
     expect(routes(calls)).toEqual(["installs"]);
-    expect(existsSync(join(dir, INSTALL_FILE))).toBe(false);
+    expect(readJson(INSTALL_FILE)).toMatchObject({ key: null, limitedUntil: expect.any(Number) });
   });
 
   it("주소가 바뀌면 키를 버리고 동의를 끈다", async () => {
