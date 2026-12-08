@@ -31,7 +31,7 @@ const tab = (name: "상호작용" | "앱 아이콘") =>
 it("메뉴에 'LED'가 있고 누르면 LED 화면", async () => {
   renderLed(undefined, "/home");
   const nav = await screen.findByRole("navigation", { name: "화면" });
-  fireEvent.click(within(nav).getByRole("button", { name: "LED" }));
+  fireEvent.click(within(nav).getByRole("button", { name: "LED 설정" }));
   expect(await screen.findByRole("navigation", { name: "LED 목록" })).toBeTruthy();
 });
 
@@ -344,7 +344,7 @@ it("메뉴를 오가면 선택한 항목과 편집 중인 장, 색, 되돌리기
   click("홈");
   expect(screen.queryByRole("dialog")).toBeNull();
   fireEvent.keyDown(window, { key: "z", ctrlKey: true, metaKey: true });
-  click("LED");
+  click("LED 설정");
   expect(screen.getByRole("heading", { name: "미지정" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "2장, 0.1초" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByText("#FFFFFF")).toBeTruthy();

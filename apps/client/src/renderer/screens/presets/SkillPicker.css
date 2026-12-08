@@ -143,10 +143,19 @@
 .archiveCategoryList button:hover {
   background: var(--sunk);
 }
-.archiveCategoryList button[aria-pressed="true"] {
+.archiveCategoryList button[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   background: var(--raise);
-  color: var(--ink);
   box-shadow: var(--lift);
+}
+.archiveCategoryList button[aria-pressed="true"] {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
   font-weight: 600;
 }
 .archiveCategoryList small {

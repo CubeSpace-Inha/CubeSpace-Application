@@ -68,7 +68,7 @@ export function usePresetDrag(s: Snapshot, api: CubeSpaceApi, toast: (text: stri
   const targetOf = useCallback(
     (el: Element | null, y: number, key: string): DropTarget | null => {
       if (!el || el.closest<HTMLElement>("[data-preset-row]")?.dataset.presetRow === key) return null;
-      const cube = el.closest<HTMLElement>(".cube[data-cube], .node.cn[data-cube]");
+      const cube = el.closest<HTMLElement>("button[data-cube]");
       if (cube) {
         const slot = slotOf(cube.dataset.cube);
         return slot === null ? null : { cube: slot };

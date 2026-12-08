@@ -1,3 +1,4 @@
+import { useGlide } from "../../hooks/useGlide";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Skill } from "@cubespace/protocol";
 import { canInstallSkill, toggleSkillSelection, useSkillBatch } from "../../hooks/useSkillBatch";
@@ -65,6 +66,8 @@ export function SkillPicker({
   onApply: (skills: Skill[], install: boolean, instructions: string[]) => Promise<void>;
   onDismiss: () => void;
 }) {
+  const categoryList = useRef<HTMLDivElement>(null);
+  useGlide(categoryList, '[aria-pressed="true"]');
   const dialog = useRef<HTMLDialogElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -294,7 +297,7 @@ export function SkillPicker({
             <aside className="archiveSidebar" aria-label="스킬 탐색">
               <div className="archiveCategories" role="group" aria-label="용도 분류">
                 <h3>용도별로 찾기</h3>
-                <div className="archiveCategoryList">
+                <div className="archiveCategoryList" ref={categoryList}>
                   {choices.map((c) => (
                     <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
                       <SkillCategoryIcon category={c} />

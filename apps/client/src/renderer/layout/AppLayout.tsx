@@ -1,6 +1,6 @@
-import { Activity, useState } from "react";
+import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { LedScreen } from "../screens/LedScreen";
-import { Outlet, useMatch } from "react-router";
+import { Outlet, useLocation, useMatch, useNavigate, useSearchParams } from "react-router";
 import type { CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 import type { ShellApi } from "../../shell";
 import { useSnapshot } from "../hooks/useSnapshot";
@@ -21,16 +21,38 @@ export type LayoutContext = {
 // 앱 틀(시안 .app): 위에 탭 줄, 아래에 고른 화면. 알림 글은 창 아래 가운데에 2.6초 뜬다.
 export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi }) {
   const { snapshot, error } = useSnapshot(api);
+  const { pathname } = useLocation();
+  const view = useRef<HTMLElement>(null),
+    previous = useRef(pathname);
+  useLayoutEffect(() => {
+    const pages = ["/home", "/presets", "/led", "/settings"];
+    const from = pages.indexOf(previous.current),
+      to = pages.indexOf(pathname);
+    previous.current = pathname;
+    if (from === to || from < 0 || to < 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = view.current?.animate?.(
+      [
+        { transform: `translateX(${to > from ? 36 : -36}px)`, opacity: 0.82 },
+        { transform: "translateX(0)", opacity: 1 },
+      ],
+      { duration: 240, easing: "cubic-bezier(.22,1,.36,1)" },
+    );
+    return () => animation?.cancel();
+  }, [pathname]);
   const toast = useToast();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const desk = params.get("view") === "desk";
+  const home = !!useMatch("/home");
   const ledActive = !!useMatch("/led");
   const [visitedLed, setVisitedLed] = useState(ledActive);
   if (ledActive && !visitedLed) setVisitedLed(true);
   return (
     <DraftProvider>
-      <div className="app">
+      <div className="app current-shell">
         <HwDefs />
-        <TopBar snapshot={snapshot} />
-        <main className="view">
+        {(!home || desk) && <TopBar />}
+        <main ref={view} className="view">
           {snapshot ? (
             <>
               {visitedLed && (
@@ -48,6 +70,28 @@ export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi 
             <span className="spin" role="status" aria-label="불러오는 중" />
           )}
         </main>
+        <footer className="gallery-foot">
+          {snapshot && (
+            <button
+              type="button"
+              title={desk ? "장치 갤러리 보기" : "연결 상태 보기"}
+              onClick={() => void navigate(desk ? "/home" : "/home?view=desk")}
+            >
+              <span
+                role="img"
+                aria-label={`패드 ${snapshot.pad.session === "up" ? "연결됨" : "연결 끊김"}, 큐브 ${snapshot.cubes.length}개 중 ${snapshot.cubes.filter((c) => snapshot.pad.session === "up" && c.link === "up").length}개 연결`}
+                className="connection-indicator"
+              >
+                {[
+                  snapshot.pad.session === "up",
+                  ...snapshot.cubes.map((c) => snapshot.pad.session === "up" && c.link === "up"),
+                ].map((on, i) => (
+                  <i key={i} className={on ? "" : "off"} />
+                ))}
+              </span>
+            </button>
+          )}
+        </footer>
         {toast.visible && <Toast text={toast.text} leaving={toast.leaving} />}
       </div>
     </DraftProvider>

@@ -3,6 +3,29 @@ export function HwDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
       <defs>
+        <filter id="current-gallery-led-off" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 1 0" result="red" />
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"
+            result="green"
+          />
+          <feColorMatrix
+            in="SourceGraphic"
+            type="matrix"
+            values="0 0 1 0 0  0 0 1 0 0  0 0 1 0 0  0 0 0 1 0"
+            result="blue"
+          />
+          <feBlend in="red" in2="green" mode="darken" result="min-rg" />
+          <feBlend in="min-rg" in2="blue" mode="darken" result="min-rgb" />
+          <feBlend in="red" in2="green" mode="lighten" result="max-rg" />
+          <feBlend in="max-rg" in2="blue" mode="lighten" result="max-rgb" />
+          <feComposite in="min-rgb" in2="max-rgb" operator="arithmetic" k2="3" k3="-2" result="unlit" />
+          <feFlood floodColor="#181818" result="glass-tone" />
+          <feBlend in="unlit" in2="glass-tone" mode="lighten" result="unlit-glass" />
+          <feComposite in="unlit-glass" in2="SourceGraphic" operator="in" />
+        </filter>
         <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" className="s1" />
           <stop offset="1" className="s2" />

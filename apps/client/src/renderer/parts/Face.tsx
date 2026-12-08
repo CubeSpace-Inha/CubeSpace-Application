@@ -4,7 +4,7 @@ import { ICON_ROWS, toPixels, type Pixels } from "../cube/led";
 
 // 아이콘 키는 두 가지다. 앱 이름(APP_ICONS의 키: 창 모드 큐브가 맡은 창의 앱)이면 앱 도안을, 아니면 LED 도안 이름
 // (ICON_ROWS의 키: code · doc · q · dot · chg · full …)이면 그 도안을, 둘 다 아니면 빈 틀을 그린다. 앱 이름이 먼저다.
-function pixelsOf(icon: string): Pixels {
+export function pixelsOf(icon: string): Pixels {
   if (Object.hasOwn(APP_ICONS, icon)) return glyphPixels(APP_ICONS[icon]!);
   if (Object.hasOwn(ICON_ROWS, icon)) return toPixels(ICON_ROWS[icon as keyof typeof ICON_ROWS]);
   return toPixels(ICON_ROWS.frame);

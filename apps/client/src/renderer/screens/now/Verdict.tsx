@@ -1,3 +1,4 @@
+import blink from "../../assets/devices/cube-status-blink.gif";
 import type { CSSProperties } from "react";
 import type { Verdict as VerdictData } from "../../model/devices";
 
@@ -9,7 +10,7 @@ export function Verdict({ v, onRegister, onAccess }: { v: VerdictData; onRegiste
   return (
     <div className={`verdict ${v.level}`}>
       <h2 aria-label={v.title}>
-        <i className="lamp" />
+        {v.level === "ok" ? <img src={blink} className="status-gif" alt="" /> : <i className="lamp" />}
         {words.map((word, i) => (
           <span key={i}>
             <span className="w" aria-hidden="true">

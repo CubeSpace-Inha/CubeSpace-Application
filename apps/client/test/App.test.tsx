@@ -23,8 +23,8 @@ it("메뉴에 네 화면이 순서대로 있고 AI와 설정을 누르면 해당
     within(nav)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["홈", "AI", "LED", "설정"]);
-  fireEvent.click(within(nav).getByRole("button", { name: "AI" }));
+  ).toEqual(["장치 추가", expect.stringMatching(/보기$/), "AI 프리셋", "LED 설정", "설정"]);
+  fireEvent.click(within(nav).getByRole("button", { name: "AI 프리셋" }));
   expect(screen.getByRole("heading", { level: 1, name: "프리셋" })).toBeTruthy();
   const settings = screen.getByRole("button", { name: "설정" });
   fireEvent.click(settings);
@@ -39,7 +39,7 @@ it("모르는 경로는 지금 화면으로 간다", async () => {
 
 it("지금이 아닌 화면에는 작은 연결 표시가 있고 누르면 지금으로 간다", async () => {
   renderAt("/settings");
-  fireEvent.click(await screen.findByRole("button", { name: "연결 상태 보기" }));
+  fireEvent.click(await screen.findByTitle("연결 상태 보기"));
   expect(screen.getByRole("heading", { level: 1, name: "지금" })).toBeTruthy();
 });
 
