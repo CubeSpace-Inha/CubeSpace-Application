@@ -30,6 +30,11 @@ it("core에 hello · sync를 보내고, ops 조작을 cube · dial · sync로 �
   expect(got.map((e) => e.type)).toEqual(["hello", "sync", "cube", "dial", "sync"]);
   expect(got[3]!.payload).toEqual({ id: "A2:F0", level: 2 });
   expect((got[1]!.payload as { cubes: PadCube[] }).cubes).toHaveLength(6);
+
+  got.length = 0;
+  await core.request("rescan", {});
+  expect(got.filter((e) => e.type === "sync").map((e) => e.payload)).toEqual([{ cubes: state }]);
+  expect(sim.ops.state()).toEqual(state);
 });
 
 it("배터리를 바꾸면 diag를 보낸다", async () => {

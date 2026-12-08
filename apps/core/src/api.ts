@@ -26,7 +26,6 @@ import {
   type FeedbackReq,
   type Library,
   type LedPic,
-  type PadCube,
   type SampleWhy,
   type Slot,
   type Snapshot,
@@ -53,9 +52,10 @@ function setPic<K extends string | number>(into: Record<K, LedPic>, key: K, pic:
 export type Side = {
   listAiModels?: CubeSpaceApi["listAiModels"];
   assistant?: import("@cubespace/protocol").PresetAssistant;
-  padCubes(): PadCube[]; // 패드가 아는 큐브(등록 여부와 상관없이)
+  discovered(registered: Cube[]): string[];
+  rescan(): boolean;
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
-  find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
+  find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 현재 연결을 확인한 큐브만 true
   command(hwnd: string, cmd: WindowCommand): void;
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
@@ -147,6 +147,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
+    },
+    async rescanDevices() {
+      if (!side.rescan()) throw new Error("패드가 연결되어 있지 않아요");
+    },
+    async findDevice(id) {
+      if (!side.find(id)) throw new Error("연결이 끊겨 있어 찾을 수 없어요");
     },
     findCube(slot) {
       const c = store.get().cubes.find((x) => x.slot === slot);
@@ -271,7 +277,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     // 등록은 padLink가 확인점에 올린 순서대로 한다. 이미 올려 둔 큐브가 있으면 바로 등록된다
     startPairing() {
       const s0 = store.get();
-      const n = side.padCubes().filter((x) => x.link === "up" && !s0.cubes.some((c) => c.mac4 === x.id)).length;
+      const n = side.discovered(s0.cubes).length;
       const total = Math.min(n, 6 - s0.cubes.length);
       store.change((s) => (s.pairing = total ? { total, done: [] } : null));
       side.tryPair();
@@ -300,6 +306,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        s.discovered = side.discovered(s.cubes);
         relayout(s); // 등록 해제도 묶임을 푼다
         prune(s);
       }),

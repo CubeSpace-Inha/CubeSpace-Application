@@ -5,6 +5,7 @@ export type BattState = 0 | 1 | 2; // 배터리 · 도크 · USB
 
 export type PadLine =
   | { k: "H"; fw: string; mac: string; zero: number[] }
+  | { k: "L"; slots: (string | null)[] }
   | { k: "F"; ms: number; mv: number[] }
   | { k: "C"; slot: number; up: true; mac: string }
   | { k: "C"; slot: number; up: false }
@@ -47,6 +48,11 @@ export function parseLine(raw: string): PadLine | null {
       const ms = int(p[1]);
       const mv = ints(p.slice(2));
       return ms !== null && mv && mv.length === CELLS ? { k: "F", ms, mv } : null;
+    }
+    case "L": {
+      const slots = p.slice(1);
+      if (slots.length > 6 || slots.some((mac) => mac !== "-" && !/^[0-9a-f]{12}$/i.test(mac))) return null;
+      return { k: "L", slots: slots.map((mac) => (mac === "-" ? null : mac)) };
     }
     case "C": {
       const slot = slotOf(p[1]);
@@ -111,6 +117,7 @@ const hex = (n: number, width: number) => n.toString(16).toUpperCase().padStart(
 
 export const out = {
   hello: () => "hello\n",
+  scan: () => "scan\n",
   ping: () => "ping\n", // 앱이 살아 있다는 신호. 패드는 5 s 동안 없으면 그림을 지우고 큐브 인식을 푼다
   ack: (slot: number) => `ack,${slot}\n`,
   unlink: (slot: number) => `unlink,${slot}\n`,

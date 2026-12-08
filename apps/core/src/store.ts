@@ -43,6 +43,7 @@ export function emptySnapshot(): Snapshot {
     },
     notices: [{ code: "padLost" }],
     monitor: { no: 1, count: 0, work: null },
+    discovered: [],
     pairing: null,
     picker: null,
     notice: null,

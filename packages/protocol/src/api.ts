@@ -14,6 +14,8 @@ export type CubeSpaceApi = {
   getSnapshot(): Promise<Snapshot>;
   onSnapshot(listener: (s: Snapshot) => void): () => void; // 돌려받은 함수로 구독을 끊는다
   setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
+  rescanDevices(): Promise<void>;
+  findDevice(id: string): Promise<void>; // 등록 여부와 관계없이 지금 연결된 큐브를 깜빡인다
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
   listAiModels(): Promise<AiModel[]>;

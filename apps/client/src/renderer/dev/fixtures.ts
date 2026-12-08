@@ -348,6 +348,7 @@ export const FIXTURES: Record<string, Snapshot> = {
   }),
   // 큐브 A~C만 등록했다
   three: scene((s) => {
+    s.discovered = s.cubes.slice(3).map((c) => c.mac4);
     s.cubes = s.cubes.slice(0, 3);
     for (const w of s.windows) if (w.owner && !s.cubes.some((c) => c.name === w.owner)) w.owner = null;
   }),

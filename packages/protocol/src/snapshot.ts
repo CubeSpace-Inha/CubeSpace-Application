@@ -263,6 +263,7 @@ export type LedSync = { cubeId: string; scene: number; state: "sending" | "ok" |
 export type Snapshot = {
   pad: Pad;
   cubes: Cube[];
+  discovered?: string[]; // 패드에 연결된 미등록 큐브 ID. 저장하지 않는다
   windows: AppWindow[];
   layout: Placement[];
   split: SplitState | null; // 배치에 든 창이 있으면 선과 칸 주인(창 하나면 선 없음). 없으면 null

@@ -8,7 +8,8 @@ export function presetTestApi(store: Store) {
     s.cloud.on = true;
   });
   const api = createApi(store, {
-    padCubes: () => [],
+    discovered: () => [],
+    rescan: () => false,
     tryPair() {},
     find: () => false,
     command() {},
