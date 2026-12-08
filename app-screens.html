@@ -1,0 +1,1802 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- CUBE SPACE 앱 시안(지금 · 프리셋 · 설정). 앱 화면의 기준이다. -->
+<title>CUBE SPACE 앱 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* 배치: 한 줄기로 위에서 아래로 쌓는다. 판정 문장, 연결 줄(PC에서 패드, 큐브 여섯까지 선 하나), 책상 한 판(패드, 도크, 책상 위 큐브). 왼쪽 끝과 폭이 같다. 프리셋은 늘어나는 목록이라 오른쪽 바에 세로로 둔다(창이 좁으면 아래로 내려간다).
+   연결 줄은 연결과 배터리와 자리를, 책상 판은 큐브가 놓인 곳을 맡는다. 큐브가 무엇을 맡았는지는 큐브에 마우스를 올리면 뜬다.
+   장치는 검정 실물 그대로 그리고, 색은 장치가 내는 빛(창 자리 색)과 상태(초록, 주황, 빨강), 그리고 강조 파랑 하나(주된 단추, 켜진 스위치, 고른 것)에만 쓴다. 글꼴은 앱에 넣을 Pretendard 한 가족.
+   겉모습은 애플 지침(Human Interface Guidelines)을 따른다. 회색 단계와 상태 색은 지침의 색 표 값이고, 파랑은 흰 글자가 읽히도록 표의 대비 높임 값(#1E6EF4)을 쓴다.
+   단추와 조각은 알약 모양, 사이드바는 옅은 회색 면, 설정은 묶음 목록, 뜨는 면(말풍선, 작은 창, 고르는 목록)은 뒤가 비치는 재질이다. 창 단추는 Windows 앱이라 Windows 모양 그대로 둔다. */
+:root {
+  --page: #E5E5EA; --bg: #FFFFFF; --side: #F2F2F7; --raise: #FFFFFF; --sunk: rgba(118, 118, 128, .12); --sunk2: rgba(118, 118, 128, .2); --desk: #F2F2F7; --line: #E5E5EA; --line2: #D1D1D6;
+  --ink: #1D1D1F; --on-ink: #FFFFFF; --muted: #6C6C70; --faint: #8E8E93; --accent: #1E6EF4; --accent-ink: #1E6EF4; --thumb: #FFFFFF;
+  --ok: #008932; --warn: #A16A00; --bad: #E9152D; --ok-l: #34C759; --warn-l: #FF8D28; --bad-l: #FF383C;
+  --z1: #12B5D6; --z2: #F0457A; --z3: #FF8A1F; --z4: #7C5CFF;
+  --hw: #17191C; --hw2: #2B2D33; --hw-rim: rgba(255, 255, 255, .13); --hw-edge: rgba(0, 0, 0, 0); --hw-shadow: rgba(20, 22, 36, .30);
+  --on-hw: rgba(255, 255, 255, .9); --on-hw-muted: rgba(255, 255, 255, .56);
+  --scr1: #DFE2E9; --scr2: #ECEDF2; --wbg: #FFFFFF; --wline: rgba(22, 23, 27, .08); --tbar: rgba(255, 255, 255, .62);
+  --win-line: rgba(0, 0, 0, .1); --win-shadow: 0 40px 80px -34px rgba(0, 0, 0, .34), 0 2px 12px rgba(0, 0, 0, .06);
+  --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, .24), 0 2px 8px rgba(0, 0, 0, .06);
+  --mat: rgba(252, 252, 253, .92); --mat-line: rgba(0, 0, 0, .1); --thumb-shadow: 0 2px 6px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .06);
+  --wire: #C7C7CC;
+  --font: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  /* 움직임의 가속 곡선. 저장된 모션 표가 쓰는 GSAP 이름을 CSS 곡선으로 옮겼다: power1.out, power2.out, back.out(1.4)는 다항식이라 값이 그대로이고, power1.inOut, expo.out, expo.inOut, sine.inOut은 널리 쓰는 근사값이다 */
+  --p1o: cubic-bezier(.333, .667, .667, 1); --p2o: cubic-bezier(.333, 1, .667, 1); --back: cubic-bezier(.333, 1.467, .667, 1); --io: cubic-bezier(.455, .03, .515, .955); --eo: cubic-bezier(.19, 1, .22, 1); --eio: cubic-bezier(.87, 0, .13, 1); --sine: cubic-bezier(.37, 0, .63, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --page: #000000; --bg: #1C1C1E; --side: #242426; --raise: #2C2C2E; --sunk: rgba(118, 118, 128, .24); --sunk2: rgba(118, 118, 128, .36); --desk: #2C2C2E; --line: #3A3A3C; --line2: #48484A;
+    --ink: #F5F5F7; --on-ink: #1C1C1E; --muted: #AEAEB2; --faint: #7C7C80; --accent: #1E6EF4; --accent-ink: #5CB8FF; --thumb: #636366;
+    --ok: #30D158; --warn: #FFA056; --bad: #FF6165; --ok-l: #30D158; --warn-l: #FF9230; --bad-l: #FF4245;
+    --hw: #101114; --hw2: #23252B; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
+    --scr1: #1D1F26; --scr2: #16181D; --wbg: #282B33; --wline: rgba(255, 255, 255, .07); --tbar: rgba(0, 0, 0, .38);
+    --win-line: rgba(255, 255, 255, .08); --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, .8);
+    --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .3); --mat: rgba(44, 44, 46, .84); --mat-line: rgba(255, 255, 255, .14); --thumb-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 0 0 .5px rgba(255, 255, 255, .08);
+    --wire: #545456;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --page: #000000; --bg: #1C1C1E; --side: #242426; --raise: #2C2C2E; --sunk: rgba(118, 118, 128, .24); --sunk2: rgba(118, 118, 128, .36); --desk: #2C2C2E; --line: #3A3A3C; --line2: #48484A;
+  --ink: #F5F5F7; --on-ink: #1C1C1E; --muted: #AEAEB2; --faint: #7C7C80; --accent: #1E6EF4; --accent-ink: #5CB8FF; --thumb: #636366;
+  --ok: #30D158; --warn: #FFA056; --bad: #FF6165; --ok-l: #30D158; --warn-l: #FF9230; --bad-l: #FF4245;
+  --hw: #101114; --hw2: #23252B; --hw-rim: rgba(255, 255, 255, .22); --hw-edge: rgba(255, 255, 255, .10); --hw-shadow: rgba(0, 0, 0, .7);
+  --scr1: #1D1F26; --scr2: #16181D; --wbg: #282B33; --wline: rgba(255, 255, 255, .07); --tbar: rgba(0, 0, 0, .38);
+  --win-line: rgba(255, 255, 255, .08); --win-shadow: 0 34px 70px -30px rgba(0, 0, 0, .8);
+  --pop-shadow: 0 14px 40px -10px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .3); --mat: rgba(44, 44, 46, .84); --mat-line: rgba(255, 255, 255, .14); --thumb-shadow: 0 2px 6px rgba(0, 0, 0, .3), 0 0 0 .5px rgba(255, 255, 255, .08);
+  --wire: #545456;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+body { background: var(--page); color: var(--ink); font: 14px/1.55 var(--font); letter-spacing: -.01em; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit; }
+ul, ol { list-style: none; padding: 0; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent); outline-offset: 1px; }
+.page { max-width: 1472px; margin-inline: auto; padding-block: 20px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+.s1 { stop-color: var(--hw2); } .s2 { stop-color: var(--hw); }
+.ledoff { fill: rgba(255, 255, 255, .075); }
+
+/* 공용 부품 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 15px; border-radius: 999px; background: var(--sunk); font-size: 13px; font-weight: 600; white-space: nowrap; transition: transform .15s var(--p1o), background .15s, opacity .15s; }
+.btn:hover { background: var(--sunk2); }
+.btn.pri { background: var(--accent); color: #fff; }
+.btn.pri:hover { opacity: .86; }
+.btn.ghost { background: none; color: var(--muted); }
+.btn.ghost:hover { background: var(--sunk); color: var(--ink); }
+.btn.sm { height: 28px; padding: 0 11px; font-size: 12.5px; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn svg, .ic { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tag { font-style: normal; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: var(--sunk); color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.tag.warn { color: var(--warn); } .tag.ok { color: var(--ok); } .tag.bad { color: var(--bad); } .tag.use { background: var(--accent); color: #fff; }
+.face { display: block; width: 100%; height: 100%; }
+.face .rim { fill: none; stroke: var(--hw-rim); stroke-width: .5; }
+.face .well { fill: #040405; }
+.face .lit { filter: brightness(1.25); }
+.face .off { fill: rgba(255, 255, 255, .055); }
+.ct { font-style: normal; display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(var(--hw2), var(--hw)); box-shadow: inset 0 0 0 1px var(--hw-edge); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+.ct[style] { box-shadow: inset 0 0 0 1px var(--hw-edge), 0 2px 0 -0.5px var(--z); }
+.bat { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bat svg { width: 21px; height: 11px; flex: none; }
+.bat .o { fill: none; stroke: currentColor; stroke-width: 1.2; opacity: .55; } .bat .n, .bat .f { fill: currentColor; } .bat .n { opacity: .55; }
+.bat.low { color: var(--warn); } .bat.crit { color: var(--bad); } .bat.chg .f { fill: var(--ok-l); animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: .45; } }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: var(--sunk); }
+.seg button { height: 26px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.seg button[aria-pressed="true"] { color: var(--ink); }
+/* 고른 것을 나타내는 조각은 ::before로 그린다. 고른 것이 바뀌면 조각만 예전 자리에서 새 자리로 미끄러지고 글자는 제자리에 있다 */
+.tabs button, .seg button, .sg button, .pitem, .mrow { position: relative; isolation: isolate; }
+.tabs [aria-current="page"]::before, .seg [aria-pressed="true"]::before, .sg [aria-current="true"]::before, .pitem[aria-current="true"]::before, .pop .mrow.now::before, .pn[aria-pressed="true"] .num::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; }
+.tabs [aria-current="page"]::before, .seg [aria-pressed="true"]::before { background: var(--thumb); box-shadow: var(--thumb-shadow); }
+.sg [aria-current="true"]::before, .pitem[aria-current="true"]::before { background: var(--sunk2); }
+.pop .mrow.now::before { background: var(--sunk); }
+.pn[aria-pressed="true"] .num::before { inset: -1.5px; background: var(--accent); }
+.sw { position: relative; flex: none; width: 38px; height: 22px; border-radius: 11px; background: var(--sunk2); transition: background .2s; }
+.sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .28); transition: translate .2s var(--p2o), width .2s var(--p2o); }
+.sw[aria-checked="true"] { background: var(--accent); }
+.sw[aria-checked="true"]::after { translate: 16px 0; }
+/* 누르고 있는 동안 손잡이가 늘어난다 */
+.sw:active::after { width: 22px; } .sw[aria-checked="true"]:active::after { translate: 12px 0; }
+
+/* 앱 창 */
+.app { position: relative; min-width: 0; background: var(--bg); border: 1px solid var(--win-line); border-radius: 18px; box-shadow: var(--win-shadow); overflow: clip; container: app / inline-size; }
+.tb { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; height: 50px; padding: 0 6px 0 18px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.brand svg { width: 19px; height: 19px; flex: none; }
+.tabs { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--sunk); }
+.tabs button { height: 30px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; color: var(--muted); transition: transform .15s var(--p1o), color .15s; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-current="page"] { color: var(--ink); }
+.tools { justify-self: end; display: flex; align-items: center; gap: 2px; }
+.mini { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px; margin-right: 4px; border-radius: 999px; }
+.mini:hover { background: var(--sunk); }
+.mini i { width: 7px; height: 7px; border-radius: 2px; background: var(--ok-l); }
+.mini i.p { width: 13px; margin-right: 3px; }
+.mini i.off, .mini i.unk { background: none; box-shadow: inset 0 0 0 1.2px var(--faint); } .mini i.lost { background: var(--bad-l); } .mini i.hold, .mini i.lift { background: var(--warn-l); }
+.tool { display: grid; place-items: center; width: 34px; height: 32px; border-radius: 999px; color: var(--muted); }
+.tool:hover { background: var(--sunk); color: var(--ink); }
+.tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wc { display: flex; margin-left: 6px; color: var(--faint); }
+.wc svg { width: 38px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1; }
+
+/* 지금: 판정 문장, 연결 줄, 책상 한 판 */
+.homew { display: grid; grid-template-columns: minmax(0, 1fr) 296px; align-items: stretch; }
+.homew.pb { grid-template-columns: minmax(0, 1fr); }
+.home { --mm: 2px; display: grid; align-content: start; gap: 26px; width: min(100%, 1040px); margin-inline: auto; padding: 34px 40px 38px; }
+.pb .home { gap: 24px; padding: 30px 40px 22px; }
+.verdict h1 { font-size: 27px; line-height: 1.28; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
+.verdict p { margin-top: 9px; color: var(--muted); font-size: 14.5px; line-height: 1.62; text-wrap: pretty; }
+.verdict .tip { display: flex; align-items: baseline; gap: 9px; margin-top: 7px; color: var(--ink); font-size: 14px; }
+.verdict .tip::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 1.5px; rotate: 45deg; translate: 0 -1.5px; background: var(--warn-l); }
+.lamp { display: inline-block; width: 10px; height: 10px; margin: 0 11px 3px 1px; border-radius: 50%; background: var(--ok-l); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok-l) 18%, transparent); vertical-align: middle; }
+.verdict.warn .lamp { background: var(--warn-l); box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn-l) 20%, transparent); border-radius: 2px; rotate: 45deg; }
+.verdict.bad .lamp { background: var(--bad-l); box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad-l) 20%, transparent); border-radius: 2px; }
+.rail { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; container: rail / inline-size; }
+.wire { position: absolute; left: 0; top: 0; width: 100%; height: 34px; overflow: visible; pointer-events: none; }
+.wire path { fill: none; stroke: var(--wire); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.wire .off, .wire .unk { stroke-dasharray: 1.5 5; }
+.wire .lost { stroke: var(--bad-l); stroke-dasharray: 5 5; }
+.wire .hold, .wire .lift { stroke: var(--warn-l); stroke-dasharray: 3 4; stroke-width: 2; }
+.wire .sig { stroke: var(--c, var(--muted)); stroke-width: 3.4; stroke-dasharray: .01 99.99; animation: run 3.6s linear infinite; animation-delay: var(--d, 0s); }
+@keyframes run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+.wire .cut { fill: var(--bg); stroke: var(--bad-l); stroke-width: 1.5; }
+.wire text { font: 600 11px var(--font); fill: var(--faint); }
+.wire text.bad { fill: var(--bad); }
+.node { position: relative; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 40px 2px 10px; border-radius: 14px; text-align: center; min-width: 0; }
+.node .tile { display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 5px; }
+.node.cn .tile { border-radius: 7px; box-shadow: 0 5px 10px -4px var(--hw-shadow), 0 0 0 1px var(--hw-edge); }
+.pcg { width: 46px; height: auto; filter: drop-shadow(0 4px 5px var(--hw-shadow)); }
+.pcg .b { fill: var(--hw2); stroke: var(--hw-edge); stroke-width: .6; } .pcg .s { fill: var(--line2); }
+.node .tile .minipad { width: 62px; height: auto; margin-inline: -5px; filter: drop-shadow(0 4px 5px var(--hw-shadow)); }
+.node .nm { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 20px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.node .st { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.node .st.lost { color: var(--bad); } .node .st.hold, .node .st.lift { color: var(--warn); } .node .st.unk, .node .st.off { color: var(--faint); }
+.node.lost .tile, .node.unk .tile, .node.off .tile { filter: grayscale(1) brightness(.85); }
+.node.cn.lost .tile { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--bad-l); }
+
+/* 지금: 책상 한 판. 패드, 도크, 책상 위 큐브가 한 면 위에 아래 끝을 맞춰 놓인다 */
+.deskp { display: flex; justify-content: center; align-items: stretch; gap: calc(22 * var(--mm)); padding: 36px 36px 20px; border-radius: 26px; background: var(--desk); min-width: 0; }
+.deskp.narrow { flex-wrap: wrap; row-gap: 26px; }
+.fig { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 14px; min-width: 0; }
+.figc { display: flex; align-items: baseline; gap: 8px; min-height: 20px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.figc .hold { color: var(--warn); } .figc .bad { color: var(--bad); }
+/* 지금: 프리셋 목록. 줄마다 이름, 틀과 판, 담긴 큐브와 범위. 넷까지만 보이고, 올리면 과정이 뜨고, 누르면 프리셋 화면에서 그 프리셋이 열린다 */
+.prs { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: start; min-width: 0; padding-left: 4px; }
+.prl { font-size: 12.5px; font-weight: 600; line-height: 38px; color: var(--muted); white-space: nowrap; }
+.plist { display: grid; min-width: 0; }
+.plist li + li { box-shadow: 0 -1px 0 var(--line); }
+.prow { display: grid; grid-template-columns: 24px minmax(120px, 200px) minmax(110px, 170px) minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 10px; font-size: 13.5px; transition: background .15s; }
+.prow:hover, .prow.hot { background: var(--sunk); }
+.prow .face { width: 24px; height: 24px; }
+.prow b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pmeta { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.pcus { display: flex; gap: 6px 18px; min-width: 0; overflow: hidden; font-size: 12.5px; color: var(--muted); }
+.pcu .ct { width: 18px; height: 18px; font-size: 10.5px; border-radius: 4.5px; }
+.nocube { font-style: normal; color: var(--faint); white-space: nowrap; }
+.pmore { height: 34px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pmore:hover { background: var(--sunk); color: var(--ink); }
+.pnone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 38px; padding-left: 10px; font-size: 13px; color: var(--muted); }
+/* 지금: 프리셋 오른쪽 바. 세로 목록이라 프리셋이 늘어도 첫 화면 높이가 그대로이고, 넘치면 바 안에서만 굴린다 */
+.pside { contain: size; display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; padding: 30px 12px 16px; border-left: 1px solid var(--line); background: var(--side); }
+.pscroll { display: grid; align-content: start; gap: 8px; min-width: 0; overflow-y: auto; margin-right: -6px; padding-right: 6px; scrollbar-width: thin; }
+.psh { display: flex; align-items: baseline; gap: 8px; padding: 0 10px 2px; font-size: 13px; font-weight: 600; }
+.psh i { font-style: normal; font-weight: 600; color: var(--faint); font-variant-numeric: tabular-nums; }
+.pside .plist { align-content: start; }
+.pside .plist li + li { box-shadow: none; }
+.pside .prow { grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 0 11px; padding: 10px; }
+.pside .prow .face { width: 28px; height: 28px; grid-row: span 3; }
+.pside .pmeta, .pside .pcus { grid-column: 2; }
+.pside .pcus { flex-wrap: wrap; margin-top: 7px; overflow: visible; }
+.pside .pnone { align-items: flex-start; flex-direction: column; padding: 6px 10px; }
+/* 보관함: 어느 큐브에도 담지 않은 것. 구분선 아래에 흐린 한 줄로 따로 묶는다 */
+.psh.un { margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--line2); font-weight: 600; color: var(--muted); }
+.prow.un b { font-weight: 500; color: var(--muted); }
+.prow.un:hover b { color: var(--ink); }
+.pside .prow.un { grid-template-columns: 20px minmax(0, 1fr); align-items: center; min-height: 32px; padding: 4px 10px 4px 14px; }
+.pside .prow.un .face { width: 20px; height: 20px; grid-row: auto; }
+.pcu em { font-style: normal; font-weight: 600; color: var(--ink); }
+.hw { position: relative; }
+.hwsvg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 calc(5 * var(--mm)) calc(7 * var(--mm)) var(--hw-shadow)); }
+.hwsvg .body { fill: url(#gBody); stroke: var(--hw-edge); stroke-width: .6; }
+.hwsvg .rim { fill: none; stroke: var(--hw-rim); stroke-width: .5; }
+.hwsvg .glass { fill: #050506; stroke: rgba(255, 255, 255, .05); stroke-width: .4; }
+.hwsvg .zb { fill: none; stroke: var(--z); stroke-width: 2.7; stroke-linecap: round; stroke-dasharray: .01 8.3233; transition: opacity .3s; }
+.hwsvg .blur .zb { stroke-width: 4.4; opacity: .75; }
+.hwsvg .zb.lift { stroke: var(--warn-l); animation: breathe 1.2s ease-in-out infinite; }
+.hwsvg .ring { fill: none; stroke: var(--z); stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: .01 8.3233; }
+.hwsvg .ring.run { animation: orbit 2.6s linear infinite; }
+@keyframes orbit { to { stroke-dashoffset: calc(var(--per) * -1px); } }
+.hwsvg .sheen { fill: url(#gSheen); pointer-events: none; }
+.hwsvg .wellc { fill: #050506; stroke: rgba(255, 255, 255, .06); stroke-width: .4; }
+.hwsvg .pin { fill: #B8943A; opacity: .75; }
+.pad { width: calc(223 * var(--mm)); height: calc(140 * var(--mm)); }
+.cube { position: absolute; width: calc(35.8 * var(--mm)); height: calc(35.8 * var(--mm)); translate: -50% -50%; border-radius: 12%; box-shadow: 0 calc(1.6 * var(--mm)) calc(3.4 * var(--mm)) rgba(0, 0, 0, .6); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), box-shadow .25s; }
+.cube::after { content: ""; position: absolute; inset: -4px; border-radius: 16%; border: 1.5px solid #fff; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.cube.hot::after, .cube.sel::after, .cube:focus-visible::after { opacity: .9; }
+.cube:focus-visible { outline: none; }
+.cube:hover { transform: scale(1.03); }
+.cube.lift { transform: scale(1.08); box-shadow: 0 calc(6 * var(--mm)) calc(9 * var(--mm)) rgba(0, 0, 0, .55); }
+.cube.find { animation: find .42s ease-in-out 5; }
+@keyframes find { 50% { filter: brightness(2.4); } }
+.cap { position: absolute; left: 50%; top: 100%; translate: -50% 7px; display: grid; justify-items: center; font-size: 12px; line-height: 1.38; color: var(--on-hw); white-space: nowrap; pointer-events: none; }
+.cap .c1 { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.cap .c1 b { font-weight: 700; }
+.cap em { font-style: normal; color: #FF9230; }
+.pad .cap { text-shadow: 0 0 6px #000, 0 0 2px #000; }
+.cap .bat { color: var(--on-hw-muted); font-size: 11.5px; } .cap .bat.low { color: #FF9230; } .cap .bat.crit { color: #FF6165; }
+.dock { flex: none; width: calc(143.8 * var(--mm)); height: calc(112.8 * var(--mm)); }
+.dock .cap { translate: -50% 3px; font-size: 11px; }
+.dock .cap .bat svg { display: none; }
+.free { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; gap: calc(13.27 * var(--mm)) calc(8.6 * var(--mm)); padding-bottom: 24px; }
+.free .cube { position: relative; translate: none; box-shadow: 0 calc(3 * var(--mm)) calc(5 * var(--mm)) var(--hw-shadow), 0 0 0 1px var(--hw-edge); }
+.free .cube::after { border-color: var(--ink); }
+.free .cap { color: var(--ink); } .free .cap .bat { color: var(--muted); } .free .cap .bat.low { color: var(--warn); } .free .cap .bat.crit { color: var(--bad); } .free .cap em { color: var(--bad); }
+.free .cube.lost { box-shadow: none; }
+.free .cube.lost .face { opacity: .28; }
+.free .cube.lost::before { content: ""; position: absolute; inset: -1px; border-radius: 13%; border: 1.5px dashed var(--bad-l); }
+.wl { display: grid; }
+.wrow { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 0 8px; margin-inline: -8px; border-radius: 8px; font-size: 13px; }
+.wrow + .wrow { box-shadow: 0 -1px 0 var(--line); }
+.wrow.hot { background: var(--sunk); box-shadow: none; } .wrow.hot + .wrow { box-shadow: none; }
+.wrow .face { width: 20px; height: 20px; }
+.wrow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrow p b { font-weight: 600; } .wrow p span { color: var(--muted); margin-left: 7px; }
+.wrow .own { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--faint); white-space: nowrap; }
+.wrow .own.has { color: var(--muted); }
+
+/* 장치 정보가 뜨는 면: 마우스를 올리면 뜨는 말풍선과 눌렀을 때 뜨는 창. 둘 다 테마를 따르는 재질이고(뒤가 흐리게 비친다), 꼬리가 가리키는 장치의 것이다.
+   테두리는 바깥 그림자 한 줄로 긋고 꼬리는 바깥쪽 절반만 그린다. 비치는 면이 겹쳐 꼬리 자리만 진해지는 일을 막는다 */
+.pop, .hov { position: absolute; color: var(--ink); background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), var(--pop-shadow); }
+.pop::before, .hov::before { content: ""; position: absolute; left: var(--ox, 50%); top: -5.5px; width: 11px; height: 11px; translate: -50% 0; rotate: 45deg; background: var(--mat); border: 1px solid var(--mat-line); border-right: 0; border-bottom: 0; border-top-left-radius: 3px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.hov.up::before { top: auto; bottom: -5.5px; rotate: 225deg; }
+.hov.side::before { left: auto; right: -5.5px; top: var(--oy, 50%); translate: 0 -50%; rotate: 135deg; }
+.pop { z-index: 20; width: 316px; padding: 14px; border-radius: 16px; display: grid; gap: 12px; animation: pop .18s cubic-bezier(.2, .9, .3, 1.15); transform-origin: var(--ox, 50%) 0; }
+.pop.wide { width: 388px; }
+@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+.pop header { display: flex; align-items: center; gap: 11px; padding-left: 2px; }
+.pop header .tile { flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+.pop header > div { flex: 1; min-width: 0; }
+.pop header b { display: block; font-size: 15px; font-weight: 600; }
+.pop header small { display: block; font-size: 12.5px; color: var(--muted); }
+.pop .x { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sunk); color: var(--muted); }
+.pop .x:hover { background: var(--sunk2); color: var(--ink); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; padding: 0 4px; font-size: 13px; }
+.facts dt { color: var(--muted); } .facts dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+/* 맡은 것 두 줄(창 하나, AI 프리셋 하나). 말풍선에서는 보기만 하고, 눌렀을 때 뜨는 창에서는 줄을 눌러 모드를 바꾼다 */
+.mlist { display: grid; gap: 2px; }
+.mrow { display: grid; grid-template-columns: 22px 20px minmax(0, 1fr) auto; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 10px; font-size: 13px; }
+.mrow u { text-decoration: none; font-size: 11.5px; font-weight: 700; color: var(--faint); }
+.mrow .face, .mrow .nof { width: 20px; height: 20px; }
+.mrow .nof { border-radius: 5px; border: 1px dashed var(--line2); }
+.mrow p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mrow p b { font-weight: 600; } .mrow p span { color: var(--muted); margin-left: 7px; }
+.mrow small { font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+.mrow:not(.now) p b { font-weight: 500; color: var(--muted); }
+.mrow.sub { min-height: 30px; font-size: 12.5px; }
+.mrow.now small { color: var(--ink); font-weight: 600; }
+button.mrow:not(.now):hover { background: var(--sunk); } button.mrow:not(.now):hover p b { color: var(--ink); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.pop > .acts { padding-top: 12px; border-top: 1px solid var(--line); }
+.note { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.pop > .note { padding: 0 4px; }
+.toast { position: absolute; z-index: 30; left: 50%; bottom: 22px; translate: -50% 0; padding: 10px 18px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 86%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); color: var(--on-ink); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: var(--pop-shadow); animation: toast .4s var(--back); }
+@keyframes toast { from { opacity: 0; transform: translateY(12px) scale(.96); } }
+.hov { z-index: 15; min-width: 224px; max-width: 336px; padding: 11px 5px 5px; border-radius: 14px; display: grid; gap: 5px; pointer-events: none; animation: hov .14s ease-out; }
+@keyframes hov { from { opacity: 0; transform: translateY(3px); } }
+.thead { display: flex; align-items: center; gap: 8px; padding: 0 9px 3px; font-size: 13px; white-space: nowrap; }
+.thead b { font-weight: 600; } .thead > span:not(.bat) { color: var(--muted); font-size: 12.5px; } .thead .bat { margin-left: auto; padding-left: 18px; }
+.zd { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--z); box-shadow: 0 0 8px var(--z); }
+.hov .mrow { min-height: 32px; padding: 0 9px; }
+.thead .ver { margin-left: auto; padding-left: 18px; color: var(--muted); font-size: 12px; }
+.pst { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 3px 9px 5px; }
+.pst li { position: relative; display: grid; gap: 1px; padding: 13px 8px 0 0; font-size: 12.5px; }
+.pst li::before { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 1.5px; background: var(--line2); }
+.pst li:last-child::before { display: none; }
+.pst li::after { content: ""; position: absolute; left: 0; top: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.pst b { font-weight: 600; white-space: nowrap; } .pst small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.pcl { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 5px 9px 7px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+.pcu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* 프리셋: 목록 | 대화 | 프리셋 */
+.aiv { display: grid; grid-template-columns: 236px minmax(0, 1fr) 452px; min-height: 742px; }
+.aiv > * { min-width: 0; }
+.lib { border-right: 1px solid var(--line); padding: 18px 12px; display: grid; align-content: start; gap: 4px; background: var(--side); }
+.lib .btn { justify-content: flex-start; margin: 0 4px 12px; }
+.lib h3 { padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--faint); }
+.lib h3 i { font-style: normal; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.lib .pitem + h3 { margin-top: 10px; }
+.pitem.un b { font-weight: 500; color: var(--muted); }
+.pitem.un small { color: var(--faint); }
+.pitem { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 10px; align-items: center; padding: 9px 10px; border-radius: 10px; }
+.pitem:hover { background: var(--sunk); }
+.pitem[aria-current="true"]:hover { background: none; }
+.pitem .face { width: 30px; height: 30px; grid-row: span 2; }
+.pitem b { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pitem small { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); min-height: 18px; white-space: nowrap; }
+.pitem .ct { width: 16px; height: 16px; font-size: 9.5px; border-radius: 4px; }
+.talk { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.msgs { display: flex; flex-direction: column; gap: 20px; padding: 28px clamp(20px, 5cqw, 56px) 20px; overflow-y: auto; max-height: 606px; }
+.msgs > * { flex: none; max-width: 600px; }
+.u { align-self: flex-end; padding: 9px 14px; border-radius: 18px 18px 6px 18px; background: var(--sunk); font-weight: 500; overflow-wrap: anywhere; }
+.a { display: grid; gap: 12px; line-height: 1.62; overflow-wrap: anywhere; }
+.steps { display: grid; gap: 0; }
+.steps li { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; }
+.steps li:last-child { padding-bottom: 0; }
+.steps li:not(:last-child)::before { content: ""; position: absolute; left: 9.25px; top: 23px; bottom: 3px; width: 1.5px; background: var(--line2); }
+.steps .mk { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--line2); color: var(--faint); }
+.steps .done .mk { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+.steps .mk svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.steps .run .mk { border-color: var(--z4); border-top-color: transparent; animation: spin .8s linear var(--t, 0s) infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+.steps b { font-weight: 600; } .steps small { display: block; font-size: 12.5px; color: var(--muted); } .steps .wait { color: var(--faint); }
+.steps button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.exs { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 입력칸: 위에 글, 아래 줄 왼쪽에 작업 크기 고르기(채팅 앱에서 모델을 고르는 자리와 모양 그대로), 오른쪽에 보내기 */
+.composer { position: relative; display: grid; gap: 2px; margin: 0 clamp(20px, 5cqw, 56px) 24px; padding: 10px 8px 8px 14px; max-width: 600px; border-radius: 22px; border: 1px solid var(--line2); background: var(--raise); transition: border-color .15s, box-shadow .15s; }
+.composer:focus-within { border-color: var(--accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 25%, transparent); }
+.composer textarea { width: 100%; min-width: 0; resize: none; border: 0; outline: 0; background: none; padding: 2px 6px 2px 0; line-height: 1.5; }
+.cbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.szb { display: inline-flex; align-items: center; gap: 7px; height: 30px; margin-left: -8px; padding: 0 9px 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; transition: transform .15s var(--p1o), background .15s, color .15s; }
+.szb:hover, .szb[aria-expanded="true"] { background: var(--sunk); color: var(--ink); }
+.szb:active { transform: scale(.96); }
+/* 초안이 생기거나 저장한 프리셋을 열면 크기는 보이기만 한다 */
+.szb:disabled { cursor: default; background: none; color: var(--faint); transform: none; }
+.chev { width: 11px; height: 11px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: rotate .2s var(--p2o); }
+.szb[aria-expanded="true"] .chev { rotate: 180deg; }
+/* 작업 크기 그림: 큰 작업은 이어진 점 넷(과정 넷), 작은 작업은 점 하나 */
+.szg { flex: none; } .szg circle { fill: currentColor; } .szg path { stroke: currentColor; stroke-width: 1.4; opacity: .45; }
+.szm { position: absolute; z-index: 12; left: 6px; bottom: 44px; width: min(312px, calc(100% - 12px)); display: grid; gap: 1px; padding: 5px; border-radius: 14px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), var(--pop-shadow); transform-origin: 28px 100%; animation: szm .16s cubic-bezier(.2, .9, .3, 1.15); }
+@keyframes szm { from { opacity: 0; transform: scale(.96) translateY(4px); } }
+.szm button { display: grid; grid-template-columns: 30px minmax(0, 1fr) 14px; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; }
+.szm button:hover, .szm button:focus-visible { background: var(--accent); color: #fff; outline: none; }
+.szm b { display: block; font-size: 13px; font-weight: 600; } .szm small { display: block; font-size: 12px; line-height: 1.4; color: var(--muted); }
+.szm button:hover small, .szm button:focus-visible small { color: rgba(255, 255, 255, .82); }
+.ck { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.composer textarea::placeholder, .tin::placeholder { color: var(--faint); }
+.send { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; flex: none; }
+.send:disabled { opacity: .35; cursor: not-allowed; }
+.send svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.sheet { border-left: 1px solid var(--line); padding: 22px 24px 26px; display: grid; align-content: start; gap: 22px; }
+.sh { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.sh .face { width: 40px; height: 40px; }
+.sh small { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding-left: 7px; }
+.tin { width: 100%; min-width: 0; border: 0; outline: 0; background: none; border-radius: 8px; padding: 4px 7px; transition: background .15s, box-shadow .15s; }
+.tin:hover { background: var(--sunk); } .tin:focus { background: var(--raise); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-ink) 45%, transparent); }
+.sh .tin, .sh .nm { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.sh .nm { padding: 4px 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.blk { display: grid; gap: 10px; min-width: 0; }
+.blk > h4 { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chipx { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 0 5px 0 11px; border-radius: 999px; background: var(--sunk); font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.chipx small { font-size: 11px; font-weight: 600; color: var(--faint); margin-left: 4px; }
+.chipx.ro { padding-right: 11px; }
+.xb { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--faint); }
+.xb:hover { background: var(--sunk); color: var(--ink); }
+.xb svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.chips .tin { width: 110px; height: 28px; font-size: 12.5px; }
+.addb { height: 28px; padding: 0 10px; border-radius: 999px; border: 1px dashed var(--line2); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.addb:hover { border-color: var(--ink); color: var(--ink); }
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pn { position: relative; display: grid; justify-items: center; gap: 4px; padding: 4px 2px 8px; border-radius: 10px; text-align: center; }
+.pn::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 1.5px; background: var(--line2); }
+.pn:first-child::before { display: none; }
+.pn .num { position: relative; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--line2); font-size: 12px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pn[aria-pressed="true"] .num { border-color: var(--accent); color: #fff; }
+.pn.wait .num { border-style: dashed; color: var(--faint); }
+.pn b { font-size: 13px; font-weight: 600; } .pn[aria-pressed="false"] b { color: var(--muted); }
+.pn small { font-size: 11.5px; color: var(--faint); white-space: nowrap; }
+.sd { display: grid; gap: 12px; padding: 14px 14px 16px; border-radius: 14px; background: var(--sunk); }
+.sdh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.sdh b { font-weight: 600; margin-right: 2px; } .sdh span { color: var(--muted); }
+.sd .tag { background: var(--bg); }
+.tasks { display: grid; gap: 1px; }
+.task { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px; font-size: 13px; }
+.task .n { color: var(--faint); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.task .tin:hover, .task .tin:focus, .sd .chips .tin:hover, .sd .chips .tin:focus { background: var(--bg); }
+.task p { padding: 4px 7px; }
+.task .xb { opacity: 0; } .task:hover .xb, .task .xb:focus-visible { opacity: 1; }
+.sd .chipx { background: var(--bg); }
+.pick { display: grid; gap: 1px; padding: 5px; border-radius: 12px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), var(--pop-shadow); max-height: 196px; overflow-y: auto; }
+.pick [data-add-skill] { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 8px; font-size: 12.5px; }
+.pick [data-add-skill]:hover { background: var(--accent); color: #fff; }
+.pick [data-add-skill]:hover :is(span, small) { color: rgba(255, 255, 255, .82); }
+.pick [data-add-skill]:hover .tag { background: rgba(255, 255, 255, .2); color: #fff; }
+.pickRow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.pickRow[data-disliked="true"] { background: color-mix(in srgb, var(--raise) 80%, #000); border-radius: 8px; }
+.pickRow[data-disliked="true"] :disabled { opacity: .52; }
+.pick .pickVote { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px; min-width: 30px; min-height: 30px; color: var(--muted); background: transparent; font-variant-numeric: tabular-nums; }
+.pickVote svg { fill: none; stroke: currentColor; stroke-linejoin: round; stroke-width: 1.5; }
+.pickVote[aria-pressed="true"] svg { fill: currentColor; color: var(--accent-ink); }
+.pickVote.down[aria-pressed="true"] svg { color: var(--bad); }
+.pick b { font-weight: 600; } .pick b small { font-size: 11px; font-weight: 600; color: var(--faint); margin-left: 5px; }
+.pick span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.load { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.lc { display: grid; justify-items: center; gap: 5px; padding: 9px 2px 8px; border-radius: 12px; border: 1px solid var(--line); min-width: 0; }
+.lc:hover { border-color: var(--faint); }
+.lc[aria-pressed="true"] { border-color: var(--accent-ink); box-shadow: inset 0 0 0 .5px var(--accent-ink); background: color-mix(in srgb, var(--accent-ink) 8%, transparent); }
+.lc .ct { width: 28px; height: 28px; border-radius: 6px; font-size: 13px; }
+.lc small { font-size: 11px; color: var(--faint); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.lc[aria-pressed="true"] small { color: var(--ink); font-weight: 600; }
+.scope { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+/* 꾹 눌러 끌기: 프리셋 줄을 누르고 있으면 살짝 눌렸다가 떠오르고, 놓을 자리 둘이 나타난다. 큐브 글자에 놓으면 그 큐브에 담겨 큐브 전환 목록이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다 */
+.lib .pitem:not([data-sel="draft"]), .pside .prow { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.press { transform: scale(.97); transition: transform .3s var(--p1o); }
+.dsrc { opacity: .3; }
+.dghost { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 10px; border-radius: 12px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), 0 18px 40px -8px rgba(0, 0, 0, .36); color: var(--ink); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
+.dghost > span { display: flex; align-items: center; gap: 10px; rotate: -2deg; animation: popin .2s var(--back) backwards; }
+.dghost .face { width: 26px; height: 26px; }
+/* 지금 화면에서는 그림의 큐브에 바로 놓아도 담긴다 */
+.cube.dover::after { opacity: .9; }
+.node.cn.dover .tile { transform: scale(1.5); }
+
+/* 설정 */
+.set { display: grid; grid-template-columns: 212px minmax(0, 1fr); min-height: 742px; background: var(--side); }
+.sg { border-right: 1px solid var(--line2); padding: 18px 12px; display: grid; align-content: start; gap: 2px; }
+.sg button { height: 36px; padding: 0 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.sg button:hover { background: var(--sunk); color: var(--ink); }
+.sg button[aria-current="true"], .sg button[aria-current="true"]:hover { background: none; color: var(--ink); }
+.sp { padding: 30px clamp(20px, 5cqw, 56px) 40px; min-width: 0; }
+.sp > * { max-width: 660px; }
+.sp h2 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; margin-bottom: 14px; }
+.sp h3 { margin-top: 26px; padding: 0 16px 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.sp > .note { padding: 0 16px; }
+/* 설정 줄은 묶음 목록이다. 제목 아래 이어진 줄들이 흰 면 하나로 묶이고, 줄 사이 선은 글자 시작 자리부터 긋는다 */
+.row { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 56px; padding: 11px 16px; background: var(--raise); }
+.row + .row::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
+.sp :not(.row) + .row { border-top-left-radius: 12px; border-top-right-radius: 12px; }
+.row:has(+ :not(.row)), .row:last-child { border-bottom-left-radius: 12px; border-bottom-right-radius: 12px; }
+.row > div:first-child { min-width: 0; }
+.row b { display: block; font-weight: 600; } .row small { display: block; font-size: 12.5px; color: var(--muted); }
+.row .val { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--sunk); font-size: 12.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row .ctl { display: flex; align-items: center; gap: 10px; flex: none; }
+.row input[type="range"] { width: 150px; accent-color: var(--accent); }
+.row .keyin { width: 190px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--sunk); font-size: 12.5px; }
+.row .keyin::placeholder { color: var(--faint); }
+.verdict .btn { margin-top: 14px; }
+.a .why { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tpl { display: flex; gap: 8px; }
+.tpl button { display: grid; justify-items: center; gap: 5px; padding: 7px 8px 5px; border-radius: 10px; border: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.tpl button[aria-pressed="true"] { border-color: var(--accent-ink); color: var(--ink); box-shadow: inset 0 0 0 .5px var(--accent-ink); }
+.tpl svg { width: 46px; height: 28px; }
+.tpl rect { fill: var(--sunk); stroke: var(--faint); stroke-width: 1; }
+.tpl button[aria-pressed="true"] rect { stroke: var(--accent-ink); fill: color-mix(in srgb, var(--accent-ink) 14%, transparent); }
+.steps3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; counter-reset: s; }
+.steps3 li { counter-increment: s; padding: 12px 14px; border-radius: 12px; background: var(--raise); font-size: 12.5px; color: var(--muted); }
+.steps3 li b { display: block; color: var(--ink); font-size: 13px; font-weight: 600; }
+.steps3 li b::before { content: counter(s) ". "; }
+
+/* AI 창: 패드 위 큐브가 AI 모드에 들어가면 켜지는, 앱과 따로 뜨는 창. 실제로는 그 큐브가 맡은 화면 자리에 놓이고, 시안에서는 앱 창 위에 겹쳐 띄운다.
+   위에서 아래로 셋이다: 누가 무엇을 맡았나(큐브, 프리셋, 범위, 과정 줄), 일하는 모습(실제로 오는 차례대로 쌓이는 흐름), 이번에 할 일을 적는 칸 */
+.wins { position: relative; min-width: 0; }
+.aiw { position: absolute; z-index: 40; top: 66px; right: 22px; width: min(500px, calc(100% - 24px)); display: grid; background: var(--bg); border-radius: 16px; box-shadow: 0 0 0 1px var(--win-line), 0 36px 80px -24px rgba(0, 0, 0, .5), 0 4px 18px rgba(0, 0, 0, .1); overflow: clip; }
+/* AI 창은 큐브마다 하나다. 창들을 담는 면은 앱 창 자리를 통째로 덮되 누름은 창에만 닿는다 */
+.aiws { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.aiws > .aiw { pointer-events: auto; }
+.aiw.open { animation: winin .26s var(--p2o) backwards; }
+/* 뜨는 자리는 그 큐브가 맡은 화면 칸이다(패드의 창 자리와 같은 칸). 시안에서는 앱 창이 놓인 자리를 화면으로 보고 그 칸에 띄운다.
+   칸의 크기가 곧 창의 크기라 넘치는 흐름은 창 안에서 굴리고, 칸이 낮으면(화면의 반의반) 머리와 과정 줄을 한 줄로 줄인다 */
+.aiw.cell { top: calc(var(--zy) * 100% + 8px); left: calc(var(--zx) * 100% + 8px); right: auto; width: calc(var(--zw) * 100% - 16px); height: calc(var(--zh) * 100% - 16px); display: flex; flex-direction: column; container: aiw / size; }
+.aiw.cell > * { flex: none; }
+.aiw.cell .aim { flex: 1; min-height: 0; max-height: none; }
+@container aiw (max-height: 460px) {
+  .aiw .aih { height: 44px; } .aiw .aih > div { display: flex; align-items: baseline; gap: 8px; min-width: 0; } .aiw .aih small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aiw .aip { padding: 9px 14px; } .aiw .aip li { display: flex; justify-content: center; align-items: center; gap: 6px; } .aiw .aip li::before { display: none; }
+  .aiw .aim { gap: 12px; padding: 14px 18px 12px; }
+}
+@keyframes winin { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.aih { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 11px; height: 54px; padding: 0 6px 0 16px; border-bottom: 1px solid var(--line); }
+.aih .ct { width: 26px; height: 26px; border-radius: 6px; font-size: 13px; }
+.aih b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aih small { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.aih .wc { margin: 0; }
+.aix { display: grid; place-items: center; width: 38px; height: 32px; border-radius: 8px; color: var(--faint); transition: background .15s, color .15s; }
+.aix:hover { background: var(--bad-l); color: #fff; }
+.aix svg { width: 38px; height: 32px; fill: none; stroke: currentColor; stroke-width: 1; }
+.aip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+.aip li { position: relative; display: grid; justify-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; }
+.aip li::before { content: ""; position: absolute; top: 10.25px; left: -50%; right: 50%; height: 1.5px; background: var(--line2); }
+.aip li:first-child::before { display: none; }
+.aip .num { position: relative; z-index: 1; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--line2); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aip .num svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.aip .on { color: var(--ink); } .aip .on .num { border-color: var(--accent); background: var(--accent); color: #fff; }
+.aip .fin { color: var(--ink); } .aip .fin .num { border-color: var(--ink); background: var(--ink); color: var(--on-ink); }
+/* 이 큐브에 담은 범위 밖의 과정 */
+.aip .skip { color: var(--faint); font-weight: 500; } .aip .skip .num { border-style: dashed; color: var(--faint); }
+.aim { display: flex; flex-direction: column; gap: 16px; min-height: 252px; max-height: 392px; padding: 20px 20px 16px; overflow-y: auto; }
+.aim > * { flex: none; }
+.aim .u { max-width: 88%; }
+/* AI 창의 흐름: 실제로 오는 차례 그대로 쌓인다. GPT의 중간 말, 한 일(스킬 읽기 · 목록 · 읽기 · 찾기 · 고침 · 실행) 한 줄씩, 마지막 답.
+   한 일은 하는 동안 고리가 돌고 끝나면 작은 점으로 남는다. 스킬을 읽은 줄만 AI 색을 쓴다 */
+.flow { gap: 12px; }
+.fsay { display: grid; gap: 6px; }
+.fsay ol, .fsay ul { display: grid; gap: 2px; padding-left: 2px; font-size: 13px; color: var(--muted); }
+.fsay ol { counter-reset: f; } .fsay ol li { counter-increment: f; }
+.fsay ol li::before { content: counter(f) ". "; color: var(--faint); font-variant-numeric: tabular-nums; }
+.fsay ul li::before { content: "· "; color: var(--faint); }
+/* 마지막 답은 위에 선을 긋고 글을 또렷하게 */
+.fend { padding-top: 12px; border-top: 1px solid var(--line); } .fend ul { font-size: 14px; color: var(--ink); }
+.fgrp { display: grid; }
+.fact { display: grid; grid-template-columns: 14px auto minmax(0, 1fr); align-items: center; gap: 9px; min-height: 26px; font-size: 12.5px; color: var(--muted); }
+.fm { justify-self: center; width: 5px; height: 5px; border-radius: 50%; background: var(--line2); }
+.fact.run .fm { width: 12px; height: 12px; background: none; border: 1.5px solid var(--z4); border-top-color: transparent; animation: spin .8s linear var(--t, 0s) infinite; }
+.fact b { font-weight: 600; color: var(--ink); white-space: nowrap; }
+.fact > span { display: flex; align-items: center; gap: 7px; min-width: 0; overflow: hidden; white-space: nowrap; }
+.fact small { font-size: 12px; color: var(--faint); }
+/* 스킬을 읽은 줄(이름을 sk로 두면 불러오는 중 막대의 .sk i 규칙이 먹는다) */
+.fact.bysk b { color: color-mix(in srgb, var(--z4) 72%, var(--ink)); }
+.fact.bysk:not(.run) .fm { background: var(--z4); }
+.fact.bysk .tag { color: var(--ink); transition: background .2s, color .2s; }
+.fact.bysk.run .tag { background: color-mix(in srgb, var(--z4) 18%, transparent); color: color-mix(in srgb, var(--z4) 72%, var(--ink)); }
+.fthink { display: flex; align-items: center; min-height: 26px; font-size: 12.5px; color: var(--faint); }
+.fprev { display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.fprev svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* GPT의 물음(제안, 승인 전): 일하다가 허락을 구할 때 흐름 끝에 뜬다. 큐브를 한 번 두드리면 예, 두 번 두드리면 아니오 */
+.aiask { display: grid; gap: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--z4) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--z4) 34%, transparent); }
+.aiask p { display: grid; gap: 2px; font-weight: 600; } .aiask p small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+.aiask .askb { display: flex; gap: 8px; } .aiask .btn small { margin-left: 6px; font-size: 11.5px; font-weight: 500; opacity: .72; }
+/* 생각 세기(제안, 승인 전): 세 번 두드려 조절하는 동안 꼬리표가 AI 색으로 켜지고, 칸 셋이 지금 단계를 보인다 */
+.tag.eff { gap: 6px; } .tag.eff i { display: inline-flex; gap: 2px; } .tag.eff i b { width: 4px; height: 8px; border-radius: 1px; background: var(--line2); } .tag.eff i b.on { background: currentColor; }
+.tag.eff.on { background: color-mix(in srgb, var(--z4) 18%, transparent); color: color-mix(in srgb, var(--z4) 72%, var(--ink)); }
+/* 막 켜졌을 때 보이는, 이 과정에서 GPT에게 맡기는 일(체크하는 줄이 아니라 글) */
+.aitasks { display: grid; gap: 4px; color: var(--muted); }
+.aitasks li { position: relative; padding-left: 14px; }
+.aitasks li::before { content: ""; position: absolute; left: 3px; top: .72em; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
+/* 이 과정의 스킬 목록: 입력칸 아래 줄의 '스킬 N개'를 누르거나 $를 치면 위로 뜬다 */
+.skb { gap: 4px; padding-right: 6px; cursor: pointer; transition: background .15s, color .15s; }
+.skb:hover, .skb[aria-expanded="true"] { background: var(--sunk2); }
+.skb .chev { width: 9px; height: 9px; }
+.skb[aria-expanded="true"] .chev { rotate: 180deg; }
+.skm { position: absolute; z-index: 12; left: 6px; right: 6px; bottom: 40px; display: grid; gap: 2px; padding: 11px 6px 6px; border-radius: 14px; background: var(--mat); -webkit-backdrop-filter: saturate(180%) blur(28px); backdrop-filter: saturate(180%) blur(28px); box-shadow: 0 0 0 1px var(--mat-line), var(--pop-shadow); transform-origin: 50% 100%; animation: szm .16s cubic-bezier(.2, .9, .3, 1.15); }
+.skm.still { animation: none; }
+.skm > .note { padding: 0 8px 6px; }
+.skr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 9px; }
+button.skr:hover:not(:disabled), button.skr:focus-visible { background: var(--sunk); outline: none; }
+button.skr:disabled { cursor: default; opacity: .55; }
+.skr b { display: block; font-size: 13px; font-weight: 600; } .skr b small { margin-left: 5px; font-size: 11px; font-weight: 600; color: var(--faint); }
+.skr > span > small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.skr.off b { color: var(--muted); }
+.skr .btn { height: 24px; padding: 0 10px; font-size: 12px; }
+.aicap { margin-bottom: -4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.aiw .composer { margin: 0 14px 14px; max-width: none; }
+.aimeta { display: flex; align-items: center; gap: 5px; min-width: 0; overflow: hidden; }
+.send.halt { background: var(--ink); color: var(--on-ink); }
+.send.halt svg { fill: currentColor; stroke: none; }
+.aiempty { display: grid; justify-items: start; gap: 8px; padding: 30px 24px 32px; }
+.aiempty h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.aiempty p { color: var(--muted); } .aiempty .btn { margin-top: 10px; }
+/* 좁은 화면에서는 칸에 맞추지 않고 위쪽부터 세로로 쌓는다 */
+@media (max-width: 700px) { .aiws { display: grid; align-content: start; gap: 10px; padding: 58px 12px 0; } .aiw, .aiw.cell { position: relative; top: auto; left: auto; right: auto; width: auto; height: auto; container-type: normal; } .aiw.cell .aim { max-height: 392px; } }
+
+/* 시안 밖: 상황 바꾸기와 설명 */
+.ctl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ctl-bar > span { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-right: 6px; }
+.ctl-bar > span:not(:first-child) { margin-left: 18px; }
+.ctl-bar button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 44px; padding-top: 6px; }
+.notes h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+.notes li { padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13px; color: var(--muted); line-height: 1.6; }
+.notes li b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.notes a { color: var(--ink); text-underline-offset: 3px; }
+
+.home.play .wire .base:not(.lost):not(.unk):not(.hold):not(.lift) { stroke-dasharray: 100; stroke-dashoffset: 100; animation: draw .9s cubic-bezier(.3, .7, .2, 1) forwards; }
+.home.play .wire .sig { opacity: 0; animation: run 3.6s linear infinite, show .3s .9s forwards; animation-delay: var(--d, 0s), .9s; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes show { from { opacity: 0; } to { opacity: 1; } }
+
+/* 움직임. 값은 디자인 스킬(ui-ux-pro-max)에 저장된 모션 표에서 왔다.
+   올렸을 때 1번(1px, 0.15초)과 2번(4px 뜨고 1.02배, 0.25초), 차례로 나타남 7번(8px, 0.3초)과 8번(0.92배에서 살짝 넘쳤다 돌아옴, 0.4초, 0.06초 간격), 글자 하나씩 9번(0.6초, 0.015초 간격), 불러오는 중 15번(1.4초)과 16번.
+   자리와 불투명도만 움직인다. 다시 그릴 때 달라진 것을 움직이는 일은 아래 스크립트의 '움직임' 묶음이 맡는다 */
+
+/* 첫 화면이 열릴 때의 한 장면: 판정 문장이 글자 하나씩 서고, 선이 그어지고, 장치가 차례로 튀어 오르고, 큐브가 내려앉은 뒤 패드의 테두리 불이 켜진다 */
+.verdict h1 .w, .verdict h1 .c { display: inline-block; }
+.home.play .verdict h1 .c { animation: char .6s var(--eo) backwards; animation-delay: calc(var(--n) * .015s); }
+.home.play .lamp { animation: popin .4s var(--back) backwards; }
+.home.play .verdict p { animation: rise .3s var(--p1o) .22s backwards; }
+.home.play .verdict .tip { animation-delay: .28s; }
+.home.play .node .tile { animation: popin .4s var(--back) backwards; animation-delay: calc(.12s + var(--i) * .06s); }
+.home.play .node .nm, .home.play .node .st { animation: rise .3s var(--p1o) backwards; animation-delay: calc(.2s + var(--i) * .06s); }
+.home.play .fig { animation: settle .45s var(--p2o) .3s backwards; }
+.home.play .fig + .fig { animation-delay: .36s; } .home.play .fig + .fig + .fig { animation-delay: .42s; }
+.home.play .cube { animation: land .4s var(--back) backwards; animation-delay: calc(.6s + var(--q) * .06s); }
+.home.play .zones { animation: show .6s .95s backwards; }
+@keyframes char { from { opacity: 0; transform: translateY(20px) rotateX(-40deg); } }
+@keyframes popin { from { opacity: 0; transform: translateY(16px) scale(.92); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes settle { from { opacity: 0; transform: translateY(16px); } }
+@keyframes land { from { opacity: 0; transform: scale(1.18); } }
+
+/* 올렸을 때와 눌렀을 때: 1px만 뜨고 누르면 살짝 눌린다. 2px 안쪽이라 움직임이 아니라 반응으로 읽힌다 */
+.send, .tool, .pmore, .addb, .seg button, .sg button { transition: transform .15s var(--p1o), translate .12s var(--p1o), background .15s, border-color .15s, color .15s; }
+.btn:hover, .pmore:hover, .addb:hover { transform: translateY(-1px); }
+.btn:active, .send:active, .tool:active, .pmore:active, .addb:active, .tabs button:active, .seg button:active, .sg button:active { transform: scale(.96); }
+.btn:disabled { transform: none; }
+.prow .face, .pitem .face { transition: transform .15s var(--p1o); }
+.prow:hover .face, .pitem:hover .face { transform: translateY(-1px); }
+/* 올렸을 때 카드: 4px 뜨고 1.02배가 되며 그림자가 깊어진다. 떠나면 같은 길로 돌아온다 */
+.lc, .tpl button { transition: transform .25s var(--p2o), box-shadow .25s var(--p2o), border-color .15s; }
+.lc:hover, .tpl button:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 24px rgba(0, 0, 0, .12); }
+/* 연결 줄의 장치는 올려도 둘레에 면을 깔지 않는다(면을 까는 것은 프리셋 줄처럼 줄 전체가 한 덩어리일 때만).
+   올리거나 고른 장치는 그림이 1.5배로 커진다. 아래 이름을 가리지 않게 위쪽으로 더 자란다. 다른 곳(패드 위 큐브, 프리셋 줄)에서 가리킨 장치는 살짝만 커진다 */
+.node .tile { transform-origin: 50% 88%; transition: transform .25s var(--p2o); }
+.node.hot .tile { transform: scale(1.06); }
+.node:hover, .node.sel { z-index: 1; }
+.node:hover .tile, .node.sel .tile { transform: scale(1.5); }
+.lc[aria-pressed="true"]:hover, .tpl button[aria-pressed="true"]:hover { box-shadow: inset 0 0 0 .5px var(--accent-ink), 0 12px 24px rgba(0, 0, 0, .12); }
+
+/* 불러오는 중: 빛이 한 방향으로 쓸고 지나가고(한 묶음에 물결 하나), 점 셋이 차례로 뛴다. 다시 그려도 박자가 이어지게 시작 시각(--t)을 맞춘다 */
+.sk { display: grid; gap: 10px; padding: 2px 0; }
+.sk i { height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--sunk) 25%, var(--sunk2) 50%, var(--sunk) 75%) 0 0 / 200% 100%; animation: sweep 1.4s var(--sine) var(--t, 0s) infinite; }
+.sk i:nth-child(2) { width: 82%; } .sk i:nth-child(3) { width: 58%; }
+@keyframes sweep { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.dots { display: inline-flex; gap: 3px; margin-left: 7px; }
+.dots i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; animation: hop 1.1s var(--io) infinite; animation-delay: calc(var(--t, 0s) + var(--k, 0) * .15s); }
+.dots i:nth-child(2) { --k: 1; } .dots i:nth-child(3) { --k: 2; }
+@keyframes hop { 0%, 55%, 100% { transform: none; } 27% { transform: translateY(-4px); } }
+
+@container rail (max-width: 700px) { .node .bat svg { display: none; } .node .nm { gap: 5px; } .node .st { white-space: normal; text-wrap: balance; line-height: 1.3; } }
+@container rail (max-width: 500px) {
+  .node { padding-inline: 0; }
+  .node .tile { width: 34px; height: 34px; }
+  .node .tile .minipad { width: 40px; } .node .tile .pcg { width: 30px; }
+  .node .st { display: none; }
+  .node .nm { flex-direction: column; gap: 1px; font-size: 12.5px; } .node .bat { font-size: 10.5px; }
+}
+/* 프리셋 바는 창이 좁아져도 오른쪽에 둔다(폭만 줄인다). 아래로 내리는 것은 다른 화면도 한 열로 쌓이는 폭부터다 */
+@container app (max-width: 1180px) { .homew { grid-template-columns: minmax(0, 1fr) 256px; } .home { padding-inline: 28px; } }
+@container app (max-width: 860px) {
+  .homew { grid-template-columns: minmax(0, 1fr); }
+  .pside { contain: none; border-left: 0; border-top: 1px solid var(--line); padding: 20px 28px 26px; }
+  .pscroll { overflow: visible; margin: 0; padding: 0; }
+  .pside .plist { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0 16px; }
+}
+@container app (max-width: 1140px) {
+  .aiv { grid-template-columns: 208px minmax(0, 1fr); }
+  .sheet { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+}
+@container app (max-width: 860px) {
+  .home { padding-inline: 24px; }
+  .tb { grid-template-columns: auto 1fr auto; padding-left: 12px; }
+  .brand span, .wc, .mini { display: none; }
+  .tabs { justify-self: center; }
+  .set, .aiv { grid-template-columns: minmax(0, 1fr); }
+  .sg, .lib { border-right: 0; border-bottom: 1px solid var(--line); }
+  .sg { grid-auto-flow: column; overflow-x: auto; }
+}
+@container app (max-width: 620px) {
+  .home, .pb .home { padding: 26px 14px 32px; gap: 24px; }
+  .pside { padding: 18px 14px 22px; }
+  .deskp { padding: 24px 14px 14px; border-radius: 18px; }
+  .verdict h1 { font-size: 23px; }
+  .tabs button { padding: 0 10px; }
+  .load { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .steps3 { grid-template-columns: 1fr; }
+  .row { flex-wrap: wrap; }
+  .pop, .pop.wide { width: auto; left: 10px !important; right: 10px; }
+  .prs { grid-template-columns: minmax(0, 1fr); } .prl { line-height: 1.6; padding-left: 10px; }
+  .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 2px 12px; padding: 8px 10px; }
+  .pmeta, .pcus { grid-column: 2; } .pcus { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .wire .sig, .usb .sig { display: none; } }
+.app:has(.pside.picking)::after { content: ''; position: absolute; inset: 0; z-index: 16; background: rgb(0 0 0 / 24%); pointer-events: none; }
+.pside.picking { position: relative; z-index: 17; }
+.pside.picking .psh:first-child { position: relative; padding-inline-end: 60px; }
+.pside [data-cancel-preset] { position: absolute; inset-inline-end: 10px; inset-block-start: 0; }
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) b {
+  color: var(--muted);
+}
+.pside:has(.preset-stages) .prow[aria-expanded="false"]:not(:hover, :focus-visible) .face {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+.pside .prow[aria-expanded="true"] {
+  align-items: center;
+  padding-bottom: 3px;
+  background: transparent;
+}
+.pside .prow[aria-expanded="true"] .face {
+  grid-row: auto;
+}
+.pside .prow[aria-expanded="true"] b {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pside .prow[aria-expanded="true"] :is(.pmeta, .pcus) {
+  display: none;
+}
+.pside .pcus {
+  display: grid;
+  gap: 4px;
+}
+.pcu:has(.pcu-tiles) {
+  max-width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.pcu-tiles {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-width: 100%;
+}
+.pcu-scope {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preset-stages {
+  display: grid;
+  gap: 3px;
+  margin: 0 12px 14px 43px;
+}
+.prow.un + .preset-stages {
+  margin-inline-start: 39px;
+}
+.preset-stages button {
+  font: inherit;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.preset-stages .preset-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 9px;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+.preset-all svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.preset-stage-line {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.preset-stage-line button {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 9px 2px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.preset-stage-line button:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(50% + 10px);
+  top: 19px;
+  width: calc(100% - 20px);
+  border-top: 1px solid var(--line2);
+  pointer-events: none;
+}
+.preset-stage-line i {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--dot-color, var(--line2));
+  background: var(--dot-color, transparent);
+  color: var(--dot-ink, var(--muted));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.preset-stage-line button:is(:hover, :focus-visible, [aria-pressed="true"]) span {
+  color: var(--ink);
+}
+.preset-stages .preset-all[aria-pressed="true"]::before,
+.preset-stage-line button[aria-pressed="true"] span::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 9px;
+  border: solid var(--accent-ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.preset-stage-line button[aria-pressed="true"] span::after {
+  margin-inline-start: 4px;
+}
+.preset-stages .preset-all::before {
+  order: 1;
+  margin-inline-start: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preset-stage-line i {
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+  }
+}
+.preset-stages:has(.preset-all[aria-pressed="true"]) .preset-stage-line button,
+.preset-stage-line button[aria-pressed="true"] {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages:has(button:is(:hover, :focus-visible)) .preset-stage-line button {
+  --dot-color: initial;
+  --dot-ink: initial;
+}
+.preset-stages:has(.preset-all:hover) .preset-stage-line button,
+.preset-stages:not(:has(button:hover)):has(.preset-all:focus-visible) .preset-stage-line button,
+.preset-stages:has(.preset-stage-line) .preset-stage-line button:hover,
+.preset-stages:not(:has(button:hover)) .preset-stage-line button:focus-visible {
+  --dot-color: var(--accent);
+  --dot-ink: white;
+}
+.preset-stages .preset-all:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  color: var(--accent-ink);
+}
+.lib [data-grp="none"] { border-top: 1px solid var(--line2); }
+
+[data-insert-edge] { position: relative; }
+[data-insert-edge]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 10px;
+  height: 7px;
+  background: linear-gradient(var(--line2), var(--line2)) center / 100% 1px no-repeat, var(--side);
+  z-index: 1;
+  pointer-events: none;
+}
+[data-insert-edge="before"]::after { top: -3px; }
+[data-insert-edge="after"]::after { bottom: -3px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="gBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient>
+  <linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset=".42" stop-color="#fff" stop-opacity=".012"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  <filter id="bloomP" x="-10%" y="-14%" width="120%" height="128%"><feGaussianBlur stdDeviation="2.4"/></filter>
+  <pattern id="pLed" x="11.5" y="3.335" width="8.3333" height="8.3333" patternUnits="userSpaceOnUse"><circle cx="4.1667" cy="4.1667" r=".8" class="ledoff"/></pattern>
+</defs></svg>
+
+<main class="page">
+  <div class="wins"><div class="app" id="app"></div><div class="aiws" id="aiws"></div></div>
+  <div class="ctl-bar" id="scn" role="group" aria-label="시안에서 상황 바꿔 보기">
+    <span>상황 바꿔 보기</span>
+    <button type="button" class="btn sm" data-scn="good" aria-pressed="true">모두 정상</button>
+    <button type="button" class="btn sm" data-scn="lift" aria-pressed="false">큐브 C 살짝 뜸</button>
+    <button type="button" class="btn sm" data-scn="lost" aria-pressed="false">큐브 F 끊김</button>
+    <button type="button" class="btn sm" data-scn="usb" aria-pressed="false">패드 USB 빠짐</button>
+    <button type="button" class="btn sm" data-scn="pwr" aria-pressed="false">도크 충전 멈춤</button>
+    <button type="button" class="btn sm" data-scn="perm" aria-pressed="false">창 권한 없음</button>
+    <span>프리셋 자리</span>
+    <button type="button" class="btn sm" data-pside="right" aria-pressed="true">오른쪽 바</button>
+    <button type="button" class="btn sm" data-pside="bottom" aria-pressed="false">아래 목록</button>
+    <span>ChatGPT 계정</span>
+    <button type="button" class="btn sm" data-acc="on" aria-pressed="true">연결됨</button>
+    <button type="button" class="btn sm" data-acc="off" aria-pressed="false">연결 안 됨</button>
+    <button type="button" class="btn sm" data-acc="none" aria-pressed="false">Codex 없음</button>
+    <span>API 키</span>
+    <button type="button" class="btn sm" data-key="on" aria-pressed="true">있음</button>
+    <button type="button" class="btn sm" data-key="off" aria-pressed="false">없음</button>
+    <span>AI 창</span>
+    <button type="button" class="btn sm" data-aiw="off" aria-pressed="true">닫힘</button>
+    <button type="button" class="btn sm" data-aiw="ready" aria-pressed="false">막 켜짐</button>
+    <button type="button" class="btn sm" data-aiw="run" aria-pressed="false">일하는 중</button>
+    <button type="button" class="btn sm" data-aiw="done" aria-pressed="false">끝남</button>
+    <button type="button" class="btn sm" data-aiw="ask" aria-pressed="false">물음</button>
+    <button type="button" class="btn sm" data-aiw="fail" aria-pressed="false">실패</button>
+    <button type="button" class="btn sm" data-aiw="two" aria-pressed="false">큐브 둘</button>
+    <span>큐브 조작(제안)</span>
+    <button type="button" class="btn sm" data-cin="tap1">한 번 두드림</button>
+    <button type="button" class="btn sm" data-cin="tap2">두 번 두드림</button>
+    <button type="button" class="btn sm" data-cin="tap3">세 번 두드림</button>
+    <button type="button" class="btn sm" data-cin="dl" aria-label="다이얼 반시계 방향">다이얼 ◀</button>
+    <button type="button" class="btn sm" data-cin="dr" aria-label="다이얼 시계 방향">다이얼 ▶</button>
+  </div>
+  <section class="notes">
+    <div>
+      <h2>바탕으로 삼은 것</h2>
+      <ul>
+        <li><b>장치 그림이 곧 화면</b>Logitech Options+ 첫 화면은 장치를 한 줄로 세우고 상태를 그 아래 작게 둡니다. 연결 줄이 여기서 나왔어요. <a href="https://www.logitech.com/en-us/software/logi-options-plus.html">logitech.com</a></li>
+        <li><b>자리 줄, 장치 그림, 작은 창</b>Wootility는 위에 자리 줄, 가운데 장치 그림을 두고 고르면 작은 창을 띄웁니다. 큐브를 누르면 뜨는 창이 이 방식이에요. <a href="https://wooting.io/wootility">wooting.io</a></li>
+        <li><b>대화와 조용한 과정 줄</b>Raycast AI는 한 일을 한 줄씩 조용히 보여 줍니다. 프리셋을 만드는 과정이 이 모양이에요. <a href="https://www.raycast.com/core-features/ai">raycast.com</a></li>
+        <li><b>색을 아낀 밝은 바탕</b>Things는 밝고 조용한 바탕에 색 하나만 씁니다. 여기서는 색을 장치의 빛과 상태, 그리고 강조 파랑 하나에만 썼어요. <a href="https://culturedcode.com/things/">culturedcode.com</a></li>
+        <li><b>겉모습은 애플 지침</b>회색 단계와 상태 색은 Human Interface Guidelines의 색 표 값이에요. 알약 모양 단추, 옅은 회색 사이드바, 묶음 목록 설정, 뒤가 비치는 뜨는 면도 여기서 왔어요. 파랑은 주된 단추와 켜진 스위치, 고른 것에만 써요. <a href="https://developer.apple.com/design/human-interface-guidelines/color">developer.apple.com</a></li>
+        <li><b>디자인 스킬</b>ui-ux-pro-max의 기기 상태판 유형(실시간 상태, 색과 모양을 함께 쓰는 상태 표시)과 frontend-design의 원칙(힘은 한 곳에만, 카드 남발 금지)을 따랐어요. 움직임의 시간과 가속, 크기도 이 스킬에 저장된 모션 표의 값이에요.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>알고 볼 것</h2>
+      <ul>
+        <li><b>견본 자료예요</b>큐브 자리, 배터리, 창 이름, 프리셋 내용은 모두 꾸민 값이에요. 대화도 AI를 부르지 않고 견본으로 채워요.</li>
+        <li><b>큐브 윗면 그림은 실제 도안</b>저장소의 8×8 LED 아이콘 파일에 있는 도안을 그대로 그렸어요. 패드의 창 테두리 색도 문서의 창 자리 색과 같아요.</li>
+        <li><b>도크는 짐작으로 그려요</b>도크는 통신을 하지 않아서 전원은 큐브의 충전 여부로 짐작하고, 어느 칸인지는 몰라 앞 칸부터 채워요.</li>
+        <li><b>큐브에 올리면 정보가 떠요</b>무슨 창이나 프리셋을 맡았는지는 큐브에 마우스를 올리면 떠요. 누르면 모드를 바꾸는 창이 뜨고, 그 큐브가 맡은 프리셋과 범위도 거기에 보여요.</li>
+        <li><b>열린 창 목록</b>연결 줄의 PC를 누르면 나와요. 보기만 하는 목록이에요.</li>
+        <li><b>큐브 전환 목록과 보관함</b>큐브 전환 목록은 모든 큐브가 공유해요. 새 프리셋은 확정하면 이 목록에 바로 들어가요. 각 큐브는 그중 한 프리셋과 실행 범위를 기억해요. 보관함에 둔 프리셋은 큐브를 돌릴 때 건너뛰어요. 큐브 글자 아래 보라 밑줄은 그 큐브가 지금 고른 프리셋이라는 뜻이에요.</li>
+        <li><b>프리셋 바</b>첫 화면 오른쪽에 있어요. 줄에 올리면 과정이 뜨고, 누르면 프리셋 화면으로 가요. 아래 '프리셋 자리'에서 아래 목록과 견줘 볼 수 있어요.</li>
+        <li><b>작업 크기는 입력칸에서</b>[새 프리셋]을 누르고 입력칸 아래 줄의 ‘큰 작업’을 누르면 목록이 떠요. 채팅 앱에서 모델을 고르는 것과 같은 자리예요. 용도를 보내 초안이 생기면 고른 크기만 보이고 잠겨요.</li>
+        <li><b>꾹 눌러 끌기</b>프리셋 줄을 꾹 누르고 있으면 줄이 떠올라요. 큐브 글자에 놓으면 그 큐브에 담겨 큐브 전환 목록이 되고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠져요. 프리셋 화면의 목록과 첫 화면의 프리셋 바 둘 다 돼요. 첫 화면에서는 그림의 큐브에 바로 놓아도 돼요.</li>
+        <li><b>AI 창</b>패드 위 큐브가 AI 모드에 들어가면 켜지는, 앱과 따로 뜨는 창이에요. 그 큐브가 맡은 화면 칸에 떠요. 시안에서는 앱 창이 놓인 자리를 화면으로 보고 그 칸에 띄워서, 큐브 A는 왼쪽 절반, B는 오른쪽 위, C는 오른쪽 아래에 떠요. AI 모드 큐브가 여럿이면 창도 큐브마다 하나씩 각자의 칸에 떠요(위의 ‘큐브 둘’). 첫 화면에서 패드 위 큐브를 눌러 AI 줄을 누르거나 위의 ‘AI 창’에서 열어 보세요. 일하는 모습은 견본이고 AI를 부르지 않아요.</li>
+        <li><b>AI 창의 흐름</b>일하는 모습은 GPT의 중간 말, 한 일(읽기, 목록, 찾기, 고침, 실행), 마지막 답이 차례로 쌓여요. Codex를 서버 모드로 실제로 돌려 본 기록의 차례를 따랐고, 내용은 견본이에요. 프리셋의 할 일은 체크되는 줄이 아니라 GPT가 첫 말에서 순서로 읊어요.</li>
+        <li><b>AI 창의 스킬</b>CLI에서처럼 쓰여요. GPT가 일하다가 맞는 스킬을 스스로 불러 읽고, 그 읽기가 한 일 한 줄로 남아요. 입력칸 아래의 ‘스킬 N개’를 누르거나 입력칸에 $를 치면 이 과정의 스킬 목록이 뜨고, 줄을 누르면 $이름으로 직접 부를 수 있어요. 아직 받지 않았거나 웹에 나가는 도구를 꺼 둬서 못 쓰는 스킬은 목록에 까닭과 함께 나와요(‘웹 앱 개발’을 설계 범위로 패드 위 큐브에 담으면 볼 수 있어요).</li>
+        <li><b>큐브로 답하기(제안, 승인 전)</b>GPT가 일하다가 파일을 처음 고치기 전에 한 번 물어요(읽기만 하는 과정에서는 명령을 실행하기 전에 묻는 것으로 그렸어요). 큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요(창의 단추로도 답해요). 아니오라고 하면 고치지 않고 멈춰요. 묻는 동안 큐브 윗면에는 ?가 깜빡여요. 위의 ‘물음’과 ‘큐브 조작’ 단추로 눌러 보세요. 물음이 없을 때 한 번 두드림은 아무 일도 하지 않고, 일하는 중의 두 번 두드림은 모드를 바꾸지 않아요. 일하지 않을 때의 두 번 두드림은 지금처럼 창 모드로 돌아가요.</li>
+        <li><b>생각 세기(제안, 승인 전)</b>세 번 두드리면 입력칸 아래의 ‘생각’ 꼬리표가 켜지고, 그동안 다이얼을 시계 방향으로 돌리면 한 단계 올리고 반시계 방향으로 돌리면 내려요. 4초 동안 돌리지 않거나 다시 세 번 두드리면 끝나요. 단계는 낮음, 보통, 높음 셋으로 그렸고(Codex의 단계 이름은 확인 전), 다음에 시키는 일부터 적용돼요. 조절하는 동안 큐브 윗면에는 칸이 단계만큼 켜져요.</li>
+        <li><b>에러 표시(제안, 승인 전)</b>일하다가 실패로 멈추면(위의 ‘실패’) 큐브 윗면이 에러 눈이 돼요. 다음 일을 시키거나 창을 닫으면 꺼져요.</li>
+        <li><b>이번에 그리지 않은 것</b>큐브를 돌릴 때 뜨는 고르기 바는 넣지 않았어요.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  /* 큐브 윗면 8×8 도안: docs/LED아이콘_8x8_RGB.json의 palette와 patterns 그대로. 아래 다섯 개(q, x, dot, frame, chg)는 물음표, 창 끔, 기본, 빈 틀, 도크 잔량 */
+  const PAL = { R: '234,67,53', G: '52,168,83', Y: '251,188,5', B: '66,133,244', W: '245,246,248', r: '255,24,24', V: '0,153,235', K: '254,229,0', O: '245,166,35', g: '60,230,120', w: '130,134,146' };
+  const ICON = {
+    chrome: ['..RRRR..', '.RRRRRR.', 'GGRWWRRY', 'GGWBBWYY', 'GGWBBWYY', 'GGGWWYYY', '.GGGYYY.', '..GGYY..'],
+    youtube: ['........', '.rrrrrr.', 'rrrWrrrr', 'rrrWWrrr', 'rrrWWWrr', 'rrrWWrrr', 'rrrWrrrr', '.rrrrrr.'],
+    kakao: ['.KKKKKK.', 'KKKKKKKK', 'KK.KK.KK', 'KKKKKKKK', 'KKKKKKKK', '.KKKKKK.', '..KKK...', '..K.....'],
+    vscode: ['.....VV.', 'V...VVV.', '.V.V.VV.', '..V..VV.', '..V..VV.', '.V.V.VV.', 'V...VVV.', '.....VV.'],
+    code: ['........', '........', '..B.W.B.', '.B..W..B', 'B..W...B', '.B.W..B.', '..BW.B..', '........'],
+    doc: ['.WWWWW..', '.WWWWWW.', '.W....W.', '.WWWWWW.', '.W....W.', '.WWWWWW.', '.W..WWW.', '.WWWWWW.'],
+    search: ['.WWW....', 'W...W...', 'W...W...', 'W...W...', '.WWW....', '....O...', '.....O..', '......O.'],
+    prompt: ['.WWWWWW.', 'W......W', 'W.g....W', 'W..g...W', 'W.g.gg.W', 'W......W', '.WW.WWW.', '.W......'],
+    q: ['..WWWW..', '.WW..WW.', '.....WW.', '....WW..', '...WW...', '...WW...', '........', '...WW...'],
+    x: ['W......W', '.W....W.', '..W..W..', '...WW...', '...WW...', '..W..W..', '.W....W.', 'W......W'],
+    dot: ['........', '........', '........', '...WW...', '...WW...', '........', '........', '........'],
+    frame: ['wwwwwwww', 'w......w', 'w......w', 'w......w', 'w......w', 'w......w', 'w......w', 'wwwwwwww'],
+    chg: ['...WW...', '..WWWW..', '..W..W..', '..WggW..', '..WggW..', '..WggW..', '..WggW..', '..WWWW..'],
+    full: ['...WW...', '..WWWW..', '..WggW..', '..WggW..', '..WggW..', '..WggW..', '..WggW..', '..WWWW..'],
+  };
+  const esc = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const f2 = n => +n.toFixed(2);
+  // 큐브 윗면: 검정 몸체, LED 창(26 mm), 8×8 칸. 켜진 칸은 흐린 겹을 한 번 더 깔아 번지게 한다
+  function face(key, o = {}) {
+    const rows = ICON[key] || ICON.dot, P = 27.2 / 8; let lit = '', off = '';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      const ch = rows[r][c], at = `x="${f2(4.4 + c * P + .38)}" y="${f2(4.4 + r * P + .38)}" width="2.64" height="2.64" rx=".7"`;
+      if (ch === '.') { if (!o.tiny) off += `<rect ${at}/>`; } else lit += `<rect ${at} fill="rgb(${PAL[ch]})"/>`;
+    }
+    const a = o.brightness ?? (o.dim ? (o.tiny ? .34 : .52) : 1);
+    return `<svg class="face" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="4.6" fill="url(#gBody)"/><rect class="rim" x=".35" y=".35" width="35.3" height="35.3" rx="4.3"/><rect class="well" x="3.6" y="3.6" width="28.8" height="28.8" rx="2.6"/><g class="off">${off}</g><g opacity="${a}">${o.tiny || o.dim ? '' : `<g filter="url(#bloom)" opacity="${a}">${lit}</g>`}<g class="${!o.dim && !o.tiny ? 'lit' : ''}">${lit}</g></g></svg>`;
+  }
+  const I = {
+    sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    moon: '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    plus: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    up: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    halt: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.2"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    ck: '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    wmm: '<svg viewBox="0 0 38 32"><path d="M14 16.5h10"/></svg><svg viewBox="0 0 38 32"><rect x="14.5" y="11.5" width="9" height="9" rx="1"/></svg>',
+    wx: '<svg viewBox="0 0 38 32" aria-hidden="true"><path d="M14.5 11.5l9 9M23.5 11.5l-9 9"/></svg>',
+    wc: '<svg viewBox="0 0 38 32"><path d="M14 16.5h10"/></svg><svg viewBox="0 0 38 32"><rect x="14.5" y="11.5" width="9" height="9" rx="1"/></svg><svg viewBox="0 0 38 32"><path d="M14.5 11.5l9 9M23.5 11.5l-9 9"/></svg>',
+    pc: '<svg class="pcg" viewBox="0 0 48 40" aria-hidden="true"><rect class="b" x="2" y="2" width="44" height="28" rx="4"/><rect class="s" x="5" y="5" width="38" height="22" rx="1.6"/><path class="b" d="M20 30h8l1.6 6H18.4z"/><rect class="b" x="13" y="35.2" width="22" height="2.8" rx="1.4"/></svg>',
+    logo: '<svg viewBox="0 0 36 36"><rect width="36" height="36" rx="8" fill="url(#gBody)" style="stroke:var(--hw-rim)"/><rect x="13" y="13" width="4.4" height="4.4" rx="1" fill="#fff"/><rect x="18.6" y="13" width="4.4" height="4.4" rx="1" fill="#fff"/><rect x="13" y="18.6" width="4.4" height="4.4" rx="1" fill="#fff"/><rect x="18.6" y="18.6" width="4.4" height="4.4" rx="1" fill="#12B5D6"/></svg>',
+  };
+
+  /* 견본 자료 */
+  const FRAMES = {
+    dev: { name: '개발', icon: 'code', stages: [['plan', '기획', 'read'], ['design', '설계', 'read'], ['implement', '구현', 'write'], ['review', '검토', 'read']] },
+    lecture: { name: '강의자료', icon: 'doc', stages: [['plan', '기획', 'read'], ['research', '자료 조사', 'read'], ['write', '작성', 'write'], ['review', '검토', 'read']] },
+    // 작은 작업: 한 번에 끝나는 일. 과정이 하나이고 할 일은 키워드다. 목록에는 틀 이름 자리에 '간단'이 선다
+    quick: { name: '간단', icon: 'prompt', stages: [['do', '바로 하기', 'write']] },
+  };
+  // 모든 과정을 GPT가 맡는다(앱은 ChatGPT 계정 하나만 잇는다)
+  const AGENT = { read: 'GPT', write: 'GPT' };
+  const isSmall = p => p.frame === 'quick', frm = f => f === 'quick' ? FRAMES.quick.name : `${FRAMES[f].name} 틀`;
+  const SKILLS = [
+    { id: 'test-hints', kind: 'skill', d: '프로젝트의 테스트 관례 찾기' }, { id: 'tdd', kind: 'skill', d: '테스트를 먼저 쓰고 구현하기' },
+    { id: 'code-review', kind: 'skill', d: '바뀐 코드에서 문제 찾기' }, { id: 'react-rules', kind: 'skill', d: 'React 성능 규칙 확인', need: true },
+    { id: 'a11y-check', kind: 'skill', d: '접근성 점검', need: true }, { id: 'context7', kind: 'MCP', d: '라이브러리 최신 문서 읽기', web: true },
+    { id: 'data-profile', kind: 'skill', d: '데이터 파일 훑어보기' }, { id: 'chart-pick', kind: 'skill', d: '맞는 그래프 고르기', need: true },
+    { id: 'slide-html', kind: 'skill', d: '한 파일 HTML 슬라이드 만들기' }, { id: 'source-cite', kind: 'skill', d: '출처 적기' },
+  ];
+  const SAMPLES = [
+    { name: '웹 앱 개발', frame: 'dev', purpose: 'React와 TypeScript로 만드는 웹 앱 개발', pri: ['타입 안전성', '작은 단위로', '기존 규칙 존중'], st: [
+      [['요청을 사용자가 보는 동작 한 줄로 정리한다', '관련 컴포넌트와 타입 파일을 찾아 경로를 적는다', '린트와 테스트 관례를 읽고 근거 파일을 적는다'], ['test-hints']],
+      [['컴포넌트 구조와 상태 흐름을 정한다', '외부 입력이 들어오는 타입 경계를 정한다', '새로 쓰는 라이브러리의 최신 사용법을 확인한다'], ['context7', 'react-rules']],
+      [['작은 단위로 나눠 하나씩 구현한다', '단위마다 테스트를 먼저 쓴다', '타입 검사와 린트를 통과시킨다'], ['tdd']],
+      [['바뀐 파일을 읽고 요청과 다른 곳을 찾는다', '기존 규칙을 어긴 곳을 찾는다', '빠진 테스트를 적는다'], ['code-review']]] },
+    { name: '강의 슬라이드', frame: 'lecture', purpose: '대학 강의에 쓸 슬라이드 자료 만들기', pri: ['쉬운 말', '출처 표기', '한 장에 한 가지'], st: [
+      [['강의 목표와 듣는 사람을 한 줄로 정한다', '한 차시를 장 단위 목차로 나눈다'], []],
+      [['목차마다 근거 자료를 찾아 출처와 함께 적는다', '자료끼리 서로 다른 내용을 표시한다'], ['source-cite']],
+      [['한 장에 한 가지 내용만 담아 슬라이드를 쓴다', 'Markdown 원본을 함께 쓴다'], ['slide-html']],
+      [['슬라이드와 원본의 내용이 같은지 본다', '출처 없는 주장을 찾는다'], ['source-cite']]] },
+    { name: '데이터 분석', frame: 'dev', purpose: 'Python으로 하는 데이터 분석', pri: ['다시 돌려도 같게', '가정 밝히기', '작은 단위로'], st: [
+      [['분석으로 답할 질문을 한 줄로 정한다', '데이터 파일과 열의 뜻을 확인한다', '결과물의 형태(표, 그래프, 보고서)를 정한다'], ['data-profile']],
+      [['전처리 순서를 정한다', '확인할 가정을 적는다', '질문마다 맞는 그래프를 고른다'], ['chart-pick']],
+      [['작은 단계로 나눠 하나씩 돌린다', '단계마다 중간 결과를 확인한다', '난수 시드를 고정한다'], []],
+      [['숫자와 그래프가 서로 맞는지 본다', '빠진 값을 어떻게 다뤘는지 확인한다', '결론이 데이터로 뒷받침되는지 본다'], ['code-review']]] },
+    { name: '오타 고치기', frame: 'quick', purpose: '문서와 주석의 오타 고치기', pri: ['뜻은 그대로', '바꾼 곳만 알리기'], st: [[['오타 찾기', '문장 다듬기', '띄어쓰기 맞추기'], []]] },
+  ];
+  const build = (s, purpose) => ({ frame: s.frame, name: s.name, purpose: purpose ?? s.purpose, pri: [...s.pri], cubes: {},
+    stages: FRAMES[s.frame].stages.map(([key, title, access], i) => ({ key, title, access, tasks: [...s.st[i][0]], skills: [...s.st[i][1]] })) });
+  const match = (t, sm) => { const s = SAMPLES.find(x => x.purpose === t && isSmall(x) === sm); if (s) return build(s);
+    const k = sm ? 3 : /강의|슬라이드|발표|수업|교안/.test(t) ? 1 :/데이터|분석|통계|파이썬|python/i.test(t) ? 2 : 0; return { ...build(SAMPLES[k], t), name: t.slice(0, 18) }; };
+  let seq = 5;
+  const presets = [
+    { id: 'p1', ver: 2, saved: '11월 24일', ...build(SAMPLES[0]), cubes: { B: 'plan', F: 'all' } },
+    { id: 'p2', ver: 1, saved: '11월 22일', ...build(SAMPLES[1]), cubes: { D: 'all' } },
+    { id: 'p3', ver: 3, saved: '11월 20일', ...build(SAMPLES[0]), name: '버그 고치기', purpose: '이미 있는 코드의 버그를 찾아 고치기', cubes: { A: 'implement' } },
+    { id: 'p4', ver: 1, saved: '11월 18일', ...build(SAMPLES[1]), name: '발표 자료', purpose: '팀 발표에 쓸 슬라이드 만들기', cubes: {} },
+    { id: 'p5', ver: 2, saved: '11월 15일', ...build(SAMPLES[0]), name: 'API 서버', purpose: 'Node로 만드는 API 서버 개발', cubes: { E: 'all' } },
+  ];
+  const WINS = [
+    { id: 'w1', app: 'Visual Studio Code', title: 'cube-space', icon: 'vscode' },
+    { id: 'w2', app: 'Codex', title: '웹 앱 개발, 기획', icon: 'code', ai: true },
+    { id: 'w3', app: '카카오톡', title: '캡스톤 3조', icon: 'kakao' },
+    { id: 'w4', app: 'Chrome', title: '부품 주문', icon: 'chrome' },
+    { id: 'w5', app: 'Chrome', title: '발표 연습 영상', icon: 'youtube' },
+    { id: 'w6', app: 'PowerPoint', title: '중간 발표', icon: 'frame' },
+    { id: 'w7', app: '파일 탐색기', title: '다운로드', icon: 'frame' },
+    { id: 'w8', app: '작업 관리자', title: '', icon: 'frame', admin: true },
+  ];
+  // 큐브: 패드 위 자리는 LED 영역 기준 mm(200 × 133.33). 창 자리는 LED 칸(24 × 16)
+  const CUBES = [
+    { n: 'A', slot: 0, batt: 78, at: 'pad', x: 52, y: 82, mode: 'win', win: 'w1', zone: [0, 11, 0, 15] },
+    { n: 'B', slot: 1, batt: 64, at: 'pad', x: 150, y: 30, mode: 'ai', win: null, aiwin: 'w2', zone: [12, 23, 0, 7] },
+    { n: 'C', slot: 2, batt: 41, at: 'pad', x: 153, y: 92, mode: 'win', win: 'w3', zone: [12, 23, 8, 15] },
+    { n: 'D', slot: 3, batt: 92, at: 'dock', mode: 'win', win: 'w4' },
+    { n: 'E', slot: 4, batt: 100, at: 'dock', mode: 'win', win: null },
+    { n: 'F', slot: 5, batt: 12, at: 'desk', mode: 'ai', win: null },
+  ];
+  const S = { view: 'home', scn: 'good', pop: null, presetTarget: null, expandedPreset: null, play: true, sg: 0, toast: '', finding: null, pside: 'right', acc: 'on', key: 'on' };
+  const sw = { drop: true, top: true, ask: true, web: false, boot: true, tray: true, log: false };
+  const tpl = { 2: 0, 3: 0, 4: 0 }, seg = { lift: 0, theme: 0 };
+  let toastT, timer, findT, hovT, accT, hovEl = null;
+
+  const padOn = () => S.scn !== 'usb', dockOn = () => S.scn !== 'pwr';
+  const cube = n => CUBES.find(c => c.n === n);
+  function stateOf(c) {
+    if (!padOn()) return { k: 'unk', t: '알 수 없음' };
+    if (c.n === 'F' && S.scn === 'lost') return { k: 'lost', t: '연결 끊김' };
+    if (c.at === 'dock') return dockOn() ? { k: 'chg', t: c.batt >= 100 ? '충전 끝' : '충전 중' } : { k: 'hold', t: '충전 멈춤' };
+    if (c.n === 'C' && S.scn === 'lift') return { k: 'lift', t: '살짝 뜸' };
+    return { k: 'ok', t: c.at === 'pad' ? '패드 위' : '책상 위' };
+  }
+  const scopeName = (p, sc) => sc === 'all' ? (p.stages.length > 1 ? '전체 과정' : p.stages[0].title) :`${p.stages.find(s => s.key === sc)?.title ?? ''}만`;
+  const curOf = c => presets.find(p => p.cubes[c.n]) ?? null;
+  const isCur = (p, n) => curOf(cube(n)) === p;
+  function assignPreset(n, p, scope) {
+    for (const previous of presets) {
+      if (previous !== p) delete previous.cubes[n];
+    }
+    p.inRotation = true;
+    p.cubes[n] = scope;
+  }
+  for (const p of presets) p.inRotation = Object.keys(p.cubes).length > 0;
+  const used = p => !!p.inRotation;
+  function movePreset(p, enabled) {
+    p.inRotation = enabled;
+    if (!enabled) p.cubes = {};
+  }
+  const aiOf = c => { const p = curOf(c); return p ? { title: p.name, sub: scopeName(p, p.cubes[c.n]), icon: FRAMES[p.frame].icon } : null; };
+  const winOf = c => { const w = WINS.find(w => w.id === c.win); return w ? { title: w.title || w.app, sub: w.app, icon: w.icon } : null; };
+  const cur = c => c.mode === 'win' ? winOf(c) : aiOf(c);
+  // 창 자리 색: 패드 위 자리 순서대로 문서의 창 자리 색 1~4. AI를 맡은 큐브는 보라
+  const zcol = c => { if (!padOn() || c.at !== 'pad' || !c.zone) return null; if (c.mode === 'ai') return 'var(--z4)';
+    return ['var(--z1)', 'var(--z2)', 'var(--z3)', 'var(--z4)'][CUBES.filter(x => x.at === 'pad' && x.zone).indexOf(c)]; };
+  const faceKey = c => { const s = stateOf(c), v = cur(c); if (c.at === 'dock') return v ? v.icon : c.batt >= 100 ? 'full' : 'chg'; return v ? v.icon : c.at === 'pad' ? 'q' : 'dot'; };
+  const faceOf = c => { const dim = !padOn() || stateOf(c).k === 'lost'; return face(faceKey(c), { dim, brightness: dim ? .4 : {pad: .94, dock: .73, desk: .55}[c.at] }); };
+  const bat = (c, s = stateOf(c)) => { const lv = c.batt <= 10 ? ' crit' : c.batt <= 30 ? ' low' : '', ch = s.k === 'chg' && c.batt < 100 ? ' chg' : '';
+    return `<span class="bat${lv}${ch}"><svg viewBox="0 0 21 11" aria-hidden="true"><rect class="o" x=".6" y=".6" width="17.3" height="9.8" rx="2.6"/><rect class="n" x="19" y="3.4" width="1.6" height="4.2" rx=".8"/><rect class="f" x="2.2" y="2.2" width="${f2(Math.max(1.6, 14.1 * c.batt / 100))}" height="6.6" rx="1.3"/></svg>${c.batt}%</span>`; };
+  const ctile = (n, z) => `<i class="ct"${z ? ` style="--z:${z}"` : ''}>${n}</i>`;
+
+  /* 지금 */
+  function verdict() {
+    const on = CUBES.filter(c => c.at === 'pad').length, dk = CUBES.filter(c => c.at === 'dock').length, dsk = CUBES.length - on - dk, low = CUBES.filter(c => c.batt <= 20 && c.at !== 'dock');
+    return S.scn === 'usb' ? { k: 'bad', h: '패드가 PC와 연결돼 있지 않아요', p: 'USB 선을 확인해 주세요. 창은 마지막 배치 그대로 멈춰 있어요.' }
+      : S.scn === 'perm' ? { k: 'bad', h: '창을 옮기려면 손쉬운 사용 권한이 필요해요', p: '시스템 설정 > 개인정보 보호 및 보안 > 손쉬운 사용에서 요청 창에 나온 항목(앱을 띄운 터미널이나 Electron일 수 있어요)을 켜 주세요. 켜면 몇 초 안에 창 목록이 떠요.', act: '설정 열기' }
+      : S.scn === 'lost' ? { k: 'bad', h: '큐브 F와 연결이 끊겼어요', p: '마지막 배터리가 12%였어요. 도크에 올리면 충전되면서 다시 연결돼요.' }
+      : S.scn === 'pwr' ? { k: 'warn', h: '도크가 충전을 멈췄어요', p: '큐브 D와 E가 도크에 있는데 충전되지 않아요. 도크 어댑터를 확인해 주세요.' }
+      : S.scn === 'lift' ? { k: 'warn', h: '큐브 C가 살짝 떴어요', p: '3초 안에 다시 닿으면 카카오톡 창이 그대로 있어요.' }
+      : { k: 'ok', h: '패드와 큐브 여섯 모두 연결됐어요', p: `패드 위에 ${on}개, 도크에 ${dk}개, 책상 위에 ${dsk}개 있어요.`, tip: low.length ? `큐브 ${low.map(c => c.n).join(', ')}는 배터리가 ${low[0].batt}%예요. 도크에 올려 두세요.` : '' };
+  }
+  // 판정 문장을 글자 하나씩 나눈다. 낱말은 줄이 갈라지지 않게 묶고, 읽어 주는 글은 h1의 aria-label에 온전히 둔다
+  const split = t => { let n = 0; return t.split(' ').map(w => `<span class="w" aria-hidden="true">${[...w].map(ch => `<span class="c" style="--n:${n++}">${ch}</span>`).join('')}</span>`).join(' '); };
+  const padZones = () => CUBES.filter(c => c.at === 'pad' && c.zone && padOn()).map(c => { const [c0, c1, r0, r1] = c.zone, P = 8.3333, lift = stateOf(c).k === 'lift';
+    return `<rect class="zb${lift ? ' lift' : ''}" x="${f2(11.5 + (c0 + .5) * P)}" y="${f2(3.335 + (r0 + .5) * P)}" width="${f2((c1 - c0) * P)}" height="${f2((r1 - r0) * P)}" style="--z:${zcol(c)}"/>`; }).join('');
+  // 큐브 둘레 표시: 큐브 몸체 바로 바깥의 LED 한 줄(문서 05-표시 3절). AI가 일하는 동안에는 빛이 둘레를 돈다
+  const ringAt = (c, cls, col) => { const P = 8.3333, lo = v => Math.floor((v - 17.9) / P - .5), hi = v => Math.ceil((v + 17.9) / P - .5), x0 = lo(c.x), x1 = hi(c.x), y0 = lo(c.y), y1 = hi(c.y);
+    const n = 2 * (x1 - x0 + y1 - y0), per = n * P, run = cls === 'run' ? `;--per:${f2(per)};stroke-dasharray:.01 ${f2(P - .01)} .01 ${f2(P - .01)} .01 ${f2(per - 2 * P - .01)};animation-timing-function:steps(${n})` : '';
+    return `<rect class="ring ${cls}" x="${f2(11.5 + (x0 + .5) * P)}" y="${f2(3.335 + (y0 + .5) * P)}" width="${f2((x1 - x0) * P)}" height="${f2((y1 - y0) * P)}" style="--z:${col}${run}"/>`; };
+  function padSvg() {
+    const z = padZones(), ring = padOn() ? CUBES.filter(c => c.at === 'pad' && c.mode === 'ai' && c.aiwin).map(c => ringAt(c, 'run', 'var(--z4)')).join('') : '';
+    return `<svg class="hwsvg" viewBox="0 0 223 140" aria-hidden="true"><rect class="body" width="223" height="140" rx="9"/><rect class="rim" x=".4" y=".4" width="222.2" height="139.2" rx="8.7"/><rect class="glass" x="3.6" y="2.2" width="215.8" height="135.6" rx="6.6"/><rect x="11.5" y="3.335" width="200" height="133.33" fill="url(#pLed)"/><g class="zones"><g class="blur" filter="url(#bloomP)">${z}${ring}</g>${z}${ring}</g><rect class="sheen" x="3.6" y="2.2" width="215.8" height="135.6" rx="6.6"/></svg>`;
+  }
+  const miniPad = () => { const z = CUBES.filter(c => c.at === 'pad' && c.zone && padOn()).map(c => { const [c0, c1, r0, r1] = c.zone, P = 8.3333;
+      return `<rect x="${f2(11.5 + (c0 + .5) * P)}" y="${f2(3.335 + (r0 + .5) * P)}" width="${f2((c1 - c0) * P)}" height="${f2((r1 - r0) * P)}" fill="none" stroke-width="5" style="stroke:${zcol(c)}"/>`; }).join('');
+    return `<svg class="minipad" viewBox="0 0 223 140" aria-hidden="true"><rect width="223" height="140" rx="12" fill="url(#gBody)"/><rect x="4" y="3" width="215" height="134" rx="9" fill="#050506"/>${z}</svg>`; };
+  // 책상 판의 큐브. 패드 위에서는 이름표가 맡은 것(창 이름과 앱)을, 도크와 책상 위에서는 배터리를 적는다
+  const cubeBtn = (c, style = '') => { const s = stateOf(c), v = cur(c);
+    const cap = c.at === 'pad'
+      ? `<span class="c1"><b>${c.n}</b>${s.k === 'lift' ? '<em>살짝 뜸</em>' : ''}</span>`
+      : `<span class="c1"><b>${c.n}</b>${s.k === 'lost' ? '<em>끊김</em>' : bat(c, s)}</span>`;
+    return `<button type="button" class="cube ${s.k}${S.finding === c.n ? ' find' : ''}" style="--q:${c.slot};${style}" data-cube="${c.n}" data-dev="${c.n}" aria-label="큐브 ${c.n}, ${s.t}, 배터리 ${c.batt}%${v ? `, ${esc(v.title)} 맡음` : ''}">${faceOf(c)}<span class="cap">${cap}</span></button>`; };
+  // 열린 창 목록(PC를 누르면 뜬다). 큐브가 맡은 창, 기억 중인 창, 쓰지 않는 창 순서
+  const winRows = () => WINS.map(w => { const act = CUBES.find(c => c.at === 'pad' && padOn() && ((c.mode === 'win' && c.win === w.id) || (c.mode === 'ai' && c.aiwin === w.id))), mem = !act && CUBES.find(c => c.win === w.id);
+      const own = act ? `<span class="own has">${ctile(act.n, zcol(act))}${act.mode === 'ai' ? 'AI' : ''}</span>` : mem ? `<span class="own has">${ctile(mem.n)}기억 중</span>` : `<span class="own">${w.admin ? '옮길 수 없는 창' : '쓰지 않는 창'}</span>`;
+      return [act ? 0 : mem ? 1 : 2, `<li class="wrow"${act ? ` data-cube="${act.n}"` : ''}>${face(w.icon, { tiny: true })}<p><b>${esc(w.title || w.app)}</b>${w.title ? `<span>${esc(w.app)}</span>` : ''}</p>${own}</li>`]; }).sort((a, b) => a[0] - b[0]).map(r => r[1]).join('');
+  function dockSvg() {
+    let w = ''; for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) { const x = 8.575 + c * 45.075, y = 13.27 + r * 49.77;
+      w += `<rect class="wellc" x="${f2(x)}" y="${f2(y)}" width="36.5" height="36.5" rx="4.2"/><circle class="pin" cx="${f2(x + 15.6)}" cy="${f2(y + 31.6)}" r=".95"/><circle class="pin" cx="${f2(x + 20.9)}" cy="${f2(y + 31.6)}" r=".95"/>`; }
+    return `<svg class="hwsvg" viewBox="0 0 143.8 112.8" aria-hidden="true"><rect class="body" width="143.8" height="112.8" rx="9"/><rect class="rim" x=".4" y=".4" width="143" height="112" rx="8.7"/>${w}</svg>`;
+  }
+  function nodes() {
+    const usb = padOn(), n = CUBES.filter(c => { const k = stateOf(c).k; return k !== 'lost' && k !== 'unk'; }).length;
+    return `<button type="button" class="node pc" style="--i:0" data-dev="pc" aria-label="이 PC"><span class="tile">${I.pc}</span><span class="nm">PC</span><span class="st">앱 실행 중</span></button>
+      <button type="button" class="node np${usb ? '' : ' lost'}" style="--i:1" data-dev="pad" aria-label="패드, ${usb ? 'USB 연결됨' : 'USB 빠짐'}"><span class="tile">${miniPad()}</span><span class="nm">패드</span><span class="st${usb ? '' : ' lost'}">${usb ? `큐브 ${n}개 연결` : 'USB 빠짐'}</span></button>
+      ${CUBES.map((c, i) => { const s = stateOf(c); return `<button type="button" class="node cn ${s.k}" style="--i:${i + 2}" data-dev="${c.n}" data-cube="${c.n}" aria-label="큐브 ${c.n}, ${s.t}, 배터리 ${c.batt}%"><span class="tile">${faceOf(c)}</span><span class="nm">${c.n}${bat(c, s)}</span><span class="st ${s.k}">${s.t}</span></button>`; }).join('')}`;
+  }
+  // 연결 선: 실제 폭에 맞춰 그린다. 실선은 연결됨, 빨강 끊긴 선은 끊김, 노랑은 기다리는 중, 점선은 알 수 없음. 점은 큐브에서 패드로, 패드에서 PC로 흐른다
+  function drawWire() {
+    const rail = document.getElementById('rail'), svg = document.getElementById('wire'); if (!rail || !svg) return;
+    const W = rail.clientWidth, cx = i => f2((i + .5) * W / 8), Y = 10, B = 34, R = 7, usb = padOn();
+    const drop = (i, cls, st = '') => `<path class="base ${cls}" pathLength="100" d="M${cx(i)} ${Y}V${B}"${st}/>`;
+    let h = `<path class="base ${usb ? '' : 'lost'}" pathLength="100" d="M${cx(0)} ${B}V${Y + R}Q${cx(0)} ${Y} ${cx(0) + R} ${Y}H${cx(1) - R}Q${cx(1)} ${Y} ${cx(1)} ${Y + R}V${B}"/>
+      <path class="base ${usb ? '' : 'unk'}" pathLength="100" d="M${cx(1)} ${Y + R}Q${cx(1)} ${Y} ${cx(1) + R} ${Y}H${cx(7) - R}Q${cx(7)} ${Y} ${cx(7)} ${Y + R}V${B}"/>`;
+    CUBES.forEach((c, i) => { const k = stateOf(c).k; if (i < 5) h += drop(i + 2, k === 'ok' || k === 'chg' ? '' : k);
+      else if (k !== 'ok' && k !== 'chg') h += `<path d="M${cx(7)} ${Y + R + 3}V${B}" stroke="var(--bg)" stroke-width="4"/>` + `<path class="${k}" d="M${cx(7)} ${Y + R + 3}V${B}"/>`;
+      if (k === 'lost') h += `<circle class="cut" cx="${cx(i + 2)}" cy="${Y + 15}" r="5.5"/><path d="M${cx(i + 2) - 2.2} ${Y + 12.8}l4.4 4.4m0-4.4l-4.4 4.4" stroke="var(--bad-l)"/>`;
+      if (k === 'ok' || k === 'chg') h += `<path class="sig" pathLength="100" style="--c:var(--faint);--d:${-i * .6}s" d="M${cx(i + 2)} ${B}V${Y}H${cx(1)}V${B}"/>`; });
+    if (usb) h += `<path class="sig" pathLength="100" style="--c:var(--faint);--d:-.3s" d="M${cx(1)} ${B}V${Y}H${cx(0)}V${B}"/>`;
+    else h += `<circle class="cut" cx="${f2((cx(0) + cx(1)) / 2)}" cy="${Y}" r="5.5"/><path d="M${f2((cx(0) + cx(1)) / 2 - 2.2)} ${Y - 2.2}l4.4 4.4m0-4.4l-4.4 4.4" stroke="var(--bad-l)"/>`;
+    h += `<text x="${f2((cx(0) + cx(1)) / 2)}" y="${Y + 17}" text-anchor="middle"${usb ? '' : ' class="bad"'}>${W > 520 ? 'USB' : ''}</text><text x="${f2((cx(1) + cx(2)) / 2)}" y="${Y + 17}" text-anchor="middle">${W > 520 ? '무선' : ''}</text>`;
+    svg.setAttribute('viewBox', `0 0 ${W} 34`); svg.innerHTML = h;
+  }
+  // 지금 화면의 프리셋 목록. 큐브 전환 목록은 줄마다 이름, 틀과 판, 담긴 큐브와 범위(그 큐브가 지금 고른 것이면 큐브 글자 아래 보라 밑줄). 보관함은 이름만 흐리게
+  const cuChips = (p, now) => {
+    const groups = new Map();
+    for (const n of Object.keys(p.cubes)) {
+      const key = now ? JSON.stringify([p.cubes[n], isCur(p, n)]) : p.cubes[n];
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(n);
+    }
+    return [...groups.values()].map(names => {
+      const n = names[0];
+      const tiles = names.map(c => ctile(c, isCur(p, c) ? 'var(--z4)' : '')).join('');
+      return `<span class="pcu"><span class="pcu-tiles">${tiles}</span><span class="pcu-scope">${esc(scopeName(p, p.cubes[n]))}</span>${now && isCur(p, n) ? '<em>지금</em>' : ''}</span>`;
+    }).join('');
+  };
+  const pickState = p => S.presetTarget ? ` aria-expanded="${S.expandedPreset === p.id}"` : '';
+  const scopeChoices = p => {
+    if (!S.presetTarget || S.expandedPreset !== p.id) return '';
+    const pressed = key => p.cubes[S.presetTarget] === key;
+    return `<div class="preset-stages" role="group" aria-label="${esc(p.name)} 실행 범위"><button class="preset-all" type="button" data-home-scope="all" aria-pressed="${pressed('all')}"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m3 7 7-4 7 4-7 4zM3 10l7 4 7-4M3 13l7 4 7-4" /></svg>전체 과정</button><div class="preset-stage-line">${p.stages.map(({key, title}, i) => `<button type="button" aria-label="${esc(title)}" data-home-scope="${esc(key)}" aria-pressed="${pressed(key)}"><i aria-hidden="true">${i+1}</i><span>${esc(title)}</span></button>`).join('')}</div></div>`;
+
+  };
+  const usedRow = p => { const cs = Object.keys(p.cubes);
+    return `<li><button type="button" class="prow" data-preset="${p.id}"${pickState(p)} data-cubes="${cs.join(' ')}" aria-label="${esc(p.name)} 프리셋, ${cs.map(n => `큐브 ${n}에 ${scopeName(p, p.cubes[n])}${isCur(p, n) ? ', 지금' : ''}`).join(', ')}">${face(FRAMES[p.frame].icon, { tiny: true })}<b>${esc(p.name)}</b><span class="pmeta">${esc(FRAMES[p.frame].name)} 템플릿 · v${p.ver}</span><span class="pcus">${cuChips(p)}</span></button>${scopeChoices(p)}</li>`; };
+  const unusedRow = p => `<li><button type="button" class="prow un" data-preset="${p.id}"${pickState(p)} data-cubes="" aria-label="${esc(p.name)} 프리셋, 쓰지 않음">${face(FRAMES[p.frame].icon, { tiny: true, dim: true })}<b>${esc(p.name)}</b></button>${scopeChoices(p)}</li>`;
+  const NONE = '<li class="pnone">아직 저장한 프리셋이 없어요.<button type="button" class="btn sm" data-nav="ai">프리셋 만들기</button></li>', NOUSE = '<li class="pnone">큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.</li>';
+  // 오른쪽 바: 두 묶음 전부(넘치면 바 안에서 굴림)
+  const presetBar = () => { const cancel = S.presetTarget ? '<button class="btn sm ghost" type="button" data-cancel-preset>취소</button>' : ''; const u = presets.filter(used), n = presets.filter(p => !used(p));
+    if (!presets.length) return `<div class="psh">프리셋${cancel}</div><ul class="plist">${NONE}</ul>`;
+    return `<div class="psh" data-grp="use" data-preset-list="rotation">큐브 전환 목록<i>${u.length}</i>${cancel}</div><ul class="plist" data-preset-list="rotation">${u.map(usedRow).join('') || NOUSE}</ul>${n.length ? `<div class="psh un" data-grp="none" data-preset-list="unused">보관함<i>${n.length}</i></div><ul class="plist" data-preset-list="unused">${n.map(unusedRow).join('')}</ul>` : ''}`; };
+  // 아래 목록(견줘 보는 안): 큐브 전환 목록 넷까지, 나머지와 보관함은 수만
+  const presetBottom = () => { const u = presets.filter(used), n = presets.length - u.length, max = 4, more = [u.length > max ? `그 밖에 ${u.length - max}개` : '', n ? `보관함 ${n}개` : ''].filter(Boolean).join(', ');
+    return (presets.length ? u.slice(0, max).map(usedRow).join('') || NOUSE : NONE) + (more ? `<li><button type="button" class="pmore" data-nav="ai">${more}</button></li>` : ''); };
+  // 프리셋에 마우스를 올리면 뜨는 정보: 틀과 판, 과정 넷과 맡는 AI, 담긴 큐브와 범위
+  function hovPreset(p) { const cs = Object.keys(p.cubes);
+    return `<div class="thead"><b>${esc(p.name)}</b><span>${frm(p.frame)}</span><span class="ver">${p.ver}판</span></div>
+      <ol class="pst">${p.stages.map(st => `<li><b>${esc(st.title)}</b><small>${AGENT[st.access]}</small></li>`).join('')}</ol>
+      <div class="pcl">${cs.length ? cuChips(p, true) : used(p) ? '현재 배정된 큐브가 없어요' : '보관함에 있어 큐브 전환에서 제외돼요'}</div>`; }
+  function home() {
+    const v = verdict(), usb = padOn(), pads = CUBES.filter(c => c.at === 'pad'), docked = CUBES.filter(c => c.at === 'dock'), free = CUBES.filter(c => c.at === 'desk');
+    const bar = S.pside === 'right' || !!S.presetTarget;
+    return `<div class="homew ${bar ? 'pr' : 'pb'}"><div class="home${S.play ? ' play' : ''}" id="home">
+      <div class="verdict ${v.k}"><h1 aria-label="${v.h}"><i class="lamp"></i>${split(v.h)}</h1><p>${v.p}</p>${v.tip ? `<p class="tip">${v.tip}</p>` : ''}${v.act ? `<button type="button" class="btn pri" data-vact>${v.act}</button>` : ''}</div>
+      <div class="rail" id="rail" role="group" aria-label="연결"><svg class="wire" id="wire" aria-hidden="true"></svg>${nodes()}</div>
+      <section class="deskp" id="deskp" aria-label="책상">
+        <div class="fig"><div class="hw pad">${padSvg()}${pads.map(c => cubeBtn(c, `left:calc(${f2(11.5 + c.x)} * var(--mm));top:calc(${f2(3.335 + c.y)} * var(--mm))`)).join('')}</div><div class="figc">패드${usb ? '' : '<span class="bad">USB 빠짐</span>'}</div></div>
+        <div class="fig"><div class="hw dock">${dockSvg()}${docked.map((c, i) => cubeBtn(c, `left:calc(${f2(26.825 + (i % 3) * 45.075)} * var(--mm));top:calc(${f2(31.52 + Math.floor(i / 3) * 49.77)} * var(--mm))`)).join('')}</div><div class="figc">도크${usb && docked.length && !dockOn() ? '<span class="hold">전원 확인</span>' : ''}</div></div>
+        ${free.length ? `<div class="fig"><div class="free">${free.map(c => cubeBtn(c)).join('')}</div><div class="figc">책상 위</div></div>` : ''}
+      </section>${bar ? '' : `<div class="prs" role="group" aria-label="프리셋"><span class="prl">큐브 전환 목록</span><ul class="plist">${presetBottom()}</ul></div>`}</div>
+      ${bar ? `<aside class="pside${S.presetTarget ? ' picking' : ''}" aria-label="${S.presetTarget ? `큐브 ${S.presetTarget} 프리셋 변경` : '프리셋'}"><div class="pscroll">${presetBar()}</div></aside>` : ''}</div>`;
+  }
+  function popHtml(id) {
+    const X = `<button type="button" class="x" data-close aria-label="닫기"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    if (id === 'pc') return `<header><span class="tile">${I.pc}</span><div><b>이 PC</b><small>열린 창 ${WINS.length}개 가운데 ${CUBES.filter(c => c.at === 'pad' && c.zone && padOn()).length}개를 큐브가 맡았어요</small></div>${X}</header><ul class="wl">${winRows()}</ul><p class="note">보기만 해요. 창을 묶고 바꾸는 일은 큐브로 해요.</p>`;
+    if (id === 'pad') { const usb = padOn(); return `<header><span class="tile">${miniPad()}</span><div><b>패드</b><small>${usb ? 'USB로 PC에 연결됨' : 'USB가 빠져 있어요'}</small></div>${X}</header><dl class="facts"><dt>큐브 연결</dt><dd>${usb ? CUBES.filter(c => stateOf(c).k !== 'lost').length : 0} / 6</dd><dt>광센서</dt><dd>${usb ? '77개 모두 정상' : '알 수 없음'}</dd><dt>LED</dt><dd>24 × 16칸, 밝기 60%</dd><dt>큐브 놓는 면</dt><dd>200 × 133 mm</dd></dl><div class="acts"><button type="button" class="btn sm" data-goto="set" data-sgo="1">패드 설정</button></div>`; }
+    const c = cube(id), s = stateOf(c);
+    return `<header><span class="tile">${faceOf(c)}</span><div><b>큐브 ${c.n}</b><small>${s.t}</small></div>${s.k === 'lost' ? `<span class="bat crit">마지막 ${c.batt}%</span>` : bat(c, s)}${X}</header>
+      <div class="mlist" role="radiogroup" aria-label="큐브 ${c.n}의 모드">${held(c, true)}</div>
+      <p class="note">줄을 누르면 그 모드로 바뀌어요. 큐브는 창 하나와 프리셋 하나를 따로 기억해요.</p>
+      <div class="acts"><button type="button" class="btn sm" data-find="${c.n}">큐브 찾기</button><button type="button" class="btn sm ghost" data-pick-for="${c.n}">프리셋 변경</button></div>`;
+  }
+  // 큐브가 맡은 것 두 줄. pick이면 누를 수 있는 줄(모드 바꾸기)이고 둘 다 보인다. 아니면 보기만 하고, 다른 모드의 빈 줄은 뺀다
+  function held(c, pick) { const w = winOf(c), a = aiOf(c);
+    return [['win', w, '창', '맡은 창 없음'], ['ai', a, 'AI', '담은 프리셋 없음']].map(([kind, v, tag, none]) => { const on = c.mode === kind; if (!pick && !v && !on) return '';
+      const body = `<u>${tag}</u>${v ? face(v.icon, { tiny: true }) : '<span class="nof"></span>'}<p><b>${v ? esc(v.title) : none}</b>${v ? `<span>${esc(v.sub)}</span>` : ''}</p><small>${on ? (pick ? '지금' : '') : v ? '기억 중' : ''}</small>`;
+      return pick ? `<button type="button" class="mrow${on ? ' now' : ''}" role="radio" aria-checked="${on}" data-mode="${kind}" data-c="${c.n}">${body}</button>` : `<div class="mrow${on ? ' now' : ''}">${body}</div>`;
+    }).join(''); }
+  // 큐브에 마우스를 올리면 뜨는 정보: 지금 모드에서 맡은 것과, 다른 모드에서 기억 중인 것. 보기만 하고, 바꾸는 일은 눌러서 뜨는 창에서 한다
+  function hovHtml(c) { const s = stateOf(c), z = zcol(c);
+    return `<div class="thead">${z ? `<i class="zd" style="--z:${z}"></i>` : ''}<b>큐브 ${c.n}</b><span>${s.t}</span>${s.k === 'lost' ? `<span class="bat crit">마지막 ${c.batt}%</span>` : bat(c, s)}</div>${held(c, false)}`; }
+  function showHov(el) { const p = el.dataset.preset && presets.find(x => x.id === el.dataset.preset), c = !p && cube(el.dataset.cube); if ((!p && !c) || S.presetTarget || S.pop || S.view !== 'home') return;
+    document.getElementById('hov')?.remove();
+    const d = document.createElement('div'); d.className = 'hov'; d.id = 'hov'; d.setAttribute('role', 'tooltip'); d.innerHTML = p ? hovPreset(p) : hovHtml(c); app.appendChild(d);
+    const a = app.getBoundingClientRect(), r = el.getBoundingClientRect(), w = d.offsetWidth, h = d.offsetHeight, below = el.classList.contains('node') || r.top - a.top - h - 10 < 58;
+    const bar = el.closest('.pside'); if (bar && getComputedStyle(bar).borderLeftWidth !== '0px') { const top = Math.max(58, Math.min(r.top - a.top + r.height / 2 - h / 2, a.height - h - 10));
+      d.classList.add('side'); d.style.left = (r.left - a.left - w - 12) + 'px'; d.style.top = top + 'px'; d.style.setProperty('--oy', Math.max(14, Math.min(h - 14, r.top - a.top + r.height / 2 - top)) + 'px'); return; }
+    const left = Math.max(10, Math.min(r.left - a.left + r.width / 2 - w / 2, a.width - w - 10));
+    d.classList.toggle('up', !below); d.style.left = left + 'px'; d.style.top = (below ? r.bottom - a.top + 11 : r.top - a.top - h - 12) + 'px';
+    d.style.setProperty('--ox', Math.max(16, Math.min(w - 16, r.left - a.left + r.width / 2 - left)) + 'px'); }
+  function hideHov() { clearTimeout(hovT); hovEl = null; document.getElementById('hov')?.remove(); }
+  function placePop() {
+    const el = document.querySelector('.pop'), app = document.getElementById('app'); if (!el || !S.pop) return;
+    const node = document.querySelector(`.node[data-dev="${S.pop}"]`); if (!node) return;
+    const a = app.getBoundingClientRect(), hm = document.getElementById('home').getBoundingClientRect(), n = node.getBoundingClientRect(), w = el.offsetWidth, lo = Math.max(12, hm.left - a.left + 28), hi = Math.min(a.width - 12, hm.right - a.left - 28) - w, left = Math.max(12, Math.min(Math.max(lo, n.left - a.left + n.width / 2 - w / 2), hi));
+    el.style.left = left + 'px'; el.style.top = (n.bottom - a.top + 10) + 'px'; el.style.setProperty('--ox', (n.left - a.left + n.width / 2 - left) + 'px');
+  }
+
+  /* 프리셋 */
+  const GREET = '어떤 일에 쓸 프리셋을 만들까요? 이번에 할 일 하나가 아니라, 같은 종류의 일에 계속 다시 쓸 용도를 적어 주세요.';
+  const ai = { sel: 'draft', draft: build(SAMPLES[2]), msgs: [{ who: 'a', t: GREET }, { who: 'u', t: SAMPLES[2].purpose }, { who: 'a', kind: 'draft' }], prog: 5, stage: 0, pick: false, scope: 'all', input: '', arm: null, size: 'big', menu: false };
+  // 만드는 중: 용도 읽기와 과정마다 한 줄씩 끝나 간다. 큰 작업은 다섯 줄, 작은 작업은 두 줄
+  const making = () => !!ai.draft && ai.prog <= ai.draft.stages.length;
+  // 작업 크기는 용도를 보내기 전에 입력칸 아래 줄에서 고른다. 채팅 앱의 모델 고르기처럼 단추를 누르면 목록이 위로 뜬다. 초안이 생기거나 저장한 프리셋을 열면 그 크기만 보이고 잠긴다
+  const SIZES = [['big', '큰 작업', '기획부터 검토까지 과정 넷을 차례로 거쳐요'], ['small', '작은 작업', '한 번에 끝내요. 할 일은 키워드로 정해요']];
+  const szGlyph = k => k === 'big' ? '<svg class="szg" width="30" height="10" viewBox="0 0 30 10" aria-hidden="true"><path d="M3 5h24"/><circle cx="3" cy="5" r="2.5"/><circle cx="11" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="27" cy="5" r="2.5"/></svg>'
+    : '<svg class="szg" width="6" height="10" viewBox="0 0 6 10" aria-hidden="true"><circle cx="3" cy="5" r="2.5"/></svg>';
+  const sizePick = () => { const p = obj(), lock = !!p, now = lock ? (isSmall(p) ? 'small' : 'big') : ai.size, name = SIZES.find(s => s[0] === now)[1], open = !lock && ai.menu;
+    return `<button type="button" class="szb" id="szb" aria-haspopup="menu" aria-expanded="${open}" aria-label="작업 크기, ${name}${lock ? ', 만든 뒤에는 바꿀 수 없어요' : ''}"${lock ? ' disabled' : ''}>${szGlyph(now)}${name}${lock ? '' : I.chev}</button>`
+      + (open ? `<div class="szm" role="menu" aria-label="작업 크기">${SIZES.map(([k, t, d]) => `<button type="button" role="menuitemradio" aria-checked="${now === k}" id="sz-${k}" data-size="${k}">${szGlyph(k)}<span><b>${t}</b><small>${d}</small></span>${now === k ? I.ck : '<i></i>'}</button>`).join('')}</div>` : ''); };
+  // 알림은 아래에서 올라오고, 사라질 때는 더 짧게 흐려진다
+  const say = t => { S.toast = t; clearTimeout(toastT); toastT = setTimeout(() => { S.toast = ''; const el = document.querySelector('.toast'); if (!el) return;
+    if (calm) el.remove(); else el.animate({ opacity: [1, 0] }, { duration: 150, easing: EASE.io, fill: 'forwards' }).finished.then(() => el.remove()); }, 2600); };
+  const obj = () => ai.sel === 'draft' ? ai.draft : presets.find(p => p.id === ai.sel);
+  const bump = p => { if (p && p.id) { p.ver++; p.saved = '방금'; say(`‘${p.name}’ 프리셋을 ${p.ver}판으로 저장했어요`); } };
+  function liveMsg() { const d = ai.draft, busy = making(), names = ['용도 읽기', ...d.stages.map(s => s.title)], sm = isSmall(d);
+    const sub = i => i === 0 ? `${sm ? '작은 작업으로' : `${FRAMES[d.frame].name} 틀로`} 만들어요. 일하는 태도 ${d.pri.length}개` : `${AGENT[d.stages[i - 1].access]}가 맡아요. 할 일 ${sm ? '키워드 ' : ''}${d.stages[i - 1].tasks.length}개, 스킬 ${d.stages[i - 1].skills.length}개`;
+    return `<div class="a"><p>‘${esc(d.purpose)}’에 맞는 프리셋을 ${busy ? '만들고 있어요.' : '만들었어요.'}</p><ol class="steps" aria-label="만든 과정">${names.map((n, i) => { const st = i < ai.prog ? 'done' : i === ai.prog ? 'run' : 'wait';
+      const body = `<b>${esc(n)}</b>${st === 'done' ? `<small>${sub(i)}</small>` : st === 'run' ? '<small>만드는 중<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></small>' : ''}`;
+      return `<li class="${st}"><span class="mk">${st === 'done' ? I.check : ''}</span>${st === 'done' && i > 0 ? `<button type="button" data-stage="${i - 1}">${body}</button>` : `<span>${body}</span>`}</li>`; }).join('')}</ol>
+      ${busy ? '' : sm ? '<p>오른쪽에서 키워드와 스킬을 넣거나 빼세요. 더할 키워드를 아래에 적어도 돼요.</p>' : '<p>오른쪽에서 할 일을 고치고 스킬을 넣거나 빼세요. 바꿀 것을 아래에 말로 적어도 돼요.</p>'}
+      ${busy || S.key === 'on' ? '' : '<p class="why">Anthropic API 키가 없어서 가장 가까운 견본으로 채웠어요.<button type="button" class="btn sm" data-keygo>설정에서 키 넣기</button></p>'}</div>`; }
+  function talk() { const p = obj(), saved = ai.sel !== 'draft', sm = p ? isSmall(p) : ai.size === 'small';
+    const msgs = saved ? `<div class="a"><p>‘${esc(p.name)}’ ${p.ver}판을 열었어요. 스킬은 오른쪽에서 바로 넣고 뺄 수 있어요. 할 일을 고치려면 아래에 말로 적어 주세요.</p></div>`
+      : ai.msgs.map(m => m.kind === 'draft' ? liveMsg() : `<div class="${m.who}">${m.who === 'a' ? `<p>${esc(m.t)}</p>` : esc(m.t)}</div>`).join('') + (ai.msgs.length === 1 ? `<div class="exs">${SAMPLES.map((s, i) => isSmall(s) === sm ? `<button type="button" class="btn sm" data-ex="${i}">${esc(s.purpose)}</button>` : '').join('')}</div>` : '');
+    return `<section class="talk" aria-label="대화"><div class="msgs" id="msgs">${msgs}</div>
+      <div class="composer"><textarea id="msg" rows="2" maxlength="2000" aria-label="${ai.draft || saved ? '바꿀 것' : '용도'}" placeholder="${ai.draft || saved ? (sm ? '예: 맞춤법 보기' : '예: 검토에서 성능도 봐 줘') : sm ? '예: 문서와 주석의 오타 고치기' : '예: React와 TypeScript로 만드는 웹 앱 개발'}">${esc(ai.input)}</textarea>
+        <div class="cbar">${sizePick()}<button type="button" class="send" id="send" aria-label="보내기"${making() ? ' disabled' : ''}>${I.up}</button></div></div></section>`; }
+  function lib() { const d = ai.draft, u = presets.filter(used), n = presets.filter(p => !used(p));
+    const item = (id, p, sub, un) => `<button type="button" class="pitem${un ? ' un' : ''}" aria-current="${ai.sel === id}" data-sel="${id}" data-preset-list="${id === 'draft' ? '' : un ? 'unused' : 'rotation'}">${face(FRAMES[p.frame].icon, { tiny: true, dim: un })}<b${id === 'draft' ? ' id="dname"' : ''}>${esc(p.name || '이름 없음')}</b><small>${Object.keys(p.cubes).map(k => ctile(k)).join('')}${sub}</small></button>`;
+    const row = (p, un) => item(p.id, p, `${frm(p.frame)}, ${p.ver}판`, un);
+    return `<aside class="lib" aria-label="프리셋 목록"><button type="button" class="btn" id="newp">${I.plus}새 프리셋</button>
+      ${d ? `<h3>${d.editId ? '고치는 중' : '만드는 중'}</h3>${item('draft', d, frm(d.frame))}` : ''}
+      ${presets.length ? `<h3 data-grp="use" data-preset-list="rotation">큐브 전환 목록<i>${u.length}</i></h3>${u.map(p => row(p)).join('') || '<p class="note" data-preset-list="rotation" style="padding:4px 10px">큐브 전환 목록이 비어 있어요. 보관함에서 프리셋을 추가할 수 있어요.</p>'}${n.length ? `<h3 data-grp="none" data-preset-list="unused">보관함<i>${n.length}</i></h3>${n.map(p => row(p, true)).join('')}` : ''}`
+        : '<h3>프리셋</h3><p class="note" style="padding:4px 10px">아직 없어요. 용도를 적으면 여기에 모여요.</p>'}</aside>`; }
+  const sampleVotes = new Map();
+  function voteButtons(id) {
+    const current = sampleVotes.get(id);
+    return ['up', 'down'].map(dir => {
+      const label = dir === 'up' ? '좋아요' : '싫어요';
+      const icon = `<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><g transform="rotate(${dir === 'up' ? 0 : 180} 10 10)"><rect x="2.5" y="8" width="3" height="9" rx="1"/><path d="M5.5 9c2.3-1.5 4-4 4.5-6.5 2.2 0 3 1.5 2.4 3.7L12 8h3.7a1.8 1.8 0 0 1 1.7 2.2l-1.2 5.3a2 2 0 0 1-2 1.5H9l-3.5-1"/></g></svg>`;
+      return `<button type="button" class="pickVote ${dir}" aria-label="${esc(id)} ${label}" aria-pressed="${current === dir}" data-vote="${dir}" data-vote-id="${esc(id)}"${current === 'down' && dir === 'up' ? ' disabled' : ''} title="${label} · 미리보기">${icon}${dir === 'up' ? Number(current === 'up') : ''}</button>`;
+    }).join('');
+  }
+  function sheet() { const p = obj(); if (!p) return `<aside class="sheet"><p class="note">왼쪽에서 새 프리셋을 시작하거나 저장한 프리셋을 고르세요.</p></aside>`;
+    const draft = ai.sel === 'draft', busy = draft && making(), nDone = draft ? Math.max(0, ai.prog - 1) : 4, si = Math.min(ai.stage, p.stages.length - 1), st = p.stages[si], shown = si < nDone, sm = isSmall(p);
+    const skills = st.skills.map(id => `<span class="chipx">${esc(id)}<small>${SKILLS.find(k => k.id === id)?.kind ?? ''}</small><button type="button" class="xb" aria-label="${esc(st.title)}에서 ${esc(id)} 빼기" data-rm-skill="${id}">${I.x}</button></span>`).join('');
+    const pick = ai.pick ? `<div class="pick" aria-label="스킬 선택 미리보기">${SKILLS.filter(k => !st.skills.includes(k.id)).map(k => `<div class="pickRow" data-disliked="${sampleVotes.get(k.id) === 'down'}"><button type="button" data-add-skill="${k.id}"${sampleVotes.get(k.id) === 'down' ? ' disabled' : ''}><b>${k.id}<small>${k.kind}</small></b><span>${esc(k.d)}</span>${k.need ? '<i class="tag warn">설치 필요</i>' : k.web ? '<i class="tag warn">웹에 나감</i>' : '<i></i>'}</button>${voteButtons(k.id)}</div>`).join('')}<a href="previews/skill-source-github.png" target="_blank" rel="noopener">GitHub 스타 필터 시안 보기</a></div>` : '';
+    return `<aside class="sheet" aria-label="프리셋">
+      <div class="sh">${face(FRAMES[p.frame].icon)}<div>${draft ? `<input class="tin" id="pname" maxlength="20" aria-label="프리셋 이름" value="${esc(p.name)}">` : `<p class="nm">${esc(p.name)}</p>`}<small>${draft ? '' : `<button type="button" class="btn sm ghost" data-rotation>${used(p) ? '보관함으로 이동' : '큐브 전환 목록에 추가'}</button>`}${frm(p.frame)}${draft ? '' : `<span>${p.ver}판, ${p.saved} 저장</span>`}</small></div>
+        ${draft ? `<button type="button" class="btn pri" id="save"${busy ? ' disabled' : ''}>${p.editId ? '고친 판 저장' : '저장'}</button>` : `<button type="button" class="btn" data-edit="${p.id}">고치기</button>`}</div>
+      <div class="blk"><h4>일하는 태도</h4><div class="chips">${p.pri.map(n => draft ? `<span class="chipx">${esc(n)}<button type="button" class="xb" aria-label="${esc(n)} 빼기" data-rm-pri="${esc(n)}">${I.x}</button></span>` : `<span class="chipx ro">${esc(n)}</span>`).join('')}${draft ? '<input class="tin" id="pri-add" maxlength="16" aria-label="일하는 태도 더하기" placeholder="더하고 Enter">' : ''}</div></div>
+      <div class="blk"><h4>과정</h4><div class="pipe" role="group" aria-label="과정">${p.stages.map((s, i) => `<button type="button" class="pn${i < nDone ? '' : ' wait'}" aria-pressed="${i === si}" data-stage="${i}"><span class="num">${i + 1}</span><b>${esc(s.title)}</b><small>${AGENT[s.access]}</small></button>`).join('')}</div>
+        ${shown ? `<div class="sd"><div class="sdh"><b>${esc(st.title)}</b><i class="tag">${st.access === 'read' ? '읽기만 해요' : '파일을 고쳐요'}</i><span>${AGENT[st.access]}가 맡아요</span></div>
+          ${sm ? `<div class="chips">${st.tasks.map((t, ti) => draft ? `<span class="chipx">${esc(t)}<button type="button" class="xb" aria-label="${esc(t)} 빼기" data-del-task="${ti}">${I.x}</button></span>` : `<span class="chipx ro">${esc(t)}</span>`).join('')}${draft ? '<input class="tin" id="kw-add" maxlength="16" aria-label="할 일 키워드 더하기" placeholder="더하고 Enter">' : ''}</div>`
+          : `<div class="tasks">${st.tasks.map((t, ti) => `<div class="task"><span class="n">${ti + 1}</span>${draft ? `<input class="tin" id="t-${si}-${ti}" maxlength="60" aria-label="${esc(st.title)} 할 일 ${ti + 1}" value="${esc(t)}" data-ti="${ti}"><button type="button" class="xb" aria-label="할 일 ${ti + 1} 지우기" data-del-task="${ti}">${I.x}</button>` : `<p>${esc(t)}</p>`}</div>`).join('')}
+            ${draft ? `<div class="task"><span class="n">＋</span><input class="tin" id="t-add" maxlength="60" aria-label="${esc(st.title)}에 할 일 더하기" placeholder="할 일을 적고 Enter"></div>` : ''}</div>`}
+          <div class="chips">${skills || '<span class="note">스킬 없음</span>'}<button type="button" class="addb" aria-expanded="${ai.pick}" id="pickb">스킬 넣기</button></div>${pick}</div>` : `<div class="sd" aria-busy="true"><p class="note">이 과정을 만들고 있어요.</p><div class="sk" aria-hidden="true"><i></i><i></i><i></i></div></div>`}</div>
+      ${busy ? '' : `<div class="blk"><h4>큐브에 담기</h4>${sm ? '' : `<div class="scope"><div class="seg" role="group" aria-label="담을 범위">${[['all', '전체 과정'], ...p.stages.map(s => [s.key, s.title])].map(([k, t]) => `<button type="button" aria-pressed="${ai.scope === k}" data-scope="${k}">${esc(t)}</button>`).join('')}</div></div>`}
+        <div class="load">${CUBES.map(c => `<button type="button" class="lc" aria-pressed="${!!p.cubes[c.n]}" aria-label="큐브 ${c.n}" data-load="${c.n}">${ctile(c.n)}<small>${p.cubes[c.n] ? esc(scopeName(p, p.cubes[c.n])) : (presets.find(x => x !== p && x.id !== p.editId && x.cubes[c.n]) ? '다른 프리셋' : '비어 있음')}</small></button>`).join('')}</div>
+        <p class="note">담으면 그 큐브의 프리셋과 실행 범위가 바뀌어요. 큐브에서 배정을 해제해도 전환 목록에 남아요.</p>${draft ? '' : `<div class="acts"><button type="button" class="btn sm ghost${ai.arm === p.id ? ' danger' : ''}" data-del="${p.id}">${ai.arm === p.id ? '한 번 더 누르면 지워요' : '프리셋 지우기'}</button></div>`}</div>`}
+    </aside>`; }
+
+  /* 설정 */
+  const swi = (k, label) => `<button type="button" class="sw" role="switch" aria-checked="${sw[k]}" aria-label="${label}" data-sw="${k}"></button>`;
+  const row = (a, small, ctl) => `<div class="row"><div><b>${a}</b>${small ? `<small>${small}</small>` : ''}</div><div class="ctl">${ctl}</div></div>`;
+  const val = t => `<span class="val">${t}</span>`;
+  const sgm = (k, opts) => `<div class="seg" role="group">${opts.map((t, i) => `<button type="button" aria-pressed="${seg[k] === i}" data-seg="${k}" data-i="${i}">${t}</button>`).join('')}</div>`;
+  const TPL = { 2: [['큐브 자리대로', '<rect x="1" y="1" width="26" height="26" rx="2"/><rect x="29" y="1" width="16" height="26" rx="2"/>'], ['반반', '<rect x="1" y="1" width="21" height="26" rx="2"/><rect x="24" y="1" width="21" height="26" rx="2"/>']],
+    3: [['왼쪽 크게', '<rect x="1" y="1" width="21" height="26" rx="2"/><rect x="24" y="1" width="21" height="12" rx="2"/><rect x="24" y="15" width="21" height="12" rx="2"/>'], ['세로 세 칸', '<rect x="1" y="1" width="13" height="26" rx="2"/><rect x="16.5" y="1" width="13" height="26" rx="2"/><rect x="32" y="1" width="13" height="26" rx="2"/>']],
+    4: [['네 칸', '<rect x="1" y="1" width="21" height="12" rx="2"/><rect x="24" y="1" width="21" height="12" rx="2"/><rect x="1" y="15" width="21" height="12" rx="2"/><rect x="24" y="15" width="21" height="12" rx="2"/>'], ['세로 네 칸', '<rect x="1" y="1" width="9.5" height="26" rx="2"/><rect x="12.5" y="1" width="9.5" height="26" rx="2"/><rect x="24" y="1" width="9.5" height="26" rx="2"/><rect x="35.5" y="1" width="9.5" height="26" rx="2"/>']] };
+  const tplRow = n => row(`창이 ${n}개일 때`, '', `<div class="tpl">${TPL[n].map(([t, g], i) => `<button type="button" aria-pressed="${tpl[n] === i}" data-tpl="${n}" data-i="${i}"><svg viewBox="0 0 46 28" aria-hidden="true">${g}</svg>${t}</button>`).join('')}</div>`);
+  // ChatGPT 계정: [설명, 단추가 바꿀 상태, 단추 글, 단추 모양]. 로그인은 브라우저의 OpenAI 페이지에서 하고, 앱은 토큰을 보이거나 적어 두지 않는다
+  const ACC = { off: ['연결하면 쓰고 있는 ChatGPT 요금제로 일해요. 로그인은 브라우저의 OpenAI 페이지에서 해요.', 'wait', '연결', ' pri'],
+    wait: ['브라우저에서 로그인을 기다리고 있어요<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>', 'off', '취소', ' ghost'],
+    on: ['Plus 요금제로 연결됐어요', 'off', '연결 끊기', ' ghost'],
+    none: ['이 PC에 Codex가 없어서 연결할 수 없어요. Codex를 깐 뒤 앱을 다시 열어 주세요.'] };
+  const accRow = () => { const [t, to, label, cls] = ACC[S.acc]; return row('ChatGPT 계정', t, to ? `<button type="button" class="btn sm${cls}" id="acc" data-acc="${to}">${label}</button>` : ''); };
+  // Anthropic API 키: 프리셋 초안을 만들 때만 쓴다. 저장한 키는 다시 보여 주지 않는다
+  const keyRow = () => S.key === 'on' ? row('Anthropic API 키', '저장돼 있어요.', '<button type="button" class="btn sm ghost" id="gk" data-key="off">지우기</button>')
+    : row('Anthropic API 키', '프리셋 초안을 만들 때 써요. 키는 이 PC의 보관함에만 둬요.', '<input type="password" class="keyin" id="gkin" placeholder="sk-ant-…" aria-label="Anthropic API 키" autocomplete="off"><button type="button" class="btn sm pri" id="gk" data-key="on">저장</button>');
+  const GROUPS = [
+    ['큐브 동작',() => '<h3>돌려서 고르기</h3>' + row('넘기는 간격', '조금 돌리면 · 많이 돌리면 · 세운 뒤 확정', val('1초 · 0.5초 · 1초')) + row('묶지 않을 앱', '고르기 바에 나오지 않아요', val('2개')) + row('항상 위 창은 건너뛰기', '', swi('top', '항상 위 창은 건너뛰기'))
+      + '<h3>놓고 들기</h3>' + row('놓아서 묶기', '화면에 보이는 창 자리에 놓으면 바로 묶어요', swi('drop', '놓아서 묶기')) + row('살짝 떴을 때 기다리기', '이 시간 안에 다시 닿으면 그대로 있어요', val('3초')) + row('큐브를 내렸을 때', '패드 밖으로 빼면 그 창을', sgm('lift', ['최소화', '닫기']))
+      + '<h3>화면 나누기</h3>' + tplRow(2) + tplRow(3) + tplRow(4)],
+    ['장치', () => '<h3>패드</h3>' + row('패드 LED 밝기', '100%보다 높일 수는 없어요', '<input type="range" id="r-pad" min="5" max="100" value="60" aria-label="패드 LED 밝기">') + row('큐브 윗면 밝기', '', '<input type="range" id="r-cube" min="5" max="100" value="80" aria-label="큐브 윗면 밝기">') + row('배터리 경고 기준', '이보다 낮으면 충전하라고 알려요', val('30%'))
+      + '<h3>등록한 큐브</h3>' + CUBES.map(c => row(`큐브 ${c.n}`, `등록 번호 ${c.slot}, ${stateOf(c).t}`, '<button type="button" class="btn sm ghost">등록 해제</button>')).join('')
+      + `<h3>장치 추가</h3><p class="note">큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 새 큐브를 더할 수 있어요.</p><ol class="steps3"><li><b>패드 연결</b>USB로 PC에 꽂아요</li><li><b>큐브 등록</b>등록할 큐브 하나만 켜요</li><li><b>자리 확인</b>패드에 올려 자리를 봐요</li></ol>`],
+    ['AI', () => '<h3>일을 맡는 AI</h3>' + row('과정을 맡는 AI', '모든 과정', val('GPT')) + accRow() + keyRow()
+      + '<h3>스킬</h3>' + row('스킬을 깔기 전에 묻기', '목록에 없는 스킬은 깔지 않아요', swi('ask', '스킬을 깔기 전에 묻기')) + row('웹에 나가는 도구 쓰기', '문서 읽기 같은 읽기 전용만', swi('web', '웹에 나가는 도구 쓰기')) + row('스킬 목록', '11월 24일에 받았어요', '<button type="button" class="btn sm">지금 받기</button>')],
+    ['앱', () => '<h3>화면</h3>' + row('화면 테마', '', sgm('theme', ['시스템', '밝게', '어둡게'])) + row('언어', '', val('한국어'))
+      + '<h3>시작과 종료</h3>' + row('PC를 켤 때 함께 시작', '', swi('boot', 'PC를 켤 때 함께 시작')) + row('창을 닫아도 트레이에 남기', '고르기 바와 알림은 계속 떠요', swi('tray', '창을 닫아도 트레이에 남기'))
+      + '<h3>기록</h3>' + row('사용 기록 모으기', '창 제목과 적은 글은 남기지 않아요', swi('log', '사용 기록 모으기'))],
+  ];
+  const settings = () => `<div class="set"><nav class="sg" aria-label="설정 묶음">${GROUPS.map(([t], i) => `<button type="button" aria-current="${S.sg === i}" data-sg="${i}">${t}</button>`).join('')}</nav><section class="sp"><h2>${GROUPS[S.sg][0]}</h2>${GROUPS[S.sg][1]()}</section></div>`;
+
+  /* 틀 */
+  const NAV = [['home', '지금'], ['ai', '프리셋'], ['set', '설정']];
+  const app = document.getElementById('app');
+  const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const miniStat = () => `<button type="button" class="mini" data-nav="home" aria-label="연결 상태 보기"><i class="p ${padOn() ? '' : 'lost'}"></i>${CUBES.map(c => `<i class="${stateOf(c).k}"></i>`).join('')}</button>`;
+  /* 움직임. 화면은 누를 때마다 통째로 다시 그려지므로, 그리기 전 모습을 적어 두었다가(snap) 그린 뒤에 달라진 것만 움직인다(move).
+     값은 디자인 스킬(ui-ux-pro-max)에 저장된 모션 표에서 왔다: 차례로 나타남 7번, 화면 바뀜 10번, 자리 옮김 12번, 끌림 3번.
+     다만 화면을 바꾸는 움직임은 표의 값보다 짧게 잡았다. 메뉴를 누르면 새 화면이 바로 나오고 0.25초 안에 다 자리 잡는다(기다리게 하면 불러오는 것처럼 느껴진다).
+     움직임 줄이기를 켠 사람에게는 아무것도 움직이지 않는다 */
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = Object.fromEntries(['p1o', 'back', 'io', 'eo', 'eio'].map(k => [k, getComputedStyle(document.documentElement).getPropertyValue('--' + k).trim()]));
+  const RISE = { opacity: 0, transform: 'translateY(8px)' }, BACK = { duration: 400, easing: EASE.back };
+  // 시작 모습만 주고 끝은 지금 모습에 맡긴다. 마우스를 올린 채로 끝나도 튀지 않는다
+  const from = (el, kf, o) => { if (!calm && el) el.animate([{ offset: 0, ...kf }], { duration: 300, easing: EASE.p1o, fill: 'backwards', ...o }); };
+  // 목록이 차례로 올라온다(0.16초, 0.01초 간격). 일곱째부터는 함께 올라와서 줄이 많아도 늦어지지 않는다
+  const each = (sel, o = {}, root = app) => root.querySelectorAll(sel).forEach((el, i) => from(el, RISE, { duration: 160, ...o, delay: (o.delay ?? 0) + Math.min(i, 6) * 10 }));
+  const view = () => app.querySelector('.homew, .aiv, .set');
+  const nth = el => [...el.parentNode.children].indexOf(el);
+  // 고른 것을 나타내는 조각: [묶음, 조각을 가진 것, 같은 묶음으로 볼 범위(0 어디서나, 1 같은 화면, 2 같은 쪽)]
+  const GLIDE = [['.tabs', '[aria-current="page"]', 0], ['.sg', '[aria-current="true"]', 1], ['.lib', '[aria-current="true"]', 1], ['.seg', '[aria-pressed="true"]', 2], ['.pipe', '[aria-pressed="true"] .num', 2], ['.mlist', '.now', 2]];
+  // 새로 생기면 나타나는 것: [무엇, 같은 것인지 가릴 값, 시작 모습, 시간과 가속, 움직일 곳]
+  const FRESH = [
+    ['.chipx', el => el.textContent, RISE],
+    ['.task', el => el.closest('.sd').querySelector('.sdh b').textContent + el.textContent, RISE],
+    ['.msgs > *, .sheet > *', nth, RISE],
+    ['.steps .done .mk', el => el.parentNode.querySelector('b').textContent, { transform: 'scale(.4)' }, BACK],
+    ['.lc[aria-pressed="true"], .tpl [aria-pressed="true"]', el => el.dataset.load ?? el.dataset.tpl + el.dataset.i, { transform: 'scale(.92)' }, BACK],
+    ['.cube, .node.cn', el => el.dataset.cube + el.querySelector('.face').innerHTML, { filter: 'brightness(2.2)' }, { duration: 500 }, el => el.querySelector('.face')],
+  ];
+  // 그리기 전 모습은 화면에서 재지만, 상태(어느 화면, 어느 쪽)는 그때 이미 바뀐 뒤다. 그래서 마지막으로 그린 때의 상태를 적어 두고 견준다
+  let drawn = null;
+  const scope = s => ['', s.view, [s.view, s.sg, s.sel, s.pop].join()];
+  function snap() { const s = drawn ?? {}, sc = scope(s), at = new Map(), had = new Set();
+    GLIDE.forEach(([box, host, lv]) => app.querySelectorAll(box).forEach((bx, i) => { const el = bx.querySelector(host); if (el) at.set(box + i + sc[lv], el.getBoundingClientRect()); }));
+    FRESH.forEach(([sel, key]) => app.querySelectorAll(sel).forEach(el => had.add(sel + key(el))));
+    return { at, had, ...s, first: !drawn }; }
+  function move(b, instant) { const now = { view: S.view, sg: S.sg, sel: ai.sel, pop: S.pop, toast: S.toast }; drawn = now; if (calm || instant) return;
+    const sc = scope(now), jobs = [], nav = b.first || b.view !== S.view || S.play, same = !nav && b.sg === S.sg && b.sel === ai.sel;
+    // 자리를 재는 일을 먼저 끝내고 움직임은 그 뒤에 한꺼번에 건다
+    GLIDE.forEach(([box, host, lv]) => app.querySelectorAll(box).forEach((bx, i) => { const el = bx.querySelector(host), a = b.at.get(box + i + sc[lv]); if (!el || !a) return;
+      const r = el.getBoundingClientRect(), dx = a.left + a.width / 2 - r.left - r.width / 2, dy = a.top + a.height / 2 - r.top - r.height / 2;
+      if (Math.abs(dx) + Math.abs(dy) > 1) jobs.push(() => el.animate([{ transform: `translate(${f2(dx)}px, ${f2(dy)}px) scale(${f2(a.width / r.width)}, ${f2(a.height / r.height)})` }, { transform: 'none' }], { duration: 300, easing: EASE.eo, pseudoElement: '::before' })); }));
+    if (same) FRESH.forEach(([sel, key, kf, o, to]) => { let n = 0; app.querySelectorAll(sel).forEach(el => { if (b.had.has(sel + key(el))) return; const delay = n++ * 30; jobs.push(() => from(to ? to(el) : el, kf, { ...o, delay })); }); });
+    // 화면이 바뀌면 새 화면이 바로 그려지고 0.14초에 또렷해지며 목록이 차례로 올라온다. 예전 화면이 나가기를 기다리지 않는다
+    if (nav && !b.first) jobs.push(() => from(view(), { opacity: 0, transform: 'translateY(4px)' }, { duration: 140 }));
+    if (nav) jobs.push(() => { each('.pside .prow, .prs .prow', { delay: S.play ? 200 : 0 }); each('.lib > *'); each('.msgs > *'); each('.sheet > *', { delay: 30 }); each('.sg button'); each('.sp > *'); });
+    else { if (b.sg !== S.sg) jobs.push(() => each('.sp > *')); if (b.sel !== ai.sel) jobs.push(() => { each('.msgs > *'); each('.sheet > *', { delay: 30 }); }); }
+    // 떠 있던 작은 창과 알림은 다시 그려도 새로 튀어나오지 않는다. 새로 뜬 작은 창은 줄이 차례로 올라온다
+    const pop = app.querySelector('.pop'), toast = app.querySelector('.toast');
+    if (pop && b.pop === S.pop) pop.style.animation = 'none'; else if (pop) jobs.push(() => each('.mrow, .wrow, .facts > *, .acts', { delay: 40 }, pop));
+    if (toast && b.toast === S.toast) toast.style.animation = 'none';
+    jobs.forEach(j => j()); }
+  // 테마 바꾸기는 예전 화면과 새 화면이 겹쳐 녹는다. 브라우저가 못 하면 바로 바꾼다
+  const fade = fn => { if (calm || !document.startViewTransition) return fn(); document.startViewTransition(fn); };
+  function show(opt = {}) { if (S.view !== 'home') S.presetTarget = null; clearTimeout(hovT); hovEl = null;
+    const keep = id => document.getElementById(id)?.scrollTop ?? 0, mt = keep('msgs'), was = snap();
+    // 돌아가는 움직임(도는 고리, 쓸고 지나가는 빛, 뛰는 점)이 다시 그려도 박자를 잃지 않게 시작 시각을 맞춘다
+    app.style.setProperty('--t', -Math.round(performance.now()) + 'ms');
+    app.innerHTML = `<div class="tb"><div class="brand">${I.logo}<span>CUBE SPACE</span></div>
+        <nav class="tabs" aria-label="화면">${NAV.map(([id, t]) => `<button type="button"${S.view === id ? ' aria-current="page"' : ''} data-nav="${id}">${t}</button>`).join('')}</nav>
+        <div class="tools">${S.view === 'home' ? '' : miniStat()}<button type="button" class="tool" id="theme" aria-label="${isDark() ? '밝게 보기' : '어둡게 보기'}">${isDark() ? I.sun : I.moon}</button><span class="wc" aria-hidden="true">${I.wc}</span></div></div>
+      ${S.view === 'home' ? home() : S.view === 'ai' ? `<div class="aiv">${lib()}${talk()}${sheet()}</div>` : settings()}
+      ${S.pop && S.view === 'home' ? `<div class="pop${S.pop === 'pc' ? ' wide' : ''}" role="dialog" aria-label="장치 정보">${popHtml(S.pop)}</div>` : ''}${S.toast ? `<div class="toast" role="status">${esc(S.toast)}</div>` : ''}`;
+    if (S.view === 'home') { fit(); drawWire(); placePop(); if (S.pop) document.querySelectorAll(`[data-cube="${S.pop}"], .node[data-dev="${S.pop}"]`).forEach(e => e.classList.add('sel')); }
+    const m = document.getElementById('msgs'); if (m) m.scrollTop = opt.bottom ? 1e6 : mt;
+    if (opt.focus) document.getElementById(opt.focus)?.focus();
+    move(was, opt.instant);
+    if (S.play) setTimeout(() => document.getElementById('home')?.classList.remove('play'), 1800);
+    S.play = false;
+    // 켜져 있는 AI 창도 함께 맞춘다(프리셋의 스킬이나 큐브에 담은 것이 바뀌었을 수 있다)
+    drawAll();
+  }
+  // 패드 실물 폭에서 축척을 잡는다(1 mm가 몇 px인지). 좁으면 한 열로 쌓는다
+  // 책상 판의 축척(1 mm가 몇 px인지)을 판의 안쪽 폭에서 잡는다. 가로로 패드 223, 틈 22, 도크 143.8, 책상 위 큐브가 놓인다. 좁으면 패드만 한 줄에 두고 나머지를 아래로 내린다
+  function fit() { const h = document.getElementById('home'), d = document.getElementById('deskp'); if (!h || !d) return;
+    const cs = getComputedStyle(d), inner = d.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), cols = Math.ceil(CUBES.filter(c => c.at === 'desk').length / 2);
+    const all = 223 + 22 + 143.8 + (cols ? 22 + cols * 35.8 + (cols - 1) * 8.6 : 0), narrow = inner < 600;
+    d.classList.toggle('narrow', narrow);
+    h.style.setProperty('--mm', Math.max(1.05, Math.min(2.05, inner / (narrow ? 223 : all))).toFixed(3) + 'px'); }
+  let lastW = 0;
+  new ResizeObserver(() => { const w = app.clientWidth; if (w === lastW) return; lastW = w; requestAnimationFrame(() => { if (S.view === 'home') { fit(); drawWire(); placePop(); } }); }).observe(app);
+
+  function send(text) { const t = text.trim(); if (!t || making()) return; ai.input = ''; ai.pick = false;
+    if (ai.sel !== 'draft') { const p = obj(); if (p) startEdit(p); }
+    if (ai.draft) { const d = ai.draft, i = d.stages.findIndex(s => t.includes(s.title)); ai.msgs.push({ who: 'u', t });
+      if (isSmall(d)) { const ks = d.stages[0].tasks, k = t.slice(0, 16); if (!ks.includes(k)) ks.push(k); ai.stage = 0; ai.msgs.push({ who: 'a', t: '할 일 키워드로 넣었어요. 오른쪽에서 뺄 수 있어요.' }); }
+      else if (i >= 0) { d.stages[i].tasks.push(t.slice(0, 60)); ai.stage = i; ai.msgs.push({ who: 'a', t: `${d.stages[i].title} 과정에 한 줄로 넣었어요. 오른쪽에서 문장을 다듬거나 지울 수 있어요.` }); }
+      else { d.pri.push(t.slice(0, 16)); ai.msgs.push({ who: 'a', t: '어느 과정인지 없어서 일하는 태도에 넣었어요. 기획, 검토처럼 과정 이름을 넣어 적으면 그 과정의 할 일이 돼요.' }); }
+      return show({ bottom: true, focus: 'msg' }); }
+    ai.msgs.push({ who: 'u', t }, { who: 'a', kind: 'draft' }); ai.draft = match(t, ai.size === 'small'); ai.prog = 0; ai.stage = 0; ai.sel = 'draft';
+    const tick = () => { ai.prog++; if (ai.prog >= 2) ai.stage = ai.prog - 2; if (S.view === 'ai') show({ bottom: true }); if (making()) timer = setTimeout(tick, 750); };
+    show({ bottom: true }); timer = setTimeout(tick, 750);
+  }
+  function startEdit(p) { clearTimeout(timer); const { id, ver, saved, ...rest } = p; ai.draft = { ...JSON.parse(JSON.stringify(rest)), editId: id, originalCubes: { ...p.cubes } }; ai.prog = 5; ai.sel = 'draft'; ai.pick = false;
+    ai.msgs = [{ who: 'a', t: `‘${p.name}’ ${ver}판을 불러왔어요. 바꿀 것을 적거나 오른쪽에서 고친 뒤 저장하면 ${ver + 1}판이 돼요.` }]; }
+  function save() { const d = ai.draft; if (!d || making()) return;
+    const name = d.name.trim() || '이름 없는 프리셋', { editId, originalCubes = {}, cubes, ...rest } = d;
+    let p = presets.find(x => x.id === editId);
+    if (p) Object.assign(p, rest, { name, ver: p.ver + 1, saved: '방금' }); else presets.unshift(p = { ...rest, cubes: {}, inRotation: true, name, id: 'p' + ++seq, ver: 1, saved: '방금' });
+    // 고치는 동안 홈에서 바꾼 배정을 보존하려고 초안에서 바꾼 큐브만 반영한다.
+    const cs = [];
+    for (const { n } of CUBES) {
+      if (cubes[n] === originalCubes[n]) continue;
+      if (cubes[n]) { assignPreset(n, p, cubes[n]); cs.push(n); }
+      else delete p.cubes[n];
+    }
+    ai.draft = null; ai.msgs = [{ who: 'a', t: GREET }]; ai.sel = p.id; ai.pick = false; ai.size = 'big';
+    say(cs.length ? `‘${name}’ 프리셋을 저장하고 큐브 ${cs.join(', ')}에 담았어요` : `‘${name}’ 프리셋을 저장했어요`); show(); }
+  // 계정 상태를 바꾸고 시안 밖 단추의 눌림을 맞춘다. 연결을 누르면 브라우저 로그인을 기다리다가 잠시 뒤 연결된다(견본)
+  function setKey(k) { S.key = k; S.toast = ''; document.querySelectorAll('#scn [data-key]').forEach(x => x.setAttribute('aria-pressed', x.dataset.key === k)); }
+  function setAcc(k) { clearTimeout(accT); S.acc = k; S.toast = ''; document.querySelectorAll('#scn [data-acc]').forEach(x => x.setAttribute('aria-pressed', x.dataset.acc === (k === 'wait' ? 'off' : k)));
+    if (k === 'wait') accT = setTimeout(() => { const f = document.activeElement?.id === 'acc'; setAcc('on'); if (S.view === 'set') { say('ChatGPT 계정을 연결했어요'); show(f ? { focus: 'acc' } : {}); } }, 2400);
+    drawAll(); }
+
+  function finishPresetPick() {
+    const target = S.presetTarget;
+    S.presetTarget = null;
+    show();
+    app.querySelector(`.node[data-dev="${target}"]`)?.focus();
+  }
+  app.addEventListener('click', e => { const q = s => e.target.closest(s); let el;
+    if (ai.menu && !q('#szb, .szm')) ai.menu = false;
+    if (q('#theme')) return fade(() => { document.documentElement.dataset.theme = isDark() ? 'light' : 'dark'; seg.theme = isDark() ? 2 : 1; show(); });
+    // 메뉴를 바꾸면 기다림 없이 바로 그린다. 첫 화면의 긴 장면은 앱을 열 때와 상황이 바뀔 때만 보여 주고, 메뉴로 돌아올 때는 다시 틀지 않는다
+    if ((el = q('[data-nav]'))) { S.presetTarget = null; S.view = el.dataset.nav; S.pop = null; S.toast = ''; return show(); }
+    if ((el = q('[data-goto]'))) { S.view = el.dataset.goto; if (el.dataset.sgo) S.sg = +el.dataset.sgo; S.pop = null; return show(); }
+    if (q('[data-close]')) { S.pop = null; return show(); }
+    // 패드 위 큐브가 AI 모드에 들어가면 그 큐브의 AI 창이 제 칸에 켜진다(다른 큐브의 창은 그대로). 창 모드로 돌아가면 그 큐브의 AI 창만 닫힌다
+    if ((el = q('[data-mode]'))) { const c = cube(el.dataset.c); c.mode = el.dataset.mode;
+      if (c.mode === 'ai' && c.at === 'pad' && padOn()) { S.pop = null; openAiw(c.n); } else closeAiw(c.n);
+      return show(); }
+    if ((el = q('[data-find]'))) { const c = cube(el.dataset.find), k = stateOf(c).k;
+      if (k === 'lost' || k === 'unk') say(`큐브 ${c.n}와 연결이 끊겨 있어 찾을 수 없어요`); else { S.finding = c.n; say(`큐브 ${c.n}의 윗면이 깜빡여요`); clearTimeout(findT); findT = setTimeout(() => { S.finding = null; if (S.view === 'home') show(); }, 2300); }
+      return show(); }
+    if ((el = q('[data-pick-for]'))) {
+      S.presetTarget = el.dataset.pickFor;
+      S.expandedPreset = null;
+      S.pop = null;
+      show();
+      const active = app.querySelector(`.pside [data-cubes~="${S.presetTarget}"]`);
+      (active ?? app.querySelector('.pside [data-preset], .pside .pnone button'))?.focus();
+      return;
+    }
+    if (q('[data-cancel-preset]')) return finishPresetPick();
+    if (S.presetTarget && (el = q('[data-preset]'))) {
+      const id = el.dataset.preset;
+      S.expandedPreset = S.expandedPreset === id ? null : id;
+      show();
+      app.querySelector(`.pside [data-preset="${id}"]`)?.focus();
+      return;
+    }
+    if (S.presetTarget && (el = q('[data-home-scope]'))) {
+      const p = presets.find(x => x.id === S.expandedPreset), n = S.presetTarget;
+      assignPreset(n, p, el.dataset.homeScope);
+      say(`큐브 ${n}에 ‘${p.name}’ 프리셋을 담았어요. 범위는 ${scopeName(p, el.dataset.homeScope)}`);
+      return finishPresetPick();
+    }
+    if ((el = q('[data-preset]'))) { S.view = 'ai'; S.pop = null; ai.sel = el.dataset.preset; ai.pick = false; ai.arm = null; ai.stage = 0; return show({ instant: true }); }
+    if (S.view === 'home') { if (q('[data-vact]')) { say('시스템 설정의 손쉬운 사용 화면이 열려요'); return show(); }
+      if ((el = q('[data-dev]'))) { S.presetTarget = null; S.pop = S.pop === el.dataset.dev && !q('.cube:not(.node)') ? null : el.dataset.dev; return show(); }
+      if (S.pop && !q('.pop')) { S.pop = null; return show(); } return; }
+    if (S.view === 'set') { if ((el = q('[data-sg]'))) S.sg = +el.dataset.sg;
+      // 스위치는 다시 그리지 않고 그 자리에서 바꾼다. 손잡이가 미끄러지는 것이 보인다
+      else if ((el = q('[data-sw]'))) { el.setAttribute('aria-checked', sw[el.dataset.sw] = !sw[el.dataset.sw]); drawAll(); return; }
+      else if ((el = q('[data-tpl]'))) tpl[el.dataset.tpl] = +el.dataset.i;
+      else if ((el = q('[data-seg]'))) { const { seg: k, i } = el.dataset; if (k !== 'theme') seg[k] = +i;
+        else return fade(() => { seg.theme = +i; const v = ['', 'light', 'dark'][+i]; if (v) document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme; show(); }); }
+      else if ((el = q('[data-acc]'))) { setAcc(el.dataset.acc); return show({ focus: 'acc' }); }
+      else if ((el = q('[data-key]'))) { if (el.dataset.key === 'on' && !document.getElementById('gkin')?.value.trim()) { say('키를 넣어 주세요'); return show({ focus: 'gkin' }); }
+        setKey(el.dataset.key); say(el.dataset.key === 'on' ? '키를 저장했어요' : '키를 지웠어요'); return show({ focus: 'gk' }); }
+      else return; return show(); }
+    if (q('[data-keygo]')) { S.view = 'set'; S.sg = 2; return show(); }
+    const p = obj(), st = p?.stages[Math.min(ai.stage, p.stages.length - 1)];
+    if (q('#send')) return send(document.getElementById('msg').value);
+    if ((el = q('[data-ex]'))) return send(SAMPLES[+el.dataset.ex].purpose);
+    if (q('#szb')) { ai.menu = !ai.menu; return show({ focus: ai.menu ? 'sz-' + ai.size : 'szb' }); }
+    if ((el = q('[data-size]'))) { ai.size = el.dataset.size; ai.menu = false; return show({ focus: 'msg' }); }
+    if (q('#save')) return save();
+    if (q('#newp')) { clearTimeout(timer); ai.msgs = [{ who: 'a', t: GREET }]; ai.draft = null; ai.prog = 5; ai.pick = false; ai.input = ''; ai.sel = 'draft'; ai.size = 'big'; return show({ focus: 'msg' }); }
+    if ((el = q('[data-sel]'))) { ai.sel = el.dataset.sel; ai.pick = false; ai.arm = null; ai.stage = 0; return show(); }
+    if ((el = q('[data-stage]'))) { ai.stage = +el.dataset.stage; ai.pick = false; return show(); }
+    if ((el = q('[data-edit]'))) { startEdit(presets.find(x => x.id === el.dataset.edit)); return show({ focus: 'msg' }); }
+    if (p?.id && q('[data-rotation]')) { movePreset(p, !used(p)); return show(); }
+    if ((el = q('[data-del]'))) { const id = el.dataset.del; if (ai.arm !== id) ai.arm = id; else { const i = presets.findIndex(x => x.id === id), [d] = presets.splice(i, 1); ai.arm = null; ai.sel = ai.draft ? 'draft' : presets[0]?.id ?? 'draft'; say(`‘${d.name}’ 프리셋을 지웠어요. 담았던 큐브에서도 빠져요`); } return show(); }
+    if (!p || !st) return;
+    if (q('#pickb')) { ai.pick = !ai.pick; return show(); }
+    if ((el = q('[data-vote]'))) { const id = el.dataset.voteId, dir = el.dataset.vote; if (sampleVotes.get(id) === dir) sampleVotes.delete(id); else sampleVotes.set(id, dir); return show(); }
+    if ((el = q('[data-add-skill]'))) { const k = SKILLS.find(x => x.id === el.dataset.addSkill); st.skills.push(k.id); ai.pick = false; bump(p); if (k.need && !p.id) say('아직 안 깔린 스킬이에요. 큐브에 올릴 때 설치를 물어요'); return show(); }
+    if ((el = q('[data-rm-skill]'))) { st.skills = st.skills.filter(id => id !== el.dataset.rmSkill); bump(p); return show(); }
+    if ((el = q('[data-del-task]'))) { st.tasks.splice(+el.dataset.delTask, 1); return show(); }
+    if ((el = q('[data-rm-pri]'))) { p.pri = p.pri.filter(n => n !== el.dataset.rmPri); return show(); }
+    if ((el = q('[data-scope]'))) { ai.scope = el.dataset.scope; return show(); }
+    if ((el = q('[data-load]'))) { const n = el.dataset.load;
+      const scope = p.stages.some(st => st.key === ai.scope) ? ai.scope : 'all';
+      if (p.cubes[n] === scope) {
+        delete p.cubes[n];
+        if (p.id) say(`큐브 ${n}에서 ‘${p.name}’ 프리셋을 뺐어요`);
+      } else if (p.id) {
+        assignPreset(n, p, scope);
+        say(`큐브 ${n}에 ‘${p.name}’ 프리셋을 담았어요. 범위는 ${scopeName(p, scope)}`);
+      } else p.cubes[n] = scope;
+      return show(); }
+  });
+  app.addEventListener('change', e => { const t = e.target; if (t.dataset.ti === undefined || !ai.draft) return; const st = ai.draft.stages[Math.min(ai.stage, 3)], v = t.value.trim(); if (v) st.tasks[+t.dataset.ti] = v; else t.value = st.tasks[+t.dataset.ti]; });
+  app.addEventListener('input', e => { const t = e.target; if (t.id === 'msg') ai.input = t.value; else if (t.id === 'pname' && ai.draft) { ai.draft.name = t.value; const b = document.getElementById('dname'); if (b) b.textContent = t.value || '이름 없음'; } });
+  app.addEventListener('keydown', e => {
+    // 작업 크기 목록: Esc로 닫고 위아래 화살표로 줄을 옮긴다
+    if (ai.menu && e.key === 'Escape') { ai.menu = false; return show({ focus: 'szb' }); }
+    if (ai.menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const its = [...app.querySelectorAll('.szm button')], i = its.indexOf(document.activeElement); return its[(i + (e.key === 'ArrowDown' ? 1 : its.length - 1)) % its.length]?.focus(); }
+    if (e.key === 'Escape' && S.presetTarget) return finishPresetPick();
+    if (e.key === 'Escape' && S.pop) { S.pop = null; return show(); } if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; const t = e.target, d = ai.draft;
+    if (t.id === 'msg') { if (e.shiftKey) return; e.preventDefault(); send(t.value); }
+    else if (t.id === 't-add' && d) { const v = t.value.trim(); if (v) { d.stages[Math.min(ai.stage, 3)].tasks.push(v); show({ focus: 't-add' }); } }
+    else if (t.id === 'pri-add' && d) { const v = t.value.trim(); if (v && !d.pri.includes(v)) { d.pri.push(v); show({ focus: 'pri-add' }); } }
+    else if (t.id === 'kw-add' && d) { const v = t.value.trim(), ks = d.stages[0].tasks; if (v && !ks.includes(v)) { ks.push(v); show({ focus: 'kw-add' }); } }
+    else if (t.classList.contains('tin')) t.blur(); });
+  // 같은 큐브를 가리키는 것들(연결 줄, 책상 판의 큐브, 그 큐브에 담긴 프리셋)이 함께 밝아진다
+  const hot = (n, on) => { document.querySelectorAll(`[data-cube="${n}"]`).forEach(x => x.classList.toggle('hot', on)); document.querySelectorAll('.prow').forEach(x => { if (x.dataset.cubes.split(' ').includes(n)) x.classList.toggle('hot', on); }); };
+  const hotP = (el, on) => el.dataset.cubes.split(' ').filter(Boolean).forEach(n => document.querySelectorAll(`[data-cube="${n}"]`).forEach(x => x.classList.toggle('hot', on)));
+  const isCube = el => el.matches('.cube, .node.cn');
+  const arm = el => { if (hovEl !== el) { clearTimeout(hovT); hovEl = el; hovT = setTimeout(() => { if (hovEl === el && el.isConnected) showHov(el); }, 130); } };
+  app.addEventListener('mouseover', e => { if (drag?.on) return; const pe = e.target.closest('[data-preset]'); if (pe) { hotP(pe, true); return arm(pe); }
+    const el = e.target.closest('[data-cube]'); if (!el) return; hot(el.dataset.cube, true); if (isCube(el)) arm(el); });
+  app.addEventListener('mouseout', e => { const pe = e.target.closest('[data-preset]'); if (pe) { if (pe.contains(e.relatedTarget)) return; hotP(pe, false); if (hovEl === pe) hideHov(); return; }
+    const el = e.target.closest('[data-cube]'); if (!el || el.contains(e.relatedTarget)) return; hot(el.dataset.cube, false); if (hovEl === el) hideHov(); });
+  app.addEventListener('focusin', e => { const el = e.target.closest('[data-preset], [data-cube]'); if (el && (el.dataset.preset || isCube(el)) && el.matches(':focus-visible')) { hovEl = el; showHov(el); } });
+  app.addEventListener('focusout', e => { if (hovEl && e.target === hovEl) hideHov(); });
+  // 끌림: 보내기 단추가 가까이 온 마우스 쪽으로 거리의 0.3배만큼 따라오고, 떠나면 출렁이며 제자리로 돌아간다(저장된 값 elastic.out(1, 0.4)를 스물한 점으로 옮김). 한 화면에 하나만 쓴다
+  const SPRING = Array.from({ length: 21 }, (_, i) => i === 20 ? 1 : 2 ** (-i / 2) * Math.sin((i / 20 - .1) * Math.PI * 5) + 1);
+  let pull = null, cx = 0, cy = 0, px = 0, py = 0;
+  const free = () => { if (!pull) return; const x = px, y = py; if (pull.isConnected) { pull.style.translate = ''; pull.animate(SPRING.map(k => ({ translate: `${f2(x * (1 - k))}px ${f2(y * (1 - k))}px` })), 450); } pull = null; };
+  app.addEventListener('pointermove', e => { const s = calm ? null : e.target.closest('.send:not(:disabled)'); if (!s) return free();
+    if (pull !== s) { free(); pull = s; const r = s.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+    px = (e.clientX - cx) * .3; py = (e.clientY - cy) * .3; s.style.translate = `${f2(px)}px ${f2(py)}px`; });
+  app.addEventListener('pointerleave', free);
+
+  /* 꾹 눌러 끌기: 프리셋 줄(프리셋 화면의 목록, 첫 화면의 프리셋 바)을 0.35초 누르고 있으면 줄이 떠오르고 놓을 자리가 나타난다.
+     큐브 글자(첫 화면에서는 그림의 큐브도)에 놓으면 그 큐브가 맡은 프리셋을 전체 과정으로 교체하고, 쓰지 않는 쪽에 놓으면 모든 큐브에서 빠진다.
+     누르자마자 움직이면 끌기가 아니고, 짧게 누르면 예전처럼 그 프리셋이 열린다. 끄는 중 Esc는 그만두기 */
+  const DRAG = '.lib .pitem:not([data-sel="draft"]), .pside .prow[data-preset]';
+  let drag = null, pressT, skipClick = false;
+  const dragEnd = () => { clearTimeout(pressT); if (!drag) return; drag.marker?.removeAttribute("data-insert-edge"); drag.ghost?.remove(); drag.empty?.remove();
+    document.querySelectorAll('.dover').forEach(x => x.classList.remove('dover')); drag.src.classList.remove('press', 'dsrc'); drag = null; };
+  // 끌려오는 줄은 마우스 아래쪽에 둔다(놓을 큐브 글자를 가리지 않게)
+  const dragAt = (x, y) => { const d = drag; d.ghost.style.translate = `${x + 10}px ${y + 16}px`; document.querySelectorAll('.dover').forEach(el => el.classList.remove('dover'));
+    const t = document.elementFromPoint(x, y), cu = S.view === 'home' && t?.closest('.cube[data-cube], .node.cn[data-cube]');
+    const divider = t?.closest('.pside,.lib')?.querySelector('[data-grp="none"]');
+    const list = t?.closest('[data-preset-list]')?.dataset.presetList || (divider && (y < divider.getBoundingClientRect().top ? 'rotation' : 'unused'));
+    const panel = d.src.closest('.pside,.lib');
+    d.marker?.removeAttribute('data-insert-edge');
+    d.to = cu ? { cube: cu.dataset.cube } : null;
+    if (list && !cu) {
+      const rows = [...panel.querySelectorAll(DRAG)].filter(el => el !== d.src && el.closest('[data-preset-list]').dataset.presetList === list);
+      const bounds = el => (el.closest('li') || el).getBoundingClientRect();
+      const before = rows.find(el => { const r = bounds(el); return y < r.top + r.height / 2; });
+      const anchor = before || rows.at(-1);
+      d.marker = anchor ? anchor.closest('li') || anchor : panel.querySelector('[data-grp="' + (list === 'rotation' ? 'use' : 'none') + '"]');
+      d.marker.dataset.insertEdge = before ? 'before' : 'after';
+      d.to = { list, before: before?.dataset.sel ?? before?.dataset.preset };
+    }
+    if (cu) cu.classList.add('dover'); };
+  const dragStart = () => { clearTimeout(pressT); const d = drag, p = d.p, box = d.src.closest('.lib, .pscroll'); d.on = true; skipClick = true; hideHov(); d.src.classList.remove('press'); d.src.classList.add('dsrc');
+    d.ghost = document.createElement('div'); d.ghost.className = 'dghost'; d.ghost.innerHTML = `<span>${face(FRAMES[p.frame].icon, { tiny: true })}${esc(p.name)}</span>`; document.body.appendChild(d.ghost);
+    if (!box.querySelector('[data-grp="none"]')) {
+      const h = d.empty = document.createElement(box.matches('.lib') ? 'h3' : 'div');
+      h.className = 'psh un'; h.dataset.grp = 'none'; h.dataset.presetList = 'unused'; h.innerHTML = '보관함<i>0</i>'; box.append(h);
+    }
+    dragAt(d.x, d.y); };
+  const drop = (p, to) => { if (!to) return;
+    if (to.list) {
+      const rotation = to.list === 'rotation';
+      if (used(p) !== rotation) movePreset(p, rotation);
+      presets.splice(presets.indexOf(p), 1);
+      const index = to.before ? presets.findIndex(item => item.id === to.before) : presets.length;
+      presets.splice(index, 0, p); say(`‘${p.name}’ 프리셋을 ${to.list === 'rotation' ? '큐브 전환 목록' : '보관함'}으로 옮겼어요`); }
+    else { assignPreset(to.cube, p, 'all'); say(`큐브 ${to.cube}에 ‘${p.name}’ 프리셋을 담았어요${isSmall(p) ? '' : '. 범위는 전체 과정'}`); }
+    show(); from(app.querySelector(`.lib [data-sel="${p.id}"], .pside [data-preset="${p.id}"]`), { opacity: 0, transform: 'scale(.94)' }, BACK); };
+  app.addEventListener('pointerdown', e => { if (e.button !== 0) return; dragEnd(); const src = e.target.closest(DRAG), p = src && presets.find(x => x.id === (src.dataset.sel ?? src.dataset.preset)); if (!p) return;
+    drag = { src, p, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, on: false }; src.classList.add('press'); pressT = setTimeout(dragStart, 350); });
+  document.addEventListener('pointermove', e => { const d = drag; if (!d) return; d.x = e.clientX; d.y = e.clientY; if (d.on) dragAt(d.x, d.y); else if (Math.hypot(d.x - d.x0, d.y - d.y0) > 8) { if (e.pointerType === 'touch') dragEnd(); else dragStart(); } });
+  // 끌고 난 뒤 손을 떼면 따라오는 누름은 삼킨다(끈 줄이 열리지 않게)
+  document.addEventListener('pointerup', e => { const d = drag; if (d?.on) dragAt(e.clientX, e.clientY); dragEnd(); if (d?.on) drop(d.p, d.to); if (skipClick) setTimeout(() => { skipClick = false; }); });
+  document.addEventListener('pointercancel', dragEnd);
+  // 뜬 목록(작업 크기, AI 창의 스킬)은 바깥을 누르면 닫힌다
+  document.addEventListener('pointerdown', e => {
+    if (ai.menu && !e.target.closest('#szb, .szm')) { ai.menu = false; document.querySelector('.szm')?.remove(); document.getElementById('szb')?.setAttribute('aria-expanded', 'false'); }
+    for (const n in AIW) { const el = winOfCube(n); if (AIW[n].sk && !(el?.contains(e.target) && e.target.closest('.skb, .skm'))) { AIW[n].sk = false; el?.querySelector('.skm')?.remove(); el?.querySelector('.skb')?.setAttribute('aria-expanded', 'false'); } } }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drag) dragEnd(); });
+  app.addEventListener('click', e => { if (!skipClick) return; skipClick = false; e.stopImmediatePropagation(); e.preventDefault(); }, true);
+  app.addEventListener('dragstart', e => e.preventDefault());
+
+  /* AI 창. 패드 위 큐브가 AI 모드에 들어가면 켜진다. 그 큐브가 지금 고른 프리셋을, 담은 범위만큼 GPT가 맡는다. 일하는 모습은 중간 말, 한 일, 마지막 답이 차례로 쌓이는 흐름이고, 일하는 동안에는 보내기 자리가 멈추기가 된다.
+     흐름의 내용은 견본이다(0.7초에 하나). 계정이 연결돼 있지 않거나 담은 프리셋이 없으면 그렇게 알리고 갈 곳을 준다 */
+  // AI 창은 큐브마다 하나다. AIW는 큐브 글자 → 그 큐브 창의 상태(st 막 켜짐 · 일하는 중 · 끝남 · 멈춤, si 과정 차례, prog 흐름에서 끝난 수, task 시킨 일, input 입력칸 글, sk 스킬 목록, t 타이머)
+  const aiws = document.getElementById('aiws'), AIW = {};
+  const winOfCube = n => aiws.querySelector(`.aiw[data-c="${n}"]`);
+  const drawAll = () => Object.keys(AIW).forEach(n => drawAiw(n));
+  // 시안 밖 'AI 창' 단추의 눌림: 창이 없으면 닫힘, 켜진 창이 모두 같은 상태면 그 상태
+  const syncAiw = () => { const st = [...new Set(Object.values(AIW).map(w => w.err ? 'fail' : w.ask ? 'ask' : w.st))], now = !st.length ? 'off' : st.length === 1 ? st[0] : '';
+    document.querySelectorAll('#scn [data-aiw]').forEach(x => x.setAttribute('aria-pressed', x.dataset.aiw === now)); };
+  const TASK = { dev: '로그인 화면에 비밀번호 보기 단추 넣기', lecture: '3주차 강의를 슬라이드로 만들기', quick: 'README의 오타 고치기' };
+  // 스킬을 쓸 수 있는지: 아직 받지 않았으면 need, 웹에 나가는 것인데 설정에서 꺼 두었으면 web, 그 밖에는 ok
+  const skState = id => { const k = SKILLS.find(x => x.id === id); return k?.need ? 'need' : k?.web && !sw.web ? 'web' : 'ok'; };
+  // 견본: 과정 하나가 도는 동안 오는 것을 실제 차례대로 만든다. 차례는 Codex 서버 모드를 돌려 본 기록에서 왔다: 중간 말 → 한 일 → 중간 말 → 한 일 → 마지막 답.
+  // a는 읽기만 하는 일(목록 · 읽기 · 찾기), w는 파일을 고치는 과정에서 더 나오는 일(고침 · 실행), mid는 중간 말, end는 마지막 답의 줄
+  const FLOW = {
+    dev: { a: [['list', 'src/pages'], ['read', 'src/pages/Login.tsx'], ['find', 'password', 'src'], ['read', 'src/pages/Login.test.tsx']], w: [['edit', 'src/pages/Login.tsx', '+14 −2'], ['run', 'pnpm test Login']],
+      mid: '로그인 화면은 Login.tsx 하나예요. 테스트가 어떻게 짜여 있는지 볼게요.', end: ['비밀번호 보기 단추는 입력칸 오른쪽 끝에 둬요.', '고칠 파일은 Login.tsx와 Login.test.tsx 둘이에요.', '테스트는 지금 있는 것과 같은 모양으로 더해요.'] },
+    lecture: { a: [['list', '3주차'], ['read', '강의계획서.md'], ['find', '출처', '3주차'], ['read', '3주차/메모.md']], w: [['edit', '3주차/슬라이드.md', '+86'], ['run', 'npx marp 3주차/슬라이드.md']],
+      mid: '3주차 목표와 메모를 읽었어요. 근거 자료를 확인할게요.', end: ['3주차는 장 여덟으로 나눠요.', '장마다 내용은 한 가지만 담아요.', '출처가 없는 주장 둘을 표시했어요.'] },
+    quick: { a: [['list', '.'], ['read', 'README.md'], ['find', 'teh', 'docs']], w: [['edit', 'README.md', '+3 −3']],
+      mid: 'README.md에서 고칠 곳을 찾았어요.', end: ['README.md에서 오타 세 곳을 고쳤어요.', '뜻이 바뀐 문장은 없어요.'] },
+  };
+  // 직접 부른 스킬($이름)은 첫 말 바로 뒤에 읽고, 나머지 쓸 수 있는 스킬은 일하다가(중간 말 뒤에) 스스로 불러 읽는다. 못 쓰는 스킬은 흐름에 나오지 않는다
+  const flowOf = (p, st, task) => { const F = FLOW[p.frame] ?? FLOW.dev, ok = st.skills.filter(id => skState(id) === 'ok'), called = ok.filter(id => task.includes('$' + id));
+    const acts = [...F.a, ...(st.access === 'write' ? F.w : [])], half = Math.ceil(acts.length / 2), sk = by => ok.filter(id => called.includes(id) === by).map(id => ['sk', id, by]);
+    return [isSmall(p) ? ['say', `바로 진행할게요. ${st.tasks.join(', ')}.`] : ['say', `${st.title} 과정을 다음 순서로 진행할게요.`, st.tasks], ...sk(true), ...acts.slice(0, half), ['say', F.mid], ...sk(false), ...acts.slice(half),
+      ['end', isSmall(p) ? '끝냈어요.' : `${st.title} 과정을 끝냈어요.`, F.end]]; };
+  const AI_MS = 700;
+  // 칸의 이름: 가로와 세로 가운데 한쪽만 나뉘었으면 절반, 둘 다 나뉘었으면 칸
+  const cellName = ([c0, c1, r0, r1]) => { const h = c0 === 0 && c1 === 23 ? '' : c1 < 12 ? '왼쪽' : c0 >= 12 ? '오른쪽' : '가운데', v = r0 === 0 && r1 === 15 ? '' : r1 < 8 ? '위' : r0 >= 8 ? '아래' : '가운데';
+    return !h && !v ? '화면 전체' : `화면 ${[h, v].filter(Boolean).join(' ')} ${h && v ? '칸' : '절반'}`; };
+  const wStages =(p, n) => p.cubes[n] === 'all' ? p.stages : p.stages.filter(s => s.key === p.cubes[n]);
+  // 큐브 n의 AI 창을 그린다. 상태가 없으면(닫았으면) 창을 없앤다
+  function drawAiw(n, o = {}) { const W = AIW[n], c = cube(n); let aiw = winOfCube(n); syncAiw();
+    if (!W) return void aiw?.remove();
+    if (!aiw) { aiw = document.createElement('section'); aiw.className = 'aiw'; aiw.dataset.c = n; aiw.setAttribute('aria-label', `큐브 ${n}의 AI 창`); aiws.appendChild(aiw); }
+    const p = curOf(c), keep = aiw.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA';
+    // 뜨는 자리: 그 큐브가 맡은 화면 칸(칸은 LED 24 × 16칸 기준의 창 자리). 칸이 없으면 위쪽에 겹쳐 띄운다
+    const z = c.zone; aiw.classList.toggle('cell', !!z);
+    if (z) [['--zx', z[0] / 24], ['--zw', (z[1] - z[0] + 1) / 24], ['--zy', z[2] / 16], ['--zh', (z[3] - z[2] + 1) / 16]].forEach(([k, v]) => aiw.style.setProperty(k, f2(v)));
+    const head = (b, s) => `<header class="aih">${ctile(c.n, 'var(--z4)')}<div><b>${b}</b><small>${s}${z ? `, ${cellName(z)}` : ''}</small></div><span class="wc" aria-hidden="true">${I.wmm}</span><button type="button" class="aix" data-aiw-close aria-label="AI 창 닫기">${I.wx}</button></header>`;
+    const empty = (h, t, btn) => `<div class="aiempty"><h3>${h}</h3><p>${t}</p>${btn}</div>`;
+    aiw.style.setProperty('--t', -Math.round(performance.now()) + 'ms');
+    if (!p) aiw.innerHTML = head(`큐브 ${c.n}`, 'AI 모드') + empty('이 큐브에 담은 프리셋이 없어요', '프리셋을 담으면 AI 모드에서 이 창이 그 프리셋으로 일해요.', '<button type="button" class="btn pri" data-aigo="ai">프리셋 담기</button>');
+    else if (S.acc !== 'on') aiw.innerHTML = head(esc(p.name), `큐브 ${c.n}, ${esc(scopeName(p, p.cubes[c.n]))}`) + (S.acc === 'none'
+      ? empty('이 PC에 Codex가 없어요', 'Codex를 깐 뒤 앱을 다시 열면 이 창에서 GPT가 일해요.', '<button type="button" class="btn" data-aigo="set" data-sgo="2">설정 열기</button>')
+      : empty('ChatGPT 계정이 연결돼 있지 않아요', '계정을 연결하면 이 창에서 GPT가 프리셋대로 일해요.', '<button type="button" class="btn pri" data-aigo="set" data-sgo="2">설정에서 연결</button>'));
+    else { const sts = wStages(p, c.n), si = Math.min(W.si, sts.length - 1), st = sts[si], sm = isSmall(p), idle = W.st === 'ready', run = W.st === 'run', fin = W.st === 'done', many = sts.length > 1;
+      const pipe = p.stages.length > 1 ? `<ol class="aip" aria-label="과정">${p.stages.map((s, i) => { const k = sts.indexOf(s), cls = k < 0 ? 'skip' : fin || k < si ? 'fin' : k === si ? 'on' : '';
+        return `<li class="${cls}"${k < 0 ? ` aria-label="${esc(s.title)}, 이 큐브에 담지 않은 과정"` : ''}><span class="num">${cls === 'fin' ? I.check : i + 1}</span>${esc(s.title)}</li>`; }).join('')}</ol>` : '';
+      // 일하는 모습은 실제로 오는 차례 그대로 쌓인다: GPT의 중간 말, 한 일 한 줄씩, 마지막 답. 프리셋의 할 일은 체크되는 줄이 아니라 GPT가 첫 말에서 순서로 읊는 글이다(돌려 본 기록이 그랬다).
+      // 스킬은 CLI에서처럼 쓰인다. GPT가 일하다가 맞는 스킬을 스스로 불러 읽고($이름으로 직접 부르면 먼저 읽고), 그 읽기가 한 일 한 줄로 남는다
+      const nsk = st.skills.length, nok = st.skills.filter(id => skState(id) === 'ok').length, DOTS = '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>';
+      const ev = idle ? [] : flowOf(p, st, W.task), shown = fin ? ev.length : Math.min(W.prog, ev.length);
+      const VERB = { list: ['목록', '목록 보는 중'], read: ['읽음', '읽는 중'], find: ['찾음', '찾는 중'], edit: ['고침', '고치는 중'], run: ['실행', '실행하는 중'] };
+      const row = ([k, a, b], live) => { if (k === 'sk') return `<li class="fact bysk${live ? ' run' : ''}"><i class="fm"></i><b>${SKILLS.find(x => x.id === a)?.kind === 'MCP' ? '도구' : '스킬'}</b><span><i class="tag">${esc(a)}</i>${live ? '읽는 중' : b ? '직접 불러 읽음' : '스스로 불러 읽음'}</span></li>`;
+        return `<li class="fact${live ? ' run' : ''}"><i class="fm"></i><b>${VERB[k][live ? 1 : 0]}</b><span>${k === 'find' ? `“${esc(a)}”<small>${esc(b)} 안에서</small>` : k === 'edit' ? `${esc(a)}<small>${esc(b)}</small>` : esc(a)}</span></li>`; };
+      let flow = '', grp = ''; const flush = () => { if (grp) flow += `<ul class="fgrp">${grp}</ul>`; grp = ''; };
+      ev.forEach((e, i) => { const live = run && i === shown; if (i > shown || (i === shown && !live)) return;
+        if (e[0] !== 'say' && e[0] !== 'end') return void (grp += row(e, live));
+        flush(); const tag = e[0] === 'end' ? 'ul' : 'ol';
+        // 말이 나오기 직전에는 생각하는 중으로 보인다
+        flow += live ? `<p class="fthink">생각하는 중${DOTS}</p>` : `<div class="fsay${e[0] === 'end' ? ' fend' : ''}"><p>${esc(e[1])}</p>${e[2]?.length ? `<${tag}>${e[2].map(t => `<li>${esc(t)}</li>`).join('')}</${tag}>` : ''}</div>`; });
+      flush();
+      // 이 과정의 스킬 목록(CLI의 /skills에 해당): 입력칸 아래 줄의 '스킬 N개'를 누르거나 $를 치면 뜬다. 쓸 수 있는 스킬은 누르면 $이름이 입력칸에 들어가고, 못 쓰는 스킬은 까닭과 푸는 길을 적는다
+      const skBtn = !nsk ? '<i class="tag">스킬 없음</i>' : `<button type="button" class="tag skb${nok < nsk ? ' warn' : ''}" id="aisk-${n}" aria-haspopup="true" aria-expanded="${W.sk}">${nok === nsk ? `스킬 ${nsk}개` : `스킬 ${nsk}개 중 ${nok}개`}${I.chev}</button>`;
+      const skMenu = W.sk && nsk ? `<div class="skm${o.sk ? '' : ' still'}" role="group" aria-label="이 과정의 스킬"><p class="note">GPT가 일하다가 맞는 스킬을 스스로 불러 써요. 줄을 누르면 $이름으로 직접 부를 수 있어요.</p>${st.skills.map(id => { const s = SKILLS.find(x => x.id === id), u = skState(id);
+        const body = `<span><b>${esc(id)}<small>${s?.kind ?? ''}</small></b><small>${esc(s?.d ?? '')}</small></span>`;
+        return u === 'ok' ? `<button type="button" class="skr" data-aimention="${esc(id)}"${run ? ' disabled' : ''}>${body}<i class="tag">$${esc(id)}</i></button>`
+          : `<div class="skr off">${body}${u === 'need' ? `<i class="tag warn">아직 받지 않음</i><button type="button" class="btn sm" data-aiget="${esc(id)}">받기</button>` : '<i class="tag warn">웹에 나가는 도구 꺼짐</i><button type="button" class="btn sm" data-aigo="set" data-sgo="2">설정</button>'}</div>`; }).join('')}</div>` : '';
+      const span = many ? `${esc(sts[0].title)}부터 ${esc(sts.at(-1).title)}까지` : `${esc(st.title)} 과정을`;
+      // 큐브 조작(제안, 승인 전): 물음과 답, 생각 세기 꼬리표, 그동안 큐브 윗면에 보일 것
+      const ask = W.ask ? `<div class="aiask" role="group" aria-label="GPT의 물음"><p>${esc(W.ask.q)}<small>${esc(W.ask.d)}</small></p><div class="askb"><button type="button" class="btn sm pri" data-aians="yes">예<small>한 번 두드림</small></button><button type="button" class="btn sm" data-aians="no">아니오<small>두 번 두드림</small></button></div></div>` : '';
+      const ans = W.ans ? `<p class="fprev">${I.check}${W.ans === 'yes' ? '예라고 답했어요' : `아니오라고 답했어요. ${W.no}`}</p>` : '';
+      const eff = `<i class="tag eff${W.effOn ? ' on' : ''}" aria-label="생각 세기 ${EFF[W.eff]}${W.effOn ? ', 조절 중' : ''}">생각 ${EFF[W.eff]}<i aria-hidden="true">${[0, 1, 2].map(i => `<b${i <= W.eff ? ' class="on"' : ''}></b>`).join('')}</i></i>`;
+      const face = W.ask ? ', 큐브 윗면에 ? 깜빡임' : W.effOn ? `, 큐브 윗면에 칸 ${W.eff + 1}개` : W.err ? ', 큐브 윗면에 에러 눈' : '';
+      // 막 켜졌을 때는 이 과정에서 GPT에게 맡기는 일을 글로만 보인다. 일을 시키면 앞서 끝난 과정은 한 줄로 접히고 지금 과정의 흐름이 쌓인다
+      const body = idle ? `<div class="a"><p>‘${esc(p.name)}’ 프리셋으로 ${sm ? '바로 할게요' : `${span}${many ? ' 차례로' : ''} 맡을게요`}. 이번에 할 일을 적어 주세요.</p><h4 class="aicap">${sm ? '맡기는 일' : esc(st.title) + '에서 맡기는 일'}</h4><ul class="aitasks">${st.tasks.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>
+          <div class="exs"><button type="button" class="btn sm" data-aiex>${TASK[p.frame]}</button></div>`
+        : `<div class="u">${esc(W.task)}</div>${sts.slice(0, si).map(s => `<p class="fprev">${I.check}${esc(s.title)} 과정을 끝냈어요</p>`).join('')}<div class="a flow">${flow}</div>${ans}${ask}${fin ? '<p class="note">이어서 시킬 일을 적어 주세요.</p>' : run ? '' : W.err ? '<p class="note">일하다 멈췄어요. 테스트가 실패했어요. 이어서 시킬 일을 적어 주세요.</p>' : '<p class="note">멈췄어요. 이어서 시킬 일을 적어 주세요.</p>'}`;
+      aiw.innerHTML = head(esc(p.name), `큐브 ${c.n}, ${esc(scopeName(p, p.cubes[c.n]))}${face}`) + pipe + `<div class="aim">${body}${W.hint ? `<p class="note">${esc(W.hint)}</p>` : ''}</div>
+        <div class="composer"><textarea id="aimsg-${n}" rows="1" maxlength="2000" aria-label="이번에 할 일" placeholder="${idle ? '예: ' + TASK[p.frame] : '이어서 시킬 일'}">${esc(W.input)}</textarea>
+          <div class="cbar"><span class="aimeta"><i class="tag">GPT</i>${eff}<i class="tag">${st.access === 'read' ? '읽기만 해요' : '파일을 고쳐요'}</i>${skBtn}<i class="tag">cube-space 폴더</i></span>${skMenu}${run ? `<button type="button" class="send halt" data-aihalt aria-label="멈추기">${I.halt}</button>` : `<button type="button" class="send" data-aisend aria-label="보내기">${I.up}</button>`}</div></div>`; }
+    const m = aiw.querySelector('.aim'); if (m) m.scrollTop = 1e6;
+    if (keep || o.focus) { const t = aiw.querySelector('textarea'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+    // 창이 켜질 때만 창 전체가 떠오르고, 그 뒤로는 새로 생긴 것(말, 끝난 줄의 표시)만 움직인다
+    if (o.open) { aiw.classList.remove('open'); void aiw.offsetWidth; aiw.classList.add('open'); }
+    if (o.fresh) each('.aim > *', {}, aiw);
+    // 방금 생긴 것(새 말, 새로 시작한 한 일)만 올라온다
+    if (o.tick) { const els = aiw.querySelectorAll('.flow > .fsay, .flow > .fthink, .fact'); from(els[els.length - 1], RISE, { duration: 160 }); } }
+  // 창마다 제 타이머로 돈다(큐브가 여럿이면 창도 여럿이 함께 일한다)
+  function aiTick(n) { const W = AIW[n], p = W && curOf(cube(n)); if (!p || W.st !== 'run' || W.ask) return; const sts = wStages(p, n), st = sts[Math.min(W.si, sts.length - 1)], ev = flowOf(p, st, W.task);
+    // 제안(승인 전): 파일을 처음 고치기 직전에 한 번 묻고 답을 기다린다(그동안 흐름은 멈춘다)
+    if (ev[W.prog + 1]?.[0] === 'edit' && !W.ans) { W.prog++; W.ask = askOf(ev[W.prog]); return drawAiw(n, { tick: true }); }
+    if (++W.prog < ev.length) drawAiw(n, { tick: true });
+    else if (W.si < sts.length - 1) { W.si++; W.prog = 0; drawAiw(n, { fresh: true }); }
+    else { W.st = 'done'; return drawAiw(n, { tick: true }); }
+    W.t = setTimeout(aiTick, AI_MS, n); }
+  function aiRun(n, t) { const W = AIW[n]; clearTimeout(W.t); Object.assign(W, { task: t, st: 'run', si: 0, prog: 0, input: '', sk: false, ask: null, ans: '', err: false, hint: '' }); drawAiw(n, { fresh: true }); W.t = setTimeout(aiTick, AI_MS, n); }
+  // 큐브 조작(제안, 승인 전). 조작표: 일하는 중 한 번 두드림 = 예, 두 번 = 아니오, 세 번 두드린 뒤 다이얼 = 생각 세기. 물음이 없을 때의 동작과 단계 수는 시안의 제안이다
+  const EFF = ['낮음', '보통', '높음'], askOf = e => e[0] === 'run' ? { q: '이 명령을 실행해도 될까요?', d: e[1], no: '실행하지 않고 멈췄어요' } : { q: '파일을 고쳐도 될까요?', d: [e[1], e[2]].filter(Boolean).join('  '), no: '고치지 않고 멈췄어요' };
+  const hintAiw = (n, t) => { const W = AIW[n]; clearTimeout(W.ht); W.hint = t; drawAiw(n); W.ht = setTimeout(() => { if (AIW[n] === W) { W.hint = ''; drawAiw(n); } }, 2600); };
+  function aiAnswer(n, yes) { const W = AIW[n]; if (!W?.ask) return; W.no = W.ask.no; W.ask = null; W.ans = yes ? 'yes' : 'no';
+    if (yes) { drawAiw(n, { tick: true }); W.t = setTimeout(aiTick, AI_MS, n); } else { W.st = 'halt'; drawAiw(n, { focus: true }); } }
+  function effMode(n, on) { const W = AIW[n]; if (!W) return; clearTimeout(W.et); W.effOn = on; if (on) W.et = setTimeout(effMode, 4000, n, false); drawAiw(n); }
+  function cubeIn(k) { const n = Object.keys(AIW)[0], W = AIW[n]; if (!W) return; const run = W.st === 'run';
+    if (k === 'tap1') return W.ask ? aiAnswer(n, true) : hintAiw(n, '지금은 답할 물음이 없어요.');
+    if (k === 'tap2') { if (W.ask) return aiAnswer(n, false); if (run) return hintAiw(n, '일하는 중에는 두 번 두드려도 모드가 바뀌지 않아요. 멈추려면 멈추기를 눌러요.');
+      cube(n).mode = 'win'; closeAiw(n); return show(); }
+    if (k === 'tap3') return W.ask ? hintAiw(n, '물음에 먼저 답해 주세요.') : effMode(n, !W.effOn);
+    if (!W.effOn) return hintAiw(n, '생각 세기는 세 번 두드린 뒤 돌려요.');
+    W.eff = Math.max(0, Math.min(2, W.eff + (k === 'dr' ? 1 : -1))); effMode(n, true); }
+  function openAiw(n, st = 'ready') { const p = curOf(cube(n)), was = AIW[n], ok = p && S.acc === 'on'; clearTimeout(was?.t);
+    const asking = st === 'ask', fail = st === 'fail'; if (asking) st = 'run'; if (fail) st = 'halt';
+    const W = AIW[n] = { st: ok ? st : 'ready', si: st === 'done' ? 99 : 0, prog: st === 'run' ? 1 : fail ? 3 : 0, task: ok && st !== 'ready' ? TASK[p.frame] : '', input: '', sk: false, t: null,
+      ask: ok && asking ? askOf(wStages(p, n)[0].access === 'write' ? (FLOW[p.frame] ?? FLOW.dev).w[0] : ['run', (FLOW[p.frame] ?? FLOW.dev).w.find(x => x[0] === 'run')?.[1] ?? 'pnpm test']) : null, ans: '', err: !!ok && fail, eff: was?.eff ?? 1, effOn: false, hint: '' };
+    if (W.st === 'run' && !W.ask) W.t = setTimeout(aiTick, AI_MS, n);
+    drawAiw(n, { open: !was, fresh: true }); }
+  function closeAiw(n) { clearTimeout(AIW[n]?.t); delete AIW[n]; drawAiw(n); }
+  // 창 안의 누름과 입력은 그 창의 큐브 것이다
+  const winAt = e => { const el = e.target.closest('.aiw'), n = el?.dataset.c; return n && AIW[n] ? [n, AIW[n], el] : []; };
+  aiws.addEventListener('click', e => { const [n, W, aiw] = winAt(e); if (!n) return; const q = s => e.target.closest(s); let el;
+    if (q('[data-aiw-close]')) return closeAiw(n);
+    if (q('[data-aisend]')) { const t = W.input.trim(); return t ? aiRun(n, t) : aiw.querySelector('textarea').focus(); }
+    if (q('[data-aihalt]')) { clearTimeout(W.t); W.st = 'halt'; W.ask = null; return drawAiw(n, { focus: true }); }
+    if ((el = q('[data-aians]'))) return aiAnswer(n, el.dataset.aians === 'yes');
+    if ((el = q('[data-aiex]'))) return aiRun(n, el.textContent);
+    if (q('.skb')) { W.sk = !W.sk; return drawAiw(n, { sk: true }); }
+    // 스킬을 직접 부르기: 누른 스킬의 $이름이 입력칸 끝에 들어간다($를 쳐서 연 목록이면 그 $ 자리에)
+    if ((el = q('[data-aimention]'))) { const t = W.input.replace(/\$$/, ''); W.input = t + (t && !/\s$/.test(t) ? ' ' : '') + '$' + el.dataset.aimention + ' '; W.sk = false; return drawAiw(n, { focus: true }); }
+    // 받기(견본): 받은 스킬은 바로 쓸 수 있게 되고, 다른 창과 프리셋 화면의 '설치 필요' 표지도 함께 사라진다
+    if ((el = q('[data-aiget]'))) { SKILLS.find(k => k.id === el.dataset.aiget).need = false; return S.view === 'ai' ? show() : drawAll(); }
+    if ((el = q('[data-aigo]'))) { S.view = el.dataset.aigo; if (el.dataset.sgo) S.sg = +el.dataset.sgo; S.pop = null; closeAiw(n); show(); } });
+  // 입력칸에서 $를 치면 스킬 목록이 뜬다(CLI에서 $로 스킬을 부르는 것과 같다)
+  aiws.addEventListener('input', e => { const [n, W, aiw] = winAt(e); if (!n || e.target.tagName !== 'TEXTAREA') return; W.input = e.target.value;
+    const hit = /(^|\s)\$$/.test(W.input) && W.st !== 'run' && !!aiw.querySelector('.skb'); if (hit === W.sk) return; W.sk = hit;
+    // 이어서 글자를 치면 목록만 걷는다(입력칸을 다시 그리면 한글 조합이 끊긴다)
+    if (hit) drawAiw(n, { sk: true, focus: true }); else { aiw.querySelector('.skm')?.remove(); aiw.querySelector('.skb')?.setAttribute('aria-expanded', 'false'); } });
+  aiws.addEventListener('keydown', e => { const [n, W] = winAt(e); if (!n) return; if (e.key === 'Escape' && W.sk) { W.sk = false; return drawAiw(n, { focus: true }); }
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229 || e.target.tagName !== 'TEXTAREA') return; e.preventDefault(); const t = W.input.trim(); if (t && W.st !== 'run') aiRun(n, t); });
+
+  document.getElementById('scn').addEventListener('click', e => { const ps = e.target.closest('[data-pside]');
+    // AI 창의 상태 보기: 패드 위의 AI 모드 큐브마다 그 상태로 창을 연다(없으면 큐브 B를 AI 모드로). '큐브 둘'은 A와 B를 AI 모드로 두고 두 칸에 하나씩 띄운다
+    const aw = e.target.closest('[data-aiw]'); if (aw) { const k = aw.dataset.aiw; if (k === 'off') return Object.keys(AIW).forEach(closeAiw);
+      if (k === 'two') ['A', 'B'].forEach(n => { cube(n).mode = 'ai'; });
+      const on = CUBES.filter(x => x.at === 'pad' && x.mode === 'ai'); if (!on.length) { cube('B').mode = 'ai'; on.push(cube('B')); }
+      S.pop = null; on.forEach((c, i) => openAiw(c.n, k === 'two' ? (i ? 'run' : 'ready') : k)); return show(); }
+    if (ps) { S.pside = ps.dataset.pside; for (const x of ps.parentNode.querySelectorAll('[data-pside]')) x.setAttribute('aria-pressed', x === ps); S.view = 'home'; S.pop = null; return show(); }
+    // 큐브 조작 단추: 켜진 AI 창(첫 큐브)에 그 조작을 넣는다. 켜진 창이 없으면 물음이 뜬 창부터 연다
+    const ci = e.target.closest('[data-cin]'); if (ci) return Object.keys(AIW).length ? cubeIn(ci.dataset.cin) : void document.querySelector('#scn [data-aiw="ask"]').click();
+    const ac = e.target.closest('[data-acc]'); if (ac) { setAcc(ac.dataset.acc); S.view = 'set'; S.sg = 2; S.pop = null; return show(); }
+    const ky = e.target.closest('[data-key]'); if (ky) { setKey(ky.dataset.key); S.view = 'set'; S.sg = 2; S.pop = null; return show(); }
+    const b = e.target.closest('[data-scn]'); if (!b) return;
+    S.scn = b.dataset.scn; for (const x of b.parentNode.querySelectorAll('[data-scn]')) x.setAttribute('aria-pressed', x === b); S.view = 'home'; S.pop = null; S.play = true; show(); });
+  show();
+})();
+</script>
+</body>
+</html>
