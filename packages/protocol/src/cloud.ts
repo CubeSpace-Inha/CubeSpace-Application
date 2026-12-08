@@ -15,10 +15,17 @@ export type FeedbackReq = {
   frameVersion: number;
   items: FeedbackLine[];
 };
-export type DraftReq = { customStages?: true; purpose: string; size: WorkSize; log: boolean; consent: boolean };
+export type DraftReq = {
+  customStages?: true;
+  purpose: string;
+  size: WorkSize;
+  log: boolean;
+  consent: boolean;
+  defaultGuide?: string;
+};
 export type DraftRes = { planId: string; promptVersion: string; libraryVersion: string; draft: UsageDraft };
 export type InstallRes = { key: string };
-export type CloudErrorCode = "bad" | "auth" | "notFound" | "limit" | "llm" | "server";
+export type CloudErrorCode = "conflict" | "bad" | "auth" | "notFound" | "limit" | "llm" | "server";
 export type SampleWhy = "off" | "down" | "limit" | "bad"; // 견본 초안의 까닭. 글은 화면이 붙인다
 
 // 평가를 보낼 수 없는 까닭(없으면 null). 화면 가짜 API와 core가 같이 쓴다. 평가할 수 있는 스킬은 작업이 읽은 것뿐이다
@@ -52,6 +59,7 @@ export function cleanPlan(p: unknown): DraftPlan | undefined {
 }
 
 export type ReviewReq = {
+  defaultGuide?: string;
   draft: Pick<UsageDraft, "name" | "purpose" | "priorities" | "frame" | "stages">;
   skills: Pick<import("./snapshot").Skill, "id" | "name" | "desc" | "access">[];
 };

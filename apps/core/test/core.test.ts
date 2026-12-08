@@ -556,6 +556,30 @@ describe("모드별 기억과 큐브 찾기", () => {
     expect(r.store.get().picker?.slot).toBe(1);
   });
 
+  it("같은 큐브 목록을 다시 받으면 옮겨 둔 분할선·맡은 창·열린 고르기를 유지한다", async () => {
+    r.pad.send("cube", { id: A, xy: [90, 60] });
+    r.pad.send("dial", { id: A, level: 1 });
+    const before = r.store.get();
+    expect(before.layout[0]?.rect).toEqual([0, 0, 0.5375, 1]);
+    expect(before.picker?.slot).toBe(0);
+    const count = r.win.sent("applyLayout").length;
+    await r.api.rescanDevices();
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [90, 60], link: "up", battPct: 80 },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+        { id: "A2:F2", xy: null, link: "up", battPct: 80 },
+        { id: "A2:F3", xy: [100, 100], link: "down", battPct: null },
+      ],
+    });
+    const after = r.store.get();
+    expect(after.layout).toEqual(before.layout);
+    expect(after.split).toEqual(before.split);
+    expect(after.windows).toEqual(before.windows);
+    expect(after.picker).toEqual(before.picker);
+    expect(r.win.sent("applyLayout")).toHaveLength(count);
+  });
+
   it("큐브 찾기는 패드에 find를 보낸다", async () => {
     await r.api.findCube(0);
     expect(r.pad.sent("find")).toEqual([{ cubeId: A }]);
@@ -571,5 +595,74 @@ describe("모드별 기억과 큐브 찾기", () => {
     expect(r.cube(A).link).toBe("up"); // 큐브는 연결된 채로 보이지만 보낼 곳이 없다
     await expect(r.api.findCube(0)).rejects.toThrow("연결이 끊겨 있어 찾을 수 없어요");
     expect(r.pad.sent("find")).toEqual([]);
+  });
+});
+
+describe("장치 재검색과 식별", () => {
+  it("패드에 재검색을 한 번 보내고 연결이 끊기면 거절한다", async () => {
+    const { api, pad } = setup();
+    const p = fakeConn();
+    await expect(api.rescanDevices()).rejects.toThrow();
+    pad.attach(p.conn);
+    p.emit("hello", { role: "pad", padId: "p1", fw: "1" });
+    await api.rescanDevices();
+    p.conn.close();
+    await expect(api.rescanDevices()).rejects.toThrow();
+    expect(p.sent.filter((m) => m.type === "rescan")).toEqual([{ type: "rescan", payload: {} }]);
+  });
+
+  it("연결된 미등록 ID만 한 번씩 내보내고 등록·해제와 끊김을 반영한다", async () => {
+    const { api, pad, store } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("hello", { role: "pad", padId: "p1", fw: "1" });
+    p.emit("sync", {
+      cubes: [
+        ...cubes,
+        cubes[1],
+        { ...cubes[1], id: "꺼짐", link: "down" },
+        { ...cubes[1], id: "잠듦", asleep: true },
+        { ...cubes[1], id: "저전압", lowVolt: true },
+      ],
+    });
+    expect(store.get().discovered).toEqual([A, B]);
+    for (const id of ["잠듦", "저전압", "꺼짐"]) await expect(api.findDevice(id)).rejects.toThrow();
+    await register(api, p, [A]);
+    expect(store.get().discovered).toEqual([B]);
+    await api.findDevice(A);
+    await api.findDevice(B);
+    await api.unregisterCube(0);
+    expect(store.get().discovered).toEqual([A, B]);
+    p.emit("sync", { cubes: [] });
+    p.emit("cube", { id: B, xy: [5, 5] });
+    expect(store.get().discovered).toEqual([]);
+    for (const id of [A, B, "잠듦", "저전압", "꺼짐"]) await expect(api.findDevice(id)).rejects.toThrow();
+    expect(p.sent.filter((m) => m.type === "find").map((m) => m.payload)).toEqual([{ cubeId: A }, { cubeId: B }]);
+  });
+
+  it("교체한 패드의 늦은 sync·종료가 현재 목록이나 찾기 대상을 바꾸지 않는다", async () => {
+    const { api, store, pad } = setup();
+    const old = fakeConn();
+    const next = fakeConn();
+    pad.attach(old.conn);
+    old.emit("hello", { role: "pad", padId: "p1", fw: "1" });
+    old.emit("sync", { cubes: [cubes[0]] });
+    await register(api, old, [A]);
+    pad.attach(next.conn);
+    await expect(api.findCube(0)).rejects.toThrow();
+    expect(store.get().discovered).toEqual([]);
+    await expect(api.findDevice(A)).rejects.toThrow();
+    next.emit("hello", { role: "pad", padId: "p2", fw: "2" });
+    next.emit("sync", { cubes: [cubes[1]] });
+    old.emit("sync", { cubes: [cubes[0]] });
+    old.conn.close();
+    expect(store.get().discovered).toEqual([B]);
+    expect(store.get().pad.session).toBe("up");
+    await expect(api.findDevice(A)).rejects.toThrow();
+    await api.findDevice(B);
+    expect(next.sent.filter((m) => m.type === "find")).toEqual([{ type: "find", payload: { cubeId: B } }]);
+    next.conn.close();
+    expect(store.get().discovered).toEqual([]);
+    await expect(api.findDevice(B)).rejects.toThrow();
   });
 });

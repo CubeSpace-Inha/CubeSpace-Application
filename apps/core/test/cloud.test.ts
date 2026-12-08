@@ -465,7 +465,11 @@ describe("시작과 실패", () => {
     expect(cloud.share()).toBe(false);
     expect(store.get().cloud).toEqual({ on: true, share: false });
     expect(files()).toEqual(before);
+    store.change((s) => {
+      s.defaultGuide = { id: "fdf773be-77f7-48d3-92da-11ecf1d7f6ea", name: "내 지침", body: "이전 서버 전용" };
+    });
     cloud.start();
+    expect(store.get().defaultGuide).toBeUndefined();
     cloud.stop();
     await cloud.flush();
     expect(readJson(INSTALL_FILE)).toEqual({ url: URL0, key: null, share: false });
@@ -580,6 +584,12 @@ it("사용자 정의 과정이 가능한 앱은 초안 요청에 이를 표시�
   const { cloud, calls } = setup();
   await cloud.draft({ ...REQ, customStages: true }, soon());
   expect(calls.at(-1)?.body).toEqual({ ...REQ, customStages: true });
+});
+
+it("초안 HTTP 요청에 기본 지침을 전달한다", async () => {
+  const { cloud, calls } = setup();
+  await cloud.draft({ ...REQ, defaultGuide: "# 기본 지침" }, soon());
+  expect(calls.at(-1)?.body).toEqual({ ...REQ, defaultGuide: "# 기본 지침" });
 });
 
 it.each([502, 429, 404, 503])("검토가 %s이면 키를 갱신한 뒤 까닭을 알린다", async (status) => {

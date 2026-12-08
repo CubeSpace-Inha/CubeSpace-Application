@@ -2,6 +2,7 @@ import {
   APP_ICON_KEY,
   ICON_ROWS,
   REG_ICONS,
+  windowAppPic,
   aiCell,
   type Cube,
   type LedCommand,
@@ -53,7 +54,7 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   );
 }
 
-// 장면 0(지금 그림)에 올릴 사용자 그림. null이면 cubeLed 도안이 보인다.
+// 장면 0(지금 그림)에 올릴 컬러 그림. null이면 cubeLed 도안이 보인다.
 // AI 모드는 일하는 중(단계 숫자 · 물음표) · 생각 세기를 고치는 중에는 그림을 쓰지 않는다
 export function scene0For(s: Snapshot, c: Cube): LedPic | null {
   if (c.mode === "ai") {
@@ -62,7 +63,7 @@ export function scene0For(s: Snapshot, c: Cube): LedPic | null {
     return s.usages.find((u) => u.id === id)?.led ?? null;
   }
   const w = s.windows.find((x) => x.id === c.window);
-  return w && Object.hasOwn(s.led.apps, w.app) ? s.led.apps[w.app]! : null;
+  return w ? windowAppPic(s.led.apps, w, s.appIconCatalog) : null;
 }
 
 // 정규화 값 → 칸 번호. hi는 창 끝 칸(맥 pad_windows.py와 같은 올림), lo는 시작 칸. 선은 두 창이 마주한 칸을 모두 칠한다
@@ -97,7 +98,7 @@ export function padCells(s: Snapshot, wins: Geo[]): string {
   const front = [...wins].sort((a, b) => a.z - b.z);
   for (const g of front) {
     const w = s.windows.find((x) => x.id === g.hwnd);
-    if (!w || g.minimized || !pickable(s, w)) continue;
+    if (!w || !g.rect || g.minimized || !pickable(s, w)) continue;
     // AI 모드 큐브가 기억하는 창도 주인 색으로: 안 묶인 창(w)으로 그리면 놓아 묶을 수 있는 것처럼 보인다
     const owner = s.cubes.find((c) => c.window === w.id);
     draw(

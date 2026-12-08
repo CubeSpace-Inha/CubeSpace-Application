@@ -53,7 +53,13 @@ export function createPadLink(
     geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
   },
 ) {
-  const known = new Map<string, PadCube>();
+  // 위치 사건만 먼저 온 큐브는 기존 창 배치를 복원할 수 있다. 장치 목록과 식별은 sync가 연결을 확인한 뒤 허용한다.
+  type SeenCube = PadCube & { positionOnly?: true };
+  const known = new Map<string, SeenCube>();
+  const online = (p: PadCube | undefined) => p?.link === "up" && !p.lowVolt && !p.asleep;
+  const confirmed = (p: SeenCube | undefined) => online(p) && !p?.positionOnly;
+  const discovered = (registered: Cube[]) =>
+    [...known.values()].filter((p) => confirmed(p) && !registered.some((c) => c.mac4 === p.id)).map((p) => p.id);
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
@@ -120,6 +126,12 @@ export function createPadLink(
     if (cells !== sentFrame) {
       sentFrame = cells;
       padConn.send("padFrame", { cells });
+      // 현재 상태 알림이 끝난 뒤 최신 그림만 공개한다. 창 위치만 바뀐 경우에도 화면이 갱신된다.
+      queueMicrotask(() => {
+        const latest = store.get();
+        if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
+          store.set({ ...latest, pad: { ...latest.pad, cells } });
+      });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
     const msgs = pics.plan(s);
@@ -175,12 +187,13 @@ export function createPadLink(
     const lift = store.get().settings.rules.lift;
     const lower: string[] = [];
     store.change((s) => {
+      s.discovered = discovered(s.cubes);
       const shifted: { c: Cube; was: boolean }[] = []; // 선을 밀지 않은 채 움직인 큐브(창 상태가 정해진 뒤 배치를 건드리는지 본다)
       for (const c of s.cubes) {
         const p = known.get(c.mac4);
         const linkWas = c.link;
         // 저전압 · 잠듦은 BLE가 아직 붙어 있다고 패드가 적어도 끊김으로 본다
-        c.link = p?.lowVolt || p?.asleep ? "down" : (p?.link ?? "down");
+        c.link = online(p) ? "up" : "down";
         // 다시 붙은 큐브의 다이얼은 새로 센다: 끊기기 전 단계를 기억하면 첫 돌리기를 되풀이로 보고 버린다(N4)
         if (c.link !== linkWas) levels.delete(c.mac4);
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
@@ -262,7 +275,7 @@ export function createPadLink(
   }
 
   function update(id: string, patch: Partial<PadCube>, placed?: string) {
-    const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null };
+    const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null, positionOnly: true as const };
     const next = { ...p, ...patch };
     known.set(id, next);
     reflect(p.xy && !next.xy ? [id] : [], placed);
@@ -277,7 +290,7 @@ export function createPadLink(
     const [cx, cy] = PAD_CHECK.xy;
     const p = [...known.values()].find(
       (x) =>
-        x.link === "up" &&
+        confirmed(x) &&
         x.xy &&
         Math.hypot(x.xy[0] - cx, x.xy[1] - cy) <= PAD_CHECK.r &&
         !s0.cubes.some((c) => c.mac4 === x.id),
@@ -303,18 +316,25 @@ export function createPadLink(
         effort: 1,
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
+      s.discovered = discovered(s.cubes);
       s.pairing!.done.push(slot);
     });
   }
 
-  // 큐브 찾기: 그 큐브의 윗면을 깜빡이게 한다. 패드가 붙어 있지 않으면 false
-  function find(mac4: string): boolean {
-    if (!padConn) return false;
-    padConn.send("find", { cubeId: mac4 });
+  function find(id: string): boolean {
+    if (!padConn || store.get().pad.session !== "up" || !confirmed(known.get(id))) return false;
+    padConn.send("find", { cubeId: id });
+    return true;
+  }
+
+  function rescan(): boolean {
+    if (!padConn || store.get().pad.session !== "up") return false;
+    padConn.send("rescan", {});
     return true;
   }
 
   function attach(conn: Conn) {
+    if (padConn) detach(padConn);
     padConn = conn;
     sentLed.clear();
     sentError.clear();
@@ -322,11 +342,12 @@ export function createPadLink(
     pics.reset();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     conn.onMessage((raw) => {
+      if (conn !== padConn) return;
       const e = raw as PadToCore;
       switch (e.type) {
         case "hello":
           store.change((s) => {
-            s.pad = { ...s.pad, session: "up", fw: e.payload.fw };
+            s.pad = { ...s.pad, session: "up", fw: e.payload.fw, cells: sentFrame };
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
           clearTimeout(waitBack);
@@ -426,29 +447,34 @@ export function createPadLink(
           break;
       }
     });
-    conn.onClose(() => {
-      if (padConn === conn) padConn = null;
-      sentLed.clear();
-      sentError.clear();
-      sentFrame = "";
-      pics.reset();
-      known.clear();
-      levels.clear();
-      clearTimeout(waitBack);
-      clearTimeout(waitLate);
-      waitBack = waitLate = undefined;
-      expired = false;
-      store.change((s) => {
-        s.pad.session = "lost";
-        s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
-        s.picker = null; // 고르기는 아무것도 바꾸지 않고 닫는다
-        // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 두고, 다시 붙어 식별될 때까지 재인식 대기로 둔다
-        for (const c of s.cubes) {
-          restore(c);
-          if (c.xy) c.state = "recog";
-        }
-        if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
-      });
+    conn.onClose(() => detach(conn));
+  }
+
+  function detach(conn: Conn) {
+    if (conn !== padConn) return;
+    padConn = null;
+    sentLed.clear();
+    sentError.clear();
+    sentFrame = "";
+    pics.reset();
+    known.clear();
+    levels.clear();
+    clearTimeout(waitBack);
+    clearTimeout(waitLate);
+    waitBack = waitLate = undefined;
+    expired = false;
+    store.change((s) => {
+      s.pad.session = "lost";
+      s.discovered = [];
+      delete s.pad.cells;
+      s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
+      s.picker = null; // 고르기는 아무것도 바꾸지 않고 닫는다
+      // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 두고, 다시 붙어 식별될 때까지 재인식 대기로 둔다
+      for (const c of s.cubes) {
+        restore(c);
+        if (c.xy) c.state = "recog";
+      }
+      if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
     });
   }
 
@@ -466,8 +492,9 @@ export function createPadLink(
     }
     redraw();
     const before = leftOut(prev);
-    for (const slot of leftOut(s)) if (!before.includes(slot)) find(s.cubes.find((c) => c.slot === slot)!.mac4);
+    for (const slot of leftOut(s))
+      if (!before.includes(slot)) padConn?.send("find", { cubeId: s.cubes.find((c) => c.slot === slot)!.mac4 });
   });
 
-  return { attach, cubes: () => [...known.values()], tryPair, find, redraw };
+  return { attach, cubes: () => [...known.values()], discovered, tryPair, find, rescan, redraw };
 }

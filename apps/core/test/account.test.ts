@@ -283,7 +283,8 @@ describe("화면 API", () => {
   it("connectAccount · disconnectAccount는 Side의 account로 간다", async () => {
     const got: string[] = [];
     const api = createApi(createStore(), {
-      padCubes: () => [],
+      discovered: () => [],
+      rescan: () => false,
       tryPair() {},
       find: () => false,
       command() {},

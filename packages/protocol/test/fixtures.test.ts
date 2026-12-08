@@ -6,7 +6,17 @@ import { parseEnvelope, PROTOCOL_VERSION } from "../src/envelope";
 // 견본은 C#(win-driver)도 같이 읽는다. 여기서는 봉투 모양과 type만 확인한다.
 const dir = join(__dirname, "../fixtures");
 const TYPES: Record<string, string[]> = {
-  win: ["listWindows", "listMonitors", "applyLayout", "command", "launch", "result", "windowOpened", "windowClosed"],
+  win: [
+    "listWindows",
+    "listMonitors",
+    "applyLayout",
+    "cancelPlacement",
+    "command",
+    "launch",
+    "result",
+    "windowOpened",
+    "windowClosed",
+  ],
   pad: [
     "hello",
     "sync",
@@ -42,6 +52,12 @@ describe("Mac 견본", () => {
     const e = parseEnvelope(readFileSync(join(dir, "win/windowOpened.mac.json"), "utf8"));
     expect(e.payload).toMatchObject({ hwnd: "8013", exe: "com.apple.finder", app: "Finder" });
   });
+});
+
+it("새 드라이버의 창은 8×8 RGBA를 보내고 옛 창도 읽힌다", () => {
+  const opened = (file: string) => parseEnvelope(readFileSync(join(dir, "win", file), "utf8")).payload;
+  expect(opened("windowOpened.mac.json")).toMatchObject({ iconRgba: expect.stringMatching(/^[0-9a-f]{512}$/i) });
+  expect(opened("windowOpened.json")).not.toHaveProperty("iconRgba");
 });
 
 describe("parseEnvelope", () => {

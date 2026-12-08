@@ -43,7 +43,8 @@ export function setup(
   const calls: string[] = [];
   const command: Side["command"] = (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd));
   const api = createApi(store, {
-    padCubes: () => pad.cubes(),
+    discovered: (cubes) => pad.discovered(cubes),
+    rescan: () => pad.rescan(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command,

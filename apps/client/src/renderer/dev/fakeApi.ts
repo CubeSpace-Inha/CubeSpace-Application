@@ -1,9 +1,13 @@
+import { previewGuideLibrary, type PreviewGuides } from "./guideLibrary";
 import { applyText } from "../model/draft";
 import {
+  addAiTemplate,
+  guideApi,
   buildStages,
   checkFeedback,
   cleanPlan,
   checkPic,
+  withAppPic,
   cellOf,
   draftFromSample,
   filterSettings,
@@ -36,7 +40,10 @@ function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic
 // 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
 // 조작은 시안 pad-home.html의 swapWindow · swapAI 규칙으로 견본 상태만 바꾼다.
 // 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
-export function createFakeApi(initial: Snapshot = OK) {
+export function createFakeApi(
+  initial: Snapshot = OK,
+  guides: PreviewGuides = { shelf: { mine: [], popular: [] }, copies: {} },
+) {
   let current = initial;
   if (initial.usages.some((u) => u.inRotation === undefined)) {
     current = structuredClone(initial);
@@ -71,6 +78,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     return Promise.resolve();
   }
 
+  const previewGuides = previewGuideLibrary(guides);
   const api: CubeSpaceApi = {
     listAiModels: async () => [
       {
@@ -107,6 +115,14 @@ export function createFakeApi(initial: Snapshot = OK) {
         const to = mode === "ai" || w?.status === "linked" ? cellOf(c) : null;
         s.layout = s.layout.flatMap((p) => (p.window !== from ? [p] : to ? [{ ...p, window: to }] : []));
       }),
+    async rescanDevices() {
+      if (current.pad.session !== "up") throw new Error("패드가 연결되어 있지 않아요");
+    },
+    async findDevice(id) {
+      const registered = current.cubes.find((c) => c.mac4 === id);
+      const online = registered ? registered.link === "up" : current.discovered?.includes(id);
+      if (current.pad.session !== "up" || !online) throw new Error("연결이 끊겨 있어 찾을 수 없어요");
+    },
     findCube(slot) {
       const c = current.cubes.find((x) => x.slot === slot);
       if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
@@ -166,6 +182,24 @@ export function createFakeApi(initial: Snapshot = OK) {
         };
       },
     ),
+    ...guideApi(
+      async (cmd) => {
+        if (!current.cloud.on) throw new Error("지침 보관함을 열려면 서버에 연결해 주세요.");
+        return previewGuides(cmd);
+      },
+      () => current.defaultGuide,
+      (guide) => {
+        const s = structuredClone(current);
+        if (guide) s.defaultGuide = guide;
+        else delete s.defaultGuide;
+        push(s);
+      },
+    ),
+    async saveAiTemplate(name, draft) {
+      const s = structuredClone(current);
+      addAiTemplate(s, name, draft);
+      push(s);
+    },
     deleteUsage(id) {
       if (!current.usages.some((u) => u.id === id)) return Promise.resolve();
       const s = structuredClone(current);
@@ -239,7 +273,7 @@ export function createFakeApi(initial: Snapshot = OK) {
     setAppPic(app, pic) {
       if (!app.trim()) return Promise.reject(new Error("앱 이름이 비어 있음"));
       if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
-      push({ ...current, led: { ...current.led, apps: withPic(current.led.apps, app, pic) } });
+      push({ ...current, led: { ...current.led, apps: withAppPic(current.led.apps, app, pic) } });
       return Promise.resolve();
     },
     resendScenes() {
@@ -282,6 +316,7 @@ export function createFakeApi(initial: Snapshot = OK) {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        if (s.pad.session === "up" && c.link === "up") s.discovered = [...(s.discovered ?? []), c.mac4];
       }),
     // core와 같은 차례로 거절한다. 서버로 보내지는 않고 평가했다는 표시만 남긴다
     sendFeedback(slot, items) {

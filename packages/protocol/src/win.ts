@@ -10,6 +10,7 @@ export type WinInfo = {
   hwnd: string; // 창 핸들(10진수 문자열)
   exe: string; // 실행 파일 이름(소문자, 예: notepad.exe). Mac은 번들 id
   app?: string; // 창 프로그램이 주는 앱 이름(Mac). C#은 보내지 않는다
+  iconRgba?: string; // OS 앱 아이콘 8×8. 왼쪽 위부터 행 순서, 알파를 곱하지 않은 RGBA 16진수 512자
   title: string;
   minimized: boolean;
   elevated: boolean; // 그 창의 프로세스를 열지 못함(관리자 권한 창으로 본다)
@@ -36,6 +37,7 @@ export type CoreToWin =
   | Envelope<"listWindows", { monitor: number }> // → WinInfo[]. rect는 그 모니터(번호, listMonitors와 같음) 작업 영역 기준
   | Envelope<"listMonitors", Empty> // → MonitorInfo[]
   | Envelope<"applyLayout", { monitor: number; items: LayoutItem[] }> // → ItemResult[]
+  | Envelope<"cancelPlacement", { hwnds: string[] }> // → null. 이 창들의 지연 보정만 취소한다
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
   | Envelope<"launch", { exe: string; args: string[] }>; // → null
 

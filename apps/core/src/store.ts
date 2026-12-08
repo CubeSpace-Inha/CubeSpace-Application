@@ -27,6 +27,7 @@ export function emptySnapshot(): Snapshot {
     skills: [],
     frames: frameInfos(DEFAULT_FRAMES),
     usages: [],
+    aiTemplates: [],
     settings: {
       rules: {
         split2: "pos",
@@ -43,6 +44,7 @@ export function emptySnapshot(): Snapshot {
     },
     notices: [{ code: "padLost" }],
     monitor: { no: 1, count: 0, work: null },
+    discovered: [],
     pairing: null,
     picker: null,
     notice: null,
@@ -101,14 +103,21 @@ export function inLayout(s: Snapshot, c: Cube): boolean {
   return placedFour(s).some((o) => o.slot === c.slot);
 }
 
+// 같은 창을 같은 큐브가 맡고 있으면 밀어서 정한 경계선을 계속 쓴다.
+export function hasCurrentSplit(s: Snapshot): boolean {
+  const placed = placedFour(s);
+  if (!s.split) return !placed.length && !s.layout.length;
+  const owner = s.split.owner;
+  return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4);
+}
+
 // 놓인 큐브가 움직이면 나누기는 그대로 두고 그 큐브 앞면이 닿는 선만 옮긴다. 선을 쥔 큐브가 아니면 false(새로 나눠야 한다)
 export function pushLines(s: Snapshot, c: Cube, xy: [number, number]): boolean {
   const sp = s.split;
   const key = cellOf(c);
   if (!sp || !key || sp.owner[key] !== c.mac4 || !c.xy) return false;
   // 배치에 드는 큐브가 나눌 때와 달라졌으면(저전압으로 풀림 등) 이번 움직임이 새로 나누는 계기다
-  const now = placedFour(s);
-  if (now.length !== Object.keys(sp.owner).length || now.some((o) => sp.owner[cellOf(o)!] !== o.mac4)) return false;
+  if (!hasCurrentSplit(s)) return false;
   // 끊긴 큐브는 위치를 몰라 못 막는다(배정과는 무관)
   const blockers = s.cubes.filter((o) => o.slot !== c.slot && o.xy && o.link === "up").map((o) => o.xy!);
   let limited: number | null = null;

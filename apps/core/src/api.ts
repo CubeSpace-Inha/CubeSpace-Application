@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
+  addAiTemplate,
+  guideApi,
   buildStages,
   checkFeedback,
   cleanPlan,
   checkPic,
+  withAppPic,
   draftFrom,
   draftFromSample,
   PURPOSE_MAX,
@@ -26,7 +29,6 @@ import {
   type FeedbackReq,
   type Library,
   type LedPic,
-  type PadCube,
   type SampleWhy,
   type Slot,
   type Snapshot,
@@ -53,14 +55,16 @@ function setPic<K extends string | number>(into: Record<K, LedPic>, key: K, pic:
 export type Side = {
   listAiModels?: CubeSpaceApi["listAiModels"];
   assistant?: import("@cubespace/protocol").PresetAssistant;
-  padCubes(): PadCube[]; // 패드가 아는 큐브(등록 여부와 상관없이)
+  discovered(registered: Cube[]): string[];
+  rescan(): boolean;
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
-  find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 붙어 있지 않으면 false
+  find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 현재 연결을 확인한 큐브만 true
   command(hwnd: string, cmd: WindowCommand): void;
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
-  cloud: Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
+  cloud: Partial<Pick<Cloud, "guideLibrary">> &
+    Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
   library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
 };
 
@@ -120,7 +124,14 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     let res: DraftRes;
     try {
       res = await side.cloud.draft(
-        { purpose: p, size, customStages: true, log, consent: log && side.cloud.share() },
+        {
+          purpose: p,
+          size,
+          customStages: true,
+          log,
+          consent: log && side.cloud.share(),
+          defaultGuide: store.get().defaultGuide?.body,
+        },
         until,
       );
     } catch (e) {
@@ -147,6 +158,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
+    },
+    async rescanDevices() {
+      if (!side.rescan()) throw new Error("패드가 연결되어 있지 않아요");
+    },
+    async findDevice(id) {
+      if (!side.find(id)) throw new Error("연결이 끊겨 있어 찾을 수 없어요");
     },
     findCube(slot) {
       const c = store.get().cubes.find((x) => x.slot === slot);
@@ -192,6 +209,18 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       },
       generateDraft,
     ),
+    ...guideApi(
+      (command) => side.cloud.guideLibrary?.(command) ?? Promise.reject(new Error("지침 서버에 연결해 주세요.")),
+      () => store.get().defaultGuide,
+      (guide) =>
+        store.change((s) => {
+          if (guide) s.defaultGuide = guide;
+          else delete s.defaultGuide;
+        }),
+    ),
+    async saveAiTemplate(name, draft) {
+      store.change((s) => addAiTemplate(s, name, draft));
+    },
     deleteUsage: (id) =>
       done(() =>
         store.change((s) => {
@@ -256,7 +285,11 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     setAppPic(app, pic) {
       if (!app.trim()) return Promise.reject(new Error("앱 이름이 비어 있음"));
       if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
-      return done(() => store.change((s) => setPic(s.led.apps, app, pic)));
+      return done(() =>
+        store.change((s) => {
+          s.led.apps = withAppPic(s.led.apps, app, pic);
+        }),
+      );
     },
     // 큐브가 뭘 갖고 있는지 모르는 상태로 돌려 core가 전부 지우고 다시 올리게 한다.
     // 실패 표시도 지운다: picSync는 표시가 남은 동안만 실패를 보류하므로 이미 모름인 큐브의 전부 지우기도 다시 간다
@@ -271,7 +304,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     // 등록은 padLink가 확인점에 올린 순서대로 한다. 이미 올려 둔 큐브가 있으면 바로 등록된다
     startPairing() {
       const s0 = store.get();
-      const n = side.padCubes().filter((x) => x.link === "up" && !s0.cubes.some((c) => c.mac4 === x.id)).length;
+      const n = side.discovered(s0.cubes).length;
       const total = Math.min(n, 6 - s0.cubes.length);
       store.change((s) => (s.pairing = total ? { total, done: [] } : null));
       side.tryPair();
@@ -300,6 +333,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        s.discovered = side.discovered(s.cubes);
         relayout(s); // 등록 해제도 묶임을 푼다
         prune(s);
       }),

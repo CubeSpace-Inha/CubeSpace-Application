@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isGuideShelf, type CubeSpaceApi } from "@cubespace/protocol";
 import type {
   ReviseReq,
   ReviseRes,
@@ -53,6 +54,7 @@ export type Cloud = {
   start(): void; // 주소가 바뀌어 비운 install · outbox를 쓰고, 라이브러리 받기 + outbox 보내기를 바로 한 번, 그 뒤 LIBRARY_EVERY_MS마다
   stop(): void;
   syncLibrary(until?: number): Promise<void>; // GET /library(키 없음) → library.offer. until(Date.now 기준 ms)이 있으면 그때까지만 기다린다. 실패해도 던지지 않는다
+  guideLibrary: CubeSpaceApi["guideLibrary"];
   syncSkillLikes(ids: string[]): Promise<SkillLikeCounts | null>;
   draft(req: DraftReq, until: number): Promise<DraftRes>; // 키 받기 · 401 뒤 새 키 · 다시 보내기를 모두 until 안에서 한다(단계마다 남은 시간만 준다). 실패는 CloudFail
   revise(req: ReviseReq, until: number): Promise<ReviseRes>;
@@ -63,7 +65,7 @@ export type Cloud = {
   setShare(on: boolean): void; // install.json에 쓰고 snapshot.cloud.share를 맞춘다
 };
 
-type Route = "installs" | "library" | "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes";
+type Route = "installs" | "library" | "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes" | "guides";
 type Install = { url: string; key: string | null; share: boolean };
 
 const whyOf = (status: number): SampleWhy =>
@@ -128,6 +130,9 @@ export function createCloud(o: {
       stop() {},
       syncLibrary: async () => {},
       syncSkillLikes: async () => null,
+      guideLibrary: async () => {
+        throw new Error("지침 보관함을 열려면 서버에 연결해 주세요.");
+      },
       draft: () => Promise.reject(new CloudFail("off")),
       revise: async () => {
         throw new Error("첨삭과 검토는 서버에 연결해야 해요");
@@ -236,7 +241,7 @@ export function createCloud(o: {
 
   // 키를 붙여 보낸다. 401이면 키를 버리고 새 키로 한 번만 다시 보낸다(서버 DB 초기화 등)
   async function authed(
-    route: "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes",
+    route: "drafts" | "revisions" | "reviews" | "feedback" | "skill-likes" | "guides",
     body: unknown,
     until: () => number,
   ): Promise<Response> {
@@ -347,7 +352,14 @@ export function createCloud(o: {
     on: true,
     start() {
       if (timer) return;
-      if (installStale) saveInstall();
+      if (installStale) {
+        // 이전 서버에서 고른 비공개 지침을 새로운 서버로 보내지 않는다.
+        if (o.store.get().defaultGuide)
+          o.store.change((s) => {
+            delete s.defaultGuide;
+          });
+        saveInstall();
+      }
       if (outboxStale) saveOutbox();
       installStale = outboxStale = false;
       const tick = () => {
@@ -364,6 +376,22 @@ export function createCloud(o: {
     },
     syncLibrary,
     syncSkillLikes,
+    async guideLibrary(command) {
+      const until = Date.now() + ms.call;
+      let res: Response;
+      try {
+        res = await authed("guides", command, () => until);
+      } catch {
+        throw new Error("지침 서버에 연결할 수 없어요. 잠시 뒤 다시 시도해 주세요.");
+      }
+      if (res.status === 409)
+        throw new Error("원본이나 대상 지침이 변경됐어요. 보관함을 다시 열고 내용을 확인해 주세요.");
+      if (res.status === 404) throw new Error("지침을 찾을 수 없거나 서버에서 지침 공유를 지원하지 않아요.");
+      if (!res.ok) throw new Error("지침 요청을 처리하지 못했어요. 다시 시도해 주세요.");
+      const data = await json("guides", res);
+      if (!isGuideShelf(data)) throw new Error("지침 보관함 응답을 확인할 수 없어요.");
+      return data;
+    },
     async revise(req, until) {
       const data = await preset("revisions", req, until);
       if (!("revision" in data) || !data.revision) throw new Error("서버가 답을 끝내지 못했어요. 다시 해 주세요");
@@ -385,6 +413,7 @@ export function createCloud(o: {
         size: req.size,
         log: req.log,
         consent: req.consent,
+        defaultGuide: req.defaultGuide,
         ...(req.customStages === true && { customStages: true }),
       };
       const res = await authed("drafts", body, () => end);

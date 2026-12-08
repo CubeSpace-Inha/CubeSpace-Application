@@ -1,3 +1,4 @@
+import type { Guide, GuideCommand, GuideShelf } from "./guide";
 import type { FeedbackItem, SampleWhy } from "./cloud";
 import type { AiModel, AiRunOptions, PresetSettings } from "./presetSettings";
 import type { LedPic } from "./pic";
@@ -14,6 +15,8 @@ export type CubeSpaceApi = {
   getSnapshot(): Promise<Snapshot>;
   onSnapshot(listener: (s: Snapshot) => void): () => void; // 돌려받은 함수로 구독을 끊는다
   setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
+  rescanDevices(): Promise<void>;
+  findDevice(id: string): Promise<void>; // 등록 여부와 관계없이 지금 연결된 큐브를 깜빡인다
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
   listAiModels(): Promise<AiModel[]>;
@@ -21,6 +24,9 @@ export type CubeSpaceApi = {
   reviseUsage(draft: UsageDraft, messages: PresetMessage[]): Promise<PresetRevision>;
   reviewUsage(draft: UsageDraft, id?: string, version?: number): Promise<PresetReview>;
   saveUsage(draft: UsageDraft, id?: string, reviewToken?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
+  guideLibrary(command: GuideCommand): Promise<GuideShelf>;
+  setDefaultGuide(guide: Guide | null): Promise<void>;
+  saveAiTemplate(name: string, draft: UsageDraft): Promise<void>;
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   setPresetInRotation(id: string, enabled: boolean, before?: string | null): Promise<void>;
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 이 프리셋과 범위로 기존 배정을 교체한다

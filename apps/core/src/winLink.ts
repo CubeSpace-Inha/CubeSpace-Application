@@ -15,17 +15,23 @@ import {
   WIN_ERR_NOID,
 } from "@cubespace/protocol";
 import { SELF_EXES, appOf } from "./apps";
+import { createWindowIcons, type ResolveTab } from "./windowIcons";
 import { notify } from "./notice";
 import { prune } from "./picker";
-import { relayout, type Store } from "./store";
+import { hasCurrentSplit, relayout, type Store } from "./store";
 
 const POLL_MS = 250;
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
-export function createWinLink(store: Store, log: (m: string) => void = () => {}, opts: { slowMs?: number } = {}) {
+export function createWinLink(
+  store: Store,
+  log: (m: string) => void = () => {},
+  opts: { slowMs?: number; resolveTab?: ResolveTab } = {},
+) {
   const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
+  let ready = false; // 새 연결의 창 목록을 확인한 뒤에만 배치를 보낸다
   let latest: WinInfo[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gen = 0; // 읽기 차례 번호: 모니터를 바꾸면 앞 모니터 기준으로 읽던 답을 버린다
@@ -33,6 +39,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
   let monitors: MonitorInfo[] = []; // 마지막으로 받은 모니터 목록(고른 모니터의 작업 영역을 스냅샷에 싣는다)
   const workOf = (no: number) => monitors.find((m) => m.no === no)?.work ?? null;
   const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
+  let updateIcons = createWindowIcons(store, opts.resolveTab);
+  const refreshIcons = () => updateIcons(latest);
   const geoChanged = () => geoListeners.forEach((f) => f());
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
@@ -55,8 +63,16 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
 
   const isSelf = (w: WinInfo) => SELF_EXES.includes(w.exe.toLowerCase());
 
+  // 저전압·무선 소실은 마지막 배치 그림을 보존해도 그 큐브의 창을 더 옮기지는 않는다.
+  function stillControls(s: Snapshot, hwnd: WindowId): boolean {
+    const owner = s.split?.owner[hwnd];
+    return !owner || s.cubes.some((c) => c.mac4 === owner && c.window === hwnd && c.xy && c.mode === "window");
+  }
+
   // 배치 결과를 창 상태로 옮긴다. 관리자 권한 창은 excluded, 그 밖의 실패는 noResponse, 성공하면 noResponse를 푼다
   function applyResults(results: ItemResult[]) {
+    if (!results.some((r) => !r.ok || store.get().windows.some((w) => w.id === r.hwnd && w.status === "noResponse")))
+      return;
     store.change((s) => {
       for (const r of results) {
         const w = s.windows.find((x) => x.id === r.hwnd);
@@ -79,34 +95,53 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
   // 배치 요청은 한 번에 하나만 보낸다. 창 프로그램은 요청을 차례로 처리해, 끄는 동안 쌓이면 ping이 밀려 연결이 끊긴다.
   // 답을 기다리는 동안 바뀐 배치는 마지막 것만 두었다가 답(성공 · 실패)이 오면 보낸다
   let busy: Conn | null = null; // 답을 기다리는 요청을 보낸 연결
-  let queued: Snapshot | null = null;
+  let queued = false;
   function applyLayout(s: Snapshot) {
-    if (!conn || !s.monitor.count) return;
+    if (!conn || !ready || !s.monitor.count) return;
     if (busy === conn) {
-      queued = s;
+      queued = true;
       return;
     }
     const c = conn;
     busy = c;
     // AI 칸은 앱이 AI 창을 띄우는 자리라 창 어댑터로 보내지 않는다
     const items: LayoutItem[] = s.layout
-      .filter((p) => !isAiCell(p.window))
+      .filter((p) => !isAiCell(p.window) && stillControls(s, p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
     const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
-    req.then((results) => applyResults(results)).catch((e: Error) => log(`배치 실패: ${e.message}`));
+    req
+      .then((results) => {
+        // 기다리는 동안 창을 빼거나 경계를 옮겼으면 최신 배치의 결과로 상태를 정한다.
+        if (conn !== c || queued) return;
+        const current = store.get();
+        applyResults(
+          results?.filter((r) => items.some((i) => i.hwnd === r.hwnd) && stillControls(current, r.hwnd)) ?? [],
+        );
+      })
+      .catch((e: Error) => log(`배치 실패: ${e.message}`));
     const done = () => {
-      if (busy !== c) return; // 그새 새로 붙었으면 옛 대기는 버렸다
+      if (conn !== c || busy !== c) return; // 그새 새로 붙었으면 옛 대기는 버렸다
       busy = null;
-      const next = queued;
-      queued = null;
-      if (next) applyLayout(next);
+      if (queued) {
+        queued = false;
+        applyLayout(store.get());
+      }
     };
     req.then(done, done); // 결과를 옮긴 바로 뒤(같은 차례)에 다음 것을 보낸다
   }
 
   // 배치나 모니터가 바뀌면 다시 옮긴다. 모니터가 바뀌면 창 자리도 그 모니터 기준으로 곧바로 다시 읽는다
   store.subscribe((s, prev) => {
-    if (JSON.stringify(s.layout) !== JSON.stringify(prev.layout) || s.monitor.no !== prev.monitor.no) applyLayout(s);
+    const changed = JSON.stringify(s.layout) !== JSON.stringify(prev.layout) || s.monitor.no !== prev.monitor.no;
+    // 전체 배치가 지금 나가지 않으면 보정 시간 안에 풀린 창만 따로 취소한다.
+    if (ready && conn && (!changed || busy === conn)) {
+      const released = prev.layout
+        .map((p) => p.window)
+        .filter((hwnd) => !isAiCell(hwnd) && stillControls(prev, hwnd))
+        .filter((hwnd) => !s.layout.some((p) => p.window === hwnd) || !stillControls(s, hwnd));
+      if (released.length) void send("cancelPlacement", { hwnds: released });
+    }
+    if (changed) applyLayout(s);
     if (s.monitor.no !== prev.monitor.no && conn) {
       clearTimeout(timer);
       poll(conn, 0, ++gen);
@@ -125,6 +160,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
         .then((list) => {
           if (conn !== c || g !== gen) return;
           latest = list.filter((w) => !isSelf(w));
+          refreshIcons();
           geoChanged();
           poll(c, performance.now() - t0 > slowMs ? Math.min(wait * 2, 1000) : POLL_MS, g);
         })
@@ -141,26 +177,33 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
     clearTimeout(timer);
     gen++;
     conn = c;
+    ready = false;
+    latest = [];
     busy = null; // 옛 연결의 답을 기다리던 배치는 버리고 새 연결 기준으로 보낸다
-    queued = null;
+    queued = false;
     c.onClose(() => {
       if (conn === c) {
         conn = null;
         latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
+        refreshIcons();
         geoChanged();
         clearTimeout(timer);
       }
     });
     c.onMessage((raw) => {
+      if (conn !== c) return;
       const e = raw as WinToCore;
       if (e.type === "windowOpened") {
         const w = e.payload;
         if (isSelf(w)) return;
+        latest = [...latest.filter((old) => old.hwnd !== w.hwnd), w];
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
         });
+        refreshIcons();
       }
-      if (e.type === "windowClosed")
+      if (e.type === "windowClosed") {
+        latest = latest.filter((w) => w.hwnd !== e.payload.hwnd);
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
           for (const cube of s.cubes)
@@ -171,15 +214,20 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
             }
           prune(s);
         });
+        refreshIcons();
+      }
     });
     try {
-      monitors = await c.request<MonitorInfo[]>("listMonitors", {});
+      const found = await c.request<MonitorInfo[]>("listMonitors", {});
+      if (conn !== c) return;
+      monitors = found;
       // 처음엔 주 모니터, 그 뒤는 고른 모니터를 지킨다(없어졌으면 주 모니터). 창 자리 · 배치 · 패드 그림이 모두 이 모니터 기준이다
       const primary = monitors.find((m) => m.primary)?.no ?? 1;
       const cur = store.get().monitor.no;
       const no = chosen && cur <= monitors.length ? cur : primary;
       chosen = true;
       const list = (await c.request<WinInfo[]>("listWindows", { monitor: no })).filter((w) => !isSelf(w));
+      if (conn !== c) return;
       latest = list;
       setIssue(null);
       store.change((s) => {
@@ -195,10 +243,14 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
           if (cube.state === "run") cube.state = "idle";
         }
         s.windows = list.map((w) => toWindow(s, w));
-        relayout(s); // 창 프로그램이 (다시) 붙으면 시작처럼 배치한다
+        if (!hasCurrentSplit(s)) relayout(s);
         prune(s);
       });
+      // 첫 목록보다 먼저 온 windowOpened에서 채운 그림도 새 스냅샷에 다시 반영한다.
+      updateIcons = createWindowIcons(store, opts.resolveTab);
+      refreshIcons();
       geoChanged(); // 창 목록이 상태에 들어간 뒤에 그려야 중간 그림이 안 나간다
+      ready = true;
       applyLayout(store.get());
     } catch (e) {
       log(`창 목록 실패: ${(e as Error).message}`);
@@ -216,6 +268,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
 
   return {
     attach,
+    refreshIcons,
     onGeometry: (f: () => void) => void geoListeners.push(f),
     geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
       new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),
