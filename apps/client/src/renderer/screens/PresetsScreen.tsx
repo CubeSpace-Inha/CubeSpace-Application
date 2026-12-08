@@ -11,6 +11,7 @@ import { usePresetDrag } from "../hooks/usePresetDrag";
 import { PresetLib } from "./presets/PresetLib";
 import { PresetSkillArchive } from "./presets/PresetSkillArchive";
 import { Sheet } from "./presets/Sheet";
+import { PresetWorkspace } from "./presets/PresetWorkspace";
 import { Talk } from "./presets/Talk";
 import "./PresetsScreen.css";
 
@@ -349,17 +350,19 @@ export function PresetsScreen() {
           onArchive={() => setArchive(true)}
         />
         {archive && renderArchive(() => setArchive(false))}
-        <Talk
-          cloudOn={s.cloud.on}
-          frames={s.frames}
-          state={state}
-          saved={u}
-          draftMode={isDraft}
-          scope={id ?? ""}
-          onSend={send}
-          onSize={(size) => set({ ...get(), size })}
-          onStage={(i) => set({ ...get(), stage: i })}
-        />
+        <PresetWorkspace preset={isDraft ? state.draft : u} scope={scope} onScope={setScope}>
+          <Talk
+            cloudOn={s.cloud.on}
+            frames={s.frames}
+            state={state}
+            saved={u}
+            draftMode={isDraft}
+            scope={id ?? ""}
+            onSend={send}
+            onSize={(size) => set({ ...get(), size })}
+            onStage={(i) => set({ ...get(), stage: i })}
+          />
+        </PresetWorkspace>
         {isDraft && state.draft ? (
           <Sheet
             key="draft"

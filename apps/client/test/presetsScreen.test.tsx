@@ -264,3 +264,17 @@ it("저장한 작은 작업 프리셋의 칸에는 과정이 하나이고 범위
   expect(within(sh).queryByRole("group", { name: "담을 범위" })).toBeNull();
   expect(within(await pipe()).getAllByRole("button")).toHaveLength(1);
 });
+
+it("CLI에서 선택한 단계만 입력하고 Chat을 다녀와도 기록을 유지한다", async () => {
+  renderPresets("good", "/presets?open=u1");
+  fireEvent.click(await screen.findByRole("button", { name: "CLI" }));
+  const scope = screen.getByRole("combobox", { name: "CLI 실행 범위" });
+  fireEvent.change(scope, { target: { value: "plan" } });
+  fireEvent.click(screen.getByRole("button", { name: "CLI에 바로 넣기" }));
+  const input = screen.getByRole("textbox", { name: "CLI 예시 명령" }) as HTMLInputElement;
+  expect(input.value).toContain("실행 범위: 기획만");
+  fireEvent.submit(input.closest("form")!);
+  fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+  fireEvent.click(screen.getByRole("button", { name: "CLI" }));
+  expect(screen.getByRole("log").textContent).toContain("선택한 프리셋을 입력했어요.");
+});

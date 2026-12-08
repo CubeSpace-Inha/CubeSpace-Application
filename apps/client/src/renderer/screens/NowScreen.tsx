@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { useNavigate, useOutletContext } from "react-router";
+import { useNavigate, useOutletContext, useSearchParams } from "react-router";
 import type { Cube, CubeMode } from "@cubespace/protocol";
 import type { LayoutContext } from "../layout/AppLayout";
 import { usePresetDrag } from "../hooks/usePresetDrag";
@@ -19,6 +19,9 @@ import { PresetBar } from "./now/PresetBar";
 import { PresetHover } from "./now/PresetHover";
 import { Rail } from "./now/Rail";
 import { Verdict } from "./now/Verdict";
+import { DeviceGallery } from "./now/DeviceGallery";
+import { TopBar } from "../layout/TopBar";
+import { NavIcon } from "../layout/NavIcon";
 import "./NowScreen.css";
 
 const HOVER_MS = 130; // 올린 뒤 말풍선이 뜨기까지(시안 arm())
@@ -37,6 +40,9 @@ const focusVisible = (el: Element) => {
 export function NowScreen() {
   const { snapshot: s, api, toast, shell } = useOutletContext<LayoutContext>();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const desk = params.get("view") === "desk";
+  const [collapsed, setCollapsed] = useState(false);
   const drag = usePresetDrag(s, api, toast);
   const [play, setPlay] = useState(true);
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
@@ -140,6 +146,10 @@ export function NowScreen() {
     const key = el.dataset.dev ?? el.dataset.cube!;
     hide();
     // 연결 줄의 칸을 다시 누르면 닫히고, 책상 위 큐브를 누르면 그대로 떠 있는다
+    if (!desk) {
+      setOpen((o) => (o?.key === key ? null : { key, anchor: el }));
+      return;
+    }
     const anchor = root.current?.querySelector<HTMLElement>(`.node[data-dev="${key}"]`);
     setOpen((o) => (!anchor || (o?.key === key && !el.classList.contains("cube")) ? null : { key, anchor }));
   };
@@ -168,31 +178,61 @@ export function NowScreen() {
       <h1 className="sr-only">지금</h1>
       <div
         ref={root}
-        className="homew"
+        className={desk ? "homew" : "current-gallery"}
         onMouseOver={over}
         onMouseOut={out}
         onFocus={focus}
         onBlur={blur}
         onClick={click}
       >
-        <div className={play ? "home play" : "home"}>
+        <div className={desk ? (play ? "home play" : "home") : "gallery-head"}>
           <Verdict
             v={verdict(s)}
             onRegister={() => navigate({ pathname: "/settings", search: "?group=device" })}
             onAccess={() => void shell?.openAccess().catch((e: unknown) => toast(errText(e)))}
           />
-          <Rail s={s} views={views} zs={zs} />
-          <Desk s={s} views={views} zs={zs} />
+          {desk ? (
+            <>
+              <Rail s={s} views={views} zs={zs} />
+              <Desk s={s} views={views} zs={zs} />
+            </>
+          ) : (
+            <TopBar />
+          )}
         </div>
-        <PresetBar
-          s={s}
-          drag={drag}
-          target={target}
-          onClose={() => {
-            setTargetMac(null);
-            if (target) root.current?.querySelector<HTMLElement>(`.node[data-cube="${target.name}"]`)?.focus();
-          }}
-        />
+        <div className={desk ? "desk-sidebar" : `gallery-layout ${collapsed && !target ? "is-collapsed" : ""}`}>
+          {!desk && <DeviceGallery s={s} />}
+          <div className={desk ? undefined : "preset-shell"}>
+            {!desk && (
+              <button
+                type="button"
+                className="preset-toggle"
+                aria-expanded={!collapsed || !!target}
+                aria-controls="home-presets"
+                aria-label={collapsed && !target ? "프리셋 펼치기" : "프리셋 접기"}
+                disabled={!!target}
+                onClick={() => setCollapsed(!collapsed)}
+              >
+                <span>프리셋</span>
+                <NavIcon name="panel" />
+              </button>
+            )}
+            <div id="home-presets" hidden={!desk && collapsed && !target}>
+              <PresetBar
+                s={s}
+                drag={drag}
+                target={target}
+                onClose={() => {
+                  setTargetMac(null);
+                  if (target)
+                    Array.from(root.current?.querySelectorAll<HTMLElement>("button[data-dev]") ?? [])
+                      .find((el) => el.dataset.dev === target.name)
+                      ?.focus();
+                }}
+              />
+            </div>
+          </div>
+        </div>
         {popAnchor && pop === "pc" && <PcPop s={s} anchor={popAnchor} onClose={close} />}
         {popAnchor && pop === "pad" && (
           <PadPop
@@ -222,7 +262,7 @@ export function NowScreen() {
             <PresetHover row={hovRow} />
           </Hover>
         )}
-        {hov && !target && !pop && hovCube && !hovRow && (
+        {desk && hov && !target && !pop && hovCube && !hovRow && (
           <Hover anchor={hov}>
             <CubeHover s={s} c={hovCube} />
           </Hover>

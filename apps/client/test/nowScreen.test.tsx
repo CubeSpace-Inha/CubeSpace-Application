@@ -16,7 +16,7 @@ function Where() {
   return <output aria-label="경로">{l.pathname + l.search}</output>;
 }
 
-function renderSnapshot(s: Snapshot, path = "/home") {
+function renderSnapshot(s: Snapshot, path = "/home?view=desk") {
   render(
     <MemoryRouter initialEntries={[path]}>
       <App api={createFakeApi(s).api} />
@@ -179,33 +179,27 @@ it("CubeTile은 색을 주면 밑줄 색 변수를 단다", () => {
   expect((b as HTMLElement).style.getPropertyValue("--z")).toBe("var(--z2)");
 });
 
-it("작은 연결 표시는 지금 화면에서는 없고 다른 화면에서 상황을 따라 점이 바뀐다", async () => {
-  renderNow("good");
-  await screen.findByRole("region", { name: "책상" });
-  expect(screen.queryByRole("button", { name: "연결 상태 보기" })).toBeNull();
-  cleanup();
+it.each([
+  ["good", 0],
+  ["usb", 7],
+  ["lost", 1],
+] as const)("하단 연결 표시가 %s 상태를 반영한다", async (scene, off) => {
+  renderSnapshot(FIXTURES[scene]!, "/home");
+  const indicator = await screen.findByRole("img", { name: /^패드 .*큐브 6개 중/ });
+  expect(indicator.querySelectorAll("i")).toHaveLength(7);
+  expect(indicator.querySelectorAll(".off")).toHaveLength(off);
+});
 
-  renderSnapshot(FIXTURES.good!, "/presets");
-  const good = await screen.findByRole("button", { name: "연결 상태 보기" });
-  expect([...good.querySelectorAll("i")].map((i) => i.className)).toEqual(["p", "", "", "", "chg", "chg", ""]);
-  cleanup();
-
-  renderSnapshot(FIXTURES.usb!, "/presets");
-  const usb = await screen.findByRole("button", { name: "연결 상태 보기" });
-  expect([...usb.querySelectorAll("i")].map((i) => i.className)).toEqual([
-    "p lost",
-    "unk",
-    "unk",
-    "unk",
-    "unk",
-    "unk",
-    "unk",
-  ]);
-  cleanup();
-
-  renderSnapshot(FIXTURES.lost!, "/presets");
-  const lost = await screen.findByRole("button", { name: "연결 상태 보기" });
-  expect([...lost.querySelectorAll("i")].at(-1)!.className).toBe("lost");
+it("갤러리에서 큐브 정보를 열고 프리셋 목록을 접었다 펼친다", async () => {
+  renderSnapshot(FIXTURES.good!, "/home");
+  const devices = await screen.findByRole("group", { name: "등록된 장치" });
+  expect(within(devices).getAllByRole("button")).toHaveLength(7);
+  fireEvent.click(within(devices).getByRole("button", { name: /^큐브 A,/ }));
+  fireEvent.click(within(screen.getByRole("dialog", { name: "장치 정보" })).getByRole("button", { name: "닫기" }));
+  fireEvent.click(screen.getByRole("button", { name: "프리셋 접기" }));
+  expect(screen.queryByRole("complementary", { name: "프리셋" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "프리셋 펼치기" }));
+  expect(screen.getByRole("complementary", { name: "프리셋" })).toBeTruthy();
 });
 
 const withShell = (s: Snapshot) => {
@@ -216,7 +210,7 @@ const withShell = (s: Snapshot) => {
     openAccess: vi.fn(() => Promise.resolve()),
   };
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={["/home?view=desk"]}>
       <App api={createFakeApi(s).api} shell={shell} />
     </MemoryRouter>,
   );

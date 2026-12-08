@@ -46,7 +46,7 @@ const hold = (el: Element) => {
   act(() => void vi.advanceTimersByTime(350));
 };
 const list = (name: string) => document.querySelector<HTMLElement>(`[data-preset-list="${name}"]`)!;
-const cube = (name: string) => document.querySelector<HTMLElement>(`button.cube[data-cube="${name}"]`)!;
+const cube = (name: string) => document.querySelector<HTMLElement>(`button.device-button[data-cube="${name}"]`)!;
 const drop = async (el: Element, y = 5) => {
   under = el;
   fireEvent.pointerUp(el, { clientX: 5, clientY: y });
@@ -140,7 +140,7 @@ it("끌기를 마친 뒤 따라오는 click은 열지 않고, 그다음 보통 �
 it.each(["/home", "/presets"])("%s에서 마우스를 누르고 바로 움직여도 반대 목록으로 옮긴다", async (path) => {
   const { rotate } = await open(path);
   if (path === "/home") {
-    fireEvent.click(document.querySelector('button.node[data-dev="B"]')!);
+    fireEvent.click(document.querySelector('button.device-button[data-dev="B"]')!);
     fireEvent.click(screen.getByRole("button", { name: "프리셋 변경" }));
   }
   const dragToList = async (name: string) => {
@@ -178,7 +178,7 @@ it("지금 화면의 프리셋 바 줄도 끌려서 큐브 글자에 놓으면 �
 it("지금 화면에서는 그림의 큐브에 놓아도 담긴다", async () => {
   const { add } = await open("/home");
   hold(row(/^발표 자료 프리셋/));
-  const cube = document.querySelector<HTMLElement>('button.cube[data-cube="E"]')!;
+  const cube = document.querySelector<HTMLElement>('button.device-button[data-cube="E"]')!;
   await drop(cube);
   expect(add).toHaveBeenCalledWith(4, { usage: "u4", stage: "all" });
 });

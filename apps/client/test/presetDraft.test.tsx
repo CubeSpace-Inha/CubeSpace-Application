@@ -73,7 +73,7 @@ const pickSkill = (name: string) => {
 it("홈에서 AI를 처음 열면 용도 입력에 초점이 있고 작업 크기만 고를 수 있다", async () => {
   const fake = await renderPresets("good", "/home");
   const generate = vi.spyOn(fake.api, "draftUsage");
-  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI 프리셋" }));
   expect(screen.getByText(/어떤 일에 쓸 프리셋을 만들까요/)).toBeTruthy();
   expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "용도" }));
   expect(screen.getByRole("group", { name: "견본 용도" })).toBeTruthy();
@@ -129,7 +129,7 @@ it("화면을 떠나면 줄 타이머가 멈추고, 돌아오면 이어서 간�
   expect(done()).toBe(2);
   press("홈");
   await tick(10_000);
-  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI 프리셋" }));
   expect(done()).toBe(2); // 떠나 있는 동안은 가지 않았다
   await tick(750);
   expect(done()).toBe(3);
@@ -707,7 +707,7 @@ it("다른 화면에 다녀와도 초안과 대화가 남는다", async () => {
   press("홈");
   expect(screen.queryByRole("textbox", { name: "프리셋 이름" })).toBeNull();
   press("설정");
-  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI" }));
+  fireEvent.click(within(screen.getByRole("navigation", { name: "화면" })).getByRole("button", { name: "AI 프리셋" }));
   expect(nameBox().value).toBe("내가 고친 이름");
   expect(screen.getByText(`‘${PURPOSE}’에 맞는 프리셋을 만들었어요.`)).toBeTruthy();
   expect(screen.getByText(PURPOSE, { selector: ".u" })).toBeTruthy();

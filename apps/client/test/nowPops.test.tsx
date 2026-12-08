@@ -16,7 +16,7 @@ function Where() {
 function renderNow(scn: string | Snapshot) {
   const fake = createFakeApi(typeof scn === "string" ? FIXTURES[scn]! : scn);
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={["/home?view=desk"]}>
       <App api={fake.api} />
       <Where />
     </MemoryRouter>,
@@ -120,7 +120,7 @@ it.each(["A", "B"])("홈에서 큐브 %s의 모드를 유지하고 오른쪽에�
   expect(after.mode).toBe(before.mode);
   expect(after.window).toBe(before.window);
   expect(after.settings).toEqual([{ usage: "u4", stage: name === "A" ? "all" : "research" }]);
-  expect(screen.getByLabelText("경로").textContent).toBe("/home");
+  expect(screen.getByLabelText("경로").textContent).toBe("/home?view=desk");
 });
 
 it("프리셋 변경이 실패하면 펼친 단계에서 다시 시도한다", async () => {
@@ -206,7 +206,7 @@ it("패드 창의 큐브 수와 밝기는 스냅샷을 따른다", async () => {
 it("창이 떠 있는 동안 새 스냅샷이 와도 같은 큐브의 창이 열려 있고 값만 바뀌며 초점이 그대로다", async () => {
   const fake = createFakeApi(FIXTURES.good!);
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={["/home?view=desk"]}>
       <App api={fake.api} />
     </MemoryRouter>,
   );

@@ -15,7 +15,7 @@ function Where() {
 
 function renderNow(s: Snapshot) {
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={["/home?view=desk"]}>
       <App api={createFakeApi(s).api} />
       <Where />
     </MemoryRouter>,
