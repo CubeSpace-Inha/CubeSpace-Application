@@ -270,7 +270,7 @@ export function Sheet({
                 큐브에 담기 ↓
               </button>
             )}
-            {frameLabel(s.frames, src.frame)}
+            <span>{frameLabel(s.frames, src.frame)}</span>
             {preset && (
               <span>
                 {preset.version}판, {day(preset.savedAt)} 저장
