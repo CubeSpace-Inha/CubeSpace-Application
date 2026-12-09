@@ -184,6 +184,21 @@ export function Sheet({
         setSavingLed(false);
       });
   };
+  // 과정 전체에서 아직 받지 않은 스킬(사용 안 함 · 숨김 · 철회는 뺀다). 과정 제목 옆 단추로 차례로 모두 받는다
+  const blocked = s.settings.prefs.blockedSkills;
+  const needInstall = [...new Set(src.stages.flatMap((x) => x.skills))].flatMap((id) => {
+    const k = s.skills.find((x) => x.id === id);
+    return k && !k.installed && !k.state && !blocked.includes(id) ? [k] : [];
+  });
+  const [installingAll, setInstallingAll] = useState(false);
+  const installAll = async () => {
+    setInstallingAll(true);
+    const failed: string[] = [];
+    for (const k of needInstall) await api.installSkill(k.id).catch(() => failed.push(k.name));
+    setInstallingAll(false);
+    if (failed.length) toast(`${failed.join(", ")} 스킬을 받지 못했어요`);
+    else toast(`스킬 ${needInstall.length}개를 받았어요`);
+  };
   const del = () => {
     if (!preset) return;
     if (!armed) return setArmed(true);
@@ -377,6 +392,18 @@ export function Sheet({
               }}
             >
               <LedIcon name="plus" size={13} /> 단계 추가
+            </button>
+          )}
+          {needInstall.length > 0 && (
+            <button
+              type="button"
+              className="addb stageAdd"
+              aria-label={`필요한 스킬 모두 설치 ${needInstall.length}개`}
+              title={needInstall.map((k) => k.name).join(", ")}
+              disabled={busy || locked || installingAll}
+              onClick={() => void installAll()}
+            >
+              {installingAll ? "스킬 받는 중" : `필요한 스킬 모두 설치 (${needInstall.length})`}
             </button>
           )}
         </div>

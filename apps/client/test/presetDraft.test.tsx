@@ -1435,3 +1435,20 @@ it("검토 결과가 나오면 아래의 검토 결과로 가는 단추가 생�
     Element.prototype.scrollIntoView = was;
   }
 });
+
+it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  const u4 = snap.usages.find((u) => u.id === "u4")!;
+  const need = snap.skills.filter((k) => k.source === "list" && !k.installed && !k.state).map((k) => k.id);
+  expect(need.length).toBeGreaterThanOrEqual(2);
+  // 서로 다른 단계에 설치 필요 스킬을 둘 둔다
+  u4.stages[0]!.skills = [...u4.stages[0]!.skills, need[0]!];
+  u4.stages[1]!.skills = [...u4.stages[1]!.skills, need[1]!];
+  const fake = await renderPresets(snap, "/presets?open=u4");
+  const install = vi.spyOn(fake.api, "installSkill");
+  const want = [...new Set(u4.stages.flatMap((x) => x.skills))].filter((id) => need.includes(id));
+  press(`필요한 스킬 모두 설치 ${want.length}개`);
+  await settle();
+  expect(install.mock.calls.map(([id]) => id).sort()).toEqual([...want].sort());
+  expect(screen.queryByRole("button", { name: /필요한 스킬 모두 설치/ })).toBeNull();
+});
