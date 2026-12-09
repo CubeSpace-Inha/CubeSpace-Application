@@ -15,8 +15,10 @@ const STATS: [DiagKey, string, string][] = [
   ["padPipe", "앱 ↔ 패드 프로그램", "1초마다 보내는 확인 신호의 왕복"],
   ["winPipe", "앱 ↔ 창 프로그램", "1초마다 보내는 확인 신호의 왕복"],
   ["usb", "패드 USB 왕복", "PC → 패드 → PC. 패드의 50 ms 주기가 들어 있어요"],
+  ["place", "큐브 놓기 → 식별", "놓은 큐브가 어느 큐브인지 정하기까지. 애매하면 적외선을 잠깐 꺼서 확인해요"],
   ["react", "큐브 이동 → 창 배치 요청", "큐브 자리를 받은 뒤 앱이 배치를 정하기까지"],
   ["layout", "창 배치", "창 프로그램에 배치를 맡기고 답을 받기까지"],
+  ["padLed", "창 배치 → 패드 LED", "창이 옮겨진 뒤 패드 그림이 바뀌기까지(창 자리는 0.25초마다 읽어요)"],
 ];
 
 const LED_TESTS: readonly (readonly [LedTest, string])[] = [
@@ -62,7 +64,7 @@ export function TestGroup({ s, api, fail }: GroupProps) {
   return (
     <>
       <h3>지연 시간</h3>
-      <p className="note">최근 30번의 측정이에요. 큐브를 옮기거나 창을 움직이면 아래 두 줄이 채워져요.</p>
+      <p className="note">최근 30번의 측정이에요. 큐브를 놓거나 옮기면 아래 줄들이 채워져요.</p>
       {STATS.map(([key, title, desc]) => (
         <Row key={key} title={title} desc={desc} value={fmtStat(diag?.stats[key] ?? null)} />
       ))}

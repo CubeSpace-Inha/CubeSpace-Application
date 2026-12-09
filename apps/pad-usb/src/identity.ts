@@ -13,6 +13,7 @@ export type Out =
   | { to: "core"; type: "tap3"; payload: { id: string } }
   | { to: "core"; type: "padButton"; payload: Record<string, never> }
   | { to: "core"; type: "sync" }
+  | { to: "core"; type: "stats"; payload: { placeMs: number } }
   | { to: "core"; type: "sensors"; payload: { mv: number[] } }
   | { to: "core"; type: "picResult"; payload: { cubeId: string; scene: number; code: number } }
   | {
@@ -184,6 +185,10 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   function seat(slotNo: number, key: number, o: Out[]) {
     const s = slots.get(slotNo)!;
     const c = cubes.get(s.id)!;
+    // 진단: 놓임 · 빛 중 먼저 온 때부터 자리를 정하기까지(설정 > 테스트)
+    const start = Math.min(s.since, orphans.get(key)?.since ?? s.since);
+    if (now - start >= 0 && now - start < 30_000)
+      o.push({ to: "core", type: "stats", payload: { placeMs: now - start } });
     const prev = owners.get(key);
     if (prev && prev !== c.id) {
       const pc = cubes.get(prev)!;

@@ -4,7 +4,7 @@ import type { Diag, DiagKey, DiagStat } from "@cubespace/protocol";
 const WINDOW = 30;
 const REACT_MAX_MS = 2000; // 큐브 자리 알림 뒤 이만큼 안에 나간 배치만 그 알림의 반응으로 본다
 
-const KEYS: DiagKey[] = ["padPipe", "winPipe", "usb", "react", "layout"];
+const KEYS: DiagKey[] = ["padPipe", "winPipe", "usb", "react", "layout", "place", "padLed"];
 
 export type DiagStore = ReturnType<typeof createDiag>;
 
@@ -12,6 +12,7 @@ export function createDiag(now: () => number = () => performance.now()) {
   const samples = new Map<DiagKey, number[]>(KEYS.map((k) => [k, []]));
   let sensors: number[] | null = null;
   let moveAt: number | null = null; // 마지막 큐브 자리 알림을 받은 때
+  let doneAt: number | null = null; // 마지막 창 배치 답을 받은 때
 
   function add(key: DiagKey, ms: number) {
     if (!Number.isFinite(ms) || ms < 0) return;
@@ -41,6 +42,14 @@ export function createDiag(now: () => number = () => performance.now()) {
     layoutSent() {
       if (moveAt !== null && now() - moveAt <= REACT_MAX_MS) add("react", now() - moveAt);
       moveAt = null;
+    },
+    // 창 배치 답(winLink) → 바뀐 패드 그림을 보냄(padLink): 그 사이 시간을 padLed로 잰다
+    layoutDone() {
+      doneAt = now();
+    },
+    frameSent() {
+      if (doneAt !== null && now() - doneAt <= REACT_MAX_MS) add("padLed", now() - doneAt);
+      doneAt = null;
     },
     setSensors(mv: number[] | null) {
       sensors = mv;

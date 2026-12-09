@@ -112,7 +112,15 @@ export function createFakeApi(initial: Snapshot = OK) {
     async getDiag() {
       const st = (v: number) => ({ last: v, avg: v, max: v * 2, n: 30 });
       return {
-        stats: { padPipe: st(1.2), winPipe: st(0.9), usb: st(28), react: st(3), layout: st(35) },
+        stats: {
+          padPipe: st(1.2),
+          winPipe: st(0.9),
+          usb: st(28),
+          react: st(3),
+          layout: st(35),
+          place: st(320),
+          padLed: st(140),
+        },
         sensors: fakeTest.sensors ? Array.from({ length: 77 }, (_, i) => 40 + (i === 38 ? 900 : (i * 7) % 30)) : null,
       };
     },

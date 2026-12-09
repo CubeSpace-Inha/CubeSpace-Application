@@ -48,7 +48,8 @@ export type PadToCore =
       }
     >
   | Envelope<"picResult", { cubeId: string; scene: number; code: number }> // code는 PIC_CODE
-  | Envelope<"stats", { usbRttMs: number }> // USB 시리얼 왕복(echo). 2초마다
+  // usbRttMs = USB 시리얼 왕복(echo, 2초마다), placeMs = 놓은 큐브를 식별하기까지(놓을 때마다)
+  | Envelope<"stats", { usbRttMs?: number; placeMs?: number }>
   | Envelope<"sensors", { mv: number[] }>; // 적외선 센서 77칸(mV). core가 sensors on을 보낸 동안만, 0.2초마다
 
 // 큐브 8 × 8 LED. glyph: "1".."9" | "on" | "off" | "?" | "none" | 8줄 도안

@@ -112,6 +112,7 @@ export function createWinLink(
     req
       .then((results) => {
         opts.diag?.add("layout", performance.now() - t0);
+        opts.diag?.layoutDone();
         // 기다리는 동안 창을 빼거나 경계를 옮겼으면 최신 배치의 결과로 상태를 정한다.
         if (conn !== c || queued) return;
         const current = store.get();

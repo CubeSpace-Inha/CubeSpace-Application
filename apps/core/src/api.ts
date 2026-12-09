@@ -155,7 +155,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getDiag: () =>
       Promise.resolve(
         side.getDiag?.() ?? {
-          stats: { padPipe: null, winPipe: null, usb: null, react: null, layout: null },
+          stats: { padPipe: null, winPipe: null, usb: null, react: null, layout: null, place: null, padLed: null },
           sensors: null,
         },
       ),

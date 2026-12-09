@@ -136,6 +136,7 @@ export function createPadLink(
     if (cells !== sentFrame) {
       sentFrame = cells;
       padConn.send("padFrame", { cells });
+      if (test.led === "off") side.diag?.frameSent();
     }
     const pct = s.settings.prefs.padLed;
     if (pct !== sentBright) {
@@ -452,7 +453,8 @@ export function createPadLink(
           redraw(); // 기다리지 않던 장면 0 실패는 store를 바꾸지 않아 직접 다시 계산한다
           break;
         case "stats":
-          side.diag?.add("usb", e.payload.usbRttMs);
+          if (e.payload.usbRttMs !== undefined) side.diag?.add("usb", e.payload.usbRttMs);
+          if (e.payload.placeMs !== undefined) side.diag?.add("place", e.payload.placeMs);
           break;
         case "sensors":
           if (test.sensors) side.diag?.setSensors(e.payload.mv);

@@ -68,7 +68,9 @@ export type DiagStat = { last: number; avg: number; max: number; n: number };
 // usb = pad-usb ↔ 패드 USB 시리얼 왕복(echo 줄, 패드 펌웨어 50 ms 틱 포함)
 // react = 패드 프로그램이 큐브 자리를 알린 뒤 core가 창 배치를 보내기까지
 // layout = 창 배치 요청 → 창 프로그램 답
-export type DiagKey = "padPipe" | "winPipe" | "usb" | "react" | "layout";
+// place = 큐브를 놓은 뒤(빛 · 무선 놓임 중 먼저 온 것) pad-usb가 어느 큐브인지 정해 자리를 알리기까지
+// padLed = 창 배치 답 → 새 배치를 담은 패드 그림을 보내기까지(창 자리는 주기로 읽는다)
+export type DiagKey = "padPipe" | "winPipe" | "usb" | "react" | "layout" | "place" | "padLed";
 export type Diag = {
   stats: Record<DiagKey, DiagStat | null>;
   sensors: number[] | null; // 패드 적외선 센서 7 × 11칸(mV, 행 우선). 센서 테스트를 켠 동안만
