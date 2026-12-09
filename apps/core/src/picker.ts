@@ -1,5 +1,6 @@
 import {
   pickable,
+  windowName,
   windowChoices,
   settingLabel,
   hasRunnableStages,
@@ -42,7 +43,7 @@ export type RectOf = (hwnd: WindowId) => [number, number, number, number] | unde
 export function windowItems(s: Snapshot, c: Cube, rectOf?: RectOf): PickerItem[] {
   const items = windowChoices(s, c).map((w) => {
     const rect = rectOf?.(w.id);
-    return { id: w.id, title: w.title || w.app, sub: w.app, app: w.app, ...(rect && { rect }) };
+    return { id: w.id, ...windowName(w), app: w.app, ...(rect && { rect }) };
   });
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }

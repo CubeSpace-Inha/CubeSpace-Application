@@ -1,4 +1,4 @@
-import { windowAppPic, type Snapshot } from "@cubespace/protocol";
+import { windowAppPic, windowName, type Snapshot } from "@cubespace/protocol";
 import { CubeTile } from "../../parts/CubeTile";
 import { Face } from "../../parts/Face";
 import { Pop } from "../../parts/Pop";
@@ -34,8 +34,8 @@ export function PcPop({ s, anchor, onClose }: { s: Snapshot; anchor: HTMLElement
             >
               <Face icon={w.app} pic={windowAppPic(s.led.apps, w, s.appIconCatalog)} tiny />
               <p>
-                <b>{w.title || w.app}</b>
-                {w.title && <span>{w.app}</span>}
+                <b>{windowName(w).title}</b>
+                {windowName(w).sub && <span>{windowName(w).sub}</span>}
               </p>
               {owner && state !== "locked" && state !== "free" ? (
                 <span className="own has">

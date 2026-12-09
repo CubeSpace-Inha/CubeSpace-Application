@@ -21,7 +21,7 @@ export function HeldRows({ s, c, onMode }: { s: Snapshot; c: Cube; onMode?: (mod
             {held ? <Face icon={held.icon} pic={held.pic} tiny /> : <span className="nof" />}
             <p>
               <b>{held ? held.title : none}</b>
-              {held && <span>{held.sub}</span>}
+              {held?.sub && <span>{held.sub}</span>}
             </p>
             <small>{on ? (onMode ? "지금" : "") : held ? "기억 중" : ""}</small>
           </>

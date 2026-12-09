@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useOutletContext } from "react-router";
-import { pickable, windowAppPic, windowChoices, type Cube, type Snapshot } from "@cubespace/protocol";
+import { pickable, windowAppPic, windowChoices, windowName, type Cube, type Snapshot } from "@cubespace/protocol";
 import { LedIcon } from "../../cube/LedIcon";
 import { ICON_ROWS, picPixels, toPixels } from "../../cube/led";
 import type { WindowDrag } from "../../hooks/useWindowDrag";
@@ -62,8 +62,12 @@ export function WindowBar({
     return <LedIcon pixels={pic ? picPixels(pic) : toPixels(ICON_ROWS.frame)} size={size} />;
   };
 
+  // 앱 이름 줄(제목과 같으면 뺀다) · 최소화됨. 둘 다 없으면 줄을 두지 않는다
+  const meta = (sub: string, min: boolean) =>
+    (sub || min) && <span className="pmeta">{[sub, min && "최소화됨"].filter(Boolean).join(" · ")}</span>;
+
   const row = (w: Win) => {
-    const title = w.title || w.app;
+    const { title, sub } = windowName(w);
     if (target)
       return (
         <li key={w.id}>
@@ -76,10 +80,7 @@ export function WindowBar({
           >
             {icon(w)}
             <b>{title}</b>
-            <span className="pmeta">
-              {w.app}
-              {w.status === "minimized" && " · 최소화됨"}
-            </span>
+            {meta(sub, w.status === "minimized")}
           </button>
         </li>
       );
@@ -96,10 +97,7 @@ export function WindowBar({
         >
           {icon(w)}
           <b>{title}</b>
-          <span className="pmeta">
-            {w.app}
-            {w.status === "minimized" && " · 최소화됨"}
-          </span>
+          {meta(sub, w.status === "minimized")}
           {w.owner && (
             <span className="pcus">
               <span className="pcu">큐브 {w.owner}</span>
@@ -155,7 +153,7 @@ export function WindowBar({
           <div className="dghost" style={{ translate: `${drag.x + 10}px ${drag.y + 16}px` }} aria-hidden="true">
             <span>
               {icon(dragged, 20)}
-              {dragged.title || dragged.app}
+              {windowName(dragged).title}
             </span>
           </div>,
           document.body,
