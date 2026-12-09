@@ -1418,3 +1418,20 @@ it("서버가 꺼져도 견본을 만들고 검토 전 연결을 안내한다", 
   expect(screen.getByText("서버에 연결해야 프리셋을 고치고 확정할 수 있어요")).toBeTruthy();
   expect((screen.getByRole("button", { name: "검토하기" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("검토 결과가 나오면 아래의 검토 결과로 가는 단추가 생기고 누르면 그 자리로 간 뒤 사라진다", async () => {
+  const go = vi.fn();
+  const was = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = go;
+  try {
+    await finished();
+    expect(screen.getByRole("region", { name: "검토 결과" })).toBeTruthy();
+    press("검토 결과 보기");
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(go.mock.contexts[0]).toBe(screen.getByRole("region", { name: "검토 결과" }));
+    // 한 번 본 결과에는 단추가 다시 나오지 않는다
+    expect(screen.queryByRole("button", { name: "검토 결과 보기" })).toBeNull();
+  } finally {
+    Element.prototype.scrollIntoView = was;
+  }
+});

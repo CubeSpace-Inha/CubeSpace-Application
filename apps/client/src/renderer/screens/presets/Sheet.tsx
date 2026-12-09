@@ -105,6 +105,21 @@ export function Sheet({
   const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
 
+  // 검토 결과는 시트 맨 아래에 나온다. 새 결과를 한 번 보기 전까지 아래에 그리로 가는 단추를 띄운다.
+  // 한 번 보면(화면에 들어오거나 단추를 누르면) 그 결과에는 다시 띄우지 않고, 새로 검토하면 다시 띄운다
+  const reviewBox = useRef<HTMLElement>(null);
+  const review = draft?.review;
+  const [seenReview, setSeenReview] = useState<typeof review>();
+  useEffect(() => {
+    const el = reviewBox.current;
+    if (!review || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) setSeenReview(review);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [review]);
+
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
   const live = preset ?? s.usages.find((x) => x.id === d?.editId);
@@ -409,7 +424,7 @@ export function Sheet({
         </div>
       )}
       {draft?.review && (
-        <section className="presetReview" aria-label="검토 결과" aria-live="polite">
+        <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
           <h4>검토 결과</h4>
           {draft.review.token && (
             <p className="reviewReady">
@@ -444,6 +459,21 @@ export function Sheet({
             <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
           )}
         </section>
+      )}
+      {review && seenReview !== review && (
+        <button
+          type="button"
+          className="btn sm reviewJump"
+          onClick={() => {
+            setSeenReview(review);
+            reviewBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          }}
+        >
+          검토 결과 보기
+          <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </button>
       )}
     </aside>
   );

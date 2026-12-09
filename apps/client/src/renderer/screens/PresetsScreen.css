@@ -743,6 +743,26 @@
   white-space: pre-wrap;
   font-size: 13px;
 }
+/* 검토 결과가 화면 밖에 있을 때 시트 아래에 떠서 그리로 데려간다 */
+.reviewJump {
+  position: sticky;
+  bottom: 12px;
+  justify-self: center;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--thumb-shadow);
+}
+.reviewJump .ic {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 .presetReview {
   display: grid;
   min-width: 0;
