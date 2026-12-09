@@ -16,6 +16,7 @@ import {
   isStoredScene,
   NAME_MAX,
   selectCubePreset,
+  windowChoices,
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
@@ -43,7 +44,7 @@ import {
 import { switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
 import { draftEdited, draftHash } from "./plan";
-import { prune } from "./picker";
+import { chooseWindow, prune } from "./picker";
 import { relayout, type Store } from "./store";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -174,6 +175,17 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     setMode(slot, mode) {
       let hwnd = null as string | null;
       const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
+      if (hwnd) side.command(hwnd, "minOnly");
+      return result;
+    },
+    // 화면의 창 변경: 큐브를 돌려 고르기의 확정과 같은 규칙(picker.ts chooseWindow)
+    setCubeWindow(slot, id) {
+      let hwnd = null as string | null;
+      const result = change(slot, (s, c) => {
+        if (c.mode !== "window") throw new Error("창 모드인 큐브만 창을 바꿀 수 있어요");
+        if (id !== null && !windowChoices(s, c).some((w) => w.id === id)) throw new Error("고를 수 없는 창이에요");
+        hwnd = chooseWindow(s, c, id);
+      });
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
     },

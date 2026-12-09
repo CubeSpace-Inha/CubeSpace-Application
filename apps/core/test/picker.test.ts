@@ -360,6 +360,38 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
   });
 });
 
+describe("화면에서 창 바꾸기(setCubeWindow): 큐브를 돌려 고를 때와 같은 규칙", () => {
+  const rectOf = (hwnd: string) =>
+    win
+      .sent("applyLayout")
+      .at(-1)!
+      .items.find((i) => i.hwnd === hwnd)?.rect;
+
+  it("고른 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다", async () => {
+    const before = rectOf("w1");
+    await api.setCubeWindow(0, "w3");
+    expect(cube(A).window).toBe("w3");
+    expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
+    expect(rectOf("w3")).toEqual(before);
+    expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
+  });
+
+  it("null이면 묶지 않음: 돌려 고를 때처럼 창을 풀고 그 창은 최소화한다", async () => {
+    await api.setCubeWindow(0, null);
+    expect(cube(A).window).toBeNull();
+    expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
+    expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
+  });
+
+  it("큐브를 돌릴 때 후보가 아닌 창(다른 큐브의 창 · 관리자 권한)과 AI 모드 큐브는 거절하고 바꾸지 않는다", async () => {
+    await expect(api.setCubeWindow(0, "w2")).rejects.toThrow("고를 수 없는 창");
+    await expect(api.setCubeWindow(0, "w5")).rejects.toThrow("고를 수 없는 창");
+    await api.setMode(0, "ai");
+    await expect(api.setCubeWindow(0, "w3")).rejects.toThrow("창 모드");
+    expect(cube(A).window).toBe("w1");
+  });
+});
+
 describe("0으로 세운 뒤 1 s 확정(12/01 결정)", () => {
   const p = () => store.get().picker;
   const cmds = () => win.sent("command").map((c) => `${c.cmd} ${c.hwnd}`);

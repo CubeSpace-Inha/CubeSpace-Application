@@ -1,4 +1,6 @@
 import {
+  pickable,
+  windowChoices,
   settingLabel,
   hasRunnableStages,
   inRotation,
@@ -31,23 +33,17 @@ const scopeFor = (c: Cube, usage: string) => {
 
 const settingId = (x: { usage: string; stage: string }) => `${x.usage}|${x.stage}`;
 
-// 고르기 후보가 될 수 있는 창(소유자는 따지지 않는다). 패드 그림도 같은 거르기를 쓴다
-export function pickable(s: Snapshot, w: Snapshot["windows"][number]): boolean {
-  const r = s.settings.rules;
-  return (w.status === "linked" || w.status === "minimized") && !(r.topSkip && w.top) && !r.skipApps.includes(w.app);
-}
+export { pickable };
 
 // 묶을 수 있는 창(s.windows 순서) + 맨 끝 묶지 않음
 // 창 자리(winLink geometry). 최소화했거나 모르면 undefined
 export type RectOf = (hwnd: WindowId) => [number, number, number, number] | undefined;
 
 export function windowItems(s: Snapshot, c: Cube, rectOf?: RectOf): PickerItem[] {
-  const items = s.windows
-    .filter((w) => pickable(s, w) && (w.owner === null || w.owner === c.name))
-    .map((w) => {
-      const rect = rectOf?.(w.id);
-      return { id: w.id, title: w.title || w.app, sub: w.app, app: w.app, ...(rect && { rect }) };
-    });
+  const items = windowChoices(s, c).map((w) => {
+    const rect = rectOf?.(w.id);
+    return { id: w.id, title: w.title || w.app, sub: w.app, app: w.app, ...(rect && { rect }) };
+  });
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
 
@@ -145,7 +141,12 @@ export function commit(s: Snapshot): WindowId | null {
     if (u) selectCubePreset(s, c, u.id);
     return null;
   }
-  if (id === NONE) return c.window ? unbind(s, c) : null;
+  return chooseWindow(s, c, id === NONE ? null : id);
+}
+
+// 큐브에 창을 묶는다(null = 묶지 않음). 최소화를 시킬 앞 창 id를 돌려준다. 후보인지는 부르는 쪽이 본다
+export function chooseWindow(s: Snapshot, c: Cube, id: WindowId | null): WindowId | null {
+  if (id === null) return c.window ? unbind(s, c) : null;
   const prev = s.windows.find((w) => w.id === c.window);
   bindWindow(s, c, id); // 지금 묶인 창이면 아무 일도 없다
   // 앞 창을 그 칸에 두면 새 창이 뒤에 가려질 수 있다. 옮길 수 없는 창(관리자 권한 · 응답 없음)은 상태를 그대로 둔다

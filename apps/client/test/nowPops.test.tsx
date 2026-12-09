@@ -60,12 +60,50 @@ it("큐브를 누르면 모드 두 줄과 배정된 프리셋이 뜬다", async 
   expect(modes.map((m) => m.getAttribute("aria-checked"))).toEqual(["false", "true"]); // 창, AI
   expect(within(pop).getByText("웹 앱 개발")).toBeTruthy();
   expect(within(pop).queryByText("버그 고치기")).toBeNull();
-  // 누를 수 있는 것은 모드 두 줄 · 깜빡이기 · 프리셋 변경 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
+  // AI 모드 큐브: 누를 수 있는 것은 모드 두 줄 · 깜빡이기 · 프리셋 변경 · 닫기뿐이다(창 변경은 창 모드에서만)
   expect(
     within(pop)
       .getAllByRole("button")
       .map((b) => b.textContent || b.getAttribute("aria-label")),
   ).toEqual(["닫기", "깜빡이기", "프리셋 변경"]);
+});
+
+it("창 모드 큐브는 창 변경으로 오른쪽에 창 목록을 열고, 고르면 그 창으로 바꾼다", async () => {
+  const api = renderNow("good");
+  const set = vi.spyOn(api, "setCubeWindow");
+  fireEvent.click(await cubeButton("A"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "창 변경" }));
+  const bar = screen.getByRole("complementary", { name: "큐브 A 창 변경" });
+  // 큐브를 돌릴 때와 같은 후보(다른 큐브의 창은 없다) + 묶지 않음. 지금 창이 표시된다
+  const rows = within(bar)
+    .getAllByRole("button")
+    .filter((b) => b.textContent !== "취소");
+  expect(rows.map((b) => b.querySelector("b")?.textContent)).toEqual([
+    "cube-space",
+    "발표 연습 영상",
+    "중간 발표",
+    "다운로드",
+    "할 일",
+    "묶지 않음",
+  ]);
+  expect(rows[0]!.getAttribute("aria-current")).toBe("true");
+  fireEvent.click(within(bar).getByRole("button", { name: /중간 발표/ }));
+  await waitFor(() => expect(set).toHaveBeenCalledWith(0, "w5"));
+  expect(await screen.findByText("큐브 A의 창을 중간 발표(으)로 바꿨어요")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByRole("complementary", { name: "큐브 A 창 변경" })).toBeNull());
+  expect((await api.getSnapshot()).cubes[0]!.window).toBe("w5");
+});
+
+it("창 변경 목록은 취소 · Esc로 닫는다", async () => {
+  renderNow("good");
+  fireEvent.click(await cubeButton("A"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "창 변경" }));
+  fireEvent.click(within(screen.getByRole("complementary", { name: "큐브 A 창 변경" })).getByText("취소"));
+  expect(screen.queryByRole("complementary", { name: "큐브 A 창 변경" })).toBeNull();
+  fireEvent.click(await cubeButton("A"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "창 변경" }));
+  fireEvent.keyDown(screen.getByRole("complementary", { name: "큐브 A 창 변경" }), { key: "Escape" });
+  expect(screen.queryByRole("complementary", { name: "큐브 A 창 변경" })).toBeNull();
 });
 
 it("전환 목록이 하나뿐인 큐브에는 나머지 줄 설명이 없다", async () => {

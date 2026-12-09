@@ -20,6 +20,7 @@ import {
   answerAi,
   setAiProgression,
   selectCubePreset,
+  windowChoices,
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
@@ -242,6 +243,19 @@ export function createFakeApi(
     },
     addCubeSetting: (slot, setting) => change(slot, (s, c) => selectCubePreset(s, c, setting.usage, setting.stage)),
     selectCubePreset: (slot, usage, stage) => change(slot, (s, c) => selectCubePreset(s, c, usage, stage)),
+    // core picker.ts chooseWindow의 견본: 새 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다
+    setCubeWindow: (slot, id) =>
+      change(slot, (s, c) => {
+        if (c.mode !== "window") throw new Error("창 모드인 큐브만 창을 바꿀 수 있어요");
+        if (id !== null && !windowChoices(s, c).some((w) => w.id === id)) throw new Error("고를 수 없는 창이에요");
+        const prev = s.windows.find((w) => w.id === c.window);
+        if (prev?.id === id) return;
+        if (prev) Object.assign(prev, { owner: null, status: prev.status === "linked" ? "minimized" : prev.status });
+        const next = id === null ? undefined : s.windows.find((w) => w.id === id);
+        if (next) Object.assign(next, { owner: c.name, status: next.status === "minimized" ? "linked" : next.status });
+        c.window = id;
+        s.layout = s.layout.flatMap((p) => (p.window !== prev?.id ? [p] : id ? [{ ...p, window: id }] : []));
+      }),
     removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
     async syncSkillLikes(ids) {
       return Object.fromEntries(

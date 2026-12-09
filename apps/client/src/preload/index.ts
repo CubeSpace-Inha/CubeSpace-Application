@@ -25,6 +25,7 @@ const METHODS: Record<ApiMethod, true> = {
   setPresetInRotation: true,
   addCubeSetting: true,
   selectCubePreset: true,
+  setCubeWindow: true,
   removeCubeSetting: true,
   syncSkillLikes: true,
   setSkillBlocked: true,

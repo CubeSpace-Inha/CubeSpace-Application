@@ -20,6 +20,8 @@ export type CubeSpaceApi = {
   setMode(slot: Slot, mode: CubeMode): Promise<void>; // 맡은 창은 모드를 바꿔도 기억한다
   rescanDevices(): Promise<void>;
   findDevice(id: string): Promise<void>; // 등록 여부와 관계없이 지금 연결된 큐브를 깜빡인다
+  // 큐브를 돌려 고를 때와 같은 규칙으로 창을 바꾼다(앞 창은 최소화). null = 묶지 않음. 후보가 아닌 창 · 창 모드가 아닌 큐브는 거절
+  setCubeWindow(slot: Slot, window: string | null): Promise<void>;
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
   listAiModels(): Promise<AiModel[]>;
@@ -40,7 +42,7 @@ export type CubeSpaceApi = {
   setSkillBlocked(id: string, blocked: boolean): Promise<void>;
   installSkill(id: string): Promise<void>; // 목록 스킬을 받아 둔다. 받은 파일이 목록과 다르거나 받지 못하면 거절. 이미 받았거나 받는 중이면 다시 받지 않는다
   importLocalSkills(): Promise<number>; // 내 PC(~/.claude/skills)의 스킬을 불러온다. 불러온 개수
-  // 창 화면(창은 큐브를 돌려서 고르므로 화면에서 배정 · 조작하지 않는다)
+  // 창 화면(창 배정은 큐브를 돌려 고르거나 큐브 정보 창의 창 변경(setCubeWindow)으로 한다)
   setMonitor(no: number): Promise<void>;
   // 설정 화면
   setRules(patch: Partial<Rules>): Promise<void>;

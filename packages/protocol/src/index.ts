@@ -20,6 +20,7 @@ export * from "./pad";
 export * from "./win";
 export * from "./client";
 export * from "./glyphs";
+export * from "./windowChoice";
 export * from "./pic";
 export * from "./scenes";
 export * from "./presetRotation";

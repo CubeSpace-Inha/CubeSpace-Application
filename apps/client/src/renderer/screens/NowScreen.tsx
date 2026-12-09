@@ -16,6 +16,7 @@ import { NowUi } from "./now/NowUi";
 import { PadPop } from "./now/PadPop";
 import { PcPop } from "./now/PcPop";
 import { PresetBar } from "./now/PresetBar";
+import { WindowBar } from "./now/WindowBar";
 import { PresetHover } from "./now/PresetHover";
 import { Rail } from "./now/Rail";
 import { Verdict } from "./now/Verdict";
@@ -47,7 +48,10 @@ export function NowScreen() {
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
   const [targetMac, setTargetMac] = useState<string | null>(null);
   const target = s.cubes.find((c) => c.mac4 === targetMac);
-  const presetsCollapsed = !desk && collapsed && !target;
+  // 창 변경 중인 큐브(오른쪽 바가 프리셋 대신 창 목록). 창 모드에서만
+  const [winTargetMac, setWinTargetMac] = useState<string | null>(null);
+  const winTarget = s.cubes.find((c) => c.mac4 === winTargetMac && c.mode === "window");
+  const presetsCollapsed = !desk && collapsed && !target && !winTarget;
   const pop = open?.key ?? null;
   const [hov, setHov] = useState<HTMLElement | null>(null);
   const [hot, setHot] = useState(""); // 밝힐 큐브 이름들(띄어쓰기로 잇는다)
@@ -143,6 +147,7 @@ export function NowScreen() {
     const el = (e.target as Element).closest<HTMLElement>("button[data-dev], button[data-cube]");
     if (!el) return;
     setTargetMac(null);
+    setWinTargetMac(null);
     const key = el.dataset.dev ?? el.dataset.cube!;
     hide();
     // 연결 줄의 칸을 다시 누르면 닫히고, 책상 위 큐브를 누르면 그대로 떠 있는다
@@ -173,6 +178,11 @@ export function NowScreen() {
     setOpen(null);
     void find(c);
   };
+  // 오른쪽 바를 닫으면 그 큐브의 연결 줄 칸으로 초점을 돌려준다
+  const focusDev = (name: string) =>
+    Array.from(root.current?.querySelectorAll<HTMLElement>("button[data-dev]") ?? [])
+      .find((el) => el.dataset.dev === name)
+      ?.focus();
   const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
 
   const popCube = pop && s.cubes.find((c) => c.name === pop);
@@ -212,7 +222,7 @@ export function NowScreen() {
                 aria-expanded={!presetsCollapsed}
                 aria-controls="home-presets"
                 aria-label={presetsCollapsed ? "프리셋 펼치기" : "프리셋 접기"}
-                disabled={!!target}
+                disabled={!!target || !!winTarget}
                 onClick={() => setCollapsed((value) => !value)}
               >
                 <span>프리셋</span>
@@ -220,18 +230,26 @@ export function NowScreen() {
               </button>
             )}
             <div id="home-presets" inert={presetsCollapsed} aria-hidden={presetsCollapsed || undefined}>
-              <PresetBar
-                s={s}
-                drag={drag}
-                target={target}
-                onClose={() => {
-                  setTargetMac(null);
-                  if (target)
-                    Array.from(root.current?.querySelectorAll<HTMLElement>("button[data-dev]") ?? [])
-                      .find((el) => el.dataset.dev === target.name)
-                      ?.focus();
-                }}
-              />
+              {winTarget ? (
+                <WindowBar
+                  s={s}
+                  target={winTarget}
+                  onClose={() => {
+                    setWinTargetMac(null);
+                    focusDev(winTarget.name);
+                  }}
+                />
+              ) : (
+                <PresetBar
+                  s={s}
+                  drag={drag}
+                  target={target}
+                  onClose={() => {
+                    setTargetMac(null);
+                    if (target) focusDev(target.name);
+                  }}
+                />
+              )}
             </div>
           </div>
         </div>
@@ -255,16 +273,22 @@ export function NowScreen() {
             onFind={() => void find(popCube)}
             onPresets={() => {
               close();
+              setWinTargetMac(null);
               setTargetMac(popCube.mac4);
+            }}
+            onWindows={() => {
+              close();
+              setTargetMac(null);
+              setWinTargetMac(popCube.mac4);
             }}
           />
         )}
-        {hov && !target && !pop && hovRow && (
+        {hov && !target && !winTarget && !pop && hovRow && (
           <Hover anchor={hov}>
             <PresetHover row={hovRow} />
           </Hover>
         )}
-        {desk && hov && !target && !pop && hovCube && !hovRow && (
+        {desk && hov && !target && !winTarget && !pop && hovCube && !hovRow && (
           <Hover anchor={hov}>
             <CubeHover s={s} c={hovCube} />
           </Hover>
