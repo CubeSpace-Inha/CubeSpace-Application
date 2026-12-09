@@ -363,6 +363,43 @@ describe("core", () => {
     expect(computeLayout(s)).toEqual([{ window: "a", rect: [0, 0, 1, 1] }]);
   });
 
+  it("화면 없이 중앙에 놓은 새 큐브를 등록하고 LED로 알리며 해제 뒤에는 다시 놓기를 기다린다", async () => {
+    const { store, api, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("hello", { fw: "test", padId: "usb" });
+    const near = { ...cubes[0]!, xy: PAD_CHECK.xy };
+    p.emit("cube", { id: near.id, xy: near.xy });
+    expect(store.get().cubes).toHaveLength(0);
+    p.emit("sync", { cubes: [near] });
+    expect(store.get().cubes.map((c) => c.mac4)).toEqual([near.id]);
+    expect(p.sent.filter((e) => e.type === "find")).toEqual([{ type: "find", payload: { cubeId: near.id } }]);
+    await api.unregisterCube(0);
+    p.emit("sync", { cubes: [near] });
+    expect(store.get().cubes).toHaveLength(0);
+    p.emit("cube", { id: near.id, xy: null });
+    p.emit("cube", { id: near.id, xy: near.xy });
+    expect(store.get().cubes).toHaveLength(1);
+    p.conn.close();
+    const again = fakeConn();
+    pad.attach(again.conn);
+    again.emit("hello", { fw: "test", padId: "usb" });
+    again.emit("sync", { cubes: [near] });
+    expect(store.get().cubes.map((c) => [c.slot, c.mac4])).toEqual([[0, near.id]]);
+    expect(again.sent.some((e) => e.type === "find")).toBe(false);
+  });
+
+  it("중앙에 미등록 큐브가 겹쳐 있으면 하나만 남은 뒤 등록한다", () => {
+    const { store, pad } = setup();
+    const p = fakeConn();
+    pad.attach(p.conn);
+    p.emit("hello", { fw: "test", padId: "usb" });
+    p.emit("sync", { cubes: cubes.map((c) => ({ ...c, xy: PAD_CHECK.xy })) });
+    expect(store.get().cubes).toHaveLength(0);
+    p.emit("cube", { id: cubes[1]!.id, xy: null });
+    expect(store.get().cubes.map((c) => c.mac4)).toEqual([cubes[0]!.id]);
+  });
+
   it("startPairing: 켜진 미등록 큐브를 빈 슬롯 수까지 센다. 0이면 시작하지 않는다", async () => {
     const { store, api, pad } = setup();
     const p = fakeConn();

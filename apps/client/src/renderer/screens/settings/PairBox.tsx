@@ -15,7 +15,7 @@ export function PairBox({ s, api, toast }: GroupProps) {
           ? "켜진 큐브를 찾지 못했어요. 등록할 큐브를 켜고 다시 시작해 주세요."
           : freeSlot(s) === undefined
             ? "큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 새 큐브를 더할 수 있어요."
-            : "등록할 큐브를 켠 뒤 시작해 주세요. 패드 가운데 확인점에 올린 순서대로 빈 자리에 등록해요.";
+            : "켜진 새 큐브를 패드 가운데에 하나씩 놓으세요. 큐브 윗면이 깜빡이면 등록된 거예요.";
   const canStart = phase === "idle" && freeSlot(s) !== undefined;
   return (
     <>
@@ -38,10 +38,10 @@ export function PairBox({ s, api, toast }: GroupProps) {
           <b>패드 연결</b>USB로 PC에 꽂아요
         </li>
         <li>
-          <b>큐브 등록</b>등록할 큐브 하나만 켜요
+          <b>큐브 등록</b>켜진 큐브를 패드 가운데에 놓아요
         </li>
         <li>
-          <b>자리 확인</b>패드에 올려 자리를 봐요
+          <b>자리 확인</b>큐브 윗면의 깜빡임을 확인해요
         </li>
       </ol>
     </>
