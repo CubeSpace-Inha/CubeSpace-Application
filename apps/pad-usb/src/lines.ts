@@ -126,6 +126,7 @@ export const out = {
     `led,${slot},${rgb},${blink ? 1 : 0},${rows.map((r) => r.toString(16).toUpperCase().padStart(2, "0")).join("")}\n`,
   error: (slot: number, on: boolean) => `error,${slot},${on ? 1 : 0}\n`,
   frame: (cells: string) => `W${cells}\n`,
+  bright: (pct: number) => `bright,${Math.round(Math.min(100, Math.max(0, pct)))}\n`, // 패드 LED 밝기(%)
   picBegin: (slot: number, scene: number, len: number, crc: number) => `pic,${slot},${scene},${len},${hex(crc, 4)}\n`,
   picData: (slot: number, off: number, bytes: Uint8Array) =>
     `Y${slot}${hex(off, 4)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,

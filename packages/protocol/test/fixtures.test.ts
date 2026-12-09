@@ -31,6 +31,7 @@ const TYPES: Record<string, string[]> = {
     "find",
     "error",
     "padFrame",
+    "padBright",
     "pic",
     "picClear",
     "picResult",

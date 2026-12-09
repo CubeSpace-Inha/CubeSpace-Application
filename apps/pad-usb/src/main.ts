@@ -57,6 +57,7 @@ function onCore(c: Conn) {
     const m = e as CoreToPad;
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
+    else if (m.type === "padBright") runner.bright(m.payload.pct);
     else if (m.type === "rescan") runner.rescan();
     else if (m.type === "find") runner.find(m.payload.cubeId);
     else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);

@@ -299,6 +299,21 @@ describe("보내기", () => {
     r.link.attach(p2.conn);
     expect(p2.sent.filter((x) => x.type === "led")).toHaveLength(6);
     expect(p2.sent.filter((x) => x.type === "padFrame")).toHaveLength(1);
+    expect(p2.sent.filter((x) => x.type === "padBright")).toHaveLength(1);
+  });
+
+  it("패드 LED 밝기는 붙을 때 한 번, 설정이 바뀔 때만 다시 보낸다", () => {
+    const brights = () => r.pad.sent("padBright");
+    expect(brights()).toEqual([{ pct: r.store.get().settings.prefs.padLed }]);
+    r.store.change((s) => {
+      s.cubes[0]!.battPct = 40; // 밝기와 무관
+    });
+    expect(brights()).toHaveLength(1);
+    r.store.change((s) => {
+      s.settings.prefs.padLed = 30;
+    });
+    expect(brights().at(-1)).toEqual({ pct: 30 });
+    expect(brights()).toHaveLength(2);
   });
 });
 

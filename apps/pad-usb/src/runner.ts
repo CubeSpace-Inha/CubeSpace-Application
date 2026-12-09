@@ -39,6 +39,7 @@ export function createRunner(
   let pending: { recvMs: number; text: string }[] = [];
   let gotFrame = false;
   let lastFrame: string | null = null;
+  let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
   let padMs = 0; // 넘어감을 이어 붙인 패드 시계
@@ -223,6 +224,7 @@ export function createRunner(
     for (const id of leds.keys()) sendLastLed(id);
     for (const id of slotOf.values()) sendError(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
+    if (lastBright !== null) toPad(out.bright(lastBright));
   }
 
   return {
@@ -288,6 +290,10 @@ export function createRunner(
     padFrame(cells: string) {
       lastFrame = cells;
       toPad(out.frame(cells));
+    },
+    bright(pct: number) {
+      lastBright = pct;
+      toPad(out.bright(pct));
     },
     // 켬 도안 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
     // 맡은 도안을 쓰면 안 묶인 큐브(빈 도안)는 깜빡여도 아무것도 안 보인다
