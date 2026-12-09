@@ -104,6 +104,12 @@ export function Sheet({
   const st = src.stages[si];
   const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
+  // 검토 결과는 시트 맨 아래에 나오므로 새 결과가 오면 그 자리로 내려 보여 준다
+  const reviewBox = useRef<HTMLElement>(null);
+  const review = draft?.review;
+  useEffect(() => {
+    if (review) reviewBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [review]);
 
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
@@ -291,43 +297,6 @@ export function Sheet({
             : undefined
         }
       />
-      {draft?.review && (
-        <section className="presetReview" aria-label="검토 결과" aria-live="polite">
-          <h4>검토 결과</h4>
-          {draft.review.token && (
-            <p className="reviewReady">
-              <LedIcon name="check" />
-              현재 초안을 확정할 수 있어요.
-            </p>
-          )}
-          {draft.review.errors.length > 0 && (
-            <div>
-              <h5 className="reviewIssues">
-                <LedIcon name="alert" />
-                수정할 사항
-              </h5>
-              <ul>
-                {draft.review.errors.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {draft.review.suggestions.length > 0 && (
-            <div>
-              <h5>개선 제안</h5>
-              <ul>
-                {draft.review.suggestions.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {draft.review.writes.length > 0 && (
-            <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
-          )}
-        </section>
-      )}
       {released.length > 0 && (
         <p className="note" aria-live="polite">
           확정하면 {released.map((c) => `큐브 ${c.name}`).join(", ")}에서 삭제한 단계의 배정이 풀려요.
@@ -443,6 +412,43 @@ export function Sheet({
             </div>
           )}
         </div>
+      )}
+      {draft?.review && (
+        <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
+          <h4>검토 결과</h4>
+          {draft.review.token && (
+            <p className="reviewReady">
+              <LedIcon name="check" />
+              현재 초안을 확정할 수 있어요.
+            </p>
+          )}
+          {draft.review.errors.length > 0 && (
+            <div>
+              <h5 className="reviewIssues">
+                <LedIcon name="alert" />
+                수정할 사항
+              </h5>
+              <ul>
+                {draft.review.errors.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.review.suggestions.length > 0 && (
+            <div>
+              <h5>개선 제안</h5>
+              <ul>
+                {draft.review.suggestions.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.review.writes.length > 0 && (
+            <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
+          )}
+        </section>
       )}
     </aside>
   );
