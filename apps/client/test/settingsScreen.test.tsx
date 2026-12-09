@@ -167,7 +167,7 @@ it("등록 해제는 두 번 눌러야 한다", async () => {
   expect(f.textContent).toContain("등록 번호 5, 책상 위");
   fireEvent.click(within(f).getByRole("button", { name: "등록 해제" }));
   expect((await t.now()).cubes).toHaveLength(6); // 한 번으로는 그대로다
-  fireEvent.click(within(f).getByRole("button", { name: "정말 해제" }));
+  fireEvent.click(within(f).getByRole("button", { name: "해제 확인" }));
   await waitFor(async () => expect((await t.now()).cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D", "E"]));
   expect(screen.queryByText("큐브 F")).toBeNull();
 });
