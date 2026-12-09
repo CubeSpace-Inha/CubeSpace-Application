@@ -179,17 +179,6 @@ it("CubeTile은 색을 주면 밑줄 색 변수를 단다", () => {
   expect((b as HTMLElement).style.getPropertyValue("--z")).toBe("var(--z2)");
 });
 
-it.each([
-  ["good", 0],
-  ["usb", 7],
-  ["lost", 1],
-] as const)("하단 연결 표시가 %s 상태를 반영한다", async (scene, off) => {
-  renderSnapshot(FIXTURES[scene]!, "/home");
-  const indicator = await screen.findByRole("img", { name: /^패드 .*큐브 6개 중/ });
-  expect(indicator.querySelectorAll("i")).toHaveLength(7);
-  expect(indicator.querySelectorAll(".off")).toHaveLength(off);
-});
-
 it("갤러리에서 큐브 정보를 열고 프리셋 목록을 접었다 펼친다", async () => {
   renderSnapshot(FIXTURES.good!, "/home");
   const devices = await screen.findByRole("group", { name: "등록된 장치" });

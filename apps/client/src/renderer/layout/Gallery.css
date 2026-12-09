@@ -1,12 +1,4 @@
-.gallery-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline: clamp(20px, 4cqi, 58px);
-}
-.gallery-add,
-.gallery-foot button {
+.gallery-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,9 +8,6 @@
   border-radius: 10px;
   font-weight: 650;
   white-space: nowrap;
-}
-.gallery-foot button:hover {
-  background: var(--sunk);
 }
 .gallery-add {
   grid-row: 3;
@@ -35,8 +24,7 @@
 .gallery-add:focus-visible {
   outline-color: var(--violet-ink);
 }
-.gallery-add svg,
-.gallery-foot svg {
+.gallery-add svg {
   width: 19px;
   height: 19px;
   fill: none;
@@ -262,33 +250,6 @@
 .gallery-device.upper .device-preview {
   inset: auto 0 calc(100% + 4px);
 }
-.gallery-foot {
-  min-height: 44px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-}
-.gallery-foot button {
-  min-height: 36px;
-}
-.connection-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.connection-indicator i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--ok-l);
-}
-.connection-indicator i:first-child {
-  width: 15px;
-  margin-inline-end: 3px;
-}
-.connection-indicator i.off {
-  background: var(--line2);
-}
 .gallery-app .pop {
   max-width: calc(100% - 24px);
   max-height: calc(100% - 24px);
@@ -317,7 +278,7 @@
 
 /* Home uses the shared device gallery. Other routes retain their existing views. */
 .app.current-shell {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .current-shell > .view {
   grid-row: 2;
@@ -358,12 +319,6 @@
   .current-shell > .view .ledEd[data-layout="screen"] .ledStage {
     width: 100%;
   }
-}
-.current-shell > .gallery-foot {
-  grid-row: 3;
-  position: relative;
-  z-index: 2;
-  background: var(--bg);
 }
 .current-gallery {
   display: flex;

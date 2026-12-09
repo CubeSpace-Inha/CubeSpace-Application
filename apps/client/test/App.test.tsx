@@ -64,10 +64,11 @@ it("홈 패드는 받은 LED 그림을 갱신하고 USB가 끊기면 불을 끈�
   expect(lights()).toHaveLength(0);
 });
 
-it("지금이 아닌 화면에는 작은 연결 표시가 있고 누르면 지금으로 간다", async () => {
-  renderAt("/settings");
-  fireEvent.click(await screen.findByTitle("연결 상태 보기"));
-  expect(screen.getByRole("heading", { level: 1, name: "지금" })).toBeTruthy();
+it("아래쪽 연결 상태 보기 단추는 없다(#28)", async () => {
+  renderAt("/home");
+  await screen.findByRole("heading", { level: 1, name: "지금" });
+  expect(screen.queryByTitle("연결 상태 보기")).toBeNull();
+  expect(screen.queryByTitle("장치 갤러리 보기")).toBeNull();
 });
 
 it("테마 단추가 밝게와 어둡게를 오간다", async () => {
