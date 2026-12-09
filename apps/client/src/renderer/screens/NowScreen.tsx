@@ -24,7 +24,7 @@ import { NavIcon } from "../layout/NavIcon";
 import "./NowScreen.css";
 
 const HOVER_MS = 130; // 올린 뒤 말풍선이 뜨기까지(시안 arm())
-const FIND_MS = 2300; // 큐브 찾기로 윗면이 깜빡이는 시간
+const FIND_MS = 2300; // 깜빡이기로 윗면이 깜빡이는 시간
 
 const focusVisible = (el: Element) => {
   try {

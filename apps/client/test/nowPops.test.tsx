@@ -60,12 +60,12 @@ it("큐브를 누르면 모드 두 줄과 배정된 프리셋이 뜬다", async 
   expect(modes.map((m) => m.getAttribute("aria-checked"))).toEqual(["false", "true"]); // 창, AI
   expect(within(pop).getByText("웹 앱 개발")).toBeTruthy();
   expect(within(pop).queryByText("버그 고치기")).toBeNull();
-  // 누를 수 있는 것은 모드 두 줄 · 큐브 찾기 · 프리셋 변경 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
+  // 누를 수 있는 것은 모드 두 줄 · 깜빡이기 · 프리셋 변경 · 닫기뿐이다(창이나 지금 줄을 바꾸는 단추는 없다)
   expect(
     within(pop)
       .getAllByRole("button")
       .map((b) => b.textContent || b.getAttribute("aria-label")),
-  ).toEqual(["닫기", "큐브 찾기", "프리셋 변경"]);
+  ).toEqual(["닫기", "깜빡이기", "프리셋 변경"]);
 });
 
 it("전환 목록이 하나뿐인 큐브에는 나머지 줄 설명이 없다", async () => {
@@ -101,17 +101,17 @@ it("모드를 바꾸지 못하면 거절 이유의 글만 알린다", async () =
   expect(screen.queryByText(/^Error:/)).toBeNull();
 });
 
-it("큐브 찾기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 까닭을 알린다", async () => {
+it("깜빡이기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 까닭을 알린다", async () => {
   renderNow("good");
   fireEvent.click(await cubeButton("C"));
-  fireEvent.click(within(dialog()).getByRole("button", { name: "큐브 찾기" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "깜빡이기" }));
   expect(await screen.findByText("큐브 C의 윗면이 깜빡여요")).toBeTruthy();
   expect((await cubeButton("C")).classList.contains("find")).toBe(true);
   cleanup();
 
   renderNow("lost");
   fireEvent.click(await cubeButton("F"));
-  fireEvent.click(within(dialog()).getByRole("button", { name: "큐브 찾기" }));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "깜빡이기" }));
   expect(await screen.findByText("큐브 F와 연결이 끊겨 있어 찾을 수 없어요")).toBeTruthy();
   expect((await cubeButton("F")).classList.contains("find")).toBe(false);
 });
@@ -247,7 +247,7 @@ it("창이 떠 있는 동안 새 스냅샷이 와도 같은 큐브의 창이 열
     </MemoryRouter>,
   );
   fireEvent.click(await cubeButton("A"));
-  const find = within(dialog()).getByRole("button", { name: "큐브 찾기" });
+  const find = within(dialog()).getByRole("button", { name: "깜빡이기" });
   act(() => find.focus());
   expect(document.activeElement).toBe(find);
   const next = structuredClone(FIXTURES.good!);
@@ -258,7 +258,7 @@ it("창이 떠 있는 동안 새 스냅샷이 와도 같은 큐브의 창이 열
   expect(within(pop).getByText("큐브 A")).toBeTruthy();
   expect(within(pop).getByText("55%")).toBeTruthy();
   expect(pop.contains(document.activeElement)).toBe(true);
-  expect(document.activeElement).toBe(within(pop).getByRole("button", { name: "큐브 찾기" }));
+  expect(document.activeElement).toBe(within(pop).getByRole("button", { name: "깜빡이기" }));
 });
 
 it("패드가 빠지면 패드 창은 연결 0개와 알 수 없음을 적는다", async () => {
