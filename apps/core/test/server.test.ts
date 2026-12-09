@@ -1,11 +1,12 @@
 import { afterEach, expect, it } from "vitest";
-import type { Server } from "node:net";
+import { createServer, type Server } from "node:net";
+import { renameSync } from "node:fs";
 import { connect, pipePath, type Conn } from "@cubespace/protocol/pipe";
 import type { Snapshot } from "@cubespace/protocol";
 import { createApi } from "../src/api";
 import { serveClients } from "../src/server";
 import { createStore } from "../src/store";
-import { anyDir, defaultLibrary, noAccount, noCloud, noSkills } from "./rig";
+import { anyDir, defaultLibrary, noAccount, noCloud, noSkills, setup } from "./rig";
 
 let server: Server | undefined;
 let client: Conn | undefined;
@@ -70,4 +71,30 @@ it("client pipe: 화면 API가 바로 던져도 그 호출만 실패하고 core�
 
   await expect(client.request("call", { method: "importLocalSkills", args: [] })).rejects.toThrow("ENOSPC");
   await expect(client.request("call", { method: "getSnapshot", args: [] })).resolves.toMatchObject({ cubes: [] });
+});
+
+it.skipIf(process.platform === "win32")("두 번째 core는 기존 Unix 소켓의 연결과 소유권을 유지한다", async () => {
+  const path = pipePath("core", `srvowner${process.pid}`);
+  const { api } = setup();
+  server = await serveClients(path, api, () => {});
+  await expect(
+    serveClients(path, api, () => {}).then((second) => {
+      second.close();
+    }),
+  ).rejects.toMatchObject({ code: "EADDRINUSE" });
+  client = await connect(path);
+  expect(await client.request("call", { method: "getSnapshot", args: [] })).toMatchObject({ cubes: [] });
+});
+
+it.skipIf(process.platform === "win32")("이전 core가 종료되어 남은 Unix 소켓만 복구한다", async () => {
+  const path = pipePath("core", `srvstale${process.pid}`);
+  const source = path + ".old";
+  const stale = createServer();
+  await new Promise<void>((resolve, reject) => stale.once("error", reject).listen(source, resolve));
+  renameSync(source, path);
+  await new Promise<void>((resolve) => stale.close(() => resolve()));
+  const { api } = setup();
+  server = await serveClients(path, api, () => {});
+  client = await connect(path);
+  expect(await client.request("ping", {})).toBeNull();
 });

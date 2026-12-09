@@ -9,6 +9,7 @@ import type { ShellApi } from "../src/shell";
 afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
+  closeAiWindow: () => {},
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
   onGo: () => () => {},

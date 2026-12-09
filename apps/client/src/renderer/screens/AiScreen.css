@@ -821,3 +821,99 @@ button.skr:focus-visible {
   background: var(--raise);
   box-shadow: var(--lift);
 }
+
+.aiAttachments {
+  max-height: min(90px, 18cqh);
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.aiAttachments li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 11px;
+}
+.aiAttachments span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.aiAttachments button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.aiPresetTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.aiPresetTitle span {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.aiw > .aip {
+  flex: none;
+  margin: 0;
+  scrollbar-width: thin;
+}
+.aiUserRequest {
+  align-self: flex-end;
+  max-width: min(84%, 66ch);
+  padding: 9px 14px;
+  border-radius: 14px 14px 3px 14px;
+  background: var(--sunk);
+  white-space: pre-wrap;
+}
+.askSend {
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.askSend:disabled {
+  opacity: 0.5;
+}
+@container aiw (max-height: 460px) {
+  .aiw > .aip {
+    padding-block: 4px;
+  }
+}
+
+.aiEmptyWorkspace {
+  overflow: auto;
+  padding: 12px var(--gutter);
+}
+.aiUserRequest small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+}
+
+@container aiw (max-width: 520px) {
+  .aiWorkspace:is([data-state="run"], [data-state="ask"]) .aimeta > select:disabled,
+  .aiWorkspace:is([data-state="run"], [data-state="ask"]) .aimeta > button:disabled {
+    display: none;
+  }
+}

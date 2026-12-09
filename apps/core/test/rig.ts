@@ -32,6 +32,9 @@ export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 
 // exec를 주면 같은 store로 만든 AI 실행기를 붙이고, 없으면 견본 걸음이다
 export function setup(
   o: {
+    archive?: Side["archive"];
+    question?: Side["question"];
+    prepareQuestionFiles?: Side["prepareQuestionFiles"];
     isDir?: Side["isDir"];
     cloud?: Side["cloud"];
     library?: Side["library"];
@@ -45,11 +48,15 @@ export function setup(
   const calls: string[] = [];
   const command: Side["command"] = (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd));
   const api = createApi(store, {
+    prepareAttachments: exec?.prepareAttachments,
     discovered: (cubes) => pad.discovered(cubes),
     rescan: () => pad.rescan(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command,
+    archive: o.archive,
+    question: o.question,
+    prepareQuestionFiles: o.prepareQuestionFiles,
     skills: noSkills,
     account: noAccount,
     isDir: o.isDir ?? anyDir,

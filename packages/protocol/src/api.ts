@@ -1,3 +1,6 @@
+import type { AiHistoryPage, AiHistoryRecord } from "./aiHistory";
+import type { AiAttachment } from "./aiAttachment";
+import type { AiApproval } from "./ai";
 import type { Guide, GuideCommand, GuideShelf } from "./guide";
 import type { FeedbackItem, SampleWhy } from "./cloud";
 import type { AiModel, AiRunOptions, PresetSettings } from "./presetSettings";
@@ -50,9 +53,13 @@ export type CubeSpaceApi = {
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
   // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
-  startAi(slot: Slot, task: string, options?: AiRunOptions): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
+  startAi(slot: Slot, task: string, options?: AiRunOptions, files?: AiAttachment[]): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
+  listAiHistory(slot?: Slot | null, page?: number): Promise<AiHistoryPage>;
+  getAiHistory(id: string): Promise<AiHistoryRecord>;
+  askAi(slot: Slot, runId: string, text: string, files?: AiAttachment[]): Promise<void>;
+  setAiProgression(slot: Slot, review: boolean): Promise<void>;
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
-  answerAi(slot: Slot, yes: boolean): Promise<void>; // 묻는 중일 때의 답. 아니면 거절
+  answerAi(slot: Slot, yes: boolean, expected?: AiApproval): Promise<void>; // 화면이 본 질문이 바뀌면 거절
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
   connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
   disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다

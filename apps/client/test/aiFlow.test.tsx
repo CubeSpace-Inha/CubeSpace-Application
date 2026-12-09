@@ -11,6 +11,7 @@ import type { ShellApi } from "../src/shell";
 afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
+  closeAiWindow: () => {},
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
   onGo: () => () => {},
@@ -57,8 +58,8 @@ it("thinking: run이고 하는 중인 줄이 없을 때만 참", () => {
 it("aiRun: 앞 과정 한 줄, 말, 한 일, 하는 중 줄", async () => {
   mount(FIXTURES.aiRun!);
   expect(await screen.findByText("기획 끝")).toBeTruthy();
-  expect(screen.getByText("설계 과정을 다음 순서로 진행할게요.")).toBeTruthy();
-  expect(screen.getByText("컴포넌트 구조와 상태 흐름을 정한다").closest("ol")).toBeTruthy();
+  const message = screen.getByText("설계 과정을 다음 순서로 진행할게요.").parentElement!;
+  expect(within(message).getByText("컴포넌트 구조와 상태 흐름을 정한다").closest("ol")).toBeTruthy();
   const rows = Array.from(document.querySelectorAll(".fact"));
   expect(rows.map((r) => r.textContent)).toEqual(["목록 src/pages", "읽음 Login.tsx", "찾는 중 password"]);
   expect(rows[2]!.getAttribute("aria-busy")).toBe("true");

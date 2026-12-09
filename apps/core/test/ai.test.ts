@@ -42,9 +42,27 @@ const toAsk = async () => {
 };
 
 describe("견본 흐름", () => {
+  it("전체 과정은 보내기 전 큐브 한 번 두드림으로 단계 확인을 선택하고 LED로 표시한다", async () => {
+    r.store.change((s) => {
+      s.cubes[0]!.settings[0]!.stage = "all";
+    });
+    tap("tap1");
+    expect(a().reviewPreset).toBe("u1");
+    expect(ledOf().glyph).toBe("?");
+    await r.api.startAi(0, "일");
+    expect(a().ai?.progression).toBe("review");
+    vi.advanceTimersByTime(AI_STEP_MS * 6);
+    expect(a().ai?.ask?.kind).toBe("stage");
+    expect(ledOf()).toMatchObject({ glyph: "2", blink: true });
+    tap("tap1");
+    expect(a().ai?.asked).toBeUndefined();
+    expect(ledOf().glyph).toBe("2");
+  });
+
   it("700 ms마다 한 걸음, 쓰기 과정은 묻는 곳에서 멈춘다", async () => {
     await r.api.startAi(0, "버그 고치기");
     expect(a().ai).toEqual({
+      id: expect.any(String),
       phase: "run",
       task: "버그 고치기",
       step: 0,
@@ -53,7 +71,15 @@ describe("견본 흐름", () => {
       name: "웹 앱 개발",
       frame: "dev",
       frameVersion: 1,
-      stages: [{ key: "implement", title: "구현", access: "write", skills: ["anthropics-skills-frontend-design"] }],
+      stages: [
+        {
+          tasks: expect.any(Array),
+          key: "implement",
+          title: "구현",
+          access: "write",
+          skills: ["anthropics-skills-frontend-design"],
+        },
+      ],
       at: 0,
       flow: [],
       workDir: "/work",

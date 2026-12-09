@@ -54,6 +54,7 @@ test.each(Object.entries(FIXTURES))("견본 %s의 참조가 모두 있다", (_, 
           title: y.title,
           access: stageAccess(s.frames, u.frame, y.key),
           skills: y.skills,
+          tasks: y.tasks,
         })),
       );
       expect(c.ai.at).toBeLessThan(c.ai.stages.length);

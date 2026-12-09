@@ -87,14 +87,6 @@ else
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: "picker=1" });
     });
     core.onSnapshot(picker.update);
-    // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
-    const aiWindows = createAiWindows((w, slot) => {
-      if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
-      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
-    });
-    core.onSnapshot(aiWindows.update);
-    // core가 꺼지면 AI 창을 거둔다(닫기 단추가 없는 창이라). 다시 붙으면 오는 스냅샷이 다시 띄운다
-    core.onDown(aiWindows.clear);
     let installing = process.argv.includes(setupArg);
     const setAutoStart = (openAtLogin: boolean) => {
       if (process.platform === "win32") {
@@ -153,7 +145,14 @@ else
       return w;
     }
     registerShell(getMain);
-    const { tray, show } = createTray(icon, getMain, quit, () => void openGuide(false));
+    const { tray, show, updateHidden } = createTray(icon, getMain, quit, () => void openGuide(false));
+    // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
+    const aiWindows = createAiWindows((w, slot) => {
+      if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
+      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
+    }, updateHidden);
+    core.onSnapshot(aiWindows.update);
+    core.onDown(aiWindows.clear);
     app.once("will-quit", () => tray.destroy());
     if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
     app.on("second-instance", (_event, args) => {

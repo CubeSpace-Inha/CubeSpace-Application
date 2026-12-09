@@ -53,6 +53,7 @@ describe("startAi", () => {
     });
     startAi(s, c, "일");
     expect(c.ai).toEqual({
+      id: expect.any(String),
       phase: "run",
       task: "일",
       step: 0,
@@ -173,7 +174,7 @@ describe("stepAi", () => {
   });
 
   it("읽기 작업 중에 쓰기 프리셋으로 교체해도 진행 중인 작업은 계속 읽기로 돈다", () => {
-    const c = begun({ settings: [{ usage: "u2", stage: "all" }] });
+    const c = begun({ settings: [{ usage: "u2", stage: "plan" }] });
     selectCubePreset(s, c, "u1", "implement");
     run(c, AI_STEPS);
     expect(c.ai!.phase).toBe("done");

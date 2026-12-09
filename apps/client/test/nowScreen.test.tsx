@@ -212,6 +212,7 @@ it("갤러리에서 큐브 정보를 열고 프리셋 목록을 접었다 펼친
 const withShell = (s: Snapshot) => {
   const shell: ShellApi = {
     pickFolder: () => Promise.resolve(null),
+    closeAiWindow: () => {},
     openMain: () => Promise.resolve(),
     onGo: () => () => {},
     openAccess: vi.fn(() => Promise.resolve()),
