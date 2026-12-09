@@ -496,6 +496,28 @@
 .current-gallery .is-collapsed .preset-shell {
   padding-inline: 8px;
 }
+/* 두 칸일 때 오른쪽 바는 화면 높이를 늘리지 않는다: 바 높이는 왼쪽 칸이 정하고, 목록(.pscroll)이 그 안에서 굴린다.
+   (목록 높이를 100vh 어림값으로 막으면 긴 창 목록에서 화면 전체 스크롤이 한 겹 더 생겼다) */
+@container app (min-width: 951px) {
+  .current-gallery .preset-shell {
+    contain: size;
+    display: flex;
+    flex-direction: column;
+  }
+  .current-gallery .gallery-layout:not(.is-collapsed) #home-presets {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .current-gallery .gallery-layout:not(.is-collapsed) .preset-shell .pside {
+    flex: 1;
+    min-height: 0;
+  }
+  .current-gallery .preset-shell .pscroll {
+    max-height: none;
+  }
+}
 .current-nav {
   --nav-item-size: 32px;
   --theme-spacing: 18px;
