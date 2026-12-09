@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -8,14 +9,35 @@ import { callTimeout } from "./callTimeout";
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
 // core는 client와 따로 산다(client가 죽어도 상태 · 창 배치는 이어진다).
 
-export type CoreOpts = { dataDir: string; devSeed: boolean };
+export type CoreOpts = { dataDir: string; devSeed: boolean; resourcesPath?: string };
 
-// 개발 중 위치(저장소 안). 설치본 경로는 패키징 때 정한다
+// 업데이트 뒤에도 같은 설치의 core에 붙되, 개발 세션 또는 다른 사용자의 core와 섞이지 않게 한다.
+export function corePipeTag(opts: CoreOpts) {
+  return opts.resourcesPath
+    ? createHash("sha256").update(opts.dataDir).digest("hex").slice(0, 12)
+    : process.env.CUBESPACE_PIPE_TAG;
+}
+
+// 설치본은 app.asar 밖의 실행 파일을, 개발 실행은 저장소 안의 빌드 결과를 쓴다.
 export function coreArgs(
   appPath: string,
   opts: CoreOpts,
   env: { platform: NodeJS.Platform; exists(p: string): boolean } = { platform: process.platform, exists: existsSync },
 ) {
+  if (opts.resourcesPath) {
+    const assets = join(opts.resourcesPath, "cubespace");
+    const driver = env.platform === "darwin" ? "MacDriver" : env.platform === "win32" ? "win/WinDriver.exe" : null;
+    return [
+      join(assets, "core.cjs"),
+      "--data",
+      opts.dataDir,
+      "--pad",
+      join(assets, "pad/main.cjs"),
+      "--cloud-config",
+      join(assets, "cloud-url.txt"),
+      ...(driver ? ["--win", join(assets, driver)] : []),
+    ];
+  }
   const repo = join(appPath, "../..");
   const core = join(repo, "apps/core/dist/core.cjs");
   // 창 프로그램은 OS마다 따로다: Windows는 WinDriver.exe, Mac은 빌드한 MacDriver
@@ -55,7 +77,7 @@ function launchCore(appPath: string, opts: CoreOpts) {
   if (!existsSync(args[0]!)) throw new Error(`core가 빌드되지 않음: ${args[0]} (pnpm build)`);
   // Electron 실행 파일을 Node로 돌린다
   spawn(process.execPath, args, {
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", CUBESPACE_PIPE_TAG: corePipeTag(opts) },
     detached: true,
     stdio: "ignore",
     windowsHide: true,
@@ -72,7 +94,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
   let waiters: ((c: Conn) => void)[] = [];
 
   async function attach() {
-    const path = pipePath("core");
+    const path = pipePath("core", corePipeTag(opts));
     let c: Conn;
     try {
       c = await connect(path);

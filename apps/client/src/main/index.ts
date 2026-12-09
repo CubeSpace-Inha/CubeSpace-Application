@@ -12,6 +12,7 @@ import { isCatalogSkillDocument } from "../skillSources";
 import { openLogin, registerShell } from "./shell";
 import { createTray } from "./tray";
 
+const devUrl = app.isPackaged ? undefined : process.env["ELECTRON_RENDERER_URL"];
 let win: BrowserWindow | null = null;
 let quitting = false;
 let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 트레이에 남길지 정한다)
@@ -40,7 +41,6 @@ function createWindow(): BrowserWindow {
   });
 
   // 개발: electron-vite 개발 서버, 배포: 빌드된 파일
-  const devUrl = process.env["ELECTRON_RENDERER_URL"];
   if (devUrl) {
     void w.loadURL(devUrl);
     // 기본 메뉴를 뺐으므로 개발 중에만 F12(개발자 도구) · Ctrl+R(새로고침)을 직접 단다
@@ -70,10 +70,13 @@ else
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // 창 위 File · Edit · View · Window 메뉴 막대를 없앤다
     // electron-vite 개발 실행에만 있는 값으로 개발 견본 · 개발용 데이터 폴더를 가른다
-    const devUrl = process.env["ELECTRON_RENDERER_URL"];
     const devSeed = !!devUrl;
     const dataDir = devSeed ? join(app.getAppPath(), "../../.dev-data") : app.getPath("userData");
-    const core = createCoreClient(app.getAppPath(), { dataDir, devSeed });
+    const core = createCoreClient(app.getAppPath(), {
+      dataDir,
+      devSeed,
+      resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
+    });
     relay(core);
     // 고르기 목록 창: 같은 화면 묶음을 ?picker=1로 열어 목록만 그린다
     const picker = createPickerWindow((w) => {

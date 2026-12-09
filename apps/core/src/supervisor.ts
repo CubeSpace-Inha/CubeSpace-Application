@@ -8,6 +8,7 @@ export type Child = {
   pipe: string;
   cmd?: string;
   args?: string[];
+  waitForDevice?: boolean; // USB 브리지는 실물 패드를 발견한 뒤 pipe를 연다
   onConn(conn: Conn): void;
   log?(m: string): void;
 };
@@ -29,37 +30,38 @@ export function supervise(o: Child) {
   let stopped = false;
 
   function retry() {
-    child?.kill();
-    child = null;
+    if (!o.waitForDevice) {
+      child?.kill();
+      child = null;
+    }
     if (stopped) return;
     log(`${o.name}: ${backoff / 1000}초 뒤 다시`);
     timer = setTimeout(start, backoff);
     backoff = nextBackoff(backoff, !o.cmd);
   }
 
-  // 막 띄운 프로그램은 pipe를 여는 데 시간이 걸리므로 5초 동안 붙어 본다
+  // 처음 5초는 자주 확인하고, USB 브리지가 장치를 기다리는 동안에는 1초마다 확인한다.
   async function connectSoon(): Promise<Conn> {
     for (let i = 0; ; i++) {
       try {
         return await connect(o.pipe);
       } catch (e) {
-        if (i >= 25 || stopped) throw e;
-        await new Promise((r) => setTimeout(r, 200));
+        if (stopped || (i >= 25 && !(o.waitForDevice && child))) throw e;
+        await new Promise((r) => setTimeout(r, i >= 25 ? 1000 : 200));
       }
     }
   }
 
   async function start() {
-    if (o.cmd) {
+    if (o.cmd && !child) {
       const c = spawn(o.cmd, o.args ?? [], { stdio: "inherit", windowsHide: true });
       child = c;
       c.on("error", (e) => log(`${o.name}: 실행 실패 ${e.message}`));
-      c.on("exit", (code) => {
+      c.on("close", (code) => {
         log(`${o.name}: 끝남(${code})`);
         if (child !== c) return;
-        if (conn)
-          conn.close(); // 끊김 처리(onClose)에서 다시 띄운다
-        else child = null;
+        child = null;
+        conn?.close(); // 연결 중이면 onClose에서, 붙는 중이면 connectSoon 뒤에 다시 띄운다
       });
     }
     try {

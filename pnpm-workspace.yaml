@@ -4,4 +4,6 @@ packages:
 allowBuilds:
   # 설치 스크립트 없이도 패키지에 든 미리 빌드된 바이너리를 불러온다
   "@serialport/bindings-cpp": false
+  # Windows 설치본은 NSIS를 쓴다. Squirrel.Windows 설치 스크립트는 필요 없다.
+  electron-winstaller: false
   esbuild: true
