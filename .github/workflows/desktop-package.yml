@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - "scripts/package-desktop.mjs"
+      - "scripts/desktop/**"
       - "apps/client/**"
       - "apps/core/**"
       - "apps/pad-usb/**"
@@ -27,17 +28,23 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: pnpm package:desktop local
-      - name: Install and start CubeSpace
+      - name: Verify automatic startup after installation
         shell: pwsh
         run: |
           $dest = Join-Path $env:RUNNER_TEMP 'CubeSpace install'
-          $setup = Start-Process 'dist/desktop/local/CubeSpace-windows-x64.exe' -ArgumentList "/S /D=$dest" -PassThru -Wait
-          if ($setup.ExitCode -ne 0) { throw "Installer exit code $($setup.ExitCode)" }
-          $data = Join-Path $env:RUNNER_TEMP "cubespace-user-$env:GITHUB_RUN_ID"
-          $hash = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($data))
-          $tag = [Convert]::ToHexString($hash).Substring(0, 12).ToLowerInvariant()
-          Start-Process "$dest/CubeSpace.exe" -ArgumentList "--user-data-dir=`"$data`""
-          $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', "cubespace-core-$tag", 'InOut')
+          $setup = Start-Process 'dist/desktop/local/CubeSpace-windows-x64.exe' -ArgumentList "/S /D=$dest" -PassThru
+          if (!$setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "Installer failed to finish successfully" }
+          $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $deadline = (Get-Date).AddSeconds(45)
+          do {
+            $login = Get-ItemPropertyValue -Path $runKey -Name CubeSpace -ErrorAction SilentlyContinue
+            if ($login) { break }
+            Start-Sleep -Milliseconds 500
+          } while ((Get-Date) -lt $deadline)
+          if ($login -notlike "*$dest\CubeSpace.exe*--background*") { throw 'Missing background login item' }
+          $pipes = @([IO.Directory]::GetFiles('\\.\pipe\') | Where-Object { $_ -match 'cubespace-core-[a-f0-9]{12}$' })
+          if ($pipes.Count -ne 1) { throw "Expected one automatic core, found $($pipes.Count)" }
+          $pipe = [System.IO.Pipes.NamedPipeClientStream]::new('.', ($pipes[0] -split '\\')[-1], 'InOut')
           try {
             $pipe.Connect(30000)
             $reader = [System.IO.StreamReader]::new($pipe)

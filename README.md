@@ -74,7 +74,9 @@ Apple Silicon Mac은 Xcode, Windows x64는 .NET 8 SDK를 준비한 뒤 저장소
 | `pnpm package:desktop local`   | `dist/desktop/local/`에 로컬 시험본 생성. 기본 API는 `https://127.0.0.1:57464` |
 | `pnpm package:desktop release` | `dist/desktop/release/`에 서명 검증을 마친 공개용 설치 파일 생성               |
 
-파일명은 `CubeSpace-mac-arm64.dmg`와 `CubeSpace-windows-x64.exe`다. macOS에서는 DMG를 열고 앱을 응용 프로그램 폴더로 옮긴다. 실제 창을 배치하려면 시스템 설정의 **개인정보 보호 및 보안 → 손쉬운 사용** 권한이 필요하다. Windows에서는 설치 EXE를 실행한다.
+Windows에서는 `CubeSpace-windows-x64.exe`, Apple Silicon Mac에서는 `CubeSpace-mac-arm64.pkg`를 실행한다. 설치를 마치면 앱 창을 열지 않아도 패드 연결을 기다린다. Mac에서는 최초 창 제어 때 **개인정보 보호 및 보안 → 손쉬운 사용**을 허용하고, 시스템이 백그라운드 항목 승인을 요청하면 CubeSpace를 허용한다.
+
+USB 패드를 연결하고, 새 큐브는 한 번씩 패드 한가운데에 놓는다. 등록되면 큐브 윗면이 깜빡인다. 등록 정보는 패드를 다시 꽂거나 PC에 다시 로그인해도 유지된다. 설정의 **PC를 켤 때 함께 시작**을 끄면 다음 로그인부터 직접 앱을 열어야 한다. 트레이의 **종료**는 현재 연결을 끝낸다.
 
 공개용 빌드는 `CUBESPACE_CLOUD_URL`에 인증 정보 없는 공개 HTTPS API 기본 주소를 설정한다. 이 주소만 설치 파일에 들어가며 사용자는 환경 변수 없이 실행한다. macOS 배포 환경에 Developer ID Application 인증서와 Apple 공증 자격을, Windows 배포 환경에 Authenticode 서명 자격을 준비한다. 빌드는 Mac 앱의 공증 티켓과 Windows 설치 파일의 서명을 검사한다. [electron-builder 서명 설정](https://www.electron.build/v26/docs/features/code-signing/)
 
@@ -103,7 +105,7 @@ core를 로컬 서버(`apps/server`)에 붙이려면 트레이 "종료"로 core�
 
 ### 패드와 시뮬레이터
 
-- 실물 패드는 USB로 꽂고 `pnpm pad`를 따로 켠다. Espressif USB 장치를 찾아 붙고, 없으면 1초마다 다시 찾는다. 설정 파일 `~/.cubespace/pad-usb.json`은 없어도 된다.
+- 소스에서 개발할 때는 실물 패드를 USB로 꽂고 `pnpm dev`와 `pnpm pad`를 실행한다. 설치본에는 두 프로그램이 포함된다. Espressif USB 장치를 찾아 붙고, 없으면 1초마다 다시 찾는다. 설정 파일 `~/.cubespace/pad-usb.json`은 없어도 된다.
 - 패드가 없으면 시뮬레이터(`pnpm sim`)로 가상 패드를 쓴다. 둘은 같은 자리에 붙으니 하나만 켠다. 앱은 상대가 실물인지 모른다.
 - 시뮬레이터에서는 큐브마다 돌리기 · 살짝 들기 · 도크와 도크 전원을 조작한다.
 - 시뮬레이터의 가짜 창은 macOS에서 `bin/MacDriver`가 빌드돼 있으면 꺼진 채 시작한다. 진짜 창 프로그램이 돌고 있으면 스위치로도 켜지지 않는다.

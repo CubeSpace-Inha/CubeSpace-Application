@@ -298,21 +298,25 @@ export function createPadLink(
     reflect(p.xy && !next.xy ? [id] : [], placed);
   }
 
-  // 장치 추가 중이면 확인점 안의 켜진 미등록 큐브 하나를 가장 앞 빈 슬롯에 등록한다. 이름은 슬롯 알파벳(0 = A … 5 = F)
+  // 확인점에서 등록을 해제해도 그대로 있는 동안 다시 등록되지 않게 한다.
+  const pairedHere = new Set<string>();
   function tryPair() {
     const s0 = store.get();
     const pr = s0.pairing;
-    if (!pr || pr.done.length >= pr.total) return;
-    const slot = ([0, 1, 2, 3, 4, 5] as const).find((i) => !s0.cubes.some((c) => c.slot === i));
     const [cx, cy] = PAD_CHECK.xy;
-    const p = [...known.values()].find(
-      (x) =>
-        confirmed(x) &&
-        x.xy &&
-        Math.hypot(x.xy[0] - cx, x.xy[1] - cy) <= PAD_CHECK.r &&
-        !s0.cubes.some((c) => c.mac4 === x.id),
+    const here = [...known.values()].filter(
+      (x) => confirmed(x) && !x.lifted && x.xy && Math.hypot(x.xy[0] - cx, x.xy[1] - cy) <= PAD_CHECK.r,
     );
-    if (slot === undefined || !p) return;
+    for (const id of pairedHere) if (!here.some((x) => x.id === id)) pairedHere.delete(id);
+    const registered = new Set(s0.cubes.map((c) => c.mac4));
+    for (const x of here) if (registered.has(x.id)) pairedHere.add(x.id);
+    if (pr ? pr.done.length >= pr.total : s0.pad.session !== "up") return;
+    const candidates = here.filter((x) => !registered.has(x.id));
+    const p = candidates[0];
+    if (!p || (!pr && (candidates.length !== 1 || pairedHere.has(p.id)))) return;
+    const slot = ([0, 1, 2, 3, 4, 5] as const).find((i) => !s0.cubes.some((c) => c.slot === i));
+    if (slot === undefined) return;
+    pairedHere.add(p.id);
     store.change((s) => {
       s.cubes.push({
         slot,
@@ -334,8 +338,9 @@ export function createPadLink(
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
       s.discovered = discovered(s.cubes);
-      s.pairing!.done.push(slot);
+      s.pairing?.done.push(slot);
     });
+    if (!pr) find(p.id);
   }
 
   // 고르기 목록의 창 줄에 싣는 창 자리(최소화 창은 화면에 없어 뺀다)
@@ -495,6 +500,7 @@ export function createPadLink(
     sentBright = null;
     pics.reset();
     known.clear();
+    pairedHere.clear();
     levels.clear();
     clearTimeout(waitBack);
     clearTimeout(waitLate);

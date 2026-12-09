@@ -43,7 +43,7 @@ function relayTo(answer: string) {
     },
     onSnapshot: () => () => {},
     onDown: () => () => {},
-    shutdown() {},
+    shutdown: () => Promise.resolve(),
   };
   relay(core as CoreClient);
   return { calls, call: (method: ApiMethod, args: unknown[] = []) => handle({}, method, args) };

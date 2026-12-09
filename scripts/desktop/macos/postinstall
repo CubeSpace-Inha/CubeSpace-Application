@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+# 설치기는 root로 실행된다. 창과 장치 연결은 현재 로그인한 사용자의 세션에서만 시작한다.
+uid=$(/usr/bin/stat -f '%u' /dev/console)
+if [ "$uid" -eq 0 ] || [ "$(/usr/bin/id -un "$uid")" = "_mbsetupuser" ]; then
+  echo "로그인한 데스크톱 사용자가 필요합니다. 로그인 후 설치 프로그램을 다시 실행하세요." >&2
+  exit 1
+fi
+exec /bin/launchctl asuser "$uid" /usr/bin/sudo -H -u "#$uid" -- /usr/bin/open -gj -n -a "/Applications/CubeSpace.app" --args --setup-background

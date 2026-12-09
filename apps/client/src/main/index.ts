@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Prefs } from "@cubespace/protocol";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
+import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
@@ -77,6 +78,7 @@ else
       dataDir,
       devSeed,
       resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
+      replaceRunning: app.isPackaged && process.argv.includes(setupArg),
     });
     relay(core);
     // 고르기 목록 창: 같은 화면 묶음을 ?picker=1로 열어 목록만 그린다
@@ -93,24 +95,48 @@ else
     core.onSnapshot(aiWindows.update);
     // core가 꺼지면 AI 창을 거둔다(닫기 단추가 없는 창이라). 다시 붙으면 오는 스냅샷이 다시 띄운다
     core.onDown(aiWindows.clear);
-    registerShell(() => win ?? createWindow());
+    let installing = process.argv.includes(setupArg);
+    const setAutoStart = (openAtLogin: boolean) => {
+      if (process.platform === "win32") {
+        app.setLoginItemSettings({ openAtLogin, name: "CubeSpace", args: [backgroundArg] });
+      } else if (process.platform === "darwin") {
+        const service = { type: "agentService", serviceName: "org.cubespace.desktop.startup.plist" } as const;
+        const { status } = app.getLoginItemSettings(service);
+        if (openAtLogin && (status === "enabled" || status === "requires-approval")) return;
+        if (!openAtLogin && status === "not-registered") return;
+        app.setLoginItemSettings({ ...service, openAtLogin });
+      }
+    };
     core.onSnapshot((s) => {
-      prefs = s.settings.prefs;
+      const next = s.settings.prefs;
+      if (loginItemChange(app.isPackaged, installing, prefs?.autoStart, next.autoStart)) setAutoStart(next.autoStart);
+      prefs = next;
     });
-    quit = () => {
+    quit = () => app.quit();
+    let stopped = false;
+    app.on("before-quit", (event) => {
+      if (stopped) return;
+      event.preventDefault();
+      if (quitting) return;
       quitting = true;
       picker.destroy();
       aiWindows.clear();
-      core.shutdown();
-      app.quit();
-    };
-    const mainWindow = createWindow();
+      void core
+        .shutdown()
+        .catch((err: Error) => console.error(err.message))
+        .finally(() => {
+          stopped = true;
+          app.quit();
+        });
+    });
+    // 마지막 보조 창이 닫혀도 다음 패드 입력을 받을 트레이는 남긴다.
+    app.on("window-all-closed", () => {});
     let guideOpen = false;
     const openGuide = async (firstRun: boolean) => {
       if (guideOpen) return;
       guideOpen = true;
       try {
-        await showBrowserIconGuide(mainWindow, dataDir, firstRun);
+        await showBrowserIconGuide(getMain(), dataDir, firstRun);
       } catch {
         dialog.showErrorBox(
           "브라우저 확장 설치 안내",
@@ -120,12 +146,23 @@ else
         guideOpen = false;
       }
     };
-    mainWindow.once("ready-to-show", () => void openGuide(true));
-    const { show } = createTray(
-      icon,
-      () => win ?? createWindow(),
-      quit,
-      () => void openGuide(false),
-    );
-    app.on("second-instance", show);
+    function getMain() {
+      if (win && !win.isDestroyed()) return win;
+      const w = createWindow();
+      w.once("ready-to-show", () => void openGuide(true));
+      return w;
+    }
+    registerShell(getMain);
+    const { tray, show } = createTray(icon, getMain, quit, () => void openGuide(false));
+    app.once("will-quit", () => tray.destroy());
+    if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
+    app.on("second-instance", (_event, args) => {
+      if (app.isPackaged && args.includes(setupArg)) {
+        installing = true;
+        if (prefs) setAutoStart(prefs.autoStart);
+      }
+      if (!backgroundLaunch(app.isPackaged, args)) show();
+    });
+    // Finder에서 이미 트레이에 있는 설치본을 열 때 같은 창을 보여 준다.
+    app.on("activate", show);
   });
