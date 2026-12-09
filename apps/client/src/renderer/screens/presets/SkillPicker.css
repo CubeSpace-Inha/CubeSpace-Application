@@ -12,10 +12,11 @@
   background: var(--bg);
   box-shadow: var(--win-shadow);
 }
+/* 창 전체는 굴리지 않는다: 왼쪽 분류 · 스킬 목록 · 받기 목록이 각자 굴린다(창까지 굴리면 스크롤이 두 겹이 된다) */
 .skillLibrary[open] {
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  overflow: hidden;
 }
 .skillLibrary::backdrop {
   background: rgb(12 16 20 / 44%);
@@ -105,6 +106,7 @@
 .archiveBody {
   display: grid;
   grid-template-columns: clamp(215px, 19vw, 244px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); /* 내용이 길어도 줄이 창 높이를 넘지 않게(안쪽 목록이 굴린다) */
   flex: 1;
   min-height: 0;
 }
@@ -1058,6 +1060,10 @@
   }
 }
 @media (max-height: 480px) {
+  /* 아주 낮은 창에서는 목록 칸이 최소 높이를 지키도록 창 전체를 굴린다 */
+  .skillLibrary[open] {
+    overflow: auto;
+  }
   .archiveBody {
     min-height: 320px;
     flex: none;
