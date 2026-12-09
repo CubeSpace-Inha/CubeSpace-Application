@@ -258,6 +258,31 @@ export function Sheet({
           </button>
         )}
       </div>
+      {/* 큐브에 담기는 프리셋을 열자마자 보이게 이름 바로 아래에 둔다 */}
+      {!busy && (
+        <div className="blk">
+          <h4>큐브에 담기</h4>
+          {!single && (
+            <div className="scope">
+              <Seg
+                label="담을 범위"
+                options={[
+                  ["all", "전체 과정"],
+                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
+                ]}
+                value={range}
+                onChange={onScope}
+              />
+            </div>
+          )}
+          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
+          <p className="note">
+            {unpublished
+              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
+              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
+          </p>
+        </div>
+      )}
       <div className="blk presetPurpose">
         <h4>용도</h4>
         {draft ? (
@@ -376,35 +401,11 @@ export function Sheet({
           />
         )}
       </div>
-      {!busy && (
-        <div className="blk">
-          <h4>큐브에 담기</h4>
-          {!single && (
-            <div className="scope">
-              <Seg
-                label="담을 범위"
-                options={[
-                  ["all", "전체 과정"],
-                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
-                ]}
-                value={range}
-                onChange={onScope}
-              />
-            </div>
-          )}
-          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
-          <p className="note">
-            {unpublished
-              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
-              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
-          </p>
-          {preset && (
-            <div className="acts">
-              <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
-                {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
-              </button>
-            </div>
-          )}
+      {!busy && preset && (
+        <div className="blk acts">
+          <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
+            {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
+          </button>
         </div>
       )}
       {draft?.review && (
