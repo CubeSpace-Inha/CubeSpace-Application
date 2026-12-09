@@ -19,6 +19,7 @@ export function PresetLib({
   onSelect,
   onNew,
   onArchive,
+  onTemplates,
 }: {
   s: Snapshot;
   draft: Draft | null;
@@ -27,6 +28,7 @@ export function PresetLib({
   onSelect: (id: string) => void;
   onNew: () => void;
   onArchive: () => void;
+  onTemplates: () => void;
 }) {
   const ref = useRef<HTMLElement>(null);
   useGlide(ref, '[aria-current="true"]');
@@ -66,18 +68,26 @@ export function PresetLib({
       className="lib"
       aria-label="프리셋 목록"
     >
-      <button type="button" className="btn" onClick={onNew}>
+      <button type="button" className="btn pri presetCreate" onClick={onNew}>
         <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>
         새 프리셋
       </button>
-      <button type="button" className="btn" aria-haspopup="dialog" onClick={onArchive}>
-        <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M4 5h16v4H4zM6 9v10h12V9M10 12h4" />
-        </svg>
-        스킬 아카이브
-      </button>
+      <div className="presetLibraries" role="group" aria-label="프리셋 자료실">
+        <button type="button" aria-haspopup="dialog" onClick={onArchive}>
+          <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16v4H4zM6 9v10h12V9M10 12h4" />
+          </svg>
+          스킬 아카이브
+        </button>
+        <button type="button" onClick={onTemplates}>
+          <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 3h12v14H8zM4 7v14h12M11 7h6M11 10h5" />
+          </svg>
+          AI 템플릿
+        </button>
+      </div>
       {draft && (
         <>
           <h3>{draft.editId ? "고치는 중" : "만드는 중"}</h3>

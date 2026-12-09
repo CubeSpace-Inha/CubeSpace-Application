@@ -10,6 +10,7 @@ type Props = {
   dirty: boolean;
   canReset: boolean;
   onReset: () => void;
+  canSave: boolean;
   saveLabel: string;
   saving: boolean;
   saveError: boolean;
@@ -24,6 +25,7 @@ export function LedActions({
   dirty,
   canReset,
   onReset,
+  canSave,
   saveLabel,
   saving,
   saveError,
@@ -55,7 +57,7 @@ export function LedActions({
           저장하지 못했어요. 다시 저장해 주세요.
         </span>
       )}
-      <button className="ledSave" disabled={saving} onClick={onSave}>
+      <button className="ledSave" disabled={saving || !canSave} onClick={onSave}>
         {saving ? "저장 중" : saveLabel}
       </button>
     </div>

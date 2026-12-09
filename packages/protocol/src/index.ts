@@ -1,7 +1,11 @@
+export * from "./guideParts";
+export * from "./guideApi";
+export * from "./guide";
 // 브라우저(화면)에서도 쓰는 것만. pipe 연결은 "@cubespace/protocol/pipe"(Node 전용).
 export * from "./presetSettings";
 export * from "./snapshot";
 export * from "./api";
+export * from "./aiTemplate";
 export * from "./cloud";
 export * from "./draft";
 export * from "./usage";
@@ -18,3 +22,7 @@ export * from "./pic";
 export * from "./scenes";
 export * from "./presetRotation";
 export * from "./presetWorkflow";
+export * from "./palette";
+export { APP_ICONS, appIconPic, isBundledAppPic, savedAppPic, windowAppPic, withAppPic } from "./appIcons";
+export { iconName } from "./iconName";
+export * from "./browserIcons";

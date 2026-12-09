@@ -11,7 +11,7 @@ const draft: UsageDraft = {
   stages: [{ key: "body", title: "직접 바꾼 본문", access: "write", tasks: ["사례 작성"], skills: [] }],
 };
 
-function setup(answer: unknown, options: { fail?: boolean } = {}) {
+function setup(answer: unknown, options: { fail?: boolean; guide?: () => string | undefined } = {}) {
   const revise = vi.fn<(body: unknown) => Promise<{ promptVersion: string; revision: unknown }>>(async () => {
     return { promptVersion: "v", revision: answer };
   });
@@ -21,10 +21,20 @@ function setup(answer: unknown, options: { fail?: boolean } = {}) {
       return { promptVersion: "v", ...(answer as { errors: string[]; suggestions: string[] }) };
     },
   );
-  const a = createPresetAssistant({ revise, review });
+  const a = createPresetAssistant({ revise, review }, options.guide);
   return { a, revise, review };
 }
 const change = { name: null, purpose: null, removeKeys: [], priorities: null, stageOrder: null, stageEdits: [] };
+
+it("첨삭과 검토는 요청을 시작할 때 선택한 기본 지침의 본문을 보낸다", async () => {
+  let body = "# 첨삭 지침";
+  const r = setup({ ...change, reply: "답", errors: [], suggestions: [] }, { guide: () => body });
+  await r.a.revise(draft, [], []);
+  body = "# 검토 지침";
+  await r.a.review(draft, []);
+  expect(r.revise.mock.calls[0][0]).toMatchObject({ defaultGuide: "# 첨삭 지침" });
+  expect(r.review.mock.calls[0][0]).toMatchObject({ defaultGuide: "# 검토 지침" });
+});
 
 it("작업 설정과 폴더는 서버에 보내지 않는다", async () => {
   const d = { ...draft, runSettings: { model: "private-model", workDir: "private-path" } };

@@ -1,3 +1,5 @@
+import type { Guide } from "./guide";
+import type { AiTemplate } from "./aiTemplate";
 import type { PresetSettings } from "./presetSettings";
 // 화면이 받는 상태 한 장(스냅샷). core가 만들어 화면(client)에 보낸다.
 // "미정:" 주석은 팀이 정할 것.
@@ -13,6 +15,7 @@ export type PadSession = "up" | "lost"; // lost = PC–패드 연결 끊김: 판
 // PC–패드는 USB로 연결한다(패드–큐브는 무선).
 export type Pad = {
   session: PadSession;
+  cells?: string; // 패드에 마지막으로 보낸 24 × 16 LED 그림(행 우선)
   fw: string; // 펌웨어 버전
   badSensors: number[]; // 고장 난 센서 번호
 };
@@ -141,6 +144,8 @@ export type AppWindow = {
   id: WindowId;
   app: string; // 프로그램 이름(APP_ICONS 키와 같게)
   title: string;
+  site?: string; // 활성 탭이 기본 사이트 목록에 있을 때만
+  icon?: LedPic; // 탭 파비콘 또는 설치된 앱에서 가져온 그림
   owner: string | null; // 맡은 큐브 이름
   status: WindowStatus;
   top?: boolean; // 항상 위
@@ -265,12 +270,15 @@ export type Snapshot = {
   cubes: Cube[];
   discovered?: string[]; // 패드에 연결된 미등록 큐브 ID. 저장하지 않는다
   windows: AppWindow[];
+  appIconCatalog?: Record<string, LedPic>; // 라이브러리에서 받은 도안 중 번들과 다른 항목
   layout: Placement[];
   split: SplitState | null; // 배치에 든 창이 있으면 선과 칸 주인(창 하나면 선 없음). 없으면 null
   pushLimit: { line: number } | null; // 선(split.lines 번호)이 밀 수 있는 끝에 걸려 큐브가 더 밀고 있을 때
   skills: Skill[];
   frames: FrameInfo[]; // 쓸 수 있는 틀(숨긴 것 포함). 지시문 본문은 core에만 있다
   usages: Usage[];
+  aiTemplates: AiTemplate[];
+  defaultGuide?: Guide;
   settings: Settings;
   notices: Notice[];
   // 창을 둘 모니터(1부터). 못 읽으면 count 0. work = 창 어댑터가 알려 준 그 모니터의 작업 영역(MonitorInfo.work 그대로), 못 읽으면 null

@@ -1,4 +1,4 @@
-import type { Snapshot } from "@cubespace/protocol";
+import { windowAppPic, type Snapshot } from "@cubespace/protocol";
 import { CubeTile } from "../../parts/CubeTile";
 import { Face } from "../../parts/Face";
 import { Pop } from "../../parts/Pop";
@@ -32,7 +32,7 @@ export function PcPop({ s, anchor, onClose }: { s: Snapshot; anchor: HTMLElement
               className={now && ui.hot.has(owner.name) ? "wrow hot" : "wrow"}
               data-cube={now ? owner.name : undefined}
             >
-              <Face icon={w.app} tiny />
+              <Face icon={w.app} pic={windowAppPic(s.led.apps, w, s.appIconCatalog)} tiny />
               <p>
                 <b>{w.title || w.app}</b>
                 {w.title && <span>{w.app}</span>}

@@ -79,6 +79,21 @@ const dump = (repo: ReturnType<typeof memoryRepo>) =>
   };
 
 describe("POST /drafts", () => {
+  it("기본 지침은 사용자 메시지에만 포함하고 로그와 저장 기록에서 제외한다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    const guide = "# 자료를 확인한다.";
+    const res = await call(s.handler, "POST", "/drafts", { body: body({ defaultGuide: guide }), key });
+    expect(res.status).toBe(200);
+    expect(s.asks[0]!.user).toContain(guide);
+    expect(s.asks[0]!.user).toContain(PURPOSE);
+    expect(s.asks[0]!.system).not.toContain(guide);
+    expect(JSON.stringify([s.repo.dump(), logs])).not.toContain(guide);
+    for (const value of [false, " ", "가".repeat(12_001)])
+      expect((await call(s.handler, "POST", "/drafts", { body: body({ defaultGuide: value }), key })).status).toBe(400);
+    expect(s.asks).toHaveLength(1);
+  });
+
   it("초안과 프롬프트 판 · 라이브러리 판을 돌려준다", async () => {
     const s = setup();
     const key = await withKey(s);
@@ -286,6 +301,19 @@ describe.each(["revisions", "reviews"])("POST /%s", (route) => {
     stageOrder: null,
   };
   const advice = { errors: [], suggestions: ["모델 표식"] };
+  it("기본 지침을 사용자 입력으로 전달하고 길이 제한을 검사한다", async () => {
+    const s = setup({ value: route === "revisions" ? revision : advice });
+    const key = await withKey(s);
+    const post = (defaultGuide: unknown) =>
+      call(s.handler, "POST", "/" + route, { body: { ...input, defaultGuide }, key });
+    for (const value of [false, " ", "가".repeat(12_001)]) expect((await post(value)).status).toBe(400);
+    const guide = "가".repeat(12_000);
+    expect((await post(guide)).status).toBe(200);
+    expect(JSON.parse(s.asks[0]!.user)).toMatchObject({ defaultGuide: guide, draft: { purpose: PURPOSE } });
+    expect(s.asks[0]!.system).not.toContain(guide);
+    expect(JSON.stringify([s.repo.dump(), logs])).not.toContain(guide);
+    expect(s.asks).toHaveLength(1);
+  });
   it("인증하고 본문을 검사하며 내용은 저장하거나 기록하지 않는다", async () => {
     const s = setup({ value: route === "revisions" ? revision : advice, limits: { revisionsPerKeyDay: 1 } });
     const key = await withKey(s);

@@ -41,7 +41,9 @@ const BUNDLE_APP: Record<string, string> = {
 
 export const appOf = (exe: string, app?: string) => {
   const key = exe.toLowerCase();
-  return EXE_APP[key] ?? BUNDLE_APP[key] ?? (app || exe.replace(/\.exe$/i, "")); // 빈 이름도 없는 것으로 본다
+  if (Object.hasOwn(EXE_APP, key)) return EXE_APP[key]!;
+  if (Object.hasOwn(BUNDLE_APP, key)) return BUNDLE_APP[key]!;
+  return app || exe.replace(/\.exe$/i, ""); // 빈 이름도 없는 것으로 본다
 };
 
 // CUBE SPACE 앱 · 시뮬레이터 · 고르기 목록 창은 창 목록에 올리지 않는다. 설치본 exe 이름은 포장할 때 더한다.

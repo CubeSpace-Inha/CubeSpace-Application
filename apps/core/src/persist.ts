@@ -1,6 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  isAiTemplate,
+  isGuide,
+  guideContent,
+  type Guide,
+  type AiTemplate,
   checkPic,
   isStoredScene,
   filterSettings,
@@ -44,6 +49,8 @@ export type PersistedCube = {
 export type Persisted = {
   v: 2;
   usages: Usage[];
+  aiTemplates?: AiTemplate[];
+  defaultGuide?: Guide;
   rules: Rules;
   prefs: Prefs;
   skills: Skill[]; // 내 PC에서 불러온 것만
@@ -180,6 +187,8 @@ function clean(d: Persisted): Persisted {
   }
   return {
     v: 2,
+    ...(isGuide(d.defaultGuide) && { defaultGuide: guideContent(d.defaultGuide) }),
+    ...(Array.isArray(d.aiTemplates) && { aiTemplates: d.aiTemplates.filter(isAiTemplate) }),
     usages: usages.map((u) => ({ ...u, inRotation: u.inRotation ?? false })),
     rules: sameKinds(d.rules, base.rules),
     prefs: sameKinds(d.prefs, base.prefs),
@@ -223,6 +232,8 @@ export function loadData(dir: string): Persisted | null {
 export const persistOf = (s: Snapshot): Persisted => ({
   v: 2,
   usages: s.usages,
+  aiTemplates: s.aiTemplates,
+  ...(s.defaultGuide && { defaultGuide: s.defaultGuide }),
   rules: s.settings.rules,
   prefs: s.settings.prefs,
   skills: s.skills.filter((k) => k.source === "pc"),
@@ -269,6 +280,9 @@ export function attachPersist(store: Store, dir: string): boolean {
   if (loaded) {
     store.change((s) => {
       s.usages = loaded.usages;
+      s.aiTemplates = loaded.aiTemplates ?? [];
+      if (loaded.defaultGuide) s.defaultGuide = loaded.defaultGuide;
+      else delete s.defaultGuide;
       s.settings.rules = { ...s.settings.rules, ...loaded.rules };
       s.settings.prefs = { ...s.settings.prefs, ...loaded.prefs };
       s.skills = loaded.skills;

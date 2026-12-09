@@ -27,6 +27,7 @@ export function emptySnapshot(): Snapshot {
     skills: [],
     frames: frameInfos(DEFAULT_FRAMES),
     usages: [],
+    aiTemplates: [],
     settings: {
       rules: {
         split2: "pos",

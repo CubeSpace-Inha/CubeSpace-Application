@@ -1,10 +1,10 @@
 /* 설정 화면: 묶음 이름 | 줄. 시안 app-screens.html의 값 그대로. 다른 두 화면처럼 창 높이를 채우고 칸마다 안에서 굴린다 */
 .set {
   display: grid;
-  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-columns: clamp(172px, 18cqi, 212px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   height: 100%;
-  min-height: 742px;
+  min-height: 0;
   background: var(--side);
 }
 .set > * {
@@ -12,17 +12,18 @@
   min-height: 0;
 }
 .sg {
+  background: var(--bg);
   border-right: 1px solid var(--line2);
   padding: 18px 12px;
   display: grid;
   align-content: start;
-  gap: 2px;
+  gap: 4px;
   overflow-y: auto;
 }
 .sg button {
   position: relative;
   isolation: isolate;
-  height: 36px;
+  height: 40px;
   padding: 0 12px;
   border-radius: 10px;
   font-size: 13.5px;
@@ -46,7 +47,7 @@
 .sg button[aria-current="true"],
 .sg button[aria-current="true"]:hover {
   background: none;
-  color: var(--ink);
+  color: var(--violet-ink);
 }
 .sg button[aria-current="true"]::before {
   content: "";
@@ -54,14 +55,15 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--sunk2);
+  background: color-mix(in srgb, var(--violet) 12%, var(--bg));
 }
 .sp {
   padding: 30px clamp(20px, 5cqw, 56px) 40px;
   overflow-y: auto;
 }
 .sp > * {
-  max-width: 660px;
+  max-width: 720px;
+  margin-inline: auto;
 }
 .sp h2 {
   font-size: 22px;
@@ -197,6 +199,17 @@
 }
 
 /* 장치 추가 세 걸음 */
+.pairStart {
+  --accent: var(--violet);
+}
+.pairStart:focus-visible {
+  outline-color: var(--violet-ink);
+}
+.btn.pairStart:hover:enabled {
+  background: color-mix(in srgb, var(--violet) 90%, #000);
+  opacity: 1;
+}
+
 .steps3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -230,11 +243,17 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
   .sg {
+    padding: 8px 12px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
     grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     overflow-x: auto;
     overflow-y: hidden;
+  }
+  .sg button {
+    text-align: center;
+    white-space: nowrap;
   }
 }
 @container app (max-width: 620px) {
@@ -243,5 +262,13 @@
   }
   .row {
     flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .row .ctl {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  .sp {
+    padding: 20px 12px 28px;
   }
 }

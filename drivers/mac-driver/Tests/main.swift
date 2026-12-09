@@ -32,6 +32,24 @@ check(Wire.items(["items": "x"]) == nil, "items 틀리면 nil")
 // 견본
 let fixtures = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : ""
 check(Wire.checkFixtures(dir: fixtures) == [], "저장소 견본 모두 읽힘")
+do {
+    let fixture = try Data(contentsOf: URL(fileURLWithPath: fixtures).appendingPathComponent("windowOpened.mac.json"))
+    let payload = json(String(decoding: fixture, as: UTF8.self))["payload"] as! [String: Any]
+    let info = try JSONDecoder().decode(WinInfo.self, from: JSONSerialization.data(withJSONObject: payload))
+    let sent = json(String(decoding: try JSONEncoder().encode(info), as: UTF8.self))
+    check(sent["iconRgba"] as? String == payload["iconRgba"] as? String, "견본 앱 아이콘이 창 봉투에 보존된다")
+    let space = CGColorSpace(name: CGColorSpace.sRGB)!
+    let colors = [[UInt8]](repeating: [128, 0, 0, 128], count: 32 * 8)
+        + [[UInt8]](repeating: [0, 0, 0, 0], count: 32 * 8)
+        + [[UInt8]](repeating: [0, 0, 255, 255], count: 32 * 16)
+    let image = CGImage(width: 32, height: 32, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 128,
+                        space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+                        provider: CGDataProvider(data: Data(colors.flatMap { $0 }) as CFData)!,
+                        decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+    let reduced = AppIcon.rgba(image) ?? ""
+    check(reduced.count == 512 && reduced.hasPrefix("ff000080") && reduced.hasSuffix("0000ffff"),
+          "32×32 아이콘의 행 순서와 반투명 색 보존")
+}
 let tmp = (ProcessInfo.processInfo.environment["TMPDIR"] ?? NSTemporaryDirectory()) + "/mac-driver-fx-\(getpid())"
 try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
 try? #"{"v":2,"type":"listMonitors","ts":1,"payload":{}}"#.write(toFile: tmp + "/bad.json", atomically: false, encoding: .utf8)
@@ -64,6 +82,9 @@ final class FakeProbe: Probe {
     var wins: [Int32: [Found]?] = [:]       // 값이 nil이면 응답 한도 초과
     var fates: [UInt32: Fate?] = [:]        // 없거나 nil이면 물어보지 못함
     var winCalls: [Int32: Int] = [:]
+    var titles: [UInt32: String] = [:]
+    var titleCalls: [UInt32] = []
+    func title(of id: UInt32) -> String? { titleCalls.append(id); return titles[id] }
     var fateCalls: [UInt32: Int] = [:]
     func regularPids() -> Set<Int32> { pids }
     func windows(of pid: Int32) -> [Found]? { winCalls[pid, default: 0] += 1; return wins[pid] ?? nil }
@@ -76,12 +97,32 @@ func seenWin(_ id: UInt32, _ pid: Int32 = 7, x: Double = 0) -> Seen { Seen(id: i
 let tw = CGRect(x: 0, y: 0, width: 1000, height: 500)
 func hw(_ l: [WinInfo]) -> [String] { l.map { $0.hwnd } }
 
+do {
+    let p = FakeProbe(); p.pids = [7, 8, 9]
+    var chrome = found(42), edge = found(43)
+    chrome.bundle = "com.google.Chrome"; edge.bundle = "com.microsoft.edgemac"
+    p.wins = [7: [chrome], 8: [edge], 9: [found(44)]]
+    let visible = [seenWin(42), seenWin(43, 8), seenWin(44, 9)]
+    let t = Tracker(probe: p)
+    _ = t.read(visible, work: tw, primaryWork: tw)
+    p.titles = [42: "Tab A", 43: "Tab B", 44: "ignored"]
+    _ = t.read(visible, work: tw, primaryWork: tw)
+    let current = t.read(visible, work: tw, primaryWork: tw)
+    check(current.list.map { $0.title } == ["Tab A", "Tab B", "t44"], "브라우저 탭만 제목을 갱신한다")
+    check(p.titleCalls.count <= 3 && !p.titleCalls.contains(44), "브라우저 제목 조회는 한 차례에 한 창까지")
+    check(current.opened.isEmpty && p.winCalls == [7: 1, 8: 1, 9: 1], "제목 변경에 전체 창을 다시 조사하지 않는다")
+}
+
 do {  // 처음 보는 창, 다시 읽어도 안 부름
-    let p = FakeProbe(); p.pids = [7]; p.wins[7] = [found(42)]
+    let p = FakeProbe(); p.pids = [7]
+    var window = found(42)
+    window.iconRgba = String(repeating: "fa0130ff", count: 64)
+    p.wins[7] = [window]
     let t = Tracker(probe: p)
     let a = t.read([seenWin(42)], work: tw, primaryWork: tw)
     check(hw(a.list) == ["42"] && hw(a.opened) == ["42"] && a.opened[0].z == 0 && a.closed.isEmpty, "처음 보는 창")
     check(a.list[0].exe == "com.x.app" && a.list[0].app == "App" && !a.list[0].elevated && !a.list[0].top && !a.list[0].minimized, "WinInfo 칸")
+    check(a.list[0].iconRgba == window.iconRgba && a.opened[0].iconRgba == window.iconRgba, "목록과 창 열림에 OS 아이콘")
     let b = t.read([seenWin(42)], work: tw, primaryWork: tw)
     check(b.opened.isEmpty && hw(b.list) == ["42"] && p.winCalls[7] == 1, "다시 읽어도 안 부름")
 }

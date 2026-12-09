@@ -44,6 +44,7 @@ type Job = {
   slot: Slot;
   mac4: string;
   task: string;
+  defaultGuide?: string;
   workDir: string;
   settings?: PresetSettings;
   webSearch: boolean;
@@ -358,7 +359,11 @@ export function createAiExec(o: {
         at === 0
           ? job.task
           : `앞 과정(${job.stages[at - 1]!.title})의 결과:\n${job.last}\n\n이번에 할 일:\n${job.task}`;
-      const input = [{ type: "text", text }, ...called.map((k) => ({ type: "skill", name: k.name, path: k.path }))];
+      const input = [
+        ...(job.defaultGuide ? [{ type: "text", text: `사용자의 기본 작업 지침:\n${job.defaultGuide}` }] : []),
+        { type: "text", text },
+        ...called.map((k) => ({ type: "skill", name: k.name, path: k.path })),
+      ];
       const u = await codex.call("turn/start", { threadId, input, ...(effort !== undefined && { effort }) });
       if (gone()) return;
       const turnId = isObj(u) && isObj(u.turn) ? u.turn.id : undefined;
@@ -400,6 +405,7 @@ export function createAiExec(o: {
         slot,
         mac4: c.mac4,
         task: a.task,
+        defaultGuide: s.defaultGuide?.body,
         settings: a.runSettings,
         webSearch: a.runSettings?.webSearch ?? s.settings.prefs.webTools,
         workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)

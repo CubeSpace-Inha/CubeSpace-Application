@@ -188,6 +188,24 @@
           "hash": "67fd51fb21b2b30a2e8ffd81ca7623258793327d6a24be9b2d98912fb411393a"
         }
       ]
+    },
+    {
+      "id": "anthropics-knowledge-work-plugins-validate-data",
+      "history": [
+        {
+          "version": 1,
+          "hash": "27883f4a865eacb89483c148034effafdcfd33df48bfd5a4c20de79f15745752"
+        }
+      ]
+    },
+    {
+      "id": "anthropics-knowledge-work-plugins-knowledge-synthesis",
+      "history": [
+        {
+          "version": 1,
+          "hash": "73f817c7867b8ecd4031aa8c326212cd2e7de19da94f050ecf41e7efd5f2d91b"
+        }
+      ]
     }
   ]
 }

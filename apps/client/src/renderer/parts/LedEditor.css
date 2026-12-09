@@ -942,3 +942,38 @@
   color: var(--bad);
   font-size: 12px;
 }
+
+.ledOriginalColors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  max-height: 100px;
+  overflow-y: auto;
+}
+.ledOriginalColors i {
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+.ledOriginal p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ledFrameCount {
+  align-self: center;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledEd[data-layout="screen"] .ledFrames[data-timing] {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: 10px;
+  row-gap: 2px;
+}
+.ledSourceTiming {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}

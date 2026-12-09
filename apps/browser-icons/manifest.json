@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "CubeSpace 브라우저 아이콘",
+  "version": "1.0.0",
+  "description": "창별 활성 탭의 아이콘을 이 컴퓨터의 CubeSpace 큐브에 표시합니다.",
+  "minimum_chrome_version": "120",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArXiWTqVJZeuUXXCHrEu3h26VT3KyhIzINQRajwqmZcTGv5u+zLsMcKDgyqjZRMtwo6mUIFv1VTI08V4U4YNwN73LKiO+0/n6Vn4/XEyJXr/+64qCmkqRJahlEafj+pxf/zwcQTbcmxFqKS0kxou2C2qEtQ3pD2jpYuAIzNSVYmooqYAC1e5A4565x/+AHUU1SKY6PGDT9tcvhfMgLd1Qp2zFM5sM3oxcHMWDZc0SIQbd+etzQYfP0rxttH5eLTBx1aVYghFFF+psh4+Ms7K9zcl4TAOMwgPh5g6Iphndl3ghW9QDt97jWB7ep6gchYtgK44TT51SWq7YkrU9RWgHsQIDAQAB",
+  "permissions": ["tabs", "favicon", "alarms", "storage"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src 'self' http://127.0.0.1:32148"
+  },
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "worker.mjs",
+    "type": "module"
+  }
+}

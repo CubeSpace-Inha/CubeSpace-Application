@@ -32,10 +32,10 @@ export function itemHash(item: LibFrame | LibSkill): string {
 
 // 켤 때 한 번 부른다. 모양이 틀리면 던져서 서버가 켜지지 않는다
 export function loadLibrary(raw: unknown): ServerLibrary {
-  const x = raw as { frames?: unknown; skills?: unknown } | null;
-  const lib = parseLibrary({ version: "", frames: x?.frames, skills: x?.skills });
+  const x = raw as { frames?: unknown; skills?: unknown; appIcons?: unknown } | null;
+  const lib = parseLibrary({ version: "", frames: x?.frames, skills: x?.skills, appIcons: x?.appIcons });
   if (!lib) throw new Error("library.json 모양이 틀렸어요");
-  const { frames, skills } = lib;
-  const version = sha256(JSON.stringify({ frames, skills })).slice(0, 16);
-  return { version, frames, skills, body: JSON.stringify({ version, frames, skills }) };
+  const contents = { frames: lib.frames, skills: lib.skills, ...(lib.appIcons && { appIcons: lib.appIcons }) };
+  const version = sha256(JSON.stringify(contents)).slice(0, 16);
+  return { version, ...contents, body: JSON.stringify({ version, ...contents }) };
 }

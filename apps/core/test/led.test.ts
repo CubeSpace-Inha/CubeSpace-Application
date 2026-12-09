@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { DEFAULT_FRAMES, type LedPic, type UsageDraft } from "@cubespace/protocol";
+import { appIconPic, DEFAULT_FRAMES, type LedPic, type UsageDraft } from "@cubespace/protocol";
 import { presetTestApi } from "./presetApi";
+import { scene0For } from "../src/display";
+import { rig } from "./rig";
 import { seedDev } from "../src/seed";
 import { createStore } from "../src/store";
 
@@ -52,6 +54,22 @@ describe("LED 그림 API", () => {
     expect(store.get().led.apps["code.exe"]).toEqual(pic);
     await api.setAppPic("code.exe", null);
     expect(store.get().led.apps["code.exe"]).toBeUndefined();
+  });
+
+  it("예전 obsidian 이름으로 저장한 그림을 표시하고, 옵시디언 타일에서 저장·초기화하면 실제 전송 그림이 바뀐다", async () => {
+    const { api, store } = await rig({ w1: { exe: "obsidian.exe" } });
+    store.change((s) => {
+      s.led.apps = { obsidian: pic, 다른앱: pic };
+    });
+    const shown = () => scene0For(store.get(), store.get().cubes[0]!);
+    expect(shown()).toEqual(pic);
+    const next = { ...pic, palette: ["#123456"] };
+    await api.setAppPic("옵시디언", next);
+    expect(shown()).toEqual(next);
+    expect(store.get().led.apps).toEqual({ 옵시디언: next, 다른앱: pic });
+    await api.setAppPic("옵시디언", null);
+    expect(shown()).toEqual(appIconPic("옵시디언"));
+    expect(store.get().led.apps).toEqual({ 다른앱: pic });
   });
 
   it("resendScenes는 모든 큐브의 sentScenes를 undefined로, 올리기 실패 표시도 지운다", async () => {

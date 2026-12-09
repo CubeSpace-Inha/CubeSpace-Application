@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CubeSpace · 주간 리포트</title>
+    <link rel="stylesheet" href="../../apps/client/src/renderer/styles/fonts.css" />
+    <link rel="stylesheet" href="../../apps/client/src/renderer/styles/tokens.css" />
+    <link rel="stylesheet" href="../../apps/client/src/renderer/styles/base.css" />
+    <link rel="stylesheet" href="../../apps/client/src/renderer/styles/parts.css" />
+    <style>
+      .preset-workspace-tabs {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 16px;
+      }
+      .preset-workspace-tabs .seg {
+        gap: 2px;
+        padding: 3px;
+      }
+      .preset-workspace-tabs .seg button {
+        width: 56px;
+        height: 24px;
+        padding-inline: 6px;
+        text-align: center;
+      }
+      .preset-workspace-view {
+        min-width: 0;
+        min-height: 0;
+        display: grid;
+      }
+      .preset-workspace-view[hidden] {
+        display: none;
+      }
+      .preset-cli {
+        --cli-gutter: clamp(14px, 1.6cqw, 24px);
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+        min-width: 0;
+        min-height: 0;
+        background: var(--bg);
+        color: var(--ink);
+        overflow: hidden;
+        font:
+          12px/1.6 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          monospace;
+      }
+      .preset-cli-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        padding: 8px var(--cli-gutter) 4px;
+        font: 13px/1.5 var(--font);
+      }
+      .preset-cli-header span {
+        color: var(--muted);
+      }
+      .preset-cli-terminal {
+        min-height: 0;
+        overflow: auto;
+        padding: 8px var(--cli-gutter) 16px;
+        cursor: text;
+      }
+      .preset-cli-log {
+        margin: 0 0 8px;
+        font: inherit;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .preset-cli-input {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .preset-cli-input span {
+        flex: none;
+        color: var(--muted);
+      }
+      .preset-cli-input input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        caret-color: var(--accent-ink);
+        font: inherit;
+      }
+      .preset-cli-input input:focus {
+        outline: none;
+      }
+      .preset-cli-input:focus-within span {
+        color: var(--accent-ink);
+      }
+      .preset-cli-toolbar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+      }
+      .preset-cli-toolbar button {
+        border-radius: 7px;
+        padding: 4px 10px;
+        background: var(--sunk);
+        color: var(--accent-ink);
+      }
+      .preset-cli-toolbar button:not(:disabled):hover {
+        background: var(--accent-t);
+      }
+      .preset-cli-toolbar button:disabled {
+        opacity: 0.6;
+      }
+      .preset-cli-scope {
+        min-width: 0;
+        max-width: 100%;
+        padding: 4px 8px;
+        border: 1px solid var(--line2);
+        border-radius: 7px;
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+      }
+      .preset-cli-scope:disabled {
+        opacity: 0.6;
+      }
+
+      #cs-run-preview {
+        background: var(--bg);
+        color: var(--ink);
+        font: 14px/1.55 var(--font);
+        margin: auto;
+        max-width: 840px;
+      }
+      #cs-run-preview [hidden] {
+        display: none !important;
+      }
+      .workspace-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 18px;
+        border-bottom: 1px solid var(--line);
+      }
+      .workspace-head > div:first-child {
+        flex: 1;
+      }
+      .workspace-head b,
+      .workspace-head small {
+        display: block;
+      }
+      .workspace-head small,
+      .cube-tools summary,
+      .link-settings summary {
+        font: 12px/1.5 var(--font);
+        color: var(--muted);
+      }
+      .workspace-head b {
+        font-weight: 600;
+      }
+      .appearance {
+        color: var(--muted);
+        font-size: 18px;
+        padding: 3px;
+      }
+      .cube-tools,
+      .link-settings {
+        position: relative;
+      }
+      .cube-tools summary,
+      .link-settings summary {
+        cursor: pointer;
+      }
+      .popover {
+        position: absolute;
+        inset-inline-end: 0;
+        top: calc(100% + 6px);
+        z-index: 3;
+        width: min(276px, 80vw);
+        background: var(--raise);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        box-shadow: var(--pop-shadow);
+        border-radius: 12px;
+        padding: 14px;
+        font: 13px/1.5 var(--font);
+      }
+      .popover label {
+        display: grid;
+        gap: 4px;
+        margin-bottom: 10px;
+        color: var(--muted);
+      }
+      .popover input,
+      .popover textarea {
+        width: 100%;
+        padding: 5px 8px;
+        border: 1px solid var(--line2);
+        border-radius: 6px;
+        background: var(--bg);
+        font: inherit;
+        color: var(--ink);
+      }
+      .popover textarea {
+        resize: vertical;
+      }
+      .device-keys {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+      #cs-run-preview .preset-cli {
+        min-height: 310px;
+        overflow: visible;
+        grid-template-rows: auto 1fr;
+      }
+      #cs-run-preview .preset-cli-log {
+        line-height: 1.7;
+      }
+      .chat-view {
+        min-height: 310px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        padding: 18px;
+      }
+      .chat-input {
+        margin-top: auto;
+        display: flex;
+        gap: 8px;
+        border: 1px solid var(--line2);
+        border-radius: 22px;
+        padding: 6px 8px 6px 14px;
+      }
+      .chat-input input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        background: none;
+      }
+      @media (max-width: 560px) {
+        #cs-run-preview .preset-cli-header {
+          align-items: flex-start;
+        }
+        #cs-run-preview .preset-cli-toolbar {
+          gap: 6px;
+        }
+        .link-settings .popover {
+          position: fixed;
+          inset: 128px 14px auto auto;
+        }
+        .workspace-head {
+          padding: 10px 14px;
+        }
+      }
+      body {
+        background: var(--desk);
+        padding: clamp(0px, 3vw, 28px);
+      }
+      #cs-run-preview {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      @media (max-width: 560px) {
+        body {
+          padding: 0;
+        }
+        #cs-run-preview {
+          border: 0;
+          border-radius: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="cs-run-preview" lang="ko" aria-label="주간 리포트 AI 작업 창 시안">
+      <header class="workspace-head">
+        <div><b>주간 리포트</b><small data-head>전체 과정 · 실행 준비</small></div>
+        <details class="cube-tools">
+          <summary>큐브 01</summary>
+          <div class="popover">
+            <strong>큐브 조작 미리보기</strong>
+            <div class="device-keys">
+              <button class="btn sm" data-turn>다이얼 돌리기</button
+              ><button class="btn sm" data-tap>두드려 실행</button>
+            </div>
+          </div>
+        </details>
+        <button class="appearance" aria-label="테마 전환" title="테마 전환">☾</button>
+      </header>
+      <section class="preset-workspace" aria-label="프리셋 실행">
+        <header class="preset-workspace-tabs">
+          <div class="seg" role="group" aria-label="작업 방식">
+            <button data-mode="chat" aria-pressed="false">Chat</button
+            ><button data-mode="cli" aria-pressed="true">CLI</button>
+          </div>
+        </header>
+        <div class="preset-workspace-view" data-view="cli">
+          <section class="preset-cli" aria-label="CubeSpace CLI">
+            <header class="preset-cli-header">
+              <strong>CubeSpace CLI</strong>
+              <div class="preset-cli-toolbar">
+                <select class="preset-cli-scope" aria-label="CLI 실행 범위">
+                  <option value="all">전체 과정</option>
+                  <option value="0">자료 정리만</option>
+                  <option value="1">보고서 작성만</option>
+                </select>
+                <button data-insert>CLI에 바로 넣기</button>
+                <details class="link-settings">
+                  <summary>스킬 경로</summary>
+                  <form class="popover">
+                    <label
+                      >CLI 스킬 폴더<input
+                        name="path"
+                        required
+                        value="~/work/report-skills"
+                        spellcheck="false" /></label
+                    ><label
+                      >report-writer/SKILL.md · 시안용 지시<textarea name="skill" rows="2" required>
+핵심 내용을 세 문장으로 요약한다.</textarea></label
+                    ><button>적용</button>
+                  </form>
+                </details>
+              </div>
+            </header>
+            <div class="preset-cli-terminal">
+              <pre class="preset-cli-log" role="log" aria-live="polite"></pre>
+              <form class="preset-cli-input">
+                <span aria-hidden="true">cubespace ~ %</span
+                ><input aria-label="CLI 지시" placeholder="지시 입력" autocomplete="off" spellcheck="false" />
+              </form>
+            </div>
+          </section>
+        </div>
+        <div class="preset-workspace-view" data-view="chat" hidden>
+          <div class="chat-view">
+            <p role="status" data-chat></p>
+            <form class="chat-input">
+              <input aria-label="채팅 지시" placeholder="이번에 할 일을 입력하세요" /><button class="btn sm">
+                보내기
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </section>
+    <script>
+      (() => {
+        const root = document.getElementById("cs-run-preview");
+        const q = (sel) => root.querySelector(sel);
+        const cli = q(".preset-cli-input input"),
+          scope = q("select"),
+          settings = q(".link-settings form");
+        const titles = ["자료 정리", "보고서 작성"],
+          skills = ["collect-notes", "report-writer"];
+        let mode = "cli",
+          folder = settings.elements.path.value,
+          skill = settings.elements.skill.value,
+          active = false,
+          stageTimer,
+          status = "실행 준비";
+        const transcript = [],
+          chat = [];
+        const stages = () => (scope.value === "all" ? [0, 1] : [Number(scope.value)]);
+        const scopeLabel = () => scope.selectedOptions[0].textContent;
+        const presetText = () => "주간 리포트 · " + scopeLabel() + " 실행";
+        function render() {
+          for (const button of root.querySelectorAll("[data-mode]")) {
+            button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+            button.disabled = active;
+          }
+          for (const view of root.querySelectorAll("[data-view]")) view.hidden = view.dataset.view !== mode;
+          q("[data-head]").textContent = scopeLabel() + " · " + status;
+          q(".preset-cli-log").textContent = transcript.length
+            ? transcript.join("\n")
+            : "프리셋 지시를 입력하고 Enter를 눌러 실행하세요.";
+          q("[data-chat]").textContent = chat.length ? chat.join(" ") : "주간 리포트에 어떤 작업을 맡길까요?";
+          scope.disabled = active;
+          q("[data-insert]").disabled = active;
+          q("[data-turn]").disabled = active;
+          q("[data-tap]").textContent = active ? "작업 중지" : "두드려 실행";
+        }
+        function selectMode(next) {
+          if (active) return;
+          mode = next;
+          render();
+          if (mode === "cli") cli.focus();
+        }
+        function finish() {
+          active = false;
+          status = "완료";
+          (mode === "cli" ? transcript : chat).push("주간 리포트 작업을 마쳤어요.");
+          render();
+        }
+        function run(text) {
+          const history = mode === "cli" ? transcript : chat;
+          history.push((mode === "cli" ? "cubespace ~ % " : "") + text);
+          if (active) {
+            history.push("현재 단계에 후속 지시를 전달했어요.");
+            render();
+            return;
+          }
+          active = true;
+          const queue = stages();
+          function step(index) {
+            const stage = queue[index];
+            status = titles[stage] + " 진행 중";
+            history.push("", "[" + String(stage + 1) + "/2] " + titles[stage]);
+            if (mode === "cli")
+              history.push("스킬 읽음  " + folder.replace(/\/$/, "") + "/" + skills[stage] + "/SKILL.md");
+            history.push(
+              stage === 0
+                ? "이번 주 회의 메모에서 결정 사항을 정리합니다."
+                : mode === "cli"
+                  ? skill
+                  : "결정 사항과 다음 할 일을 리포트로 정리합니다.",
+            );
+            render();
+            stageTimer = setTimeout(index + 1 < queue.length ? () => step(index + 1) : finish, 6500);
+          }
+          step(0);
+        }
+        for (const b of root.querySelectorAll("[data-mode]")) b.onclick = () => selectMode(b.dataset.mode);
+        q("[data-insert]").onclick = () => {
+          cli.value = presetText();
+          cli.focus();
+        };
+        q(".preset-cli-input").onsubmit = (e) => {
+          e.preventDefault();
+          const text = cli.value.trim();
+          if (!text) return;
+          cli.value = "";
+          if (text === "clear") {
+            transcript.length = 0;
+            render();
+          } else if (text === "help" || text === "preset") {
+            transcript.push(
+              "cubespace ~ % " + text,
+              text === "help" ? "preset  프리셋 보기    clear  출력 지우기" : "주간 리포트 · " + titles.join(" → "),
+            );
+            render();
+          } else run(text);
+        };
+        q(".chat-input").onsubmit = (e) => {
+          e.preventDefault();
+          const input = q(".chat-input input");
+          if (input.value.trim()) {
+            run(input.value.trim());
+            input.value = "";
+          }
+        };
+        for (const input of [cli, q(".chat-input input")])
+          input.onkeydown = (e) => {
+            if (e.key === "Enter" && (e.isComposing || e.keyCode === 229)) e.preventDefault();
+          };
+        q("[data-turn]").onclick = () => selectMode(mode === "cli" ? "chat" : "cli");
+        q("[data-tap]").onclick = () => {
+          q(".cube-tools").open = false;
+          if (active) {
+            clearTimeout(stageTimer);
+            active = false;
+            status = "중지";
+            (mode === "cli" ? transcript : chat).push("작업을 중지했어요.");
+            render();
+          } else run(presetText());
+        };
+        scope.onchange = () => {
+          cli.value = "";
+          render();
+        };
+        settings.onsubmit = (e) => {
+          e.preventDefault();
+          if (!settings.elements.path.value.trim() || !settings.elements.skill.value.trim()) return;
+          folder = settings.elements.path.value.trim();
+          skill = settings.elements.skill.value.trim();
+          q(".link-settings").open = false;
+          transcript.push("스킬 경로 연결  " + folder);
+          render();
+          cli.focus();
+        };
+        const appearance = q(".appearance"),
+          system = window.matchMedia("(prefers-color-scheme: dark)");
+        function syncTheme() {
+          const dark = document.documentElement.dataset.theme
+            ? document.documentElement.dataset.theme === "dark"
+            : system.matches;
+          appearance.textContent = dark ? "☀" : "☾";
+          appearance.setAttribute("aria-label", dark ? "밝게 보기" : "어둡게 보기");
+        }
+        appearance.onclick = () => {
+          document.documentElement.dataset.theme =
+            appearance.getAttribute("aria-label") === "밝게 보기" ? "light" : "dark";
+          syncTheme();
+        };
+        system.addEventListener("change", syncTheme);
+        syncTheme();
+        render();
+      })();
+    </script>
+  </body>
+</html>

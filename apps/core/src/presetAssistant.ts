@@ -72,7 +72,10 @@ function applyRevision(d: UsageDraft, raw: unknown, skills: Skill[]): PresetRevi
   return { draft: JSON.stringify(draft) === JSON.stringify(d) ? null : draft, reply };
 }
 
-export function createPresetAssistant(cloud: Pick<Cloud, "revise" | "review">): PresetAssistant {
+export function createPresetAssistant(
+  cloud: Pick<Cloud, "revise" | "review">,
+  defaultGuide?: () => string | undefined,
+): PresetAssistant {
   return {
     async revise(d, messages, skills) {
       const attached = new Set(d.stages.flatMap((st) => st.skills));
@@ -81,6 +84,7 @@ export function createPresetAssistant(cloud: Pick<Cloud, "revise" | "review">): 
       const result = await cloud.revise(
         {
           draft: content(d),
+          defaultGuide: defaultGuide?.(),
           messages: messages.map(({ who, text, stageKey }) => ({ who, text, stageKey })),
           skills: skillInfo(available),
           autoSkills,
@@ -93,7 +97,11 @@ export function createPresetAssistant(cloud: Pick<Cloud, "revise" | "review">): 
     async review(d, skills) {
       const attached = new Set(d.stages.flatMap((st) => st.skills));
       const result = await cloud.review(
-        { draft: content(d), skills: skillInfo(skills.filter((s) => attached.has(s.id))) },
+        {
+          draft: content(d),
+          defaultGuide: defaultGuide?.(),
+          skills: skillInfo(skills.filter((s) => attached.has(s.id))),
+        },
         Date.now() + 120_000,
       );
       return { errors: list(result.errors), suggestions: list(result.suggestions) };

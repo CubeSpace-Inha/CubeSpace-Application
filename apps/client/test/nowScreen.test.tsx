@@ -194,8 +194,15 @@ it("갤러리에서 큐브 정보를 열고 프리셋 목록을 접었다 펼친
   renderSnapshot(FIXTURES.good!, "/home");
   const devices = await screen.findByRole("group", { name: "등록된 장치" });
   expect(within(devices).getAllByRole("button")).toHaveLength(7);
-  fireEvent.click(within(devices).getByRole("button", { name: /^큐브 A,/ }));
+  const cube = within(devices).getByRole("button", { name: /^큐브 A,/ });
+  const preset = screen.getByRole("button", { name: /^버그 고치기 프리셋/ });
+  fireEvent.mouseOver(cube);
+  expect(preset.classList.contains("hot")).toBe(true);
+  fireEvent.click(cube);
+  fireEvent.mouseOut(cube);
+  expect(preset.classList.contains("hot")).toBe(true);
   fireEvent.click(within(screen.getByRole("dialog", { name: "장치 정보" })).getByRole("button", { name: "닫기" }));
+  expect(preset.classList.contains("hot")).toBe(false);
   fireEvent.click(screen.getByRole("button", { name: "프리셋 접기" }));
   expect(screen.queryByRole("complementary", { name: "프리셋" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "프리셋 펼치기" }));

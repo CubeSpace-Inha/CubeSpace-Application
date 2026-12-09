@@ -5,7 +5,7 @@ export const NOW = Date.UTC(2026, 11, 7, 12);
 export const DAY = 86_400_000;
 
 // 서버가 켤 때 읽는 것과 같은 library 폴더의 파일
-export const readLibraryFile = (name: "library.json" | "published.json"): unknown =>
+export const readLibraryFile = (name: "library.json" | "published.json" | "archive-releases.json"): unknown =>
   JSON.parse(readFileSync(new URL(`../library/${name}`, import.meta.url), "utf8"));
 
 // 글 본문은 그대로 보낸다(JSON이 아닌 본문 시험용). 그 밖은 JSON으로 바꿔 보낸다

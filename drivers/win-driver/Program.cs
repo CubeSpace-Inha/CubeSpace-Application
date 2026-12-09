@@ -104,6 +104,15 @@ return 0;
 int CheckFixtures(string dir)
 {
     int bad = 0;
+    // Windows 기본 아이콘을 실제로 읽어, 추출이나 알파 처리가 실패해 빈 그림이 되는 경우도 잡는다.
+    var systemIcon = AppIcons.Read(Path.Combine(Environment.SystemDirectory, "shell32.dll"));
+    if (systemIcon?.Length != 512 || !systemIcon.All(Uri.IsHexDigit) ||
+        Convert.FromHexString(systemIcon).Where((_, i) => i % 4 == 3).All(alpha => alpha == 0) ||
+        AppIcons.Read("") != null)
+    {
+        Console.WriteLine("FAIL OS 아이콘 읽기");
+        bad++;
+    }
     foreach (var f in Directory.GetFiles(dir, "*.json").Order())
     {
         try
@@ -120,10 +129,10 @@ int CheckFixtures(string dir)
                 "launch" => ((string)p["exe"]!).Length + p["args"].Deserialize<string[]>(json)!.Length,
                 "listWindows" => (int)p["monitor"]!,
                 "listMonitors" => 0,
-                "windowOpened" => p.Deserialize<WinInfo>(json)!.Hwnd.Length,
+                "windowOpened" => CheckWindow(p),
                 "windowClosed" => ((string)p["hwnd"]!).Length,
                 "result" when (bool)p["ok"]! == false => ((string)p["error"]!).Length,
-                "result" when f.Contains("listWindows") => v.Deserialize<List<WinInfo>>(json)!.Count,
+                "result" when f.Contains("listWindows") => v!.AsArray().Sum(w => CheckWindow(w!)),
                 "result" when f.Contains("listMonitors") => v.Deserialize<List<MonitorInfo>>(json)!.Count,
                 "result" when f.Contains("applyLayout") => v.Deserialize<List<ItemResult>>(json)!.Count,
                 var t => throw new InvalidDataException($"모르는 type: {t}"),
@@ -137,4 +146,13 @@ int CheckFixtures(string dir)
         }
     }
     return bad == 0 ? 0 : 1;
+
+    int CheckWindow(JsonNode raw)
+    {
+        var w = raw.Deserialize<WinInfo>(json)!;
+        if (w.IconRgba != (string?)raw["iconRgba"] ||
+            (w.IconRgba != null && (w.IconRgba.Length != 512 || !w.IconRgba.All(Uri.IsHexDigit))))
+            throw new InvalidDataException("iconRgba");
+        return w.Hwnd.Length;
+    }
 }

@@ -1,16 +1,10 @@
-import { ALL_SCENES, APP_ICON_KEY, ICON_ROWS, LIVE_SCENE, PIC_CODE, type Snapshot } from "@cubespace/protocol";
+import { ledCatalog } from "../src/renderer/model/ledCatalog";
+import { scenePreview } from "../src/renderer/model/scenePreview";
+import { SCENES, APP_ICONS, ALL_SCENES, APP_ICON_KEY, LIVE_SCENE, PIC_CODE, type Snapshot } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
-import { blankPic } from "../src/renderer/model/picEdit";
-import {
-  appGroups,
-  appKeys,
-  defaultAppPic,
-  itemState,
-  padText,
-  statusLine,
-  syncText,
-} from "../src/renderer/model/ledList";
+import { blankPic, paint } from "../src/renderer/model/picEdit";
+import { appKeys, defaultAppPic, itemState, padText, statusLine, syncText } from "../src/renderer/model/ledList";
 
 const base = (): Snapshot => structuredClone(FIXTURES.good!);
 
@@ -93,20 +87,21 @@ it("앱 항목은 지금 그 앱 창을 맡은 창 모드 큐브의 장면 0 줄
   expect(syncText(s, { kind: "scene", scene: 6 })).toBeNull();
 });
 
-it("appGroups: 기본 도안 앱과 그 밖의 앱으로 나눈다", () => {
+it("직접 저장한 미등록 앱도 기타 앱에서 찾을 수 있다", () => {
   const s = base();
   s.led.apps = { Arc: blankPic() };
-  const g = appGroups(s);
-  expect(g.withIcon).toContain("VS Code");
-  expect(g.others).toEqual(expect.arrayContaining(["카카오톡", "Arc"]));
-  expect(g.withIcon).not.toContain("카카오톡");
+  expect(ledCatalog("app", appKeys(s), "arc", "기타 앱").results[0].items[0].name).toBe("Arc");
 });
 
-it("defaultAppPic: 도안은 흰색 한 색, 도안 없는 앱은 null", () => {
-  const p = defaultAppPic("VS Code")!;
-  expect(p.palette).toEqual(["#FFFFFF"]);
-  expect(p.frames[0].px.filter((v) => v === 1).length).toBe(ICON_ROWS.vscode.join("").replace(/\./g, "").length);
-  expect(defaultAppPic("카카오톡")).toBeNull();
+it("기본 앱은 원래 배색을 쓰고 추가 앱은 OS에서 받은 8×8 그림을 쓴다", () => {
+  const s = base();
+  const os = paint(blankPic(), 0, 9, 1);
+  s.windows = [{ ...s.windows[0], app: "추가 앱", icon: os }];
+  expect(defaultAppPic("VS Code", s)?.palette).toEqual(["#2F80ED", "#1B5FB5"]);
+  expect(defaultAppPic("추가 앱", s)).toEqual(os);
+  expect(defaultAppPic("미확인 앱", s)).toBeNull();
+  expect(appKeys(s)).toContain("추가 앱");
+  expect(itemState(s, { kind: "app", app: "추가 앱" })).toBe("default");
 });
 
 it("itemState: 실패가 그림보다 앞서고, 앱은 도안 없음을 따로 본다", () => {
@@ -119,7 +114,7 @@ it("itemState: 실패가 그림보다 앞서고, 앱은 도안 없음을 따로 
   expect(scene(6)).toBe("mine");
   expect(scene(1)).toBe("default");
   expect(app("VS Code")).toBe("default");
-  expect(app("카카오톡")).toBe("noIcon");
+  expect(app("미확인 앱")).toBe("noIcon");
   s.led.apps = { 카카오톡: pic };
   expect(app("카카오톡")).toBe("mine");
   s.ledSync = [{ cubeId: a.mac4, scene: 6, state: "failed", code: PIC_CODE.storeFail }];
@@ -166,5 +161,51 @@ it("statusLine 우선순위: 패드 미지원 > 실패 > 올리는 중 > 올렸�
   expect(statusLine(s, scene6)).toEqual({ text: "큐브가 붙으면 올려요", tone: "plain", retry: false });
   expect(statusLine(s, { kind: "scene", scene: 7 }).text).toBe("바꾸지 않았어요. 큐브는 펌웨어 기본 눈을 보여요");
   expect(statusLine(s, vs).text).toBe("기본 아이콘을 쓰고 있어요");
-  expect(statusLine(s, kakao).text).toBe("기본 아이콘이 없어 큐브 등록 아이콘이 떠요");
+  expect(statusLine(s, kakao).text).toBe("기본 아이콘을 쓰고 있어요");
+  expect(statusLine(s, { kind: "app", app: "미확인 앱" }).text).toBe("기본 아이콘이 없어 큐브 등록 아이콘이 떠요");
+});
+
+it("서버에서 추가한 앱과 사이트는 기본 목록에 나오고 현재 큐브에 표시하는 그림만 전송 상태를 받는다", () => {
+  const s = base();
+  s.appIconCatalog = { "서버 앱": blankPic() };
+  expect(appKeys(s)).toContain("서버 앱");
+  expect(defaultAppPic("서버 앱", s)).toBe(s.appIconCatalog["서버 앱"]);
+  const c = s.cubes[0];
+  const w = s.windows.find((row) => row.id === c.window)!;
+  w.app = "Chrome";
+  w.site = "YouTube";
+  s.led.apps = { Chrome: paint(blankPic(), 0, 0, 1), YouTube: paint(blankPic(), 0, 1, 1) };
+  s.ledSync = [{ cubeId: c.mac4, scene: LIVE_SCENE, state: "sending" }];
+  expect(syncText(s, { kind: "app", app: "YouTube" })).toBeNull();
+  expect(syncText(s, { kind: "app", app: "Chrome" })).toBe("큐브 1개에 올리는 중");
+});
+
+it("공유 카탈로그의 앱 51개가 용도별로 한 번씩 나오고 미분류 앱도 찾을 수 있다", () => {
+  const names = Object.keys(APP_ICONS);
+  const { results } = ledCatalog("app", [...names, "나의 앱"], "", "");
+  const known = results.filter((g) => g.group !== "기타 앱").flatMap((g) => g.items.map((i) => i.name));
+  expect(known.sort()).toEqual(names.sort());
+  expect(known).toHaveLength(51);
+  expect(ledCatalog("app", ["나의 앱"], "나의", "기타 앱").results[0].items[0].name).toBe("나의 앱");
+});
+
+it("기본 표정 29개가 켜진 대표 프레임을 가지고 부팅의 픽셀과 잠의 긴 페이드 시간을 보존한다", () => {
+  for (const { scene } of SCENES) {
+    const preview = scenePreview(scene)!;
+    expect(preview.thumbnail.frames[0].px).toHaveLength(64);
+    expect(preview.thumbnail.frames[0].px.some(Boolean)).toBe(true);
+  }
+  const boot = scenePreview(1)!.animation;
+  expect(boot.frames.map((f) => f.ms)).toEqual([210, 340]);
+  expect(boot.palette[boot.frames[0].px[26] - 1]).toBe("#ffffff");
+  expect(boot.palette[boot.frames[0].px[34] - 1]).toBe("#ffc395");
+  const sleep = scenePreview(22)!.animation;
+  expect(sleep.frames).toHaveLength(257);
+  expect(sleep.frames.at(-1)!.px.every((v) => v === 0)).toBe(true);
+});
+
+it("마지막 미등록 앱이 닫혀도 고른 기타 앱 필터가 모든 용도로 바뀌어 보이지 않는다", () => {
+  const { groups, results } = ledCatalog("app", ["Chrome"], "", "기타 앱");
+  expect(groups).toContain("기타 앱");
+  expect(results).toEqual([]);
 });

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import type { Usage, PresetMessage } from "@cubespace/protocol";
+import type { AiTemplate, Usage, PresetMessage } from "@cubespace/protocol";
 import { useOutletContext, useSearchParams } from "react-router";
 import { NEW_DRAFT, useDraft, type DraftState } from "../layout/DraftContext";
 import type { LayoutContext } from "../layout/AppLayout";
 import { addTask, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, withSkill, type Draft } from "../model/draft";
 import { errText } from "../model/errText";
+import { recommendedTemplates } from "../model/recommendedTemplates";
 import { presetGroups } from "../model/presets";
 import { rise } from "../parts/motion";
 import { usePresetDrag } from "../hooks/usePresetDrag";
+import { AiTemplatePicker } from "./presets/AiTemplatePicker";
 import { PresetLib } from "./presets/PresetLib";
 import { PresetSkillArchive } from "./presets/PresetSkillArchive";
 import { Sheet } from "./presets/Sheet";
-import { PresetWorkspace } from "./presets/PresetWorkspace";
 import { Talk } from "./presets/Talk";
 import "./PresetsScreen.css";
 
@@ -24,6 +25,8 @@ export function PresetsScreen() {
   const open = params.get("open");
   const [picked, setPicked] = useState<string | null>(open ?? "draft");
   const [savedStages, setSavedStages] = useState<Record<string, string>>({});
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const templateFrame = s.frames.find((f) => f.id === "quick" && !f.hidden) ?? s.frames.find((f) => !f.hidden);
   const [archive, setArchive] = useState(false);
   const [scope, setScope] = useState("all");
 
@@ -86,6 +89,42 @@ export function PresetsScreen() {
     set({ ...NEW_DRAFT });
     setPicked("draft");
     wantFocus.current = true;
+  };
+  const startTemplate = (template?: AiTemplate) => {
+    const frame = template
+      ? s.frames.find((f) => f.id === template.frame)
+      : (s.frames.find((f) => !f.hidden && f.size === get().size) ?? s.frames.find((f) => !f.hidden));
+    if (!frame) return toast("사용할 수 있는 작업 틀이 없어요.");
+    setTemplatesOpen(false);
+    const draft: Draft = {
+      ...(template
+        ? structuredClone(template)
+        : {
+            name: "",
+            purpose: "",
+            frame: frame.id,
+            priorities: [],
+            stages: [{ key: "stage-1", title: "첫 단계", access: "read" as const, tasks: [], skills: [] }],
+          }),
+      flags: [],
+      loads: [],
+    };
+    set({
+      ...NEW_DRAFT,
+      draft,
+      progress: stepsOf(draft),
+      size: get().size,
+      msgs: [
+        {
+          who: "a",
+          text: template
+            ? `‘${template.name}’ 템플릿을 불러왔어요. 이 초안에서 이름과 내용을 바꿀 수 있어요.`
+            : "설정과 각 단계의 할 일을 입력한 뒤 왼쪽 ‘AI 템플릿’에서 저장하세요.",
+        },
+      ],
+    });
+    setScope("all");
+    setPicked("draft");
   };
   const startEdit = (p: Usage, change?: (d: Draft) => Draft, stageKey?: string) => {
     const draft = change ? change(toDraft(p)) : toDraft(p);
@@ -338,8 +377,27 @@ export function PresetsScreen() {
 
   return (
     <>
-      <h1 className="sr-only">프리셋</h1>
-      <div ref={root} className="aiv">
+      {templatesOpen && (
+        <AiTemplatePicker
+          defaultGuide={s.defaultGuide}
+          templates={s.aiTemplates ?? []}
+          recommended={templateFrame ? recommendedTemplates(templateFrame.id) : []}
+          current={(isDraft ? state.draft : u) ?? undefined}
+          api={api}
+          toast={toast}
+          hasDraft={!!state.draft}
+          busy={!!(state.saving || state.pending || isBuilding(state))}
+          onPick={startTemplate}
+          onDismiss={() => {
+            setTemplatesOpen(false);
+            requestAnimationFrame(() =>
+              root.current?.querySelector<HTMLButtonElement>(".presetLibraries button:last-child")?.focus(),
+            );
+          }}
+        />
+      )}
+      <div ref={root} className="aiv" hidden={templatesOpen}>
+        <h1 className="sr-only">프리셋</h1>
         <PresetLib
           s={s}
           draft={state.draft}
@@ -348,21 +406,21 @@ export function PresetsScreen() {
           onSelect={setPicked}
           onNew={newDraft}
           onArchive={() => setArchive(true)}
+          onTemplates={() => setTemplatesOpen(true)}
         />
         {archive && renderArchive(() => setArchive(false))}
-        <PresetWorkspace preset={isDraft ? state.draft : u} scope={scope} onScope={setScope}>
-          <Talk
-            cloudOn={s.cloud.on}
-            frames={s.frames}
-            state={state}
-            saved={u}
-            draftMode={isDraft}
-            scope={id ?? ""}
-            onSend={send}
-            onSize={(size) => set({ ...get(), size })}
-            onStage={(i) => set({ ...get(), stage: i })}
-          />
-        </PresetWorkspace>
+        <Talk
+          defaultGuideName={s.defaultGuide?.name}
+          cloudOn={s.cloud.on}
+          frames={s.frames}
+          state={state}
+          saved={u}
+          draftMode={isDraft}
+          scope={id ?? ""}
+          onSend={send}
+          onSize={(size) => set({ ...get(), size })}
+          onStage={(i) => set({ ...get(), stage: i })}
+        />
         {isDraft && state.draft ? (
           <Sheet
             key="draft"

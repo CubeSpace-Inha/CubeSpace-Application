@@ -9,6 +9,8 @@ import { HwDefs } from "../parts/HwDefs";
 import { Toast } from "../parts/Toast";
 import { DraftProvider } from "./DraftContext";
 import { TopBar } from "./TopBar";
+import { NAV } from "./nav";
+import { Verdict } from "../screens/now/Verdict";
 
 // 화면(Outlet)이 받는 것: 상태 한 장 · 조작 API · 알림 글 띄우기
 export type LayoutContext = {
@@ -25,9 +27,8 @@ export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi 
   const view = useRef<HTMLElement>(null),
     previous = useRef(pathname);
   useLayoutEffect(() => {
-    const pages = ["/home", "/presets", "/led", "/settings"];
-    const from = pages.indexOf(previous.current),
-      to = pages.indexOf(pathname);
+    const from = NAV.findIndex((page) => page.path === previous.current),
+      to = NAV.findIndex((page) => page.path === pathname);
     previous.current = pathname;
     if (from === to || from < 0 || to < 0 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const animation = view.current?.animate?.(
@@ -43,7 +44,6 @@ export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi 
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const desk = params.get("view") === "desk";
-  const home = !!useMatch("/home");
   const ledActive = !!useMatch("/led");
   const [visitedLed, setVisitedLed] = useState(ledActive);
   if (ledActive && !visitedLed) setVisitedLed(true);
@@ -51,7 +51,11 @@ export function AppLayout({ api, shell }: { api: CubeSpaceApi; shell?: ShellApi 
     <DraftProvider>
       <div className="app current-shell">
         <HwDefs />
-        {(!home || desk) && <TopBar />}
+        <TopBar>
+          {pathname === "/home" && !desk && snapshot && (
+            <Verdict snapshot={snapshot} shell={shell} toast={toast.show} />
+          )}
+        </TopBar>
         <main ref={view} className="view">
           {snapshot ? (
             <>

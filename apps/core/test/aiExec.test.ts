@@ -527,6 +527,29 @@ describe("실행기(대역 · 가짜 시계)", () => {
     expect(threads()[1]!.developerInstructions).not.toContain("새 역할");
   });
 
+  it("모든 단계는 작업 시작 때의 기본 지침을 사용자 입력으로 받는다", async () => {
+    const body = "# 원칙\n- 근거를 표시한다.";
+    setting("u1", "all");
+    r.store.change((s) => {
+      s.defaultGuide = { id: "guide", name: "원칙", body };
+    });
+    await start("원본 조사");
+    r.store.change((s) => {
+      delete s.defaultGuide;
+    });
+    await finishTurn(1, "조사 결과");
+    expect(turnsOf()).toHaveLength(2);
+    for (const turn of turnsOf()) {
+      expect(turn.input).toContainEqual({ type: "text", text: expect.stringContaining(body) });
+      expect(turn.input).toContainEqual({ type: "text", text: expect.stringContaining("원본 조사") });
+    }
+    expect(JSON.stringify(turnsOf()[1]!.input)).toContain("조사 결과");
+    for (const thread of threads()) {
+      expect(thread.developerInstructions).not.toContain(body);
+      expect(thread).toMatchObject({ approvalPolicy: "never", sandbox: "read-only" });
+    }
+  });
+
   it("지금 틀에 그 틀이 없으면 Codex를 열지 않고 실패한다", async () => {
     frames = DEFAULT_FRAMES.filter((f) => f.id !== "dev");
     await start();

@@ -2,11 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { createPortal } from "react-dom";
 import { rise } from "./motion";
 
-// 장치를 누르면 그 아래에 뜨는 창(시안 .pop + placePop()). 앱 틀(.app) 안에 그려 틀 좌표로 놓고, 꼬리(--ox)는 장치를 가리킨다.
-// 폭이 바뀌면 다시 놓는다. 뜰 때 줄이 0.08초 뒤부터 0.025초 간격으로 올라온다.
+// 장치와 정보 창 사이에 여유가 있는 쪽으로 꼬리를 놓는다. 겹쳐야 할 만큼 낮은 창에서는 꼬리를 숨긴다.
 export function Pop({ anchor, wide = false, children }: { anchor: HTMLElement; wide?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [at, setAt] = useState({ left: 0, top: 0, ox: 0 });
+  const [at, setAt] = useState({ left: 0, top: 0, ox: 0, side: "below" });
   const app = anchor.closest<HTMLElement>(".app");
 
   useLayoutEffect(() => {
@@ -18,17 +17,27 @@ export function Pop({ anchor, wide = false, children }: { anchor: HTMLElement; w
       const hm = home.getBoundingClientRect();
       const n = anchor.getBoundingClientRect();
       const w = el.offsetWidth;
+      const h = el.offsetHeight;
       const lo = Math.max(12, hm.left - a.left + 28);
       const hi = Math.min(a.width - 12, hm.right - a.left - 28) - w;
       const left = Math.max(12, Math.min(Math.max(lo, n.left - a.left + n.width / 2 - w / 2), hi));
-      const next = { left, top: n.bottom - a.top + 10, ox: n.left - a.left + n.width / 2 - left };
-      setAt((o) => (o.left === next.left && o.top === next.top && o.ox === next.ox ? o : next));
+      const below = n.bottom - a.top + 10;
+      const above = n.top - a.top - 10 - h;
+      const maxTop = a.height - h - 12;
+      const preferAbove = below > maxTop && (above >= 12 || n.top - a.top > a.bottom - n.bottom);
+      const top = Math.max(12, Math.min(preferAbove ? above : below, maxTop));
+      const side = top >= below ? "below" : top <= above ? "above" : "overlap";
+      const ox = Math.max(16, Math.min(w - 16, n.left - a.left + n.width / 2 - left));
+      setAt((o) => (o.left === left && o.top === top && o.ox === ox && o.side === side ? o : { left, top, ox, side }));
     };
     place();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(place);
-    ro.observe(app);
-    return () => ro.disconnect();
+    const ro = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(place);
+    for (const node of [app, home, anchor, el]) ro?.observe(node);
+    app.addEventListener("scroll", place, true);
+    return () => {
+      ro?.disconnect();
+      app.removeEventListener("scroll", place, true);
+    };
   }, [anchor, app]);
 
   useEffect(() => {
@@ -41,11 +50,12 @@ export function Pop({ anchor, wide = false, children }: { anchor: HTMLElement; w
     <div
       ref={ref}
       className={wide ? "pop wide" : "pop"}
+      data-side={at.side}
       role="dialog"
       aria-label="장치 정보"
       style={{ left: at.left, top: at.top, "--ox": `${at.ox}px` } as CSSProperties}
     >
-      {children}
+      <div className="pop-body">{children}</div>
     </div>,
     app,
   );
