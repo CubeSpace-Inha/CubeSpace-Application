@@ -383,12 +383,26 @@ describe("화면에서 창 바꾸기(setCubeWindow): 큐브를 돌려 고를 때
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
 
-  it("큐브를 돌릴 때 후보가 아닌 창(다른 큐브의 창 · 관리자 권한)과 AI 모드 큐브는 거절하고 바꾸지 않는다", async () => {
-    await expect(api.setCubeWindow(0, "w2")).rejects.toThrow("고를 수 없는 창");
+  it("고를 수 없는 창(관리자 권한)과 AI 모드 큐브에 묶기는 거절하고 바꾸지 않는다", async () => {
     await expect(api.setCubeWindow(0, "w5")).rejects.toThrow("고를 수 없는 창");
     await api.setMode(0, "ai");
     await expect(api.setCubeWindow(0, "w3")).rejects.toThrow("창 모드");
     expect(cube(A).window).toBe("w1");
+  });
+
+  it("다른 큐브가 맡은 창이면 그 큐브에서 풀고 이 큐브에 묶는다(맞바꾸지 않는다)", async () => {
+    await api.setCubeWindow(0, "w2");
+    expect(cube(A).window).toBe("w2");
+    expect(cube(B).window).toBeNull();
+    expect(store.get().windows.find((w) => w.id === "w2")).toMatchObject({ owner: cube(A).name, status: "linked" });
+    expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
+  });
+
+  it("풀기(null)는 AI 모드 큐브가 기억한 창도 푼다", async () => {
+    await api.setMode(0, "ai");
+    await api.setCubeWindow(0, null);
+    expect(cube(A).window).toBeNull();
+    expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null });
   });
 });
 

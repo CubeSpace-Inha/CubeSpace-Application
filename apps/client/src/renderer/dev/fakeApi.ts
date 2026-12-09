@@ -20,7 +20,7 @@ import {
   answerAi,
   setAiProgression,
   selectCubePreset,
-  windowChoices,
+  pickable,
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
@@ -243,11 +243,20 @@ export function createFakeApi(
     },
     addCubeSetting: (slot, setting) => change(slot, (s, c) => selectCubePreset(s, c, setting.usage, setting.stage)),
     selectCubePreset: (slot, usage, stage) => change(slot, (s, c) => selectCubePreset(s, c, usage, stage)),
-    // core picker.ts chooseWindow의 견본: 새 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다
+    // core picker.ts chooseWindow의 견본: 새 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다.
+    // 풀기(null)는 모드와 상관없고, 다른 큐브가 맡은 창이면 그 큐브에서 풀고 묶는다(core api.ts setCubeWindow)
     setCubeWindow: (slot, id) =>
       change(slot, (s, c) => {
-        if (c.mode !== "window") throw new Error("창 모드인 큐브만 창을 바꿀 수 있어요");
-        if (id !== null && !windowChoices(s, c).some((w) => w.id === id)) throw new Error("고를 수 없는 창이에요");
+        if (id !== null && c.mode !== "window") throw new Error("창 모드인 큐브만 창을 바꿀 수 있어요");
+        const w = id === null ? undefined : s.windows.find((x) => x.id === id);
+        const other = w?.owner && w.owner !== c.name ? s.cubes.find((x) => x.name === w.owner) : undefined;
+        if (id !== null && (!w || !pickable(s, w) || (w.owner && w.owner !== c.name && !other)))
+          throw new Error("고를 수 없는 창이에요");
+        if (other && w) {
+          other.window = null;
+          w.owner = null;
+          s.layout = s.layout.filter((p) => p.window !== w.id);
+        }
         const prev = s.windows.find((w) => w.id === c.window);
         if (prev?.id === id) return;
         if (prev) Object.assign(prev, { owner: null, status: prev.status === "linked" ? "minimized" : prev.status });

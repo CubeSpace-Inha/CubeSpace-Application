@@ -31,6 +31,8 @@ export function WindowBar({
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const choices = target ? windowChoices(s, target) : s.windows.filter((w) => pickable(s, w));
+  const bound = choices.filter((w) => w.owner);
+  const unbound = choices.filter((w) => !w.owner);
   const dragged = drag?.on ? s.windows.find((w) => w.id === drag.id) : undefined;
   const targetMac = target?.mac4;
   useEffect(() => {
@@ -92,7 +94,7 @@ export function WindowBar({
           className={cls}
           data-window={w.id}
           data-cubes={w.owner ?? ""}
-          aria-label={`${title} 창, ${w.owner ? `큐브 ${w.owner}에 묶임` : "묶인 큐브 없음"}. 꾹 눌러 큐브에 끌어다 놓으면 묶어요`}
+          aria-label={`${title} 창, ${w.owner ? `큐브 ${w.owner}에 묶임` : "묶인 큐브 없음"}. 꾹 눌러 큐브에 끌어다 놓으면 묶고, 묶지 않은 창에 놓으면 풀어요`}
           {...drag?.rowProps(w.id)}
         >
           {icon(w)}
@@ -110,6 +112,7 @@ export function WindowBar({
 
   return (
     <aside
+      data-drop-over={drag?.over === "unbound" ? "unbound" : undefined}
       className={target ? "pside choosing-preset" : "pside"}
       aria-label={target ? `큐브 ${target.name} 창 변경` : "창"}
       onKeyDown={(e) => {
@@ -118,19 +121,39 @@ export function WindowBar({
     >
       <div ref={ref} className="pscroll">
         {head}
-        <div className="psh">
-          {target ? "묶을 창" : "열린 창"}
-          <i>{choices.length}</i>
-          {target && (
+        {target ? (
+          <div className="psh">
+            묶을 창<i>{choices.length}</i>
             <button className="btn sm ghost preset-cancel" type="button" disabled={busy} onClick={onClose}>
               취소
             </button>
-          )}
-        </div>
-        <ul className="plist">
-          {choices.length === 0 && <li className="pnone">고를 수 있는 창이 없어요. 창을 열면 여기에 나와요.</li>}
-          {choices.map(row)}
-          {target && (
+          </div>
+        ) : (
+          <>
+            {/* 둘러보기: 묶인 창 / 묶지 않은 창(프리셋의 전환 목록 / 보관함처럼). 묶지 않은 창 쪽에 놓으면 푼다 */}
+            <div className="psh" data-window-list="bound">
+              묶인 창<i>{bound.length}</i>
+            </div>
+            <ul className="plist" data-window-list="bound">
+              {bound.length ? bound.map(row) : <li className="pnone">큐브에 묶인 창이 없어요.</li>}
+            </ul>
+            <div className="psh un" data-window-list="unbound">
+              묶지 않은 창<i>{unbound.length}</i>
+            </div>
+            <ul className="plist" data-window-list="unbound">
+              {unbound.map(row)}
+              {unbound.length === 0 && (
+                <li className="pnone">
+                  {drag?.on ? "여기에 놓으면 배정을 풀어요." : "고를 수 있는 창이 없어요. 창을 열면 여기에 나와요."}
+                </li>
+              )}
+            </ul>
+          </>
+        )}
+        {target && (
+          <ul className="plist">
+            {choices.length === 0 && <li className="pnone">고를 수 있는 창이 없어요. 창을 열면 여기에 나와요.</li>}
+            {choices.map(row)}
             <li>
               <button
                 type="button"
@@ -144,8 +167,8 @@ export function WindowBar({
                 <span className="pmeta">큐브를 놓아도 창을 배치하지 않아요</span>
               </button>
             </li>
-          )}
-        </ul>
+          </ul>
+        )}
       </div>
       {dragged &&
         drag &&
