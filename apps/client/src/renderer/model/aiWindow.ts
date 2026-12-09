@@ -29,6 +29,8 @@ export type AiView = {
   // 입력칸 줄이 보이는 과정: 일하는 동안(run · ask)은 하는 중인 과정, 아니면 다음에 보내면 시킬 작업(지금 줄)의 첫 과정
   input: AiStageRef | null;
   skills: AiSkillRow[]; // input에 붙은 스킬(스킬 단추 · 목록 · $ 고르기)
+  // 일하지 않을 때 다음에 보내면 돌 모든 과정의 스킬 중 받을 수 있는데 아직 받지 않은 것(보내기 전에 묻는다)
+  missing: { id: string; name: string }[];
   noPreset: boolean; // 일하지 않는데 지금 줄이나 그 프리셋이 없다: 보낼 수 없다
   runSettings?: PresetSettings;
   folder: string; // 작업 폴더의 마지막 이름(일하는 동안은 그 작업의 것, 그 밖은 다음 작업이 쓸 설정의 것). 없으면 ""
@@ -124,6 +126,15 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       const sk = s.skills.find((x) => x.id === id);
       return { id, name: sk?.name ?? id, ok: !!sk?.installed };
     });
+  const blocked = s.settings.prefs.blockedSkills ?? [];
+  const missing = working
+    ? []
+    : [...new Set(range.flatMap((x) => x.skills))]
+        .filter((id) => !blocked.includes(id))
+        .flatMap((id) => {
+          const k = s.skills.find((x) => x.id === id);
+          return k && !k.installed && k.state !== "revoked" ? [{ id: k.id, name: k.name }] : [];
+        });
   const place = cube ? s.layout.find((p) => p.window === aiCell(cube.mac4)) : undefined;
   // 폴더 표지도 입력칸 줄이라 일하는 동안만 그 작업의 폴더다
   const runSettings = working ? ai?.runSettings : nu?.runSettings;
@@ -147,6 +158,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     cell: place ? cellName(place.rect) : "",
     input,
     skills,
+    missing,
     noPreset: !working && !nu,
     ...(runSettings && { runSettings }),
     folder,

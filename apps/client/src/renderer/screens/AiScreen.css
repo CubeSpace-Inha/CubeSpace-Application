@@ -556,6 +556,13 @@ html.aihost #root {
   right: 6px;
   bottom: 40px;
 }
+/* 보내기 전 못 받은 스킬 확인의 이름 줄 */
+.composer > .pick.ask .missing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  list-style: none;
+}
 .skm {
   position: absolute;
   z-index: 12;

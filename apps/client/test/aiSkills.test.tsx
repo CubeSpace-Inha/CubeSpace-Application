@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 import {
@@ -252,4 +252,80 @@ it("받는 중에 목록을 닫았다 다시 열어도 그 스킬의 받기는 �
   expect((get() as HTMLButtonElement).disabled).toBe(true);
   act(() => done());
   await waitFor(() => expect((get() as HTMLButtonElement).disabled).toBe(false));
+});
+
+// #33 보낼 때 이 작업에 쓸 스킬 중 못 받은 것이 있으면 묻는다
+describe("보내기 전 못 받은 스킬", () => {
+  const start = async (s: Snapshot) => {
+    const m = mount(s);
+    const startAi = vi.spyOn(m.api, "startAi");
+    type(await box(), "할 일");
+    fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+    return { ...m, startAi };
+  };
+
+  it("askInstall이 켜져 있으면 못 받은 스킬을 보이며 묻고, 받고 시작하면 받은 뒤 시작한다", async () => {
+    const { install, startAi } = await start(scene([FD, TF, BG]));
+    const dlg = await screen.findByRole("dialog", { name: "필요한 스킬 받기" });
+    expect(within(dlg).getByText("theme-factory")).toBeTruthy();
+    expect(within(dlg).getByText("brand-guidelines")).toBeTruthy();
+    expect(within(dlg).queryByText("frontend-design")).toBeNull();
+    expect(startAi).not.toHaveBeenCalled();
+    fireEvent.click(within(dlg).getByRole("button", { name: "받고 시작" }));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    expect(install.mock.calls).toEqual([[TF], [BG]]);
+    expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
+  });
+
+  it("받지 않고 시작하면 받지 않고 시작하고, 그만두면 아무것도 하지 않고 글이 남는다", async () => {
+    const { install, startAi } = await start(scene([FD, TF]));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "필요한 스킬 받기" })).getByRole("button", {
+        name: "그만두기",
+      }),
+    );
+    expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
+    expect((await box()).value).toBe("할 일");
+    expect(startAi).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "필요한 스킬 받기" })).getByRole("button", {
+        name: "받지 않고 시작",
+      }),
+    );
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    expect(install).not.toHaveBeenCalled();
+  });
+
+  it("askInstall이 꺼져 있으면 묻지 않고 받은 뒤 시작한다", async () => {
+    const { install, startAi } = await start(scene([FD, TF], false));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    expect(install).toHaveBeenCalledWith(TF);
+    expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
+  });
+
+  it("받기가 거절되면 까닭을 보이고 시작하지 않는다", async () => {
+    const s = scene([FD, TF]);
+    const m = mount(s);
+    const startAi = vi.spyOn(m.api, "startAi");
+    m.install.mockRejectedValueOnce(new Error("받은 파일이 목록과 달라요"));
+    type(await box(), "할 일");
+    fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+    fireEvent.click(
+      within(await screen.findByRole("dialog", { name: "필요한 스킬 받기" })).getByRole("button", {
+        name: "받고 시작",
+      }),
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe("받은 파일이 목록과 달라요");
+    expect(startAi).not.toHaveBeenCalled();
+  });
+
+  it("다 받았거나 철회된 것뿐이면 묻지 않고 바로 시작한다", async () => {
+    const s = scene([FD, TF]);
+    s.skills.find((k) => k.id === TF)!.state = "revoked";
+    const { install, startAi } = await start(s);
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    expect(install).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
+  });
 });

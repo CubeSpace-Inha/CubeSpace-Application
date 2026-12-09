@@ -272,6 +272,30 @@ describe("aiView 입력칸 줄(다음 작업)", () => {
     }
   });
 
+  it("missing은 다음에 보내면 돌 모든 과정에서 아직 받지 않은 스킬이다(받음 · 사용 안 함 · 철회 · 목록에 없음은 뺀다)", () => {
+    const s = edit((s2, b) => {
+      const [a, c, d, e] = s2.skills;
+      for (const k of [a!, c!, d!, e!]) k.installed = false;
+      a!.installed = true;
+      e!.state = "revoked";
+      s2.settings.prefs.blockedSkills = [d!.id];
+      const u1 = s2.usages.find((u) => u.id === "u1")!;
+      for (const x of u1.stages) x.skills = [];
+      u1.stages[0]!.skills = [a!.id, c!.id]; // 기획: 받은 것 · 못 받은 것
+      u1.stages[2]!.skills = [c!.id, d!.id, e!.id, "x-none"]; // 뒤 과정: 겹침 · 사용 안 함 · 철회 · 목록에 없음
+      b.settings = [{ usage: "u1", stage: "all" }];
+      b.current = 0;
+    });
+    const c = s.skills[1]!;
+    expect(aiView(s, B).missing).toEqual([{ id: c.id, name: c.name }]);
+    // 한 과정만 고르면 그 과정의 스킬만 본다
+    const only = edit((s2, b) => (b.settings = [{ usage: "u1", stage: s2.usages[0]!.stages[1]!.key }]), s);
+    expect(aiView(only, B).missing).toEqual([]);
+    // 일하는 동안은 묻지 않는다
+    const working = edit((s2, b) => run(s2, b), s);
+    expect(aiView(working, B).missing).toEqual([]);
+  });
+
   it("끝난 작업이 있고 지금 줄(또는 그 프리셋)이 없으면 noPreset이고 입력칸 줄에 과정 · 스킬이 없다", () => {
     for (const drop of [(b: Cube) => (b.settings = []), (_: Cube, s: Snapshot) => (s.usages = [])]) {
       const s = edit((s2, b) => {
