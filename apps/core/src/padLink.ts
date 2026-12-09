@@ -1,5 +1,6 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
+  LETTER_ROWS,
   PAD_CHECK,
   PAD_H,
   PAD_W,
@@ -339,7 +340,10 @@ export function createPadLink(
 
   function find(id: string): boolean {
     if (!padConn || store.get().pad.session !== "up" || !confirmed(known.get(id))) return false;
-    padConn.send("find", { cubeId: id });
+    // 등록된 큐브는 윗면에 자기 이름 글자를 깜빡여 앱의 A · B · C와 실물을 맞춰 보게 한다
+    const name = store.get().cubes.find((c) => c.mac4 === id)?.name;
+    const glyph = name && name in LETTER_ROWS ? [...LETTER_ROWS[name as keyof typeof LETTER_ROWS]] : undefined;
+    padConn.send("find", glyph ? { cubeId: id, glyph } : { cubeId: id });
     return true;
   }
 
