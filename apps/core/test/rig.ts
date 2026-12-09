@@ -7,6 +7,7 @@ import { CloudFail } from "../src/cloud";
 import { DEFAULT_LIBRARY } from "../src/library";
 import { attachNotices } from "../src/notice";
 import { createPadLink } from "../src/padLink";
+import type { DiagStore } from "../src/diag";
 import { attachPicker } from "../src/picker";
 import { seedDev, seedUsages } from "../src/seed";
 import { createStore, type Store } from "../src/store";
@@ -36,6 +37,7 @@ export function setup(
     library?: Side["library"];
     exec?: (store: Store) => AiExec;
     slowMs?: number;
+    diag?: DiagStore;
   } = {},
 ) {
   const store = createStore();
@@ -54,8 +56,8 @@ export function setup(
     cloud: o.cloud ?? noCloud,
     library: o.library ?? defaultLibrary,
   });
-  const pad = createPadLink(store, { command, geometry: () => win.geometry() });
-  const win = createWinLink(store, undefined, { slowMs: o.slowMs });
+  const pad = createPadLink(store, { command, geometry: () => win.geometry(), diag: o.diag });
+  const win = createWinLink(store, undefined, { slowMs: o.slowMs, diag: o.diag });
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => command(h, "minOnly"));
   attachNotices(store);

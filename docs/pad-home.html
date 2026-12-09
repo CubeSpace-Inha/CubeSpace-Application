@@ -5934,7 +5934,7 @@ document.fonts&amp;&amp;document.fonts.ready.then(()=&gt;parkAll(true));
     $v('#devCard').innerHTML = `<h2>장치 추가 <em>슬롯 = 등록 번호 0~5</em></h2>${pairBody()}
       <div class="sec-t" style="margin-top:22px">등록된 큐브 <small class="num">${s.cubes.length} / 6</small></div>
       <ul class="lib">${s.cubes.map(c => `<li><span class="lsym" style="background:#23262d;padding:7px">${miniLed(c.reg ?? EMPTY8)}</span><div class="lcopy"><small class="num">슬롯 ${c.slot} · …${esc(c.mac4)}</small><b>큐브 ${esc(c.name)}</b><span>${linked(c) ? '연결 · ' + plc(c) : link(c).text + ' · ' + link(c).why} · ${batt(c).text}</span></div>`
-        + `<button type="button" class="mbtn ${unlinkArm === c.slot ? 'dg' : ''}" data-a="unreg" data-id="${c.slot}">${unlinkArm === c.slot ? '정말 해제' : '등록 해제'}</button></li>`).join('')}</ul>`;
+        + `<button type="button" class="mbtn ${unlinkArm === c.slot ? 'dg' : ''}" data-a="unreg" data-id="${c.slot}">${unlinkArm === c.slot ? '해제 확인' : '등록 해제'}</button></li>`).join('')}</ul>`;
   }
   async function pairStart() {
     if (pair !== 'idle') return;

@@ -57,7 +57,7 @@ export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
               void api.unregisterCube(c.slot).catch(fail);
             }}
           >
-            {armed === c.mac4 ? "정말 해제" : "등록 해제"}
+            {armed === c.mac4 ? "해제 확인" : "등록 해제"}
           </button>
         </Row>
       ))}

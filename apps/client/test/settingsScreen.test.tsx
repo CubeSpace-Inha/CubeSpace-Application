@@ -34,14 +34,14 @@ const rowValue = async (title: string) => (await row(title)).querySelector(".val
 const group = (name: string) =>
   fireEvent.click(within(screen.getByRole("navigation", { name: "설정 묶음" })).getByRole("button", { name }));
 
-it("묶음이 넷이고 처음에는 큐브 동작이 열려 있다", async () => {
+it("묶음이 다섯이고 처음에는 큐브 동작이 열려 있다", async () => {
   renderSettings("good");
   const nav = await screen.findByRole("navigation", { name: "설정 묶음" });
   expect(
     within(nav)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["큐브 동작", "장치", "AI", "앱"]);
+  ).toEqual(["큐브 동작", "장치", "AI", "앱", "테스트"]);
   expect(within(nav).getByRole("button", { name: "큐브 동작" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByRole("heading", { level: 2, name: "큐브 동작" })).toBeTruthy();
   group("앱");
@@ -177,7 +177,7 @@ it("등록 해제는 두 번 눌러야 한다", async () => {
   expect(f.textContent).toContain("등록 번호 5, 책상 위");
   fireEvent.click(within(f).getByRole("button", { name: "등록 해제" }));
   expect((await t.now()).cubes).toHaveLength(6); // 한 번으로는 그대로다
-  fireEvent.click(within(f).getByRole("button", { name: "정말 해제" }));
+  fireEvent.click(within(f).getByRole("button", { name: "해제 확인" }));
   await waitFor(async () => expect((await t.now()).cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D", "E"]));
   expect(screen.queryByText("큐브 F")).toBeNull();
 });
@@ -445,4 +445,18 @@ it("패드 연결이 끊기면 목록에서 미등록 큐브를 빼고 요청을
   expect(
     (within(await row("큐브 AA:11")).getByRole("button", { name: /깜빡이기/ }) as HTMLButtonElement).disabled,
   ).toBe(false);
+});
+
+it("테스트 묶음은 지연 시간을 보이고, LED · 센서 테스트를 켜고, 떠나면 끈다", async () => {
+  const t = renderSettings("good", "/settings?group=test");
+  const setTest = vi.spyOn(t.api, "setTest");
+  await waitFor(async () => expect(await rowValue("패드 USB 왕복")).toBe("28 ms · 평균 28 · 최대 56"));
+  fireEvent.click(within(await row("패드 · 큐브 LED")).getByRole("button", { name: "색 순환" }));
+  expect(setTest).toHaveBeenLastCalledWith({ led: "cycle", sensors: false });
+  fireEvent.click(await screen.findByRole("switch", { name: "패드 센서 보기" }));
+  expect(setTest).toHaveBeenLastCalledWith({ led: "cycle", sensors: true });
+  const grid = await screen.findByRole("img", { name: "패드 적외선 센서 값" });
+  await waitFor(() => expect(grid.querySelectorAll("span")).toHaveLength(77));
+  group("앱");
+  expect(setTest).toHaveBeenLastCalledWith({ led: "off", sensors: false });
 });

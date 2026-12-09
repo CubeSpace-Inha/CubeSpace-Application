@@ -15,6 +15,7 @@ export type PadLine =
   | { k: "A"; ms: number; slot: number; seq: number; ax: number; ay: number }
   | { k: "K"; n: number } // 옆 버튼 짧게 누름. n = 누른 횟수(uint8, 넘으면 0부터)
   | { k: "G"; slot: number; scene: number; code: number } // 그림 올리기 · 지우기 결과(0 성공)
+  | { k: "P"; n: number } // echo 답(지연 측정)
   | { k: "#"; text: string };
 
 const EVENTS: readonly string[] = ["placed", "removed", "tap1", "tap2", "tap3", "dock", "lowbatt", "sleep"];
@@ -97,6 +98,10 @@ export function parseLine(raw: string): PadLine | null {
         ? { k: "A", ms: n[0]!, slot, seq: n[1]!, ax: n[2]!, ay: n[3]! }
         : null;
     }
+    case "P": {
+      const n = int(p[1]);
+      return p.length === 2 && n !== null && n >= 0 && n <= 65535 ? { k: "P", n } : null;
+    }
     case "K": {
       const n = int(p[1]);
       return p.length === 2 && n !== null && n >= 0 && n <= 255 ? { k: "K", n } : null;
@@ -126,6 +131,8 @@ export const out = {
     `led,${slot},${rgb},${blink ? 1 : 0},${rows.map((r) => r.toString(16).toUpperCase().padStart(2, "0")).join("")}\n`,
   error: (slot: number, on: boolean) => `error,${slot},${on ? 1 : 0}\n`,
   frame: (cells: string) => `W${cells}\n`,
+  echo: (n: number) => `echo,${n}\n`, // 지연 측정: 패드가 P,<n>으로 바로 답한다
+  bright: (pct: number) => `bright,${Math.round(Math.min(100, Math.max(0, pct)))}\n`, // 패드 LED 밝기(%)
   picBegin: (slot: number, scene: number, len: number, crc: number) => `pic,${slot},${scene},${len},${hex(crc, 4)}\n`,
   picData: (slot: number, off: number, bytes: Uint8Array) =>
     `Y${slot}${hex(off, 4)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,

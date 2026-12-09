@@ -9,6 +9,7 @@ import {
   tapAi,
   type Cube,
   type DialLevel,
+  type DiagTest,
   type CubeRunState,
   type PadCube,
   type PadToCore,
@@ -28,6 +29,7 @@ const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
+import type { DiagStore } from "./diag";
 
 // 그 큐브의 칸이 지금 배치에 있는가(창 모드는 맡은 창, AI 모드는 ai:<mac4>)
 const shownIn = (s: Snapshot, c: Cube) => {
@@ -51,8 +53,12 @@ export function createPadLink(
   side: {
     command(hwnd: string, cmd: WindowCommand): void;
     geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
+    diag?: DiagStore; // 설정 > 테스트의 측정값
   },
 ) {
+  // 설정 > 테스트: LED 테스트 그림과 센서 값 보내기. 저장하지 않는다
+  let test: DiagTest = { led: "off", sensors: false };
+  let cycle: ReturnType<typeof setInterval> | undefined;
   // 위치 사건만 먼저 온 큐브는 기존 창 배치를 복원할 수 있다. 장치 목록과 식별은 sync가 연결을 확인한 뒤 허용한다.
   type SeenCube = PadCube & { positionOnly?: true };
   const known = new Map<string, SeenCube>();
@@ -98,6 +104,7 @@ export function createPadLink(
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
+  let sentBright: number | null = null; // 마지막으로 보낸 패드 LED 밝기(설정 prefs.padLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
   const pics = createPicSync(store);
 
@@ -112,26 +119,35 @@ export function createPadLink(
         sentError.set(c.mac4, on);
         padConn.send("error", { cubeId: c.mac4, on });
       }
-      const led = cubeLed(s, c);
+      const led =
+        test.led === "cubes" ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false } : cubeLed(s, c);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
       sentLed.set(c.mac4, key);
       padConn.send("led", led);
     }
     const geo = side.geometry();
-    const cells = padCells(
-      s,
-      [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
-    );
+    const cells =
+      testCells(test.led, Date.now()) ??
+      padCells(
+        s,
+        [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+      );
     if (cells !== sentFrame) {
       sentFrame = cells;
       padConn.send("padFrame", { cells });
+      if (test.led === "off") side.diag?.frameSent();
       // 현재 상태 알림이 끝난 뒤 최신 그림만 공개한다. 창 위치만 바뀐 경우에도 화면이 갱신된다.
       queueMicrotask(() => {
         const latest = store.get();
         if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
           store.set({ ...latest, pad: { ...latest.pad, cells } });
       });
+    }
+    const pct = s.settings.prefs.padLed;
+    if (pct !== sentBright) {
+      sentBright = pct;
+      padConn.send("padBright", { pct });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
     const msgs = pics.plan(s);
@@ -339,8 +355,10 @@ export function createPadLink(
     sentLed.clear();
     sentError.clear();
     sentFrame = "";
+    sentBright = null;
     pics.reset();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
+    if (test.sensors) conn.send("sensors", { on: true });
     conn.onMessage((raw) => {
       if (conn !== padConn) return;
       const e = raw as PadToCore;
@@ -368,6 +386,7 @@ export function createPadLink(
           break;
         }
         case "cube":
+          side.diag?.moved(); // 반응 시간(react)은 여기서부터 창 배치를 보낼 때까지
           // 빛의 자리만 바꾼다. 연결 · 저전압 · 잠듦은 sync · diag만 바꾼다(끊긴 채 밀리거나 꺼지기 직전인 큐브의 빛도 온다)
           update(e.payload.id, { xy: e.payload.xy, lifted: e.payload.lifted ?? false }, e.payload.id);
           tryPair();
@@ -439,6 +458,13 @@ export function createPadLink(
           pics.result(e.payload.cubeId, e.payload.scene, e.payload.code);
           redraw(); // 기다리지 않던 장면 0 실패는 store를 바꾸지 않아 직접 다시 계산한다
           break;
+        case "stats":
+          if (e.payload.usbRttMs !== undefined) side.diag?.add("usb", e.payload.usbRttMs);
+          if (e.payload.placeMs !== undefined) side.diag?.add("place", e.payload.placeMs);
+          break;
+        case "sensors":
+          if (test.sensors) side.diag?.setSensors(e.payload.mv);
+          break;
         case "padButton":
           // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
           store.change((s) => {
@@ -456,6 +482,7 @@ export function createPadLink(
     sentLed.clear();
     sentError.clear();
     sentFrame = "";
+    sentBright = null;
     pics.reset();
     known.clear();
     levels.clear();
@@ -496,5 +523,34 @@ export function createPadLink(
       if (!before.includes(slot)) padConn?.send("find", { cubeId: s.cubes.find((c) => c.slot === slot)!.mac4 });
   });
 
-  return { attach, cubes: () => [...known.values()], discovered, tryPair, find, rescan, redraw };
+  // 설정 > 테스트. 화면을 떠나면 화면이 { led: "off", sensors: false }를 보낸다
+  function setTest(next: DiagTest) {
+    if (next.sensors !== test.sensors) {
+      padConn?.send("sensors", { on: next.sensors });
+      if (!next.sensors) side.diag?.setSensors(null);
+    }
+    test = { ...next };
+    clearInterval(cycle);
+    cycle = test.led === "cycle" ? setInterval(redraw, 1000) : undefined;
+    redraw();
+  }
+
+  return { attach, cubes: () => [...known.values()], discovered, tryPair, find, rescan, redraw, setTest };
+}
+
+// 큐브 윗면 LED 테스트: 8 × 8칸을 모두 켠다("on" 도안은 동그라미라 꺼진 칸을 가린다)
+const FULL = Array<string>(8).fill("########");
+
+// LED 테스트 그림(24 × 16, 행 우선). 패드 그림을 쓰지 않는 모드는 null
+// colors = 열 네 칸씩 여섯 색 띠, cycle = 전체가 1초마다 다음 색, white = 흰색 숨쉬기
+export function testCells(led: DiagTest["led"], now: number): string | null {
+  const W = 24,
+    H = 16;
+  if (led === "white") return "w".repeat(W * H);
+  if (led === "cycle") return String(1 + (Math.floor(now / 1000) % 6)).repeat(W * H);
+  if (led === "colors") {
+    const row = Array.from({ length: W }, (_, i) => String(1 + Math.floor(i / 4))).join("");
+    return row.repeat(H);
+  }
+  return null;
 }

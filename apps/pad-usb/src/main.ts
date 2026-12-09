@@ -7,6 +7,7 @@ import type { CoreToPad } from "../../../packages/protocol/src/pad";
 import { DEFAULT_CONFIG_PATH, loadConfig } from "./config";
 import type { Out } from "./identity";
 import { out, parseLine } from "./lines";
+import { createEcho } from "./echo";
 import { createRunner } from "./runner";
 import { createPinger, createPortWatch, nextPort, type SessionEnd } from "./watch";
 
@@ -27,6 +28,7 @@ let write: (line: string) => void = () => {}; // 열린 포트에 쓴다. 닫혀
 let server: Server | null = null;
 const conns = new Set<Conn>();
 const pingDue = createPinger();
+const echo = createEcho(); // USB 왕복 재기(설정 > 테스트)
 
 const toCore = (type: string, payload: unknown) => conns.forEach((c) => c.send(type, payload));
 const runner = createRunner(
@@ -50,13 +52,18 @@ function onCore(c: Conn) {
   c.onClose(() => {
     conns.delete(c);
     // 앞 core의 그림 요청은 버린다: 다시 붙는 core가 모두 다시 보낸다
-    if (!conns.size) runner.coreLost();
+    if (!conns.size) {
+      runner.coreLost();
+      runner.sensors(false); // 테스트 화면이 사라졌다
+    }
   });
   keepAlive(c, () => c.close());
   c.onMessage((e) => {
     const m = e as CoreToPad;
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
+    else if (m.type === "padBright") runner.bright(m.payload.pct);
+    else if (m.type === "sensors") runner.sensors(m.payload.on);
     else if (m.type === "rescan") runner.rescan();
     else if (m.type === "find") runner.find(m.payload.cubeId);
     else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);
@@ -122,6 +129,8 @@ async function session(path: string): Promise<SessionEnd> {
       console.log(`포트 열림: ${path}`);
       timer = setInterval(() => {
         if (pingDue(Date.now(), conns.size > 0)) write(out.ping());
+        const n = conns.size > 0 ? echo.due(performance.now()) : null;
+        if (n !== null) write(out.echo(n));
         runner.tick(Date.now()); // 그림 G 기다림 시간
         const v = watch.check(Date.now());
         if (v === "hello") write(out.hello());
@@ -135,7 +144,12 @@ async function session(path: string): Promise<SessionEnd> {
     port.pipe(new ReadlineParser({ delimiter: "\n" })).on("data", (line: string) => {
       const ms = Date.now() - t0;
       if (recordPath) appendFileSync(recordPath, `${ms}\t${line.replace(/\r$/, "")}\n`);
-      watch.line(parseLine(line)?.k, Date.now());
+      const parsed = parseLine(line);
+      watch.line(parsed?.k, Date.now());
+      if (parsed?.k === "P") {
+        const rtt = echo.got(parsed.n, performance.now());
+        if (rtt !== null) toCore("stats", { usbRttMs: Math.round(rtt * 10) / 10 });
+      }
       feed(ms, line);
     });
     port.on("close", resolve);

@@ -10,6 +10,7 @@ import { createPicQueue } from "./picQueue";
 import { createTracker, type TrackerOpts } from "./tracker";
 
 const FIND_MS = 2000;
+const SENSORS_MS = 200; // 센서 테스트 중 core로 보내는 간격
 const STILL_FRAMES = 3; // 빛이 이만큼 프레임 동안 2 mm 안 움직이면 멈춘 것
 const KEEP_A_MS = 5000;
 const KEEP_POINTS = 200;
@@ -39,6 +40,9 @@ export function createRunner(
   let pending: { recvMs: number; text: string }[] = [];
   let gotFrame = false;
   let lastFrame: string | null = null;
+  let sensorsOn = false; // 설정 > 테스트: 센서 값을 core로 보낸다
+  let sensorsAt = -Infinity;
+  let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
   let padMs = 0; // 넘어감을 이어 붙인 패드 시계
@@ -159,6 +163,10 @@ export function createRunner(
   function handle(l: Exclude<PadLine, { k: "H" | "#" }>, now: number) {
     switch (l.k) {
       case "F":
+        if (sensorsOn && now - sensorsAt >= SENSORS_MS) {
+          sensorsAt = now;
+          send({ to: "core", type: "sensors", payload: { mv: l.mv } });
+        }
         emit(identity.frame(l.ms, l.mv), true);
         emit(identity.tick(l.ms), false);
         endFinds();
@@ -189,6 +197,8 @@ export function createRunner(
       case "K":
         send({ to: "core", type: "padButton", payload: {} });
         break;
+      case "P":
+        break; // echo 답은 main이 벽시계로 잰다
       case "G":
         queue.result(l.slot, l.scene, l.code);
         break;
@@ -223,6 +233,7 @@ export function createRunner(
     for (const id of leds.keys()) sendLastLed(id);
     for (const id of slotOf.values()) sendError(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
+    if (lastBright !== null) toPad(out.bright(lastBright));
   }
 
   return {
@@ -288,6 +299,14 @@ export function createRunner(
     padFrame(cells: string) {
       lastFrame = cells;
       toPad(out.frame(cells));
+    },
+    sensors(on: boolean) {
+      sensorsOn = on;
+      sensorsAt = -Infinity;
+    },
+    bright(pct: number) {
+      lastBright = pct;
+      toPad(out.bright(pct));
     },
     // 켬 도안 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
     // 맡은 도안을 쓰면 안 묶인 큐브(빈 도안)는 깜빡여도 아무것도 안 보인다

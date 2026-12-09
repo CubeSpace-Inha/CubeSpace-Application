@@ -24,6 +24,7 @@ import { createStore } from "./store";
 import { supervise } from "./supervisor";
 import { startBrowserIcons } from "./browserIcons";
 import { createWinLink } from "./winLink";
+import { createDiag } from "./diag";
 
 // core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--cloud-config <HTTPS 주소 파일>] [--codex <Codex 실행 파일>] [--dev-seed]
 // 하위 프로그램을 주지 않으면 띄우지 않고 그 pipe에 붙기만 한다. --codex가 없으면 PATH의 codex를 쓴다.
@@ -43,6 +44,7 @@ function command(path: string | undefined) {
 
 async function main() {
   const store = createStore();
+  const diag = createDiag(); // 설정 > 테스트의 지연 측정
   const data = arg("data");
   const restored = data ? attachPersist(store, data) : false;
   // 읽을 수 있는 저장 파일이 있으면 그 내용을 빈 목록까지 그대로 쓴다(등록 해제한 견본 큐브 · 지운 프리셋이 살아나지 않게)
@@ -134,10 +136,13 @@ async function main() {
     },
     cloud,
     library: library.current,
+    getDiag: () => diag.get(),
+    setTest: (t) => pad.setTest(t),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
-  const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
+  const pad = createPadLink(store, { ...side, geometry: () => win.geometry(), diag });
   const win = createWinLink(store, log, {
+    diag,
     resolveTab: (app, title, windows) => browserIcons.resolve(app, title, windows),
   });
   win.onGeometry(() => pad.redraw());
@@ -178,6 +183,7 @@ async function main() {
       pipe: pipePath("win"),
       ...command(arg("win")),
       onConn: (c) => void win.attach(c),
+      onRtt: (ms) => diag.add("winPipe", ms),
       log,
     }),
     supervise({
@@ -185,7 +191,11 @@ async function main() {
       pipe: pipePath("pad"),
       ...command(arg("pad")),
       waitForDevice: true,
-      onConn: (c) => pad.attach(c),
+      onConn: (c) => {
+        diag.clear(["padPipe", "usb"]); // 새 패드 연결은 앞 측정을 잇지 않는다
+        pad.attach(c);
+      },
+      onRtt: (ms) => diag.add("padPipe", ms),
       log,
     }),
   ];

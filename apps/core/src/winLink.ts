@@ -18,6 +18,7 @@ import { SELF_EXES, appOf } from "./apps";
 import { createWindowIcons, type ResolveTab } from "./windowIcons";
 import { notify } from "./notice";
 import { prune } from "./picker";
+import type { DiagStore } from "./diag";
 import { hasCurrentSplit, relayout, type Store } from "./store";
 
 const POLL_MS = 250;
@@ -27,7 +28,7 @@ const POLL_MS = 250;
 export function createWinLink(
   store: Store,
   log: (m: string) => void = () => {},
-  opts: { slowMs?: number; resolveTab?: ResolveTab } = {},
+  opts: { slowMs?: number; diag?: DiagStore; resolveTab?: ResolveTab } = {},
 ) {
   const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
@@ -108,9 +109,13 @@ export function createWinLink(
     const items: LayoutItem[] = s.layout
       .filter((p) => !isAiCell(p.window) && stillControls(s, p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
+    opts.diag?.layoutSent();
+    const t0 = performance.now();
     const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
     req
       .then((results) => {
+        opts.diag?.add("layout", performance.now() - t0);
+        opts.diag?.layoutDone();
         // 기다리는 동안 창을 빼거나 경계를 옮겼으면 최신 배치의 결과로 상태를 정한다.
         if (conn !== c || queued) return;
         const current = store.get();

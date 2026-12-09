@@ -47,7 +47,10 @@ export type PadToCore =
         asleep?: boolean;
       }
     >
-  | Envelope<"picResult", { cubeId: string; scene: number; code: number }>; // code는 PIC_CODE
+  | Envelope<"picResult", { cubeId: string; scene: number; code: number }> // code는 PIC_CODE
+  // usbRttMs = USB 시리얼 왕복(echo, 2초마다), placeMs = 놓은 큐브를 식별하기까지(놓을 때마다)
+  | Envelope<"stats", { usbRttMs?: number; placeMs?: number }>
+  | Envelope<"sensors", { mv: number[] }>; // 적외선 센서 77칸(mV). core가 sensors on을 보낸 동안만, 0.2초마다
 
 // 큐브 8 × 8 LED. glyph: "1".."9" | "on" | "off" | "?" | "none" | 8줄 도안
 // "none" = 빈 도안: 큐브가 미지정 눈을 그린다
@@ -61,11 +64,14 @@ export type LedCommand = {
 // find = 큐브 찾기: 그 큐브의 윗면을 깜빡이게 한다
 // padFrame = 패드 24 × 16 LED 한 판(칸마다 한 글자, 행 우선)
 // error = 큰 에러 표시(윗면 테두리 빨강 깜빡임) 켬 · 끔
+// padBright = 패드 LED 밝기(%, 0~100). 설정 prefs.padLed. 100이 원래 밝기
 export type CoreToPad =
   | Envelope<"led", LedCommand>
   | Envelope<"find", { cubeId: string }>
   | Envelope<"rescan", Empty> // 무선 큐브를 다시 찾는다. 목록은 sync로 온다
   | Envelope<"padFrame", { cells: string }>
+  | Envelope<"padBright", { pct: number }>
+  | Envelope<"sensors", { on: boolean }> // 센서 값 보내기 켬 · 끔(설정 > 테스트)
   | Envelope<"error", { cubeId: string; on: boolean }>
   // 그림은 바이트가 아닌 LedPic으로 보낸다: pad-usb가 방향만큼 돌린 뒤 인코딩한다
   | Envelope<"pic", { cubeId: string; scene: number; pic: LedPic }>

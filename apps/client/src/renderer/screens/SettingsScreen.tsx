@@ -8,15 +8,17 @@ import { AiGroup } from "./settings/AiGroup";
 import { AppGroup } from "./settings/AppGroup";
 import { CubeGroup } from "./settings/CubeGroup";
 import { DeviceGroup } from "./settings/DeviceGroup";
+import { TestGroup } from "./settings/TestGroup";
 import "./SettingsScreen.css";
 
-// 설정(시안 settings()): 왼쪽에 묶음 이름, 오른쪽에 그 묶음의 줄. 열린 묶음은 ?group=cube|device|ai|app이고 없으면 큐브 동작이다.
+// 설정(시안 settings()): 왼쪽에 묶음 이름, 오른쪽에 그 묶음의 줄. 열린 묶음은 ?group=cube|device|ai|app|test이고 없으면 큐브 동작이다.
 // 값 · 조작 · 거절은 묶음마다 api를 직접 부르고, 거절은 알림 글로 알린다. 결과는 스냅샷으로 온다.
 const GROUPS = [
   ["cube", "큐브 동작", CubeGroup],
   ["device", "장치", DeviceGroup],
   ["ai", "AI", AiGroup],
   ["app", "앱", AppGroup],
+  ["test", "테스트", TestGroup],
 ] as const;
 
 export function SettingsScreen() {

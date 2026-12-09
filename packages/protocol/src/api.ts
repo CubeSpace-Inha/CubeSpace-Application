@@ -59,7 +59,29 @@ export type CubeSpaceApi = {
   // 스킬 평가 · 동의
   sendFeedback(slot: Slot, items: FeedbackItem[]): Promise<void>; // 끝났거나 실패한 작업이 읽은 스킬만, 한 작업에 한 번. 서버를 쓰지 않으면 거절
   setShare(on: boolean): Promise<void>; // 사용 기록 모으기가 꺼져 있으면 켜기를 거절
+  // 설정 > 테스트(진단). 측정값은 저장하지 않고 스냅샷에도 싣지 않는다: 화면이 열려 있는 동안만 묻는다
+  getDiag(): Promise<Diag>;
+  setTest(test: DiagTest): Promise<void>; // 화면을 떠나면 { led: "off", sensors: false }로 끈다
 };
+
+// ---- 진단(설정 > 테스트)
+
+// 최근 측정의 마지막 · 평균 · 최대(ms)와 개수
+export type DiagStat = { last: number; avg: number; max: number; n: number };
+// padPipe · winPipe = core ↔ 패드 · 창 프로그램 pipe 왕복(1초마다 ping)
+// usb = pad-usb ↔ 패드 USB 시리얼 왕복(echo 줄, 패드 펌웨어 50 ms 틱 포함)
+// react = 패드 프로그램이 큐브 자리를 알린 뒤 core가 창 배치를 보내기까지
+// layout = 창 배치 요청 → 창 프로그램 답
+// place = 큐브를 놓은 뒤(빛 · 무선 놓임 중 먼저 온 것) pad-usb가 어느 큐브인지 정해 자리를 알리기까지
+// padLed = 창 배치 답 → 새 배치를 담은 패드 그림을 보내기까지(창 자리는 주기로 읽는다)
+export type DiagKey = "padPipe" | "winPipe" | "usb" | "react" | "layout" | "place" | "padLed";
+export type Diag = {
+  stats: Record<DiagKey, DiagStat | null>;
+  sensors: number[] | null; // 패드 적외선 센서 7 × 11칸(mV, 행 우선). 센서 테스트를 켠 동안만
+};
+// LED 테스트: colors = 패드에 여섯 색 띠, cycle = 패드 전체가 1초마다 색을 바꿈, white = 흰색 숨쉬기, cubes = 연결된 큐브 윗면 8 × 8칸 전체 흰색
+export type LedTest = "off" | "colors" | "cycle" | "white" | "cubes";
+export type DiagTest = { led: LedTest; sensors: boolean };
 
 export type DraftPlan = { id: string; promptVersion: string; hash: string }; // 서버 초안의 출처와 받을 때의 내용 해시
 

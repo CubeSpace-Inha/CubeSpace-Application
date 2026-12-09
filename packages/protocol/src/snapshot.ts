@@ -192,8 +192,8 @@ export type ReasonNotice = { slot: Slot; kind: NoticeKind; until: number }; // u
 // 창 규칙(시안 설정 · 규칙). 프리셋은 뺐다.
 export type Rules = {
   split2: "pos" | "half"; // 켜진 묶인 창 2개: 큐브 위치 따라 · 반반
-  split3: "big" | "col"; // 3개: 왼쪽 크게 · 세로 3칸
-  split4: "grid" | "col"; // 4개: 4칸 · 세로 4칸
+  split3: "big" | "col"; // 3개: 큐브 자리대로(LayoutSimulator 규칙) · 세로 3칸
+  split4: "grid" | "col"; // 4개: 큐브 자리대로(LayoutSimulator 규칙) · 세로 4칸
   lift: "min" | "close"; // 큐브를 내렸을 때 묶인 창
   stayMm: number; // 제자리로 볼 거리
   topSkip: boolean; // 항상 위 창은 묶지 않기

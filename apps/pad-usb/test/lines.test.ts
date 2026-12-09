@@ -67,6 +67,8 @@ describe("out", () => {
     expect(out.error(2, true)).toBe("error,2,1\n");
     expect(out.error(2, false)).toBe("error,2,0\n");
     expect(out.frame(".".repeat(384))).toBe("W" + ".".repeat(384) + "\n");
+    expect(out.bright(60)).toBe("bright,60\n"); // 펌웨어 pad_lines.h가 0~100만 받는다
+    expect([out.bright(150), out.bright(-3), out.bright(42.6)]).toEqual(["bright,100\n", "bright,0\n", "bright,43\n"]);
   });
 });
 

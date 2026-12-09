@@ -10,6 +10,7 @@ export type Child = {
   args?: string[];
   waitForDevice?: boolean; // USB 브리지는 실물 패드를 발견한 뒤 pipe를 연다
   onConn(conn: Conn): void;
+  onRtt?(ms: number): void; // ping 왕복 시간(진단)
   log?(m: string): void;
 };
 
@@ -75,7 +76,7 @@ export function supervise(o: Child) {
         log(`${o.name}: 끊김`);
         retry();
       });
-      keepAlive(c, () => c.close());
+      keepAlive(c, () => c.close(), undefined, undefined, o.onRtt);
       o.onConn(c);
     } catch {
       retry();

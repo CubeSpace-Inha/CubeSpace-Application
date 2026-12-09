@@ -153,3 +153,78 @@ describe("pushLine", () => {
     expect(pushLine(col, 1, [50, 60], -1, []).pos).toBeCloseTo(col[0]!.pos + 45 / PAD_W);
   });
 });
+
+// CubeSpace-LayoutSimulator PadForm.cs ComputeGrid와 같은 규칙
+describe("splitRects: 큐브 자리대로(LayoutSimulator)", () => {
+  const rect = (xys: [number, number][]) => place(xys).map((p) => p.rect.map((v) => Math.round(v * 1000) / 1000));
+
+  it("하나는 화면 전체", () => {
+    expect(rect([[30, 30]])).toEqual([[0, 0, 1, 1]]);
+  });
+
+  it("둘: 경계는 두 큐브 중심의 가운데", () => {
+    // x 40, 120 mm → 0.2, 0.6 → 경계 0.4
+    expect(
+      rect([
+        [40, 60],
+        [120, 60],
+      ]),
+    ).toEqual([
+      [0, 0, 0.4, 1],
+      [0.4, 0, 1, 1],
+    ]);
+  });
+
+  it("셋: 왼쪽 1 + 오른쪽 위아래 2(열 먼저)", () => {
+    const [a, b, c] = place([
+      [40, 66],
+      [160, 30],
+      [160, 100],
+    ]);
+    expect(a!.rect[0]).toBe(0);
+    expect(a!.rect[3]).toBe(1);
+    expect(b!.rect[0]).toBeCloseTo(0.5);
+    expect(b!.rect[3]).toBeCloseTo(c!.rect[1]);
+    expect(c!.rect[3]).toBe(1);
+  });
+
+  it("셋: 위 2 + 아래 1은 줄 먼저가 더 잘 맞는다", () => {
+    const [a, b, c] = place([
+      [50, 30],
+      [150, 30],
+      [100, 105],
+    ]);
+    expect(a!.rect[1]).toBe(0);
+    expect(b!.rect[1]).toBe(0);
+    expect(c!.rect).toEqual([0, a!.rect[3], 1, 1]);
+    expect(a!.rect[2]).toBeCloseTo(b!.rect[0]);
+  });
+
+  it("x 간격이 패드 너비의 15 % 이하면 같은 열로 묶는다", () => {
+    // 0.25와 0.35는 한 열(위아래), 0.8은 다른 열
+    const [a, b, c] = place([
+      [50, 30],
+      [70, 100],
+      [160, 66],
+    ]);
+    expect(a!.rect[0]).toBe(0);
+    expect(b!.rect[0]).toBe(0);
+    expect(a!.rect[3]).toBeCloseTo(b!.rect[1]);
+    expect(c!.rect[3]).toBe(1);
+  });
+
+  it("넷: 2 × 2", () => {
+    const r = place([
+      [50, 30],
+      [150, 30],
+      [50, 100],
+      [150, 100],
+    ]);
+    expect(r.map((p) => p.rect.map((v) => Math.round(v * 100) / 100))).toEqual([
+      [0, 0, 0.5, 0.49],
+      [0.5, 0, 1, 0.49],
+      [0, 0.49, 0.5, 1],
+      [0.5, 0.49, 1, 1],
+    ]);
+  });
+});
