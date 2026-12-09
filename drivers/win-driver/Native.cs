@@ -53,6 +53,7 @@ internal static class Native
 
     public const int GWL_STYLE = -16;
     public const int GWL_EXSTYLE = -20;
+    public const int WS_CHILD = 0x40000000;
     public const int WS_EX_TOOLWINDOW = 0x00000080;
     public const int WS_EX_TOPMOST = 0x00000008;
     public const uint GW_OWNER = 4;

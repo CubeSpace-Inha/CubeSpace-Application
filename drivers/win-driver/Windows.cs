@@ -11,9 +11,11 @@ public sealed record MonitorInfo(int No, bool Primary, int[] Work);
 // 창 · 모니터 목록. 사용자가 옮길 만한 창만 고른다.
 internal static class Windows
 {
-    // 보이고, 제목이 있고, 툴윈도우(트레이 팝업 등) · 딸린 창 · 숨겨진(cloaked) UWP 창이 아닌 것
+    // 보이고, 제목이 있고, 자식 창 · 툴윈도우(트레이 팝업 등) · 딸린 창 · 숨겨진(cloaked) UWP 창이 아닌 것
     public static bool IsUserWindow(IntPtr hwnd)
     {
+        // 창 감시는 자식 창 알림도 받는다(Chromium의 "Chrome Legacy Window" 등)
+        if ((GetWindowLong(hwnd, GWL_STYLE) & WS_CHILD) != 0) return false;
         if (!IsWindowVisible(hwnd) || GetWindowTextLength(hwnd) == 0) return false;
         if ((GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) != 0) return false;
         if (GetWindow(hwnd, GW_OWNER) != IntPtr.Zero) return false;
