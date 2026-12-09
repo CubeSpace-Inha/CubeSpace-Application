@@ -6,13 +6,15 @@ import {
   convertFrames,
   maxNewColors,
   sortImageFiles,
+  IMAGE_ACCEPT,
+  IMAGE_LIMIT_NOTE,
   type FrameAdjust,
   type ImportPrefs,
   type Converted,
   type ImageFrame,
 } from "../model/imageToPic";
 import { isBlankPic } from "../model/picEdit";
-import { isGridFrame, templateFrame } from "../model/ledTemplate";
+import { gridFit, templateFrame } from "../model/ledTemplate";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { readImageFrames } from "./readImage";
 import { LedIcon } from "./LedIcon";
@@ -80,6 +82,15 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
     [batch, setBatch] = useState(EMPTY);
   const [grid, setGrid] = useState(false),
     [dragging, setDragging] = useState(false);
+  // 칸 그림(도안 · LED 화면 그림)이면 칸 범위에 맞춘 확대 · 위치. 칸 맞춤(cellwise)은 처음에 켜지고 끌 수 있다
+  const [fit, setFit] = useState<ReturnType<typeof gridFit>>(null),
+    [cellwise, setCellwise] = useState(false),
+    [rejected, setRejected] = useState(0);
+  // 그림을 다 읽은 뒤(비동기) 맞춘 확대 · 위치를 그때의 설정에 얹으려고 최신 설정을 쥔다
+  const latest = useRef({ prefs, onPrefs });
+  useEffect(() => {
+    latest.current = { prefs, onPrefs };
+  });
   const drag = useRef<{ clientX: number; clientY: number; x: number; y: number } | null>(null);
   useEffect(() => {
     let active = true;
@@ -95,6 +106,11 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
           }
         });
         setBatch({ frames, names, failed: results.length - names.length });
+        const found = frames.length ? gridFit(frames[0]) : null;
+        setFit(found);
+        setCellwise(!!found);
+        const { prefs: p, onPrefs: set } = latest.current;
+        if (found) set({ ...p, all: { ...p.all, ...found } });
       });
     return () => {
       active = false;
@@ -106,6 +122,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
     [play, setPlay] = useState(0);
   const select = (list: File[]) => {
     const next = sortImageFiles(list);
+    setRejected(list.length - next.length);
     if (next.length) {
       setBatch(EMPTY);
       setOwn({});
@@ -115,8 +132,6 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
       setSelection(next);
     }
   };
-  // 모든 장이 도안 모양이면 칸 가운데 색을 그대로 읽는다(조절은 쓰지 않는다)
-  const cellwise = useMemo(() => batch.frames.length > 0 && batch.frames.every(isGridFrame), [batch]);
   const c = useMemo(() => convertFrames(batch.frames, prefs, own, base, cellwise), [batch, prefs, own, base, cellwise]);
   useEffect(() => {
     if (scope !== "all" || c.px.length < 2) return;
@@ -143,7 +158,8 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
     };
   }, [scope, c, batch, base, after]);
   const shown = scope === "all" ? Math.min(play, Math.max(0, c.px.length - 1)) : scope;
-  const source = batch.frames[scope === "all" ? 0 : scope],
+  // 움직이는 그림은 왼쪽 원본도 결과와 같은 장을 보인다
+  const source = batch.frames[scope === "all" ? shown : scope],
     has = !!source,
     max = maxNewColors(base),
     blank = isBlankPic(base);
@@ -258,13 +274,14 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                     <button className="importPick" onClick={() => fileInput.current?.click()}>
                       파일 고르기
                     </button>
+                    <small className="importLimit">{IMAGE_LIMIT_NOTE}</small>
                   </>
                 )}
                 <input
                   ref={fileInput}
                   type="file"
                   hidden
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   multiple
                   data-testid="led-file"
                   onChange={(e) => {
@@ -290,10 +307,15 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                   {batch.names.length > 1 && ` 외 ${batch.names.length - 1}개`}
                 </span>
                 <b>{batch.frames.length > 1 ? `${c.px.length}장` : `${c.added}색`}</b>
-                {cellwise && <small>도안 칸에 맞춰 읽었어요</small>}
+                {cellwise && <small>칸 맞춤으로 읽어요</small>}
               </div>
             ) : (
               batch.failed > 0 && <p role="alert">이미지를 읽지 못했어요</p>
+            )}
+            {rejected > 0 && (
+              <p role="alert" className="importReject">
+                {rejected}개는 넣을 수 없어요. {IMAGE_LIMIT_NOTE}
+              </p>
             )}
           </section>
           <section aria-label="조절" className="importAdjust">
@@ -322,9 +344,17 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                     max={zoom ? 300 : 50}
                     step={zoom ? 5 : 1}
                     value={v}
-                    display={zoom ? v + "%" : v < 0 ? "−" + Math.abs(v) : v > 0 ? "+" + v : "0"}
+                    display={
+                      zoom
+                        ? Math.round(v) + "%"
+                        : v < 0
+                          ? "−" + Math.abs(Math.round(v))
+                          : v > 0
+                            ? "+" + Math.round(v)
+                            : "0"
+                    }
                     changed={v !== BASE_ADJUST[key]}
-                    disabled={!has || cellwise}
+                    disabled={!has}
                     onChange={(n) => change({ [key]: n })}
                     onReset={() => change({ [key]: BASE_ADJUST[key] })}
                   />
@@ -348,6 +378,10 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                   />
                 </label>
               ))}
+              <label title="칸마다 가운데 색만 읽어요. 어긋나면 격자를 켜고 확대 · 위치로 맞춰요">
+                칸 맞춤
+                <Switch label="칸 맞춤" checked={cellwise} disabled={!has} onChange={setCellwise} />
+              </label>
             </div>
             <footer>
               <button
@@ -360,7 +394,8 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
               <button
                 disabled={!has}
                 onClick={() => {
-                  onPrefs(DEFAULT_PREFS);
+                  onPrefs(fit ? { ...DEFAULT_PREFS, all: { ...BASE_ADJUST, ...fit } } : DEFAULT_PREFS);
+                  setCellwise(!!fit);
                   setOwn({});
                 }}
               >
