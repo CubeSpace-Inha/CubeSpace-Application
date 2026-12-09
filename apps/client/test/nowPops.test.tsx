@@ -116,6 +116,20 @@ it("큐브 찾기가 되면 알리고 그림이 깜빡이며, 끊긴 큐브는 �
   expect((await cubeButton("F")).classList.contains("find")).toBe(false);
 });
 
+it("큐브를 두 번 누르면 정보 창 없이 바로 깜빡인다(설정의 깜빡이기와 같다)", async () => {
+  const api = renderNow("good");
+  const find = vi.spyOn(api, "findCube");
+  const cube = await cubeButton("C");
+  // 브라우저는 두 번 누르기에 click 두 번 뒤 dblclick을 보낸다
+  fireEvent.click(cube);
+  fireEvent.click(cube);
+  fireEvent.doubleClick(cube);
+  expect(find).toHaveBeenCalledTimes(1);
+  expect(await screen.findByText("큐브 C의 윗면이 깜빡여요")).toBeTruthy();
+  expect((await cubeButton("C")).classList.contains("find")).toBe(true);
+  expect(screen.queryByRole("dialog", { name: "장치 정보" })).toBeNull();
+});
+
 it.each(["A", "B"])("홈에서 큐브 %s의 모드를 유지하고 오른쪽에서 프리셋을 변경한다", async (name) => {
   const api = renderNow("good");
   const before = (await api.getSnapshot()).cubes.find((c) => c.name === name)!;
