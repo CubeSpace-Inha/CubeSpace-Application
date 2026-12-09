@@ -24,7 +24,7 @@ import { NavIcon } from "../layout/NavIcon";
 import "./NowScreen.css";
 
 const HOVER_MS = 130; // 올린 뒤 말풍선이 뜨기까지(시안 arm())
-const FIND_MS = 2300; // 큐브 찾기로 윗면이 깜빡이는 시간
+const FIND_MS = 2300; // 깜빡이기로 윗면이 깜빡이는 시간
 
 const focusVisible = (el: Element) => {
   try {
@@ -164,6 +164,15 @@ export function NowScreen() {
       },
       () => toast(`큐브 ${c.name}와 연결이 끊겨 있어 찾을 수 없어요`),
     );
+  // 큐브를 두 번 누르면 정보 창 없이 바로 깜빡인다(설정의 깜빡이기와 같다). 앞의 두 click이 연 창은 닫는다
+  const dblclick = (e: MouseEvent) => {
+    const el = (e.target as Element).closest<HTMLElement>("button[data-cube]");
+    const c = el && s.cubes.find((x) => x.name === el.dataset.cube);
+    if (!c) return;
+    hide();
+    setOpen(null);
+    void find(c);
+  };
   const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
 
   const popCube = pop && s.cubes.find((c) => c.name === pop);
@@ -184,6 +193,7 @@ export function NowScreen() {
         onFocus={focus}
         onBlur={blur}
         onClick={click}
+        onDoubleClick={dblclick}
       >
         {desk && (
           <div className={play ? "home play" : "home"}>

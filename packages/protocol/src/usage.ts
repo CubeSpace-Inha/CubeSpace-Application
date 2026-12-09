@@ -201,7 +201,7 @@ export const DEFAULT_PREFS: Prefs = {
   autoStart: true,
   tray: true,
   usageLog: false,
-  padLed: 60,
+  padLed: 25, // 패드 펌웨어 기본 밝기의 25%. 창 칸 3 · 테두리 4 · 적외선 9 (255 중)
   cubeLed: 80,
   workDir: "",
 };

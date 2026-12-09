@@ -67,7 +67,7 @@ export type LedCommand = {
 // padBright = 패드 LED 밝기(%, 0~100). 설정 prefs.padLed. 100이 원래 밝기
 export type CoreToPad =
   | Envelope<"led", LedCommand>
-  | Envelope<"find", { cubeId: string }>
+  | Envelope<"find", { cubeId: string; glyph?: string[] }> // glyph = 깜빡일 8줄 도안(큐브 이름 글자). 없으면 켬 도안
   | Envelope<"rescan", Empty> // 무선 큐브를 다시 찾는다. 목록은 sync로 온다
   | Envelope<"padFrame", { cells: string }>
   | Envelope<"padBright", { pct: number }>

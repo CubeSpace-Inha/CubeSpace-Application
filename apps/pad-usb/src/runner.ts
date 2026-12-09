@@ -308,14 +308,14 @@ export function createRunner(
       lastBright = pct;
       toPad(out.bright(pct));
     },
-    // 켬 도안 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
+    // 받은 도안(큐브 이름 글자, 없으면 켬 도안) 흰 깜빡임 2 s: 끝나면 마지막 led로 돌아간다(끝은 다음 F 줄에서 본다).
     // 맡은 도안을 쓰면 안 묶인 큐브(빈 도안)는 깜빡여도 아무것도 안 보인다
-    find(id: string) {
+    find(id: string, glyph?: string[]) {
       if (slotFor(id) === undefined) return;
       // 깜빡임 중에 끊겨도 다음 연결에 기본 얼굴을 복원한다.
       if (!leds.has(id)) leds.set(id, { cubeId: id, glyph: "none", color: "#FFFFFF", blink: false });
       finds.set(id, padMs + FIND_MS);
-      sendLed(id, { cubeId: id, glyph: "on", color: "#FFFFFF", blink: true });
+      sendLed(id, { cubeId: id, glyph: glyph ?? "on", color: "#FFFFFF", blink: true });
       queue.forget(id); // 깜빡임도 led 명령이라 큐브가 장면 0을 지운다: 끝나면 다시 올린다
     },
     resendAll,

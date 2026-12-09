@@ -237,7 +237,15 @@ export type SplitState = { lines: SplitLine[]; owner: Record<WindowId, string> }
 
 // window: id = 창 id 또는 "none"(묶지 않음), title = 창 제목(없으면 앱 이름), sub = 앱 이름, app = 앱 이름(아이콘용)
 // usage: id = `${usage}|${stage}`(전환 목록 한 줄), title = 프리셋 이름, sub = 범위 글("전체 과정" 또는 "기획만" …)
-export type PickerItem = { id: string; title: string; sub: string; app?: string };
+// rect = 창 줄일 때 그 창의 자리(조작 모니터 작업 영역 정규화 [x0, y0, x1, y1]). 목록을 그 창 한가운데에 띄운다.
+// 최소화 창 · 묶지 않음 줄 · 세팅 줄은 없다
+export type PickerItem = {
+  id: string;
+  title: string;
+  sub: string;
+  app?: string;
+  rect?: [number, number, number, number];
+};
 export type Picker = {
   slot: Slot; // 고르는 큐브
   kind: "window" | "usage";

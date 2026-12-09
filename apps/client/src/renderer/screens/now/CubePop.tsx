@@ -9,7 +9,7 @@ import { CubeBattery } from "./CubeBattery";
 import { HeldRows } from "./HeldRows";
 import { PopHeader } from "./PopHeader";
 
-// 큐브를 누르면 뜨는 창(시안 popHtml() 큐브 쪽): 모드 두 줄(누르면 그 모드로), 큐브 찾기 · 프리셋 변경.
+// 큐브를 누르면 뜨는 창(시안 popHtml() 큐브 쪽): 모드 두 줄(누르면 그 모드로), 깜빡이기 · 프리셋 변경.
 // 프리셋 변경은 홈 오른쪽 목록에서 이어진다.
 export function CubePop(p: {
   s: Snapshot;
@@ -36,7 +36,7 @@ export function CubePop(p: {
       <p className="note">줄을 누르면 그 모드로 바뀌어요. 큐브는 창 하나와 프리셋 하나를 따로 기억해요.</p>
       <div className="acts">
         <button type="button" className="btn sm" onClick={p.onFind}>
-          큐브 찾기
+          깜빡이기
         </button>
         <button type="button" className="btn sm ghost" onClick={p.onPresets}>
           프리셋 변경

@@ -3,14 +3,18 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { OK } from "../src/renderer/dev/fixtures";
 
 // 만든 창과 부른 메서드를 적어 두는 가짜 BrowserWindow
-const made: { calls: string[] }[] = [];
+const made: { calls: string[]; bounds: unknown[] }[] = [];
 vi.mock("electron", () => ({
   BrowserWindow: class {
     calls: string[] = [];
+    bounds: unknown[] = [];
     constructor() {
       made.push(this);
     }
     setIgnoreMouseEvents() {}
+    setBounds(b: unknown) {
+      this.bounds.push(b);
+    }
     isDestroyed() {
       return false;
     }
@@ -24,7 +28,12 @@ vi.mock("electron", () => ({
       this.calls.push("destroy");
     }
   },
-  screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1440, height: 900 } }) },
+  screen: {
+    getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1440, height: 900 } }),
+    // 조작 모니터(OK 견본 work = 1920 × 1040)
+    getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1040 } }),
+    screenToDipRect: (_: unknown, r: unknown) => r,
+  },
 }));
 const { PICKER_WINDOW_OPTS, createPickerWindow, pickerShown } = await import("../src/main/pickerWindow");
 
@@ -103,4 +112,45 @@ test("알림 칸이 없는 예전 core의 스냅샷이면 숨긴 채로 둔다",
   const old = { ...OK, picker: null } as Record<string, unknown>;
   delete old["notice"];
   expect(pickerShown(old as never)).toBe(false);
+});
+
+// 창 줄 둘(자리 있음) + 최소화 창(자리 없음) + 묶지 않음
+const items = [
+  { id: "w1", title: "a", sub: "", rect: [0.5, 0, 1, 0.5] as [number, number, number, number] },
+  { id: "w2", title: "b", sub: "", rect: [0, 0, 0.2, 0.2] as [number, number, number, number] },
+  { id: "w4", title: "c", sub: "" },
+  { id: "none", title: "묶지 않음", sub: "" },
+];
+const at = (index: number) => ({
+  ...OK,
+  picker: { slot: 0 as const, kind: "window" as const, items, index, level: 1 as const, until: Date.now() + 1000 },
+});
+
+test("목록은 지금 가리키는 창의 한가운데에 뜬다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(0)); // 가운데 (1440, 260)
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 970, y: 140, width: 940, height: 240 });
+});
+
+test("창이 화면 가장자리에 있으면 목록이 화면 밖으로 나가지 않게 안쪽에 둔다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(1)); // 가운데 (192, 104)
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 0, y: 0, width: 940, height: 240 });
+});
+
+test("자리 없는 줄(최소화 창 · 묶지 않음)로 넘어가면 바로 앞 자리에 그대로 둔다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(0));
+  const n = made[0]!.bounds.length;
+  p.update(at(2));
+  p.update(at(3));
+  expect(made[0]!.bounds.length).toBe(n);
+});
+
+test("자리 없는 줄에서 목록이 열리거나 알림만 뜨면 주 화면 가운데에 둔다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(0));
+  p.update({ ...OK, picker: null });
+  p.update(at(3));
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 250, y: 330, width: 940, height: 240 });
 });
