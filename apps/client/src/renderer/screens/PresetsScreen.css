@@ -151,15 +151,26 @@
 
 /* 대화 칸 */
 .talk {
+  --talk-inset: max(var(--pane-inset), calc((100% - 600px) / 2));
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
+}
+.talk:has(.exs) {
+  align-content: safe center;
+  grid-template-rows: minmax(0, auto) auto;
+}
+.talk:has(> .note) {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.talk > .note {
+  padding: var(--pane-inset) var(--talk-inset) 0;
 }
 .msgs {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 28px clamp(20px, 5cqw, 56px) 20px;
+  padding: var(--pane-inset) var(--talk-inset);
   overflow-y: auto;
   min-height: 0;
 }
@@ -261,7 +272,7 @@
   position: relative;
   display: grid;
   gap: 2px;
-  margin: 0 clamp(20px, 5cqw, 56px) 24px;
+  margin: 0 var(--talk-inset, 24px) var(--pane-inset, 24px);
   padding: 10px 8px 8px 14px;
   max-width: 600px;
   border-radius: 22px;
@@ -511,10 +522,14 @@
 
 .sheet {
   border-left: 1px solid var(--line);
-  padding: 22px 24px 26px;
+  padding: var(--pane-inset);
   display: grid;
   align-content: start;
-  gap: 22px;
+  gap: 24px;
+}
+.sheet:has(> .note:only-child) {
+  place-content: center;
+  text-align: center;
 }
 .sh {
   display: grid;
