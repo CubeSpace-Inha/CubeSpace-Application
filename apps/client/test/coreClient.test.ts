@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import type { AiRun, Snapshot } from "@cubespace/protocol";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
@@ -16,18 +16,24 @@ const old = (): Partial<Snapshot> => {
 };
 
 // 소켓 대신 붙자마자 쓸 수 있는 가짜 연결. 받은 메시지 함수 · 닫힘 함수를 시험이 부른다
+const sent = vi.fn();
 let receive: ((e: { type: string; payload: unknown }) => void) | undefined;
 let close: (() => void) | undefined;
 vi.mock("@cubespace/protocol/pipe", () => ({
   pipePath: () => "core-test",
   connect: () =>
     Promise.resolve({
-      send() {},
+      send: sent,
       onMessage: (fn: typeof receive) => (receive = fn),
       onClose: (fn: typeof close) => (close = fn),
       request: () => Promise.resolve(old()),
     }),
 }));
+beforeEach(() => {
+  receive = undefined;
+  close = undefined;
+  sent.mockClear();
+});
 const { createCoreClient } = await import("../src/main/coreClient");
 
 test("옛 core의 스냅샷에 계정이 없으면 연결 안 됨을, 모니터 작업 영역이 없으면 null을 채워 넘긴다", async () => {
@@ -106,4 +112,21 @@ test("core 연결이 끊기면 onDown 함수를 부른다(끊은 함수는 부�
   close!();
   expect(down).toHaveBeenCalledTimes(1);
   expect(gone).not.toHaveBeenCalled();
+});
+
+test("연결 중 종료해도 연결이 열린 뒤 core에 종료를 전달한다", async () => {
+  const client = createCoreClient("/app", { dataDir: "/d", devSeed: false }, () => {});
+  const stopping = client.shutdown();
+  await vi.waitFor(() => expect(sent).toHaveBeenCalledWith("shutdown", {}));
+  close?.();
+  await stopping;
+});
+
+test("설치 시작은 이전 core에 붙어서 계속 사용하기 전에 종료를 요청한다", async () => {
+  const client = createCoreClient("/app", { dataDir: "/d", devSeed: false, replaceRunning: true }, () => {});
+  await vi.waitFor(() => expect(sent).toHaveBeenCalledWith("shutdown", {}));
+  expect(sent).not.toHaveBeenCalledWith("hello", expect.anything());
+  const stopping = client.shutdown();
+  close?.();
+  await stopping;
 });

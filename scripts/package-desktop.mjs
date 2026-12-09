@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +30,7 @@ const tmp = mkdtempSync(join(tmpdir(), "cubespace-desktop-"));
 const project = join(tmp, "app");
 const resources = join(tmp, "cubespace");
 const output = join(tmp, "package");
-const filename = mac ? "CubeSpace-mac-arm64.dmg" : "CubeSpace-windows-x64.exe";
+const filename = mac ? "CubeSpace-mac-arm64.pkg" : "CubeSpace-windows-x64.exe";
 const client = join(root, "apps/client");
 const pkg = JSON.parse(readFileSync(join(client, "package.json"), "utf8"));
 const copy = (src, dest, options) => cpSync(src, dest, { recursive: true, ...options });
@@ -104,7 +104,7 @@ try {
 
   await build({
     projectDir: project,
-    targets: mac ? Platform.MAC.createTarget("dir", Arch.arm64) : Platform.WINDOWS.createTarget("nsis", Arch.x64),
+    targets: mac ? Platform.MAC.createTarget("pkg", Arch.arm64) : Platform.WINDOWS.createTarget("nsis", Arch.x64),
     publish: "never",
     config: {
       appId: "org.cubespace.desktop",
@@ -115,14 +115,46 @@ try {
       extraResources: [{ from: resources, to: "cubespace" }],
       npmRebuild: false,
       forceCodeSigning: release,
+      afterPack: async ({ appOutDir }) => {
+        if (mac && !release) {
+          run("codesign", [
+            "--force",
+            "--deep",
+            "--sign",
+            "-",
+            "--preserve-metadata=entitlements",
+            join(appOutDir, "CubeSpace.app"),
+          ]);
+        }
+      },
       mac: {
+        extraFiles: [
+          {
+            from: join(root, "scripts/desktop/org.cubespace.desktop.startup.plist"),
+            to: "Library/LaunchAgents/org.cubespace.desktop.startup.plist",
+          },
+        ],
         type: "distribution",
         ...(release ? {} : { identity: null }),
         notarize: release,
         icon: join(client, "resources/icon.png"),
       },
       win: { signExecutable: release, icon: join(client, "resources/icon.png") },
-      nsis: { artifactName: filename, differentialPackage: false },
+      nsis: {
+        artifactName: filename,
+        differentialPackage: false,
+        runAfterFinish: false,
+        include: join(root, "scripts/desktop/installer.nsh"),
+      },
+      pkg: {
+        artifactName: filename,
+        scripts: join(root, "scripts/desktop/macos"),
+        allowAnywhere: false,
+        allowCurrentUserHome: false,
+        isRelocatable: false,
+        mustClose: ["org.cubespace.desktop"],
+        conclusion: join(root, "scripts/desktop/install-complete.txt"),
+      },
     },
   });
 
@@ -131,8 +163,6 @@ try {
   const executable = mac ? join(app, "Contents/MacOS/CubeSpace") : join(output, "win-unpacked/CubeSpace.exe");
   const packed = mac ? join(app, "Contents/Resources/cubespace") : join(output, "win-unpacked/resources/cubespace");
   if (mac) {
-    // 로컬 arm64 실행에는 개발자 인증서 없이도 ad-hoc 서명이 필요하다.
-    if (!release) run("codesign", ["--force", "--deep", "--sign", "-", "--preserve-metadata=entitlements", app]);
     run("codesign", ["--verify", "--deep", "--strict", app]);
     if (release) run("xcrun", ["stapler", "validate", app]);
   }
@@ -150,10 +180,11 @@ try {
     join(root, "packages/protocol/fixtures/win"),
   ]);
   if (mac) {
-    const contents = join(output, "mac-arm64");
-    symlinkSync("/Applications", join(contents, "Applications"));
-    run("hdiutil", ["create", "-volname", "CubeSpace", "-srcfolder", contents, "-format", "UDZO", artifact]);
-    run("hdiutil", ["verify", artifact]);
+    run("pkgutil", ["--payload-files", artifact], { stdio: "ignore" });
+    if (release) {
+      run("pkgutil", ["--check-signature", artifact]);
+      run("xcrun", ["stapler", "validate", artifact]);
+    }
   } else if (release) {
     run(
       "powershell.exe",
