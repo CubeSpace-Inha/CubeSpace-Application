@@ -43,6 +43,10 @@ ol {
   outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent);
   outline-offset: 1px;
 }
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
 /* 장치 몸체의 검정 흐름(SVG 그라디언트 멈춤 색) */
 .s1 {
   stop-color: var(--hw2);

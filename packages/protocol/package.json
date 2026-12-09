@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./cube-led-v1.json": "./src/cube-led-v1.json",
     "./pipe": "./src/pipe.ts"
   },
   "scripts": {

@@ -164,7 +164,7 @@ it("저장한 프리셋이 없어도 새 프리셋과 스킬 아카이브를 열
     within(l)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["새 프리셋", "스킬 아카이브"]);
+  ).toEqual(["새 프리셋", "스킬 아카이브", "AI 템플릿"]);
 });
 
 it("저장한 것은 있는데 사용할 것이 없으면 사용할 묶음 자리에 안내가 선다", async () => {
@@ -265,16 +265,10 @@ it("저장한 작은 작업 프리셋의 칸에는 과정이 하나이고 범위
   expect(within(await pipe()).getAllByRole("button")).toHaveLength(1);
 });
 
-it("CLI에서 선택한 단계만 입력하고 Chat을 다녀와도 기록을 유지한다", async () => {
-  renderPresets("good", "/presets?open=u1");
-  fireEvent.click(await screen.findByRole("button", { name: "CLI" }));
-  const scope = screen.getByRole("combobox", { name: "CLI 실행 범위" });
-  fireEvent.change(scope, { target: { value: "plan" } });
-  fireEvent.click(screen.getByRole("button", { name: "CLI에 바로 넣기" }));
-  const input = screen.getByRole("textbox", { name: "CLI 예시 명령" }) as HTMLInputElement;
-  expect(input.value).toContain("실행 범위: 기획만");
-  fireEvent.submit(input.closest("form")!);
-  fireEvent.click(screen.getByRole("button", { name: "Chat" }));
-  fireEvent.click(screen.getByRole("button", { name: "CLI" }));
-  expect(screen.getByRole("log").textContent).toContain("선택한 프리셋을 입력했어요.");
+it.each(["/presets", "/presets?open=u1"])("%s에서 CLI 전환 없이 바로 대화로 편집한다", async (path) => {
+  renderPresets("good", path);
+  const talk = await screen.findByRole("region", { name: "대화" });
+  expect(within(talk).getByRole("textbox")).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "작업 방식" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "CLI" })).toBeNull();
 });

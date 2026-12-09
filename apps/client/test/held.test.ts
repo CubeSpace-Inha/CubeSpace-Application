@@ -2,13 +2,14 @@ import type { Cube, Snapshot } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import { ICON_ROWS } from "../src/renderer/cube/led";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
+import { blankPic, paint } from "../src/renderer/model/picEdit";
 import { faceOf, heldPreset, heldWindow } from "../src/renderer/model/held";
 
 const s = FIXTURES.good!;
 const cube = (n: string, x: Snapshot = s): Cube => x.cubes.find((c) => c.name === n)!;
 
 it("맡은 창은 제목과 앱 이름이고 제목이 없으면 앱 이름이다", () => {
-  expect(heldWindow(s, cube("A"))).toEqual({ title: "cube-space", sub: "VS Code", icon: "VS Code" });
+  expect(heldWindow(s, cube("A"))).toMatchObject({ title: "cube-space", sub: "VS Code", icon: "VS Code" });
   const t = structuredClone(s);
   t.windows.find((w) => w.id === "w1")!.title = "";
   expect(heldWindow(t, cube("A", t))).toMatchObject({ title: "VS Code", sub: "VS Code" });
@@ -16,7 +17,7 @@ it("맡은 창은 제목과 앱 이름이고 제목이 없으면 앱 이름이�
 });
 
 it("창 모드는 앱 아이콘, AI 모드는 틀 아이콘이다", () => {
-  expect(faceOf(s, cube("A"))).toEqual({ icon: "VS Code", dim: false, brightness: 0.94 });
+  expect(faceOf(s, cube("A"))).toMatchObject({ icon: "VS Code", dim: false, brightness: 0.94 });
   expect(faceOf(s, cube("B"))).toEqual({ icon: "code", dim: false, brightness: 0.94 });
   const t = structuredClone(s);
   cube("B", t).current = 0;
@@ -43,7 +44,7 @@ it("도크에서 맡은 것이 없으면 충전 그림이고 100%면 가득 찬 
 });
 
 it("도크에서도 연결된 큐브의 앱 아이콘은 밝게 보인다", () => {
-  expect(faceOf(s, cube("D"))).toEqual({ icon: "Chrome", dim: false, brightness: 0.73 });
+  expect(faceOf(s, cube("D"))).toMatchObject({ icon: "Chrome", dim: false, brightness: 0.73 });
 });
 
 it("패드 연결이나 무선이 끊기면 어둡게 한다", () => {
@@ -64,4 +65,15 @@ it("지금 프리셋은 current가 가리키는 줄이다", () => {
 
 it("새로 더한 도안 키가 있다", () => {
   for (const k of ["code", "doc", "q", "dot", "chg", "full"]) expect(ICON_ROWS).toHaveProperty(k);
+});
+
+it("창 모드 큐브는 OS가 읽은 그림을 표시하고 앱에 저장한 그림이 있으면 우선한다", () => {
+  const t = structuredClone(s);
+  const c = cube("A", t);
+  const w = t.windows.find((x) => x.id === c.window)!;
+  w.app = "새 프로그램";
+  w.icon = paint(blankPic(), 0, 15, 1);
+  expect(faceOf(t, c)).toMatchObject({ pic: w.icon });
+  t.led.apps[w.app] = paint(blankPic(), 0, 23, 1);
+  expect(faceOf(t, c)).toMatchObject({ pic: t.led.apps[w.app] });
 });

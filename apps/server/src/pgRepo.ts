@@ -1,8 +1,46 @@
-import type { Pool } from "pg";
+import type { Pool, PoolClient } from "pg";
+import appIconsV1 from "../../../packages/protocol/src/app-icons-v1.json";
+import appIconsV2 from "../../../packages/protocol/src/app-icons-v2.json";
+import appIconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
+import cubeLedsV1 from "@cubespace/protocol/cube-led-v1.json";
+import { pgGuides } from "./guideRepo";
 import type { Repo } from "./repo";
 
+function storeAppIconRelease(
+  version: number,
+  catalog: Record<string, { palette: string[]; rows: string; source: string }>,
+) {
+  return async (db: PoolClient) => {
+    const icons = Object.entries(catalog).map(([name, { palette, rows, source }]) => {
+      const pixels = [...rows.replaceAll(" ", "")];
+      const layers = palette.map((rgb, i) => {
+        const bits = pixels.map((cell) => (cell === String(i + 1) ? "1" : "0")).join("");
+        return {
+          rgb,
+          mask: BigInt("0b" + bits)
+            .toString(16)
+            .padStart(16, "0"),
+          level: 255,
+        };
+      });
+      return {
+        id: `app-rgb-v${version}/${name}`,
+        name,
+        source,
+        animation: { loop: false, images: [layers], frames: [[100, 0, 255]] },
+      };
+    });
+    await db.query(
+      `insert into cube_led_archive (id, name, source, animation)
+       select id, name, source, animation from jsonb_to_recordset($1::jsonb)
+       as led(id text, name text, source text, animation jsonb)`,
+      [JSON.stringify(icons)],
+    );
+  };
+}
+
 // 번호는 배열 자리(1부터). 한 번 낸 이전은 고치지 않고 뒤에 덧붙인다
-export const MIGRATIONS: string[] = [
+export const MIGRATIONS: (string | ((db: PoolClient) => Promise<void>))[] = [
   `create table installs (id text primary key, key_hash text not null unique, created_at timestamptz not null);
 create table usage (day date not null, kind text not null, subject text not null, n integer not null default 0, tokens bigint not null default 0, primary key (day, kind, subject));
 create table drafts (plan_id text primary key, install_id text not null references installs(id), prompt_version text not null, library_version text not null, size text not null, frame text not null, skills jsonb not null, purpose text, draft jsonb, created_at timestamptz not null);
@@ -10,6 +48,58 @@ create table feedback (id text primary key, install_id text not null references 
   `create table skill_likes (install_id text not null references installs(id) on delete cascade,
      skill_id text not null, primary key (install_id, skill_id));
    create index skill_likes_by_skill on skill_likes(skill_id);`,
+  async (db) => {
+    await db.query(`create table cube_led_archive (
+      id text primary key, name text not null, source text not null,
+      scene smallint unique, animation jsonb not null
+    )`);
+    await db.query(
+      `insert into cube_led_archive (id, name, source, scene, animation)
+       select id, name, source, scene, animation from jsonb_to_recordset($1::jsonb)
+       as led(id text, name text, source text, scene smallint, animation jsonb)`,
+      [JSON.stringify(cubeLedsV1)],
+    );
+  },
+  async (db) => {
+    const icons = Object.entries(appIconsV1).map(([name, { palette, rows }]) => {
+      const layers = palette.map((rgb, i) => {
+        const mask = rows
+          .split(" ")
+          .map((row) => {
+            const bits = [...row].map((cell) => (cell === String(i + 1) ? "1" : "0")).join("");
+            return Number.parseInt(bits, 2).toString(16).padStart(2, "0");
+          })
+          .join("");
+        return { rgb, mask, level: 255 };
+      });
+      return {
+        id: `app-rgb-v1/${name}`,
+        name,
+        source: "CubeSpace-Application@1b138db7c7a50691426fa68b25a5f0efdac0aa4c",
+        animation: { loop: false, images: [layers], frames: [[100, 0, 255]] },
+      };
+    });
+    await db.query(
+      `insert into cube_led_archive (id, name, source, animation)
+       select id, name, source, animation from jsonb_to_recordset($1::jsonb)
+       as led(id text, name text, source text, animation jsonb)`,
+      [JSON.stringify(icons)],
+    );
+  },
+  `create table guides (
+     id uuid primary key, owner text not null references installs(id) on delete cascade,
+     name text not null, body text not null, published boolean not null default false,
+     source uuid references guides(id) on delete set null, unique (source, owner)
+   );
+   create index guides_by_owner on guides(owner);`,
+  `create table guide_imports (
+     source uuid not null references guides(id) on delete cascade,
+     owner text not null references installs(id) on delete cascade,
+     primary key (source, owner)
+   );
+   insert into guide_imports (source, owner) select source, owner from guides where source is not null;`,
+  storeAppIconRelease(2, appIconsV2),
+  storeAppIconRelease(3, appIconsV3),
 ];
 
 export async function migrate(pool: Pool): Promise<void> {
@@ -18,12 +108,13 @@ export async function migrate(pool: Pool): Promise<void> {
     // 서버 둘이 동시에 켜져도 한 쪽만 적용하게 잠근다
     await db.query("select pg_advisory_lock(7351001)");
     await db.query("create table if not exists migrations (id integer primary key)");
-    for (const [i, sql] of MIGRATIONS.entries()) {
+    for (const [i, migration] of MIGRATIONS.entries()) {
       const id = i + 1;
       if ((await db.query("select 1 from migrations where id = $1", [id])).rowCount) continue;
       await db.query("begin");
       try {
-        await db.query(sql);
+        if (typeof migration === "string") await db.query(migration);
+        else await migration(db);
         await db.query("insert into migrations (id) values ($1)", [id]);
         await db.query("commit");
       } catch (e) {
@@ -39,6 +130,7 @@ export async function migrate(pool: Pool): Promise<void> {
 
 export function pgRepo(pool: Pool): Repo {
   return {
+    guides: (owner, cmd) => pgGuides(pool, owner, cmd),
     async addInstall(id, keyHash, at) {
       await pool.query("insert into installs (id, key_hash, created_at) values ($1, $2, $3)", [
         id,

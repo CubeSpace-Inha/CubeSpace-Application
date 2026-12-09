@@ -4,7 +4,7 @@ import Foundation
 struct WinInfo: Codable, Equatable {
     var hwnd: String; var exe: String; var title: String
     var minimized: Bool; var elevated: Bool; var top: Bool
-    var rect: [Double]; var z: Int; var app: String?
+    var rect: [Double]; var z: Int; var app: String?; var iconRgba: String?
 }
 struct MonitorInfo: Codable, Equatable { var no: Int; var primary: Bool; var work: [Int] }  // work = x, y, 너비, 높이
 struct LayoutItem: Codable, Equatable { var hwnd: String; var rect: [Double] }

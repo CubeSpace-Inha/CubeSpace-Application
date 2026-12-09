@@ -1,4 +1,4 @@
-import { PIC_CODE, picKey, type CoreToPad, type LedPic } from "@cubespace/protocol";
+import { appIconPic, decodePic, PIC_CODE, picKey, type CoreToPad, type LedPic } from "@cubespace/protocol";
 import { expect, it } from "vitest";
 import type { Out } from "../../pad-usb/src/identity";
 import { createRunner } from "../../pad-usb/src/runner";
@@ -15,12 +15,12 @@ const frameLine = (ms: number) => `F,${ms},${Array<number>(77).fill(0).join(",")
 // 그림 올리기 · 지우기 머리 줄의 장면 번호
 const heads = (ls: string[]) => ls.filter((l) => /^(pic|picx),/.test(l)).map((l) => Number(l.split(",")[2]));
 
-// A가 메모장 창을 맡고 패드에 붙는다(처음 본 큐브라 core가 전부 지우기부터 보낸다)
-function seam() {
+// A가 지정한 앱 창을 맡고 패드에 붙는다(처음 본 큐브라 core가 전부 지우기부터 보낸다)
+function seam(app = "그림 없는 앱") {
   const { store, api, pad } = setup();
   seedDev(store);
   store.change((s) => {
-    s.windows = [{ id: "w1", app: "메모장", title: "할 일", owner: "A", status: "linked" }];
+    s.windows = [{ id: "w1", app, title: "할 일", owner: "A", status: "linked" }];
     s.cubes[0]!.window = "w1";
   });
   const lines: string[] = []; // pad-usb → 패드
@@ -94,7 +94,7 @@ function seam() {
 
 it("pad-usb가 스스로 다시 올린 장면 0이 끝내 실패해 led로 돌아가면 core가 다시 보내 큐브와 기록이 맞는다", async () => {
   const t = seam();
-  await t.api.setAppPic("메모장", P);
+  await t.api.setAppPic("그림 없는 앱", P);
   t.flush();
   expect(t.answer()).toEqual([255, 0]);
   expect(t.row(0)).toEqual({ cubeId: A, scene: 0, state: "ok" });
@@ -118,7 +118,7 @@ it("pad-usb가 스스로 다시 올린 장면 0이 끝내 실패해 led로 돌�
 
 it("그림을 받지 못하는 패드: 전부 지우기 · 장면 0이 101 실패로 남아 화면이 알릴 수 있고, led 줄은 계속 나간다", async () => {
   const t = seam();
-  await t.api.setAppPic("메모장", P);
+  await t.api.setAppPic("그림 없는 앱", P);
   await t.api.setScenePic(9, P);
   t.flush();
   t.runner.tick(0);
@@ -142,7 +142,7 @@ it("그림을 받지 못하는 패드: 전부 지우기 · 장면 0이 101 실�
 
 it("모든 큐브에 다시 올리기: 전부 지우기 뒤에 장면 0과 캐릭터 장면을 한 번씩 올리고 core가 장면 0 결과도 적는다", async () => {
   const t = seam();
-  await t.api.setAppPic("메모장", P);
+  await t.api.setAppPic("그림 없는 앱", P);
   await t.api.setScenePic(9, P);
   t.flush();
   expect(t.answer()).toEqual([255, 0, 9]);
@@ -171,4 +171,33 @@ it("core가 다시 켜져도 앞 core가 보낸 올리기의 G가 새 그림의 
   t.feed("G,1,9,3"); // 또 실패
   expect(t.row(9)).toEqual({ cubeId: A, scene: 9, state: "failed", code: 3 });
   expect(t.store.get().cubes[0]!.sentScenes?.[9]).toBeUndefined();
+});
+
+it("Chrome에서 빠르게 탭을 바꾸면 전송 중인 그림 다음에는 최신 그림만 USB로 보낸다", () => {
+  const t = seam("Chrome");
+  expect(t.answer()).toEqual([255, 0]);
+  const switchTab = (site: string) => {
+    t.store.change((s) => {
+      s.windows[0]!.site = site;
+    });
+    t.flush();
+  };
+  switchTab("YouTube");
+  expect(heads(t.fresh())).toEqual([0]);
+  switchTab("Netflix");
+  switchTab("Twitch");
+  expect(heads(t.fresh())).toEqual([]);
+  t.feed("G,1,0,0");
+  const latest = t.fresh();
+  expect(heads(latest)).toEqual([0]);
+  const hex = latest
+    .filter((line) => line.startsWith("Y1"))
+    .map((line) => line.trim().slice(6))
+    .join("");
+  expect(decodePic(Buffer.from(hex, "hex"))).toEqual(appIconPic("Twitch"));
+  expect(t.row(0)?.state).toBe("sending");
+  t.feed("G,1,0,0");
+  expect(t.row(0)?.state).toBe("ok");
+  switchTab("Twitch");
+  expect(t.answer()).toEqual([]);
 });

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import type { CubeSpaceApi, PickerItem, Snapshot } from "@cubespace/protocol";
+import { windowAppPic, type CubeSpaceApi, type PickerItem, type Snapshot } from "@cubespace/protocol";
 import { LedIcon } from "../cube/LedIcon";
-import { ICON_ROWS, toPixels } from "../cube/led";
+import { ICON_ROWS, picPixels, toPixels } from "../cube/led";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { readSaved } from "../hooks/useTheme";
-import { appIcon, cubeLine, NEUTRAL } from "../model/cubeColor";
+import { cubeLine, NEUTRAL } from "../model/cubeColor";
 import { noticeText } from "../model/notice";
 import { CONFIRM_MS, pickerView } from "../model/picker";
 import "./PickerScreen.css";
@@ -15,7 +15,11 @@ const FRAME_ICON: Partial<Record<string, keyof typeof ICON_ROWS>> = { dev: "code
 // 아이콘을 모르는 틀(라이브러리에서 새로 온 틀)과 사라진 프리셋은 기본 틀 아이콘
 function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
   if (i.id === NONE) return null;
-  if (kind === "window") return appIcon(i.app ?? "");
+  if (kind === "window") {
+    const w = s.windows.find((x) => x.id === i.id) ?? { app: i.app ?? "" };
+    const pic = windowAppPic(s.led.apps, w, s.appIconCatalog);
+    return pic ? picPixels(pic) : toPixels(ICON_ROWS.frame);
+  }
   const frame = s.usages.find((u) => u.id === i.id.split("|")[0])?.frame;
   return toPixels(ICON_ROWS[FRAME_ICON[frame ?? ""] ?? "frame"]);
 }

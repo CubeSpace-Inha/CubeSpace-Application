@@ -1,62 +1,38 @@
-import type { CSSProperties, ComponentProps } from "react";
-import { useNavigate, useLocation, useSearchParams } from "react-router";
-import { NavIcon } from "./NavIcon";
+import type { CSSProperties, ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { useTheme } from "../hooks/useTheme";
+import { NAV } from "./nav";
+import { NavIcon } from "./NavIcon";
 import "./Gallery.css";
-const pages = [
-  ["AI 프리셋", "ai", "/presets"],
-  ["LED 설정", "led", "/led"],
-  ["설정", "settings", "/settings"],
-] as const;
-export function TopBar() {
-  const navigate = useNavigate(),
-    { pathname } = useLocation(),
-    { theme, toggle } = useTheme();
-  const [params] = useSearchParams();
-  const home = pathname === "/home" && params.get("view") !== "desk";
-  const action = (label: string, icon: ComponentProps<typeof NavIcon>["name"], click: () => void, selected = false) => (
-    <button
-      key={label}
-      type="button"
-      className="gallery-icon-button"
-      aria-label={label}
-      aria-current={selected ? "page" : undefined}
-      onClick={click}
-    >
-      <NavIcon name={icon} />
-      <span className="gallery-icon-label" aria-hidden="true">
-        {label}
-      </span>
-    </button>
-  );
-  const themeAction = action(theme === "dark" ? "밝게 보기" : "어둡게 보기", theme === "dark" ? "sun" : "moon", toggle);
-  const links = pages.map(([label, icon, path]) => action(label, icon, () => void navigate(path), path === pathname));
+
+export function TopBar({ children }: { children?: ReactNode }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { theme, toggle } = useTheme();
+  const themeLabel = theme === "dark" ? "밝게 보기" : "어둡게 보기";
+  const activeIndex = NAV.findIndex((page) => page.path === pathname);
+
   return (
-    <nav className={home ? "gallery-tools" : "current-nav"} aria-label="화면">
-      {home ? (
-        <>
-          <button type="button" className="gallery-add" onClick={() => void navigate("/settings?group=device")}>
-            <NavIcon name="plus" />
-            장치 추가
+    <header className="current-nav">
+      {children}
+      <nav className="current-nav-group" aria-label="화면" style={{ "--route-index": activeIndex } as CSSProperties}>
+        <span className="current-nav-indicator" aria-hidden="true" />
+        {NAV.map(({ label, icon, path }) => (
+          <button
+            key={path}
+            type="button"
+            className="gallery-icon-button"
+            aria-label={label}
+            aria-current={pathname === path ? "page" : undefined}
+            onClick={() => void navigate(path)}
+          >
+            <NavIcon name={icon} />
           </button>
-          {themeAction}
-          {links}
-        </>
-      ) : (
-        <>
-          {action("홈", "home", () => void navigate("/home"))}
-          <div className="current-nav-tools">
-            {themeAction}
-            <div
-              className="current-nav-group"
-              style={{ "--route-index": pages.findIndex((p) => p[2] === pathname) } as CSSProperties}
-            >
-              <span className="current-nav-indicator" />
-              {links}
-            </div>
-          </div>
-        </>
-      )}
-    </nav>
+        ))}
+      </nav>
+      <button type="button" className="gallery-icon-button" aria-label={themeLabel} title={themeLabel} onClick={toggle}>
+        <NavIcon name={theme === "dark" ? "sun" : "moon"} />
+      </button>
+    </header>
   );
 }

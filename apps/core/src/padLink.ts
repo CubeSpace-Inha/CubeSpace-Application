@@ -137,6 +137,12 @@ export function createPadLink(
       sentFrame = cells;
       padConn.send("padFrame", { cells });
       if (test.led === "off") side.diag?.frameSent();
+      // 현재 상태 알림이 끝난 뒤 최신 그림만 공개한다. 창 위치만 바뀐 경우에도 화면이 갱신된다.
+      queueMicrotask(() => {
+        const latest = store.get();
+        if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
+          store.set({ ...latest, pad: { ...latest.pad, cells } });
+      });
     }
     const pct = s.settings.prefs.padLed;
     if (pct !== sentBright) {
@@ -359,7 +365,7 @@ export function createPadLink(
       switch (e.type) {
         case "hello":
           store.change((s) => {
-            s.pad = { ...s.pad, session: "up", fw: e.payload.fw };
+            s.pad = { ...s.pad, session: "up", fw: e.payload.fw, cells: sentFrame };
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
           clearTimeout(waitBack);
@@ -487,6 +493,7 @@ export function createPadLink(
     store.change((s) => {
       s.pad.session = "lost";
       s.discovered = [];
+      delete s.pad.cells;
       s.pairing = null; // 장치 추가는 멈춘다(등록한 큐브는 남는다)
       s.picker = null; // 고르기는 아무것도 바꾸지 않고 닫는다
       // 살짝 뜬 큐브는 상태만 돌린다. 자리는 끊김 처리대로 그대로 두고, 다시 붙어 식별될 때까지 재인식 대기로 둔다

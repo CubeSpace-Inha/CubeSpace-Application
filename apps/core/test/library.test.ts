@@ -1,7 +1,16 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Usage } from "@cubespace/protocol";
+import {
+  appIconPic,
+  compatible,
+  DEFAULT_FRAMES,
+  parseLibrary,
+  windowAppPic,
+  type Library,
+  type Usage,
+} from "@cubespace/protocol";
+import originalIcons from "../../../packages/protocol/src/app-icons-v1.json";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import serverLibrary from "../../server/library/library.json";
 import { createLibrary, DEFAULT_LIBRARY, LIBRARY_FILE } from "../src/library";
@@ -259,4 +268,42 @@ describe("철회", () => {
     createLibrary({ store, dataDir: dir, url: SERVER, log: () => {} });
     expect(store.get().usages[0]!.flags).toEqual(["revoked"]);
   });
+});
+
+it("DB에서 받은 앱 아이콘을 저장해 오프라인에서도 쓰고 잘못된 판은 버린다", () => {
+  const { store, lib } = setup();
+  const pic = { loop: false, palette: ["#12ABFF"], frames: [{ ms: 100, px: Array(64).fill(1) }] };
+  const next = { ...clone(), version: "icons-v1", appIcons: { Chrome: pic } };
+  expect(lib.offer(next)).toBe(true);
+  expect(store.get().appIconCatalog?.Chrome).toEqual(pic);
+  expect(setup(null).store.get().appIconCatalog?.Chrome).toEqual(pic);
+  expect(lib.offer({ ...next, version: "bad", appIcons: { Chrome: { ...pic, frames: [] } } })).toBe(false);
+  expect(store.get().appIconCatalog?.Chrome).toEqual(pic);
+});
+
+it("이전 서버의 기본 아이콘 캐시는 새 번들을 따르고 개인 그림과 서버에서 편집한 그림은 보존한다", () => {
+  const prior = Object.fromEntries(
+    Object.entries(originalIcons).map(([name, { palette, rows }]) => [
+      name,
+      {
+        loop: false,
+        palette,
+        frames: [{ ms: 100, px: [...rows.replaceAll(" ", "")].map((c) => (c === "." ? 0 : Number(c))) }],
+      },
+    ]),
+  );
+  const updated = Object.keys(prior).filter((name) => JSON.stringify(prior[name]) !== JSON.stringify(appIconPic(name)));
+  expect(updated.length).toBeGreaterThan(0);
+  save({ ...clone(), version: "rgb-v1", appIcons: prior });
+  const { store, lib } = setup(null);
+  expect(store.get().appIconCatalog).toBeUndefined();
+  for (const name of updated) {
+    const window = { app: name };
+    expect(windowAppPic({}, window, store.get().appIconCatalog)).toEqual(appIconPic(name));
+    expect(windowAppPic(prior, window, store.get().appIconCatalog)).toBe(prior[name]);
+  }
+  const name = updated[0]!;
+  const custom = { ...prior[name]!, loop: true };
+  expect(lib.offer({ ...clone(), version: "custom", appIcons: { ...prior, [name]: custom } })).toBe(true);
+  expect(setup(null).store.get().appIconCatalog).toEqual({ [name]: custom });
 });

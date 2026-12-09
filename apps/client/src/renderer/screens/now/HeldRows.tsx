@@ -18,7 +18,7 @@ export function HeldRows({ s, c, onMode }: { s: Snapshot; c: Cube; onMode?: (mod
         const body = (
           <>
             <u>{tag}</u>
-            {held ? <Face icon={held.icon} tiny /> : <span className="nof" />}
+            {held ? <Face icon={held.icon} pic={held.pic} tiny /> : <span className="nof" />}
             <p>
               <b>{held ? held.title : none}</b>
               {held && <span>{held.sub}</span>}

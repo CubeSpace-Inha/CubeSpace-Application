@@ -1,3 +1,4 @@
+import type { Guide, GuideCommand, GuideShelf } from "./guide";
 import type { FeedbackItem, SampleWhy } from "./cloud";
 import type { AiModel, AiRunOptions, PresetSettings } from "./presetSettings";
 import type { LedPic } from "./pic";
@@ -23,6 +24,9 @@ export type CubeSpaceApi = {
   reviseUsage(draft: UsageDraft, messages: PresetMessage[]): Promise<PresetRevision>;
   reviewUsage(draft: UsageDraft, id?: string, version?: number): Promise<PresetReview>;
   saveUsage(draft: UsageDraft, id?: string, reviewToken?: string): Promise<string>; // 프리셋 id. id가 있으면 그 프리셋을 고쳐 판을 올린다. 다른 프리셋과 이름이 같으면 거절
+  guideLibrary(command: GuideCommand): Promise<GuideShelf>;
+  setDefaultGuide(guide: Guide | null): Promise<void>;
+  saveAiTemplate(name: string, draft: UsageDraft): Promise<void>;
   deleteUsage(id: string): Promise<void>; // 큐브 전환 목록에서도 뺀다
   setPresetInRotation(id: string, enabled: boolean, before?: string | null): Promise<void>;
   addCubeSetting(slot: Slot, setting: CubeSetting): Promise<void>; // 이 프리셋과 범위로 기존 배정을 교체한다

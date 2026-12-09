@@ -6,7 +6,7 @@ import type { ApiMethod } from "@cubespace/protocol";
 export const callTimeout = (method: ApiMethod): number =>
   ["draftUsage", "reviseUsage", "reviewUsage"].includes(method)
     ? 210_000
-    : method === "installSkill"
+    : ["installSkill", "guideLibrary", "setDefaultGuide"].includes(method)
       ? 60_000
       : method === "listAiModels" || method === "connectAccount" || method === "disconnectAccount"
         ? 75_000

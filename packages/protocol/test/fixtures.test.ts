@@ -57,6 +57,12 @@ describe("Mac 견본", () => {
   });
 });
 
+it("새 드라이버의 창은 8×8 RGBA를 보내고 옛 창도 읽힌다", () => {
+  const opened = (file: string) => parseEnvelope(readFileSync(join(dir, "win", file), "utf8")).payload;
+  expect(opened("windowOpened.mac.json")).toMatchObject({ iconRgba: expect.stringMatching(/^[0-9a-f]{512}$/i) });
+  expect(opened("windowOpened.json")).not.toHaveProperty("iconRgba");
+});
+
 describe("parseEnvelope", () => {
   it("모양이 틀리면 던진다", () => {
     expect(() => parseEnvelope("[]")).toThrow();

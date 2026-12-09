@@ -255,7 +255,7 @@ describe("padLink", () => {
     vi.useFakeTimers();
     seen = { pic: 0, picClear: 0 };
     acked = { pic: 0, picClear: 0 };
-    r = await rig();
+    r = await rig({ w1: { exe: "drawing.exe" }, w2: { exe: "reader.exe" } });
     // 붙은 A · B · C: 처음이라 모두 지우기와 장면 0(그림 없음)을 보냈다
     expect(news()).toEqual([A, B, C_OFF_PAD].flatMap((id) => [`picClear ${id} 0`, `picClear ${id} 255`]).sort());
     ack();
@@ -270,7 +270,7 @@ describe("padLink", () => {
     expect(m.map((x) => brief(x.type, x))).toEqual([`pic ${A} 0`]);
     expect(m[0]!.pic).toEqual(P);
     r.pad.send("picResult", { cubeId: A, scene: 0, code: 0 });
-    r.store.change((s) => bindWindow(s, s.cubes[0]!, "w1")); // VS Code: 그림 없음
+    r.store.change((s) => bindWindow(s, s.cubes[0]!, "w1")); // 기본 그림이 없는 창
     expect(news()).toEqual([`picClear ${A} 0`]);
     r.pad.send("picResult", { cubeId: A, scene: 0, code: 0 });
     // 올리는 중이어도 지우기는 바로 보낸다(pad-usb가 그 올리기를 버린다)
@@ -290,7 +290,7 @@ describe("padLink", () => {
     ack();
     r.store.change((s) => (s.cubes[0]!.battPct = 50));
     expect(news()).toEqual([]);
-    await r.api.setAppPic("VS Code", P); // A ↔ w1
+    await r.api.setAppPic("drawing", P); // A ↔ w1
     expect(news()).toEqual([`pic ${A} 0`]);
     ack();
     r.pad.send("sync", { cubes: pads({ link: "down" }) });
@@ -327,7 +327,7 @@ describe("padLink", () => {
 
   it("캐릭터 장면 · 장면 0의 실패 보류도 resendScenes면 풀려 다시 보낸다", async () => {
     await r.api.setScenePic(9, P);
-    await r.api.setAppPic("VS Code", Q); // A ↔ w1
+    await r.api.setAppPic("drawing", Q); // A ↔ w1
     expect(news()).toEqual([`pic ${A} 0`, `pic ${A} 9`, `pic ${B} 9`, `pic ${C_OFF_PAD} 9`]);
     ack(PIC_CODE.storeFail);
     r.store.change((s) => (s.cubes[0]!.battPct = 50));
@@ -367,7 +367,7 @@ describe("padLink", () => {
   });
 
   it("기다리지 않던 장면 0 실패가 오면(pad-usb가 스스로 다시 올린 것) 바로 한 번 다시 보낸다", async () => {
-    await r.api.setAppPic("VS Code", P); // A ↔ w1
+    await r.api.setAppPic("drawing", P); // A ↔ w1
     expect(news()).toEqual([`pic ${A} 0`]);
     ack();
     r.pad.send("picResult", { cubeId: A, scene: 0, code: PIC_CODE.storeFail });
@@ -379,7 +379,7 @@ describe("padLink", () => {
   });
 
   it("resendScenes면 떠 있는 장면 0 그림도 전부 지우기 뒤에 다시 올린다", async () => {
-    await r.api.setAppPic("VS Code", P); // A ↔ w1
+    await r.api.setAppPic("drawing", P); // A ↔ w1
     expect(news()).toEqual([`pic ${A} 0`]);
     ack();
     await r.api.resendScenes();

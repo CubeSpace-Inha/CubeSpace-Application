@@ -5,8 +5,7 @@ import { PROMPT_VERSIONS } from "../prompts/index";
 import { claudeLlm } from "./claude";
 import { readConfig } from "./config";
 import { createHandler } from "./handler";
-import { loadLibrary } from "./library";
-import libraryJson from "../library/library.json";
+import { loadSelectedLibrary } from "./selectedLibrary";
 import { serve } from "./node";
 import { migrate, pgRepo } from "./pgRepo";
 
@@ -41,7 +40,7 @@ async function main(): Promise<void> {
   }
   const handler = createHandler({
     repo: pgRepo(pool),
-    library: loadLibrary(libraryJson),
+    library: await loadSelectedLibrary(pool),
     limits: cfg.limits,
     llm: claudeLlm({ apiKey: cfg.anthropicKey, model: cfg.model }),
     prompt: DRAFT_V1,

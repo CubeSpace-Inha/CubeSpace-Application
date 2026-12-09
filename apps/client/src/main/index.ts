@@ -1,8 +1,9 @@
 /// <reference types="electron-vite/node" />
-import { app, BrowserWindow, Menu, screen } from "electron";
+import { app, BrowserWindow, dialog, Menu, screen } from "electron";
 import { join } from "node:path";
 import type { Prefs } from "@cubespace/protocol";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
+import { showBrowserIconGuide } from "./browserIconGuide";
 import { closeAction } from "./closeAction";
 import { createCoreClient } from "./coreClient";
 import { relay } from "./ipc";
@@ -103,7 +104,28 @@ else
       core.shutdown();
       app.quit();
     };
-    createWindow();
-    const { show } = createTray(icon, () => win ?? createWindow(), quit);
+    const mainWindow = createWindow();
+    let guideOpen = false;
+    const openGuide = async (firstRun: boolean) => {
+      if (guideOpen) return;
+      guideOpen = true;
+      try {
+        await showBrowserIconGuide(mainWindow, dataDir, firstRun);
+      } catch {
+        dialog.showErrorBox(
+          "브라우저 확장 설치 안내",
+          "설치 안내를 준비하지 못했어요. 트레이 메뉴에서 다시 시도해 주세요.",
+        );
+      } finally {
+        guideOpen = false;
+      }
+    };
+    mainWindow.once("ready-to-show", () => void openGuide(true));
+    const { show } = createTray(
+      icon,
+      () => win ?? createWindow(),
+      quit,
+      () => void openGuide(false),
+    );
     app.on("second-instance", show);
   });

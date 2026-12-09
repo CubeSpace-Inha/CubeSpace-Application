@@ -11,6 +11,13 @@
   min-height: 0;
   overflow-y: auto;
 }
+.aiv :focus-visible {
+  outline-color: var(--accent-ink);
+}
+.aiv .btn.pri:hover:enabled {
+  background: color-mix(in srgb, var(--accent) 90%, #000);
+  opacity: 1;
+}
 .lib {
   border-right: 1px solid var(--line);
   padding: 18px 12px;
@@ -19,9 +26,38 @@
   gap: 4px;
   background: var(--side);
 }
-.lib .btn {
+.lib .presetCreate {
   justify-content: flex-start;
-  margin: 0 4px 12px;
+  gap: 9px;
+  height: 36px;
+  margin: 0 4px 4px;
+  padding-inline: 12px;
+  border-radius: 9px;
+}
+.presetLibraries {
+  display: grid;
+  gap: 2px;
+  margin-inline: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.presetLibraries button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 550;
+}
+.presetLibraries .ic {
+  color: var(--accent-ink);
+}
+.presetLibraries button:hover {
+  background: var(--accent-t);
+  color: var(--accent-ink);
 }
 .lib h3 {
   padding: 8px 10px 4px;
@@ -66,7 +102,13 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: var(--sunk2);
+  background: var(--accent-t);
+}
+.lib .pitem[aria-current="true"] b {
+  color: var(--accent-ink);
+}
+.lib .pitem[aria-current="true"] small {
+  color: var(--ink2);
 }
 .pitem.un b {
   font-weight: 500;
@@ -946,6 +988,9 @@
 }
 
 @container app (max-width: 1140px) {
+  .aiv > .talk {
+    min-height: 380px;
+  }
   .aiv {
     grid-template-columns: 208px minmax(0, 1fr);
     grid-template-rows: auto;
@@ -971,6 +1016,9 @@
   }
 }
 @container app (max-width: 620px) {
+  .aiv > .talk {
+    min-height: 320px;
+  }
   .load {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1047,4 +1095,217 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.aiv[hidden] {
+  display: none;
+}
+.templateLibrary {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+  background: var(--bg);
+}
+.templateTop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.templateTop h1 {
+  font-size: 21px;
+  line-height: 1.3;
+  margin-inline-end: auto;
+}
+.templateTop .archiveSearchBox {
+  max-width: 320px;
+}
+.templateSpace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.templateLib {
+  min-width: 0;
+  overflow: auto;
+  align-items: start;
+}
+.templateFilter {
+  display: grid;
+  gap: 5px;
+  margin: 8px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.templateFilter select {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+}
+.templateRows section + section {
+  margin-top: 12px;
+}
+.templateRows .pitem {
+  width: 100%;
+}
+.templateRows .pitem:disabled {
+  opacity: 0.65;
+}
+.templatePane,
+.templateIdle {
+  overflow: auto;
+  min-width: 0;
+}
+.templatePage,
+.templateIdle {
+  padding: 24px clamp(20px, 4vw, 52px);
+}
+.templatePage {
+  max-width: 900px;
+  margin-inline: auto;
+}
+.templateBack {
+  margin-bottom: 14px;
+}
+@media (max-width: 680px) {
+  .templateTop {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .templateTop .archiveSearchBox {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .templateSpace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .templateSpace[data-open="false"] > :is(.templatePane, .templateIdle),
+  .templateSpace[data-open="true"] > .templateLib {
+    display: none;
+  }
+  .templateLib {
+    border-right: 0;
+  }
+  .templatePage {
+    padding: 12px 16px 22px;
+  }
+}
+.templateStageHead,
+.guideReaderHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.templateOverview small {
+  color: var(--muted);
+}
+.templateOverview header h3 {
+  margin: 5px 0 8px;
+  font-size: clamp(22px, 2vw, 30px);
+}
+.templateOverview header p,
+.templateOverview li,
+.guideProse {
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+.templateOverview header,
+.templateOverview > section,
+.templateOverview .presetWork {
+  margin-bottom: 18px;
+}
+.templateOverview .pipe {
+  margin: 14px 0 18px;
+}
+.templateOverview ul {
+  list-style: disc;
+  padding-inline-start: 20px;
+}
+.templateStages {
+  display: grid;
+  list-style: none;
+  padding: 0;
+  gap: 12px;
+}
+.templateStages > li {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.templateStageHead {
+  justify-content: start;
+  margin-bottom: 8px;
+}
+.templateStageHead span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: var(--accent-t);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.templateStageHead h5 {
+  font-size: 16px;
+}
+.templateStageHead small {
+  margin-inline-start: auto;
+  flex: none;
+}
+.templateSkillList,
+.templateActions,
+.templateReplace {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.templateSkillList {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.templateSkillList span {
+  background: var(--side);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.templateActions,
+.templateReplace {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.templateReplace p {
+  width: 100%;
+}
+.template-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.template-save label {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 120px;
+}
+.template-save input,
+.presetPurpose textarea {
+  width: 100%;
+}
+.template-save [role="alert"] {
+  width: 100%;
+  color: var(--bad);
 }
