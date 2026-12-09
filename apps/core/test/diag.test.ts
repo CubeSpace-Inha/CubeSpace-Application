@@ -79,19 +79,20 @@ describe("패드 링크 테스트 모드", () => {
     r.link.setTest({ led: "off", sensors: false });
   });
 
-  it("큐브 윗면 테스트는 큐브마다 흰색 켬 도안을 보낸다", () => {
+  it("큐브 윗면 테스트는 큐브마다 8 × 8칸을 모두 흰색으로 켠다", () => {
     r.link.setTest({ led: "cubes", sensors: false });
-    expect(r.pad.sent("led").at(-1)).toMatchObject({ glyph: "on", color: "#FFFFFF", blink: false });
+    expect(r.pad.sent("led").at(-1)).toMatchObject({
+      glyph: Array(8).fill("########"),
+      color: "#FFFFFF",
+      blink: false,
+    });
     r.link.setTest({ led: "off", sensors: false });
     expect(
       r.pad
         .sent("led")
         .filter((l) => (l as { cubeId: string }).cubeId === A)
         .at(-1),
-    ).not.toMatchObject({
-      glyph: "on",
-      color: "#FFFFFF",
-    });
+    ).not.toMatchObject({ glyph: Array(8).fill("########") });
   });
 
   it("센서 테스트를 켜면 패드에 알리고, 받은 값을 진단에 둔다. 끄면 버린다", () => {

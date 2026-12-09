@@ -73,7 +73,7 @@ export type Diag = {
   stats: Record<DiagKey, DiagStat | null>;
   sensors: number[] | null; // 패드 적외선 센서 7 × 11칸(mV, 행 우선). 센서 테스트를 켠 동안만
 };
-// LED 테스트: colors = 패드에 여섯 색 띠, cycle = 패드 전체가 1초마다 색을 바꿈, white = 흰색 숨쉬기, cubes = 큐브 윗면 전체 흰색
+// LED 테스트: colors = 패드에 여섯 색 띠, cycle = 패드 전체가 1초마다 색을 바꿈, white = 흰색 숨쉬기, cubes = 연결된 큐브 윗면 8 × 8칸 전체 흰색
 export type LedTest = "off" | "colors" | "cycle" | "white" | "cubes";
 export type DiagTest = { led: LedTest; sensors: boolean };
 

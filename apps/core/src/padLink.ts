@@ -120,7 +120,7 @@ export function createPadLink(
         padConn.send("error", { cubeId: c.mac4, on });
       }
       const led =
-        test.led === "cubes" ? { cubeId: c.mac4, glyph: "on", color: "#FFFFFF", blink: false } : cubeLed(s, c);
+        test.led === "cubes" ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false } : cubeLed(s, c);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
       sentLed.set(c.mac4, key);
@@ -528,6 +528,9 @@ export function createPadLink(
 
   return { attach, cubes: () => [...known.values()], discovered, tryPair, find, rescan, redraw, setTest };
 }
+
+// 큐브 윗면 LED 테스트: 8 × 8칸을 모두 켠다("on" 도안은 동그라미라 꺼진 칸을 가린다)
+const FULL = Array<string>(8).fill("########");
 
 // LED 테스트 그림(24 × 16, 행 우선). 패드 그림을 쓰지 않는 모드는 null
 // colors = 열 네 칸씩 여섯 색 띠, cycle = 전체가 1초마다 다음 색, white = 흰색 숨쉬기
