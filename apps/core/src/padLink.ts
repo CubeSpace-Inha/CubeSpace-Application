@@ -224,8 +224,11 @@ export function createPadLink(
         if (c.link !== linkWas) levels.delete(c.mac4);
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
         if (p) {
-          c.battPct = p.battPct;
-          c.battLevel = battLevel(p.battPct);
+          // 모르는 값(null)은 지우지 않는다: pad-usb를 다시 켜면 큐브의 다음 B 줄(최대 60 s)까지 모두 null이다(#32)
+          if (p.battPct !== null) {
+            c.battPct = p.battPct;
+            c.battLevel = battLevel(p.battPct);
+          }
           c.docked = p.docked ?? false;
           c.charging = p.charging ?? false;
         }
