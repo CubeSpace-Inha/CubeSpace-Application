@@ -30,6 +30,28 @@ const cubeButton = async (name: string) =>
   });
 const dialog = () => screen.getByRole("dialog", { name: "장치 정보" });
 
+it("화면 하단 큐브의 정보 창은 위에 열리고 스크롤하면 큐브 자리를 다시 따른다", async () => {
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi(FIXTURES.good!).api} />
+    </MemoryRouter>,
+  );
+  const cube = await screen.findByRole("button", { name: /^큐브 F,/ });
+  const bounds = new DOMRect(0, 0, 1100, 560);
+  vi.spyOn(cube.closest(".app")!, "getBoundingClientRect").mockReturnValue(bounds);
+  vi.spyOn(cube.closest(".home")!, "getBoundingClientRect").mockReturnValue(bounds);
+  const anchor = vi.spyOn(cube, "getBoundingClientRect").mockReturnValue(new DOMRect(600, 340, 100, 160));
+  using height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get");
+  height.mockReturnValue(264);
+  fireEvent.click(cube);
+  expect(dialog().style.top).toBe("66px");
+  expect(dialog().dataset.side).toBe("above");
+  anchor.mockReturnValue(new DOMRect(600, 40, 100, 160));
+  fireEvent.scroll(cube.closest(".view")!);
+  expect(dialog().style.top).toBe("210px");
+  expect(dialog().dataset.side).toBe("below");
+});
+
 it("큐브를 누르면 모드 두 줄과 배정된 프리셋이 뜬다", async () => {
   renderNow("good");
   fireEvent.click(await cubeButton("B"));

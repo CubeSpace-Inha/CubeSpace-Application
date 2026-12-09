@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
+  addAiTemplate,
+  guideApi,
   buildStages,
   checkFeedback,
   cleanPlan,
   checkPic,
+  withAppPic,
   draftFrom,
   draftFromSample,
   PURPOSE_MAX,
@@ -60,7 +63,8 @@ export type Side = {
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
-  cloud: Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
+  cloud: Partial<Pick<Cloud, "guideLibrary">> &
+    Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
   library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
 };
 
@@ -120,7 +124,14 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     let res: DraftRes;
     try {
       res = await side.cloud.draft(
-        { purpose: p, size, customStages: true, log, consent: log && side.cloud.share() },
+        {
+          purpose: p,
+          size,
+          customStages: true,
+          log,
+          consent: log && side.cloud.share(),
+          defaultGuide: store.get().defaultGuide?.body,
+        },
         until,
       );
     } catch (e) {
@@ -198,6 +209,18 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       },
       generateDraft,
     ),
+    ...guideApi(
+      (command) => side.cloud.guideLibrary?.(command) ?? Promise.reject(new Error("지침 서버에 연결해 주세요.")),
+      () => store.get().defaultGuide,
+      (guide) =>
+        store.change((s) => {
+          if (guide) s.defaultGuide = guide;
+          else delete s.defaultGuide;
+        }),
+    ),
+    async saveAiTemplate(name, draft) {
+      store.change((s) => addAiTemplate(s, name, draft));
+    },
     deleteUsage: (id) =>
       done(() =>
         store.change((s) => {
@@ -262,7 +285,11 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     setAppPic(app, pic) {
       if (!app.trim()) return Promise.reject(new Error("앱 이름이 비어 있음"));
       if (pic !== null && !checkPic(pic)) return Promise.reject(new Error("그림 모양이 틀림"));
-      return done(() => store.change((s) => setPic(s.led.apps, app, pic)));
+      return done(() =>
+        store.change((s) => {
+          s.led.apps = withAppPic(s.led.apps, app, pic);
+        }),
+      );
     },
     // 큐브가 뭘 갖고 있는지 모르는 상태로 돌려 core가 전부 지우고 다시 올리게 한다.
     // 실패 표시도 지운다: picSync는 표시가 남은 동안만 실패를 보류하므로 이미 모름인 큐브의 전부 지우기도 다시 간다

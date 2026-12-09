@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ICON_ROWS, REG_ICONS, type AiRun, type LedPic, type Snapshot, type WinInfo } from "@cubespace/protocol";
+import {
+  appIconPic,
+  ICON_ROWS,
+  REG_ICONS,
+  type AiRun,
+  type LedPic,
+  type Snapshot,
+  type WinInfo,
+} from "@cubespace/protocol";
 import { cubeLed, padCells, scene0For } from "../src/display";
 import { NONE } from "../src/picker";
 import { A, rig } from "./rig";
@@ -223,10 +231,10 @@ describe("scene0For", () => {
       fn(s);
     });
 
-  it("창 모드: 맡은 창의 앱에 사용자 그림이 있으면 그 그림, 없거나 안 묶였으면 null", () => {
+  it("창 모드: 사용자 그림을 우선하고 기본 컬러 도안은 묶인 창에만 보낸다", () => {
     const s = snap((x) => (x.led.apps["VS Code"] = P)); // A ↔ w1(VS Code)
     expect(scene0For(s, s.cubes[0]!)).toEqual(P);
-    expect(scene0For(s, s.cubes[1]!)).toBeNull(); // B ↔ w2(Chrome), 그림 없음
+    expect(scene0For(s, s.cubes[1]!)).toEqual(appIconPic("Chrome"));
     expect(scene0For(s, s.cubes[2]!)).toBeNull(); // C 안 묶임
     const t = snap((x) => (x.windows.find((w) => w.id === "w1")!.app = "toString"));
     expect(scene0For(t, t.cubes[0]!)).toBeNull(); // 객체 속성 이름과 같은 앱이라도 그림으로 읽지 않는다
@@ -289,6 +297,7 @@ describe("보내기", () => {
     over.w1 = { rect: [0, 0, 0.5, 1] };
     await vi.advanceTimersByTimeAsync(300);
     expect(frames()).toHaveLength(n + 1);
+    expect(frames().at(-1)).toEqual({ cells: r.store.get().pad.cells });
     await vi.advanceTimersByTimeAsync(1000);
     expect(frames()).toHaveLength(n + 1); // 같은 자리면 더 안 보낸다
   });

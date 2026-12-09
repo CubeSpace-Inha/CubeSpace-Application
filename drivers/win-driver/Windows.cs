@@ -1,9 +1,11 @@
 using System.Text;
+using System.Text.Json.Serialization;
 using static WinDriver.Native;
 
 namespace WinDriver;
 
-public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized, bool Elevated, bool Top, double[] Rect, int Z);
+public sealed record WinInfo(string Hwnd, string Exe, string Title, bool Minimized, bool Elevated, bool Top, double[] Rect, int Z,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? IconRgba = null);
 public sealed record MonitorInfo(int No, bool Primary, int[] Work);
 
 // 창 · 모니터 목록. 사용자가 옮길 만한 창만 고른다.
@@ -38,10 +40,11 @@ internal static class Windows
 
     public static WinInfo Info(IntPtr hwnd, RECT work, int z)
     {
-        var exe = ExeOf(hwnd);
+        var path = ExePath(hwnd);
+        var exe = Path.GetFileName(path).ToLowerInvariant();
         bool top = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
         // 프로세스를 못 열면(exe가 "") 관리자 권한 창으로 본다
-        return new(hwnd.ToInt64().ToString(), exe, Title(hwnd), IsIconic(hwnd), exe == "", top, NormRect(hwnd, work), z);
+        return new(hwnd.ToInt64().ToString(), exe, Title(hwnd), IsIconic(hwnd), exe == "", top, NormRect(hwnd, work), z, AppIcons.Read(path));
     }
 
     // 주 모니터 작업 영역. 못 찾으면 0 크기라 NormRect가 0~1 전체로 돌려준다
@@ -85,8 +88,8 @@ internal static class Windows
         return sb.ToString();
     }
 
-    // 실행 파일 이름(소문자). 관리자 권한 프로세스 등 못 읽으면 ""
-    static string ExeOf(IntPtr hwnd)
+    // 경로는 이 프로세스 안에서만 아이콘을 찾는 데 쓴다. 관리자 권한 등으로 못 읽으면 ""
+    static string ExePath(IntPtr hwnd)
     {
         GetWindowThreadProcessId(hwnd, out uint pid);
         var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
@@ -95,7 +98,7 @@ internal static class Windows
         {
             var sb = new StringBuilder(1024);
             int size = sb.Capacity;
-            return QueryFullProcessImageName(h, 0, sb, ref size) ? Path.GetFileName(sb.ToString()).ToLowerInvariant() : "";
+            return QueryFullProcessImageName(h, 0, sb, ref size) ? sb.ToString() : "";
         }
         finally { CloseHandle(h); }
     }

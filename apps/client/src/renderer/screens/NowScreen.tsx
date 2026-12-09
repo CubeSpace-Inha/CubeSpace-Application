@@ -4,7 +4,7 @@ import type { Cube, CubeMode } from "@cubespace/protocol";
 import type { LayoutContext } from "../layout/AppLayout";
 import { usePresetDrag } from "../hooks/usePresetDrag";
 import { dropCalls } from "../model/dragDrop";
-import { cubeView, verdict } from "../model/devices";
+import { cubeView } from "../model/devices";
 import { errText } from "../model/errText";
 import { presetGroups } from "../model/presets";
 import { zones } from "../model/zones";
@@ -20,7 +20,6 @@ import { PresetHover } from "./now/PresetHover";
 import { Rail } from "./now/Rail";
 import { Verdict } from "./now/Verdict";
 import { DeviceGallery } from "./now/DeviceGallery";
-import { TopBar } from "../layout/TopBar";
 import { NavIcon } from "../layout/NavIcon";
 import "./NowScreen.css";
 
@@ -48,6 +47,7 @@ export function NowScreen() {
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
   const [targetMac, setTargetMac] = useState<string | null>(null);
   const target = s.cubes.find((c) => c.mac4 === targetMac);
+  const presetsCollapsed = !desk && collapsed && !target;
   const pop = open?.key ?? null;
   const [hov, setHov] = useState<HTMLElement | null>(null);
   const [hot, setHot] = useState(""); // 밝힐 큐브 이름들(띄어쓰기로 잇는다)
@@ -185,39 +185,31 @@ export function NowScreen() {
         onBlur={blur}
         onClick={click}
       >
-        <div className={desk ? (play ? "home play" : "home") : "gallery-head"}>
-          <Verdict
-            v={verdict(s)}
-            onRegister={() => navigate({ pathname: "/settings", search: "?group=device" })}
-            onAccess={() => void shell?.openAccess().catch((e: unknown) => toast(errText(e)))}
-          />
-          {desk ? (
-            <>
-              <Rail s={s} views={views} zs={zs} />
-              <Desk s={s} views={views} zs={zs} />
-            </>
-          ) : (
-            <TopBar />
-          )}
-        </div>
-        <div className={desk ? "desk-sidebar" : `gallery-layout ${collapsed && !target ? "is-collapsed" : ""}`}>
-          {!desk && <DeviceGallery s={s} />}
+        {desk && (
+          <div className={play ? "home play" : "home"}>
+            <Verdict snapshot={s} shell={shell} toast={toast} />
+            <Rail s={s} views={views} zs={zs} />
+            <Desk s={s} views={views} zs={zs} />
+          </div>
+        )}
+        <div className={desk ? "desk-sidebar" : `gallery-layout ${presetsCollapsed ? "is-collapsed" : ""}`}>
+          {!desk && <DeviceGallery s={s} onAdd={() => void navigate("/settings?group=device")} />}
           <div className={desk ? undefined : "preset-shell"}>
             {!desk && (
               <button
                 type="button"
                 className="preset-toggle"
-                aria-expanded={!collapsed || !!target}
+                aria-expanded={!presetsCollapsed}
                 aria-controls="home-presets"
-                aria-label={collapsed && !target ? "프리셋 펼치기" : "프리셋 접기"}
+                aria-label={presetsCollapsed ? "프리셋 펼치기" : "프리셋 접기"}
                 disabled={!!target}
-                onClick={() => setCollapsed(!collapsed)}
+                onClick={() => setCollapsed((value) => !value)}
               >
                 <span>프리셋</span>
                 <NavIcon name="panel" />
               </button>
             )}
-            <div id="home-presets" hidden={!desk && collapsed && !target}>
+            <div id="home-presets" inert={presetsCollapsed} aria-hidden={presetsCollapsed || undefined}>
               <PresetBar
                 s={s}
                 drag={drag}

@@ -23,7 +23,7 @@ export function PairBox({ s, api, toast }: GroupProps) {
       {(canStart || phase === "place") && (
         <div className="acts">
           {canStart ? (
-            <button type="button" className="btn pri sm" onClick={start}>
+            <button type="button" className="btn pri sm pairStart" onClick={start}>
               큐브 등록 시작
             </button>
           ) : (

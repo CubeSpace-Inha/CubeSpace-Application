@@ -1,0 +1,142 @@
+.templateSections {
+  flex-shrink: 0;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.templateSections .seg button[aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+.templateSections .seg button[aria-pressed="true"]::before {
+  background: color-mix(in srgb, var(--accent) 10%, var(--raise));
+}
+.guidePanel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.guideLibrary {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.guideFallback,
+.guideEditorMeta,
+.guideActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.guideEditorMeta {
+  justify-content: space-between;
+}
+.guideEditorMeta,
+.guideDetailHead small,
+.guideComposerNote {
+  font-size: 12px;
+  color: var(--muted);
+}
+.guideHint,
+.guideLoad,
+.guideNotice {
+  color: var(--muted);
+  font-size: 13px;
+}
+.guideLoad {
+  padding: 20px;
+}
+.guideDetailHead h3 {
+  font-size: clamp(22px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+.guideMarkdown,
+.guideEditor textarea {
+  font-family: ui-monospace, monospace;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.guideMarkdown {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--side);
+  max-height: 35dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.guideHint,
+.guideComposerNote {
+  margin-bottom: 9px;
+}
+.guideComposerNote {
+  overflow-wrap: anywhere;
+}
+.guideNotice:not(:empty),
+.guideFallback,
+.guideError {
+  margin-top: 12px;
+}
+.guideError,
+.guideLoad [role="alert"] {
+  color: var(--bad);
+}
+.guideEditor,
+.guideEditor label {
+  display: grid;
+  gap: 8px;
+}
+.guideEditor label {
+  font-size: 13px;
+  font-weight: 650;
+}
+.guideEditor .tin {
+  min-width: 0;
+  width: 100%;
+  font-weight: 400;
+}
+.guideEditor textarea {
+  resize: vertical;
+  min-height: 90px;
+  max-height: 44dvh;
+}
+.guideEditorMeta {
+  margin-bottom: 8px;
+}
+@media (max-width: 720px) {
+  .templateSections {
+    padding: 8px 14px;
+  }
+}
+.guideReader {
+  margin: 18px 0;
+  padding: clamp(16px, 2vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.guideReaderHead {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.guideProse {
+  overflow-wrap: anywhere;
+}
+.guideProse p + p {
+  margin-top: 8px;
+}
+.guideProse h5 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+}
+.guideProse pre {
+  margin-block: 10px;
+  padding: 12px;
+  background: var(--side);
+  white-space: pre-wrap;
+}
+.guideReader > .guideMarkdown {
+  max-height: none;
+  margin: 0;
+}

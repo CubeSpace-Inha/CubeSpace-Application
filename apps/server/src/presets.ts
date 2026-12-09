@@ -1,5 +1,6 @@
 import Ajv from "ajv";
 import {
+  isGuideBody,
   NAME_MAX,
   PURPOSE_MAX,
   PRIORITY_MAX,
@@ -38,10 +39,12 @@ const common = {
   skills: arr(obj({ id, name: str(500), desc: { type: "string", maxLength: 2000 }, access }), 200),
 };
 const message = obj({ who: { enum: ["a", "u"] }, text: str(2000), stageKey: id }, ["who", "text"]);
+const request = (properties: Record<string, object>) =>
+  obj({ ...properties, defaultGuide: { type: "string" } }, Object.keys(properties));
 const reviseInput = validator.compile(
-  obj({ ...common, messages: arr(message, 40, 1), autoSkills: { type: "boolean" }, readOnly: { type: "boolean" } }),
+  request({ ...common, messages: arr(message, 40, 1), autoSkills: { type: "boolean" }, readOnly: { type: "boolean" } }),
 );
-const reviewInput = validator.compile(obj(common));
+const reviewInput = validator.compile(request(common));
 const reviseOutput = validator.compile(revision);
 const reviewOutput = validator.compile(review);
 
@@ -50,13 +53,14 @@ export async function postPreset(d: Deps, route: "revisions" | "reviews", body: 
   if (!install) return fail(401, "auth");
   const editing = route === "revisions";
   if (!(editing ? reviseInput : reviewInput)(body)) return fail(400, "bad");
+  const options = body as ReviseReq;
+  if (options.defaultGuide !== undefined && !isGuideBody(options.defaultGuide)) return fail(400, "bad");
   const day = dayOf(ctx.now);
   if (
     (await d.repo.count(day, "llm", "all")).tokens >= d.limits.llmTokensPerDay ||
     !(await d.repo.take(day, "revisionKey", install, d.limits.revisionsPerKeyDay))
   )
     return fail(429, "limit");
-  const options = body as ReviseReq;
   const instructions = editing
     ? [
         reviseRules,

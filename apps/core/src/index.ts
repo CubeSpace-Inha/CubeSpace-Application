@@ -22,6 +22,7 @@ import { seedDev, seedUsages } from "./seed";
 import { serveClients } from "./server";
 import { createStore } from "./store";
 import { supervise } from "./supervisor";
+import { startBrowserIcons } from "./browserIcons";
 import { createWinLink } from "./winLink";
 
 // core 시작점. 쓰는 법: core [--win <WinDriver.exe>] [--pad <패드 프로그램>] [--data <폴더>] [--cloud-config <HTTPS 주소 파일>] [--codex <Codex 실행 파일>] [--dev-seed]
@@ -110,7 +111,7 @@ async function main() {
           }
         }
       : undefined,
-    assistant: createPresetAssistant(cloud),
+    assistant: createPresetAssistant(cloud, () => store.get().defaultGuide?.body),
     discovered: (cubes) => pad.discovered(cubes),
     rescan: () => pad.rescan(),
     tryPair: () => pad.tryPair(),
@@ -136,7 +137,9 @@ async function main() {
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry() });
-  const win = createWinLink(store, log);
+  const win = createWinLink(store, log, {
+    resolveTab: (app, title, windows) => browserIcons.resolve(app, title, windows),
+  });
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => win.command(h, "minOnly"));
   attachNotices(store);
@@ -145,6 +148,7 @@ async function main() {
   let children: { stop(): void }[] = [];
   const shutdown = () => {
     log("종료");
+    browserIcons.stop();
     cloud.stop();
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
@@ -166,6 +170,7 @@ async function main() {
   // 하나만 도는 게 확인된 뒤에 Codex · 하위 프로그램을 띄운다(물러나는 core는 띄우지 않는다)
   void account?.refresh();
   void skills?.update(); // 공유 저장 폴더의 스킬 사본도 물러나는 core는 건드리지 않는다
+  const browserIcons = startBrowserIcons(() => win.refreshIcons());
   cloud.start();
   children = [
     supervise({

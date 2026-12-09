@@ -117,8 +117,18 @@ it("값만 보이는 줄은 값을 적는다", async () => {
   expect(await rowValue("묶지 않을 앱")).toBe("0개");
   group("장치");
   expect(await rowValue("배터리 경고 기준")).toBe("30%");
-  group("앱");
-  expect(await rowValue("언어")).toBe("한국어");
+});
+
+it("장치에서 연결된 큐브 수를 표시하고 패드 연결이 끊기면 상태를 바꾼다", async () => {
+  const t = renderSettings("three", "/settings?group=device");
+  expect(await rowValue("연결된 큐브")).toBe("6 / 6개");
+  const next = structuredClone(FIXTURES.three!);
+  next.cubes[0]!.link = "down";
+  next.cubes[0]!.downReason = "dock";
+  act(() => t.push(next));
+  expect(await rowValue("연결된 큐브")).toBe("5 / 6개");
+  act(() => t.push(FIXTURES.usb!));
+  expect(await rowValue("연결된 큐브")).toBe("패드 연결 끊김");
 });
 
 it("장치에서 연결된 큐브 수를 표시하고 패드 연결이 끊기면 상태를 바꾼다", async () => {

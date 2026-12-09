@@ -97,6 +97,7 @@ const win = (id: string, app: string, title: string, owner: string | null = null
 // 견본 상태: 시안 app-screens.html의 견본 그대로. 패드 위 A(창) · B(AI) · C(창), 도크 D(충전 중) · E(다 참), 책상 위 F.
 // 전환 목록은 core 개발 견본(seed.ts)과 같다. 장치 없이 화면을 그릴 때와 테스트에 쓴다.
 export const OK: Snapshot = {
+  aiTemplates: [],
   pad: { session: "up", fw: "a1b2c3d4", badSensors: [] },
   notices: [],
   cubes: [

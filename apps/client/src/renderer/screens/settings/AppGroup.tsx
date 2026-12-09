@@ -27,7 +27,6 @@ export function AppGroup({ s, api, fail }: GroupProps) {
           onChange={choose}
         />
       </Row>
-      <Row title="언어" value="한국어" />
       <h3>시작과 종료</h3>
       <Row title="PC를 켤 때 함께 시작">{pref("PC를 켤 때 함께 시작", "autoStart")}</Row>
       <Row title="창을 닫아도 트레이에 남기" desc="고르기 바와 알림은 계속 떠요">

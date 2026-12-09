@@ -13,6 +13,7 @@ import { SizePick } from "./SizePick";
 // 글 상자 아래 줄에는 작업 크기 고르기와 보내기가 있다. 크기는 초안이 생기거나 저장한 프리셋을 열면 잠긴다.
 export function Talk({
   cloudOn,
+  defaultGuideName,
   frames,
   state,
   saved,
@@ -23,6 +24,7 @@ export function Talk({
   onStage,
 }: {
   cloudOn: boolean;
+  defaultGuideName?: string;
   frames: FrameInfo[];
   state: DraftState;
   saved: Usage | null;
@@ -108,6 +110,7 @@ export function Talk({
       </div>
       {(saved || draftMode) && (
         <div className="composer">
+          {defaultGuideName && !refining && <p className="guideComposerNote">기본 지침 적용 중 · {defaultGuideName}</p>}
           <textarea
             ref={area}
             rows={2}

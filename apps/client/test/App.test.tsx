@@ -19,22 +19,49 @@ function renderAt(path: string) {
 it("메뉴에 네 화면이 순서대로 있고 AI와 설정을 누르면 해당 화면이 열린다", async () => {
   renderAt("/home");
   const nav = await screen.findByRole("navigation", { name: "화면" });
-  expect(
-    within(nav)
-      .getAllByRole("button")
-      .map((b) => b.textContent),
-  ).toEqual(["장치 추가", expect.stringMatching(/보기$/), "AI 프리셋", "LED 설정", "설정"]);
+  const header = screen.getByRole("banner");
+  expect(header.contains(nav)).toBe(true);
+  expect(await within(header).findByRole("heading", { level: 2 })).toBeTruthy();
+  const items = within(nav).getAllByRole("button");
+  expect(items.map((button) => button.getAttribute("aria-label"))).toEqual(["홈", "AI 프리셋", "LED 설정", "설정"]);
+  expect(items.every((button) => button.textContent === "")).toBe(true);
+  const theme = within(header).getByRole("button", { name: /보기$/ });
+  expect(header.lastElementChild).toBe(theme);
+  expect(within(nav).getByRole("button", { name: "홈", current: "page" })).toBeTruthy();
   fireEvent.click(within(nav).getByRole("button", { name: "AI 프리셋" }));
   expect(screen.getByRole("heading", { level: 1, name: "프리셋" })).toBeTruthy();
+  expect(within(nav).getByRole("button", { name: "AI 프리셋", current: "page" })).toBeTruthy();
   const settings = screen.getByRole("button", { name: "설정" });
   fireEvent.click(settings);
   expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
   expect(settings.getAttribute("aria-current")).toBe("page");
+  fireEvent.click(within(nav).getByRole("button", { name: "홈" }));
+  expect(screen.getByRole("heading", { level: 1, name: "지금" })).toBeTruthy();
+  expect(within(nav).getByRole("button", { name: "홈", current: "page" })).toBeTruthy();
 });
 
 it("모르는 경로는 지금 화면으로 간다", async () => {
   renderAt("/windows");
   expect(await screen.findByRole("heading", { level: 1, name: "지금" })).toBeTruthy();
+});
+
+it("홈 패드는 받은 LED 그림을 갱신하고 USB가 끊기면 불을 끈다", async () => {
+  const fake = createFakeApi();
+  const s = await fake.api.getSnapshot();
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={fake.api} />
+    </MemoryRouter>,
+  );
+  const pad = await screen.findByRole("button", { name: "패드, USB 연결됨" });
+  const lights = () => pad.querySelectorAll(".pad-led-layer g path");
+  expect(lights().length).toBeGreaterThan(0);
+  const cells = ".".repeat(383) + "r";
+  act(() => fake.push({ ...s, pad: { ...s.pad, cells } }));
+  expect(lights()).toHaveLength(1);
+  expect(lights()[0]?.getAttribute("fill")).toBe("#ff383c");
+  act(() => fake.push({ ...s, pad: { ...s.pad, cells, session: "lost" } }));
+  expect(lights()).toHaveLength(0);
 });
 
 it("지금이 아닌 화면에는 작은 연결 표시가 있고 누르면 지금으로 간다", async () => {

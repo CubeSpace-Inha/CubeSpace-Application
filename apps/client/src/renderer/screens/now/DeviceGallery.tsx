@@ -1,9 +1,11 @@
 import { useContext } from "react";
+import { NavIcon } from "../../layout/NavIcon";
 import type { Snapshot } from "@cubespace/protocol";
 import { cubeView } from "../../model/devices";
 import { heldPreset, heldWindow } from "../../model/held";
 import { cubeLabel } from "./cubeLabel";
 import { CubeLeds } from "./CubeLeds";
+import { PadLeds } from "./PadLeds";
 import { CubeBattery } from "./CubeBattery";
 import { NowUi } from "./NowUi";
 import pad from "../../assets/devices/pad.webp";
@@ -12,7 +14,7 @@ import two from "../../assets/devices/cube-02.webp";
 import three from "../../assets/devices/cube-03.webp";
 import four from "../../assets/devices/cube-04.webp";
 const images = [one, two, three, four];
-export function DeviceGallery({ s }: { s: Snapshot }) {
+export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) {
   const ui = useContext(NowUi),
     ready = s.pad.session === "up";
   return (
@@ -29,6 +31,7 @@ export function DeviceGallery({ s }: { s: Snapshot }) {
             <span className="device-art">
               <span className={`device-model device-pad ${ready ? "" : "dim"}`}>
                 <img src={pad} alt="" draggable={false} />
+                <PadLeds snapshot={s} />
               </span>
             </span>
             <span className="device-name">Pad</span>
@@ -104,6 +107,10 @@ export function DeviceGallery({ s }: { s: Snapshot }) {
           );
         })}
       </div>
+      <button type="button" className="gallery-add" onClick={onAdd}>
+        <NavIcon name="plus" />
+        장치 추가
+      </button>
     </div>
   );
 }

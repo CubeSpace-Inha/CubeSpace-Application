@@ -332,3 +332,43 @@
     margin-right: 0;
   }
 }
+
+.ledFilters {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 14px;
+}
+.ledFilters input,
+.ledFilters select {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raise);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.ledFilters input {
+  flex: 1;
+}
+.ledFilters :focus-visible,
+.ledEmpty button:focus-visible,
+.ledReplay:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ledReplay,
+.ledEmpty button {
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 12px;
+}
+.ledEmpty {
+  padding: 20px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.ledEmpty button {
+  margin-top: 8px;
+}

@@ -182,6 +182,17 @@ describe("초안과 클라우드", () => {
     expect(calls.sync).toHaveLength(0);
   });
 
+  it("초안 요청에는 현재 기본 지침의 본문만 담는다", async () => {
+    const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
+    const r = await make(cloud);
+    r.store.change((s) => {
+      s.defaultGuide = { id: "private-id", name: "private-name", body: "# 지침" };
+    });
+    await r.api.draftUsage("서버 초안", "big");
+    expect(calls.draft[0]!.req).toMatchObject({ purpose: "서버 초안", defaultGuide: "# 지침" });
+    expect(JSON.stringify(calls.draft[0]!.req)).not.toContain("private-");
+  });
+
   it("draftUsage는 cloud.draft와 syncLibrary에 같은 until(시작 + 90초)을 넘긴다", async () => {
     const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId), "v2")) });
     const r = await make(cloud);

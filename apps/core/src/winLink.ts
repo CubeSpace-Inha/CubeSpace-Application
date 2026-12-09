@@ -15,6 +15,7 @@ import {
   WIN_ERR_NOID,
 } from "@cubespace/protocol";
 import { SELF_EXES, appOf } from "./apps";
+import { createWindowIcons, type ResolveTab } from "./windowIcons";
 import { notify } from "./notice";
 import { prune } from "./picker";
 import { hasCurrentSplit, relayout, type Store } from "./store";
@@ -23,7 +24,11 @@ const POLL_MS = 250;
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
-export function createWinLink(store: Store, log: (m: string) => void = () => {}, opts: { slowMs?: number } = {}) {
+export function createWinLink(
+  store: Store,
+  log: (m: string) => void = () => {},
+  opts: { slowMs?: number; resolveTab?: ResolveTab } = {},
+) {
   const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
   let ready = false; // 새 연결의 창 목록을 확인한 뒤에만 배치를 보낸다
@@ -34,6 +39,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
   let monitors: MonitorInfo[] = []; // 마지막으로 받은 모니터 목록(고른 모니터의 작업 영역을 스냅샷에 싣는다)
   const workOf = (no: number) => monitors.find((m) => m.no === no)?.work ?? null;
   const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
+  let updateIcons = createWindowIcons(store, opts.resolveTab);
+  const refreshIcons = () => updateIcons(latest);
   const geoChanged = () => geoListeners.forEach((f) => f());
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
@@ -153,6 +160,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
         .then((list) => {
           if (conn !== c || g !== gen) return;
           latest = list.filter((w) => !isSelf(w));
+          refreshIcons();
           geoChanged();
           poll(c, performance.now() - t0 > slowMs ? Math.min(wait * 2, 1000) : POLL_MS, g);
         })
@@ -177,6 +185,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
       if (conn === c) {
         conn = null;
         latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
+        refreshIcons();
         geoChanged();
         clearTimeout(timer);
       }
@@ -187,11 +196,14 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
       if (e.type === "windowOpened") {
         const w = e.payload;
         if (isSelf(w)) return;
+        latest = [...latest.filter((old) => old.hwnd !== w.hwnd), w];
         store.change((s) => {
           if (!s.windows.some((x) => x.id === w.hwnd)) s.windows.push(toWindow(s, w));
         });
+        refreshIcons();
       }
-      if (e.type === "windowClosed")
+      if (e.type === "windowClosed") {
+        latest = latest.filter((w) => w.hwnd !== e.payload.hwnd);
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
           for (const cube of s.cubes)
@@ -202,6 +214,8 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
             }
           prune(s);
         });
+        refreshIcons();
+      }
     });
     try {
       const found = await c.request<MonitorInfo[]>("listMonitors", {});
@@ -232,6 +246,9 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
         if (!hasCurrentSplit(s)) relayout(s);
         prune(s);
       });
+      // 첫 목록보다 먼저 온 windowOpened에서 채운 그림도 새 스냅샷에 다시 반영한다.
+      updateIcons = createWindowIcons(store, opts.resolveTab);
+      refreshIcons();
       geoChanged(); // 창 목록이 상태에 들어간 뒤에 그려야 중간 그림이 안 나간다
       ready = true;
       applyLayout(store.get());
@@ -252,6 +269,7 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
 
   return {
     attach,
+    refreshIcons,
     onGeometry: (f: () => void) => void geoListeners.push(f),
     geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
       new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),

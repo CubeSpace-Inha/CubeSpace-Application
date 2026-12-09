@@ -1,6 +1,13 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { compatible, DEFAULT_FRAMES, parseLibrary, type Library, type Snapshot } from "@cubespace/protocol";
+import {
+  compatible,
+  DEFAULT_FRAMES,
+  isBundledAppPic,
+  parseLibrary,
+  type Library,
+  type Snapshot,
+} from "@cubespace/protocol";
 import { applyFrames } from "./frames";
 import { DEFAULT_SKILLS } from "./skills/catalog";
 import type { Store } from "./store";
@@ -38,6 +45,9 @@ export type LibraryLink = {
 // 철회된 스킬을 단 프리셋에 revoked 표시를 붙인다(이미 있으면 그대로)
 function applyLibrary(s: Snapshot, lib: Library): void {
   applyFrames(s, lib.frames);
+  const changed = Object.entries(lib.appIcons ?? {}).filter(([name, pic]) => !isBundledAppPic(name, pic));
+  if (changed.length) s.appIconCatalog = Object.fromEntries(changed);
+  else delete s.appIconCatalog;
   const revoked = new Set(lib.skills.filter((k) => k.state === "revoked").map((k) => k.id));
   for (const u of s.usages) {
     if (u.flags.includes("revoked") || !u.stages.some((x) => x.skills.some((id) => revoked.has(id)))) continue;

@@ -1,3 +1,4 @@
+import { checkPic, type LedPic } from "./pic";
 import type { UsageDraft, WorkSize } from "./api";
 import type { UsageStage } from "./snapshot";
 import { PRESET_SAMPLES, providerOf, stageMd, type PresetSample } from "./usage";
@@ -376,7 +377,7 @@ export type LibSkill = {
   state?: "hidden" | "revoked";
 };
 // version은 서버가 붙인 내용 해시다. 앱에 넣은 기본본은 "default"
-export type Library = { version: string; frames: LibFrame[]; skills: LibSkill[] };
+export type Library = { version: string; frames: LibFrame[]; skills: LibSkill[]; appIcons?: Record<string, LedPic> };
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
 const isStr = (x: unknown): x is string => typeof x === "string";
@@ -468,7 +469,21 @@ export function parseLibrary(raw: unknown): Library | null {
     if (!s || skills.some((o) => o.id === s.id)) return null;
     skills.push(s);
   }
-  return { version: raw.version, frames, skills };
+  const library: Library = { version: raw.version, frames, skills };
+  if (raw.appIcons !== undefined) {
+    if (!isObj(raw.appIcons) || Array.isArray(raw.appIcons)) return null;
+    const entries = Object.entries(raw.appIcons);
+    if (entries.length > 256) return null;
+    const icons: Record<string, LedPic> = {};
+    for (const [name, pic] of entries) {
+      if (!name.trim() || name.length > 100 || name in Object.prototype || !checkPic(pic) || pic.frames.length !== 1)
+        return null;
+      const { ms, px } = pic.frames[0]!;
+      icons[name] = { loop: pic.loop, palette: pic.palette, frames: [{ ms, px }] };
+    }
+    library.appIcons = icons;
+  }
+  return library;
 }
 
 // 이미 쓰는 것에서 바꾸면 안 되는 것을 지켰는가(spec 5.3 "바꾸지 않는 규칙")

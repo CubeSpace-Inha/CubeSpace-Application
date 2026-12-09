@@ -34,12 +34,21 @@ describe("serve", () => {
 
   it("64 KB를 넘는 본문은 413", async () => {
     const { seen, url } = await start(false);
-    const res = await fetch(`${url}/drafts`, { method: "POST", body: "x".repeat(64 * 1024 + 1) });
+    const res = await fetch(`${url}/feedback`, { method: "POST", body: "x".repeat(64 * 1024 + 1) });
     expect(res.status).toBe(413);
     expect(await res.json()).toEqual({ code: "bad" });
     expect(seen).toEqual([]);
-    const ok = await fetch(`${url}/drafts`, { method: "POST", body: "x".repeat(64 * 1024) });
+    const ok = await fetch(`${url}/feedback`, { method: "POST", body: "x".repeat(64 * 1024) });
     expect(ok.status).toBe(201);
+  });
+
+  it.each(["guides", "drafts"])("%s 요청은 JSON으로 이스케이프된 지침도 한도 안에서 받는다", async (route) => {
+    const { url } = await start(false);
+    const res = await fetch(url + "/" + route, {
+      method: "POST",
+      body: JSON.stringify({ body: "\u0001".repeat(12000) }),
+    });
+    expect(res.status).toBe(201);
   });
 
   it("X-Forwarded-For는 trustProxy일 때만 ip가 된다", async () => {

@@ -1,9 +1,18 @@
 import { createServer, type Server } from "node:http";
 import { Readable } from "node:stream";
 import type { Ctx } from "./handler";
+import { GUIDE_BODY_MAX } from "@cubespace/protocol";
 import { fail } from "./http";
 
 const MAX_BODY = 64 * 1024;
+
+function bodyLimit(url: string) {
+  if (/^\/(revisions|reviews)(\?|$)/.test(url)) return 4 * 1024 * 1024;
+  // JSON 이스케이프를 포함해 지침 한 글자가 최대 여섯 바이트를 차지한다.
+  if (/^\/guides(\?|$)/.test(url)) return MAX_BODY + 12 * GUIDE_BODY_MAX;
+  if (/^\/drafts(\?|$)/.test(url)) return MAX_BODY + 6 * GUIDE_BODY_MAX;
+  return MAX_BODY;
+}
 
 async function readBody(req: Readable, maxBytes: number): Promise<Buffer | null> {
   const chunks: Buffer[] = [];
@@ -24,10 +33,7 @@ export function serve(
     void (async () => {
       let out: Response;
       try {
-        const body = await readBody(
-          req,
-          /^\/(revisions|reviews)(\?|$)/.test(req.url ?? "") ? 4 * 1024 * 1024 : MAX_BODY,
-        );
+        const body = await readBody(req, bodyLimit(req.url ?? ""));
         if (body === null) {
           out = fail(413, "bad");
           // 남은 본문을 다 받지 않고 끊는다

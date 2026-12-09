@@ -5,7 +5,10 @@ import { itemHash, loadLibrary, type Published } from "../src/library";
 import { readLibraryFile } from "./helpers";
 
 type Raw = { frames: LibFrame[]; skills: LibSkill[] };
-const raw = () => readLibraryFile("library.json") as Raw;
+const raw = (): Raw => {
+  const base = readLibraryFile("library.json") as Raw;
+  return { ...base, skills: [...base.skills, ...(readLibraryFile("archive-releases.json") as LibSkill[])] };
+};
 const pub = () => readLibraryFile("published.json") as Published;
 
 describe("라이브러리 원본", () => {
