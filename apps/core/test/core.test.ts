@@ -46,7 +46,7 @@ describe("core", () => {
       autoStart: true,
       tray: true,
       usageLog: false,
-      padLed: 60,
+      padLed: 25,
       cubeLed: 80,
       workDir: "",
     });
