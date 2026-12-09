@@ -39,14 +39,14 @@ export type Verdict = {
   title: string;
   body: string;
   tip?: string;
-  action?: "register" | "access";
+  action?: "access"; // 홈의 큐브 등록하기 단추는 뺐다(#46)
 };
 
 const names = (cs: Cube[]) => cs.map((c) => c.name);
 
 export function verdict(s: Snapshot): Verdict {
   if (s.cubes.length === 0) {
-    return { level: "warn", title: "등록한 큐브가 없어요", body: "설정에서 큐브를 등록해 주세요.", action: "register" };
+    return { level: "warn", title: "등록한 큐브가 없어요", body: "설정에서 큐브를 등록해 주세요." };
   }
   if (s.pad.session === "lost") {
     return {

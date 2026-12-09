@@ -70,14 +70,11 @@ it("등록한 큐브가 없어도 연결 줄(PC · 패드)과 책상 판이 그�
   expect(within(desk).getByText("도크")).toBeTruthy();
 });
 
-it("등록한 큐브가 없으면 등록 안내와 단추가 나오고 설정의 장치 묶음으로 간다", async () => {
+it("등록한 큐브가 없으면 등록 안내만 나오고 큐브 등록하기 단추는 없다(#46)", async () => {
   renderNow("empty");
   expect(await screen.findByRole("heading", { level: 2, name: "등록한 큐브가 없어요" })).toBeTruthy();
   expect(screen.getByText("설정에서 큐브를 등록해 주세요.")).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "큐브 등록하기" }));
-  expect(screen.getByRole("heading", { level: 1, name: "설정" })).toBeTruthy();
-  expect(screen.getByLabelText("경로").textContent).toBe("/settings?group=device");
-  expect(await screen.findByRole("heading", { level: 3, name: "등록한 큐브" })).toBeTruthy(); // 장치 묶음이 열려 있다
+  expect(screen.queryByRole("button", { name: "큐브 등록하기" })).toBeNull();
 });
 
 it.each([
