@@ -1,6 +1,7 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
   LETTER_ROWS,
+  cubeBrightStep,
   PAD_CHECK,
   PAD_H,
   PAD_W,
@@ -108,6 +109,7 @@ export function createPadLink(
   const sentLed = new Map<string, string>();
   let sentFrame = "";
   let sentBright: number | null = null; // 마지막으로 보낸 패드 LED 밝기(설정 prefs.padLed)
+  let sentCubeBright: number | null = null; // 마지막으로 보낸 큐브 윗면 밝기 단계(설정 prefs.cubeLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
   const pics = createPicSync(store);
 
@@ -151,6 +153,11 @@ export function createPadLink(
     if (pct !== sentBright) {
       sentBright = pct;
       padConn.send("padBright", { pct });
+    }
+    const step = cubeBrightStep(s.settings.prefs.cubeLed);
+    if (step !== sentCubeBright) {
+      sentCubeBright = step;
+      padConn.send("cubeBright", { step });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
     const msgs = pics.plan(s);
@@ -373,6 +380,7 @@ export function createPadLink(
     sentError.clear();
     sentFrame = "";
     sentBright = null;
+    sentCubeBright = null;
     pics.reset();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     if (test.sensors) conn.send("sensors", { on: true });
@@ -506,6 +514,7 @@ export function createPadLink(
     sentError.clear();
     sentFrame = "";
     sentBright = null;
+    sentCubeBright = null;
     pics.reset();
     known.clear();
     pairedHere.clear();

@@ -47,7 +47,7 @@ describe("core", () => {
       tray: true,
       usageLog: false,
       padLed: 25,
-      cubeLed: 80,
+      cubeLed: 100,
       workDir: "",
     });
     expect(s.skills).toEqual([]);

@@ -216,7 +216,7 @@ export type Prefs = {
   tray: boolean; // 창을 닫아도 트레이에 남기
   usageLog: boolean; // 사용 기록 모으기
   padLed: number; // 패드 LED 밝기 5~100
-  cubeLed: number; // 큐브 윗면 밝기 5~100
+  cubeLed: number; // 큐브 윗면 밝기 5~100(%). 큐브에는 단계 1 ~ 8(cubeBrightStep)로 간다
   workDir: string; // AI가 일할 작업 폴더. 빈 글 = 정하지 않음
 };
 

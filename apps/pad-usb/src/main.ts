@@ -63,6 +63,7 @@ function onCore(c: Conn) {
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
     else if (m.type === "padBright") runner.bright(m.payload.pct);
+    else if (m.type === "cubeBright") runner.cubeBright(m.payload.step);
     else if (m.type === "sensors") runner.sensors(m.payload.on);
     else if (m.type === "rescan") runner.rescan();
     else if (m.type === "find") runner.find(m.payload.cubeId, m.payload.glyph);

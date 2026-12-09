@@ -42,6 +42,7 @@ export function createRunner(
   let lastFrame: string | null = null;
   let sensorsOn = false; // 설정 > 테스트: 센서 값을 core로 보낸다
   let sensorsAt = -Infinity;
+  let lastCubeBright: number | null = null; // 큐브 윗면 밝기 단계. 큐브는 다시 켜면 원래 밝기라 붙을 때마다 보낸다
   let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
@@ -157,6 +158,7 @@ export function createRunner(
       queue.forget(id);
       sendLastLed(id);
       sendError(id);
+      if (lastCubeBright !== null) toPad(out.cbright(slot, lastCubeBright));
     }
   }
 
@@ -234,6 +236,7 @@ export function createRunner(
     for (const id of slotOf.values()) sendError(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
     if (lastBright !== null) toPad(out.bright(lastBright));
+    if (lastCubeBright !== null) for (const slot of slotOf.keys()) toPad(out.cbright(slot, lastCubeBright));
   }
 
   return {
@@ -303,6 +306,10 @@ export function createRunner(
     sensors(on: boolean) {
       sensorsOn = on;
       sensorsAt = -Infinity;
+    },
+    cubeBright(step: number) {
+      lastCubeBright = step;
+      for (const slot of slotOf.keys()) toPad(out.cbright(slot, step));
     },
     bright(pct: number) {
       lastBright = pct;

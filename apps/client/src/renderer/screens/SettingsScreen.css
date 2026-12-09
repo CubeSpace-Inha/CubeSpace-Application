@@ -149,6 +149,18 @@
   width: 150px;
   accent-color: var(--accent);
 }
+/* 단계 막대(큐브 윗면 밝기): 눈금은 datalist가 막대 아래에 그린다 */
+.stepslider {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.stepslider output {
+  min-width: 3.2em;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
 
 /* 화면 나누기 모양 고르기: 올리면 4px 뜨고 1.02배, 고른 것은 파란 테두리 */
 .tpl {

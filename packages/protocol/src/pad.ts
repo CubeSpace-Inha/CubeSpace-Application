@@ -65,14 +65,24 @@ export type LedCommand = {
 // padFrame = 패드 24 × 16 LED 한 판(칸마다 한 글자, 행 우선)
 // error = 큰 에러 표시(윗면 테두리 빨강 깜빡임) 켬 · 끔
 // padBright = 패드 LED 밝기(%, 0~100). 설정 prefs.padLed. 100이 원래 밝기
+// cubeBright = 큐브 윗면 밝기 단계(1 ~ 8). 설정 prefs.cubeLed(%)를 단계로 바꿔 보낸다. 8이 원래 밝기
 export type CoreToPad =
   | Envelope<"led", LedCommand>
   | Envelope<"find", { cubeId: string; glyph?: string[] }> // glyph = 깜빡일 8줄 도안(큐브 이름 글자). 없으면 켬 도안
   | Envelope<"rescan", Empty> // 무선 큐브를 다시 찾는다. 목록은 sync로 온다
   | Envelope<"padFrame", { cells: string }>
   | Envelope<"padBright", { pct: number }>
+  | Envelope<"cubeBright", { step: number }>
   | Envelope<"sensors", { on: boolean }> // 센서 값 보내기 켬 · 끔(설정 > 테스트)
   | Envelope<"error", { cubeId: string; on: boolean }>
   // 그림은 바이트가 아닌 LedPic으로 보낸다: pad-usb가 방향만큼 돌린 뒤 인코딩한다
   | Envelope<"pic", { cubeId: string; scene: number; pic: LedPic }>
   | Envelope<"picClear", { cubeId: string; scene: number }>; // scene 255 = 모두
+
+// 큐브 윗면 밝기 단계 수(펌웨어 CP_BRIGHT_STEPS). 큐브 화면 채널 최고값이 8이라 단계마다 정확히 1씩 달라진다.
+// ESP32-S3-Matrix는 밝으면 금방 뜨거워져(Waveshare 경고) 8단계가 원래 밝기이고 더 밝게는 없다
+export const CUBE_BRIGHT_STEPS = 8;
+// 설정 %(5 ~ 100) → 가장 가까운 단계, 단계 → 그 눈금의 %
+export const cubeBrightStep = (pct: number): number =>
+  Math.min(CUBE_BRIGHT_STEPS, Math.max(1, Math.round((pct * CUBE_BRIGHT_STEPS) / 100)));
+export const cubeBrightPct = (step: number): number => Math.round((step * 100) / CUBE_BRIGHT_STEPS);
