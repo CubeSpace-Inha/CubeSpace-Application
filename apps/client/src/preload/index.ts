@@ -10,6 +10,8 @@ const METHODS: Record<ApiMethod, true> = {
   setMode: true,
   findCube: true,
   rescanDevices: true,
+  getDiag: true,
+  setTest: true,
   findDevice: true,
   listAiModels: true,
   draftUsage: true,

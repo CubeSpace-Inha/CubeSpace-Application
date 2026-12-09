@@ -127,12 +127,22 @@ export function listen(path: string, onConn: (c: Conn) => void): Promise<Server>
   });
 }
 
-// 1초마다 ping, 3번 연속 응답이 없으면 onDead. 돌려받은 함수로 멈춘다
-export function keepAlive(conn: Conn, onDead: () => void, intervalMs = 1000, misses = 3): () => void {
+// 1초마다 ping, 3번 연속 응답이 없으면 onDead. 돌려받은 함수로 멈춘다. onRtt는 답이 온 ping의 왕복 시간(ms)
+export function keepAlive(
+  conn: Conn,
+  onDead: () => void,
+  intervalMs = 1000,
+  misses = 3,
+  onRtt?: (ms: number) => void,
+): () => void {
   let miss = 0;
   const timer = setInterval(() => {
+    const t0 = performance.now();
     conn.request("ping", {}, intervalMs).then(
-      () => (miss = 0),
+      () => {
+        miss = 0;
+        onRtt?.(performance.now() - t0);
+      },
       () => {
         if (++miss < misses) return;
         clearInterval(timer);

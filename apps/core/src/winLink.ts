@@ -17,13 +17,18 @@ import {
 import { SELF_EXES, appOf } from "./apps";
 import { notify } from "./notice";
 import { prune } from "./picker";
+import type { DiagStore } from "./diag";
 import { hasCurrentSplit, relayout, type Store } from "./store";
 
 const POLL_MS = 250;
 
 // 창 프로그램(win-driver) 연결. 창 목록을 상태에 옮기고, 배치가 바뀌면 창을 옮기게 시킨다.
 // 창이 닫히거나 상태가 바뀌면 고르기 목록에서도 그 줄을 뺀다(prune).
-export function createWinLink(store: Store, log: (m: string) => void = () => {}, opts: { slowMs?: number } = {}) {
+export function createWinLink(
+  store: Store,
+  log: (m: string) => void = () => {},
+  opts: { slowMs?: number; diag?: DiagStore } = {},
+) {
   const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
   let conn: Conn | null = null;
   let ready = false; // 새 연결의 창 목록을 확인한 뒤에만 배치를 보낸다
@@ -101,9 +106,12 @@ export function createWinLink(store: Store, log: (m: string) => void = () => {},
     const items: LayoutItem[] = s.layout
       .filter((p) => !isAiCell(p.window) && stillControls(s, p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
+    opts.diag?.layoutSent();
+    const t0 = performance.now();
     const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
     req
       .then((results) => {
+        opts.diag?.add("layout", performance.now() - t0);
         // 기다리는 동안 창을 빼거나 경계를 옮겼으면 최신 배치의 결과로 상태를 정한다.
         if (conn !== c || queued) return;
         const current = store.get();

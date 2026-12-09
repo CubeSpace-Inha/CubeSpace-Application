@@ -10,6 +10,7 @@ import { createPicQueue } from "./picQueue";
 import { createTracker, type TrackerOpts } from "./tracker";
 
 const FIND_MS = 2000;
+const SENSORS_MS = 200; // 센서 테스트 중 core로 보내는 간격
 const STILL_FRAMES = 3; // 빛이 이만큼 프레임 동안 2 mm 안 움직이면 멈춘 것
 const KEEP_A_MS = 5000;
 const KEEP_POINTS = 200;
@@ -39,6 +40,8 @@ export function createRunner(
   let pending: { recvMs: number; text: string }[] = [];
   let gotFrame = false;
   let lastFrame: string | null = null;
+  let sensorsOn = false; // 설정 > 테스트: 센서 값을 core로 보낸다
+  let sensorsAt = -Infinity;
   let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
   let offset = 0;
@@ -160,6 +163,10 @@ export function createRunner(
   function handle(l: Exclude<PadLine, { k: "H" | "#" }>, now: number) {
     switch (l.k) {
       case "F":
+        if (sensorsOn && now - sensorsAt >= SENSORS_MS) {
+          sensorsAt = now;
+          send({ to: "core", type: "sensors", payload: { mv: l.mv } });
+        }
         emit(identity.frame(l.ms, l.mv), true);
         emit(identity.tick(l.ms), false);
         endFinds();
@@ -190,6 +197,8 @@ export function createRunner(
       case "K":
         send({ to: "core", type: "padButton", payload: {} });
         break;
+      case "P":
+        break; // echo 답은 main이 벽시계로 잰다
       case "G":
         queue.result(l.slot, l.scene, l.code);
         break;
@@ -290,6 +299,10 @@ export function createRunner(
     padFrame(cells: string) {
       lastFrame = cells;
       toPad(out.frame(cells));
+    },
+    sensors(on: boolean) {
+      sensorsOn = on;
+      sensorsAt = -Infinity;
     },
     bright(pct: number) {
       lastBright = pct;

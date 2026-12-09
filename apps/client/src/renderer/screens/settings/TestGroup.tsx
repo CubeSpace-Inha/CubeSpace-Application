@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import type { Diag, DiagKey, DiagStat, LedTest } from "@cubespace/protocol";
+import { Row } from "./Row";
+import { Choice } from "./Choice";
+import { Switch } from "../../parts/Switch";
+import type { GroupProps } from "./GroupProps";
+
+// 설정 > 테스트: 지연 시간, LED 테스트, 패드 적외선 센서. 측정은 이 화면이 열린 동안만 묻고(0.5초마다),
+// 화면을 떠나면 LED · 센서 테스트를 끈다
+export const POLL_MS = 500;
+const ROWS = 7;
+const COLS = 11;
+
+const STATS: [DiagKey, string, string][] = [
+  ["padPipe", "앱 ↔ 패드 프로그램", "1초마다 보내는 확인 신호의 왕복"],
+  ["winPipe", "앱 ↔ 창 프로그램", "1초마다 보내는 확인 신호의 왕복"],
+  ["usb", "패드 USB 왕복", "PC → 패드 → PC. 패드의 50 ms 주기가 들어 있어요"],
+  ["react", "큐브 이동 → 창 배치 요청", "큐브 자리를 받은 뒤 앱이 배치를 정하기까지"],
+  ["layout", "창 배치", "창 프로그램에 배치를 맡기고 답을 받기까지"],
+];
+
+const LED_TESTS: readonly (readonly [LedTest, string])[] = [
+  ["off", "끄기"],
+  ["colors", "색 띠"],
+  ["cycle", "색 순환"],
+  ["white", "흰색"],
+  ["cubes", "큐브 윗면"],
+];
+
+export const fmtStat = (st: DiagStat | null) => (st ? `${st.last} ms · 평균 ${st.avg} · 최대 ${st.max}` : "측정 전");
+
+export function TestGroup({ s, api, fail }: GroupProps) {
+  const [diag, setDiag] = useState<Diag | null>(null);
+  const [led, setLed] = useState<LedTest>("off");
+  const [sensors, setSensors] = useState(false);
+  const online = s.pad.session === "up";
+
+  useEffect(() => {
+    let alive = true;
+    const read = () =>
+      api.getDiag().then(
+        (d) => alive && setDiag(d),
+        () => {},
+      );
+    void read();
+    const t = setInterval(read, POLL_MS);
+    return () => {
+      alive = false;
+      clearInterval(t);
+    };
+  }, [api]);
+
+  // 화면을 떠나면 테스트를 끈다(패드가 테스트 그림에 남지 않게)
+  useEffect(() => () => void api.setTest({ led: "off", sensors: false }).catch(() => {}), [api]);
+
+  const set = (next: { led: LedTest; sensors: boolean }) => {
+    setLed(next.led);
+    setSensors(next.sensors);
+    void api.setTest(next).catch(fail);
+  };
+
+  return (
+    <>
+      <h3>지연 시간</h3>
+      <p className="note">최근 30번의 측정이에요. 큐브를 옮기거나 창을 움직이면 아래 두 줄이 채워져요.</p>
+      {STATS.map(([key, title, desc]) => (
+        <Row key={key} title={title} desc={desc} value={fmtStat(diag?.stats[key] ?? null)} />
+      ))}
+      <h3>LED 테스트</h3>
+      <Row
+        title="패드 · 큐브 LED"
+        desc={online ? "꺼지거나 색이 다른 칸이 있는지 봐요" : "패드가 연결되어 있지 않아요"}
+      >
+        <Choice label="LED 테스트" options={LED_TESTS} value={led} onChange={(v) => set({ led: v, sensors })} />
+      </Row>
+      <h3>적외선 센서</h3>
+      <Row title="패드 센서 보기" desc="큐브를 올리면 그 자리 칸이 밝아져요(7 × 11칸, mV)">
+        <Switch label="패드 센서 보기" checked={sensors} onChange={(v) => set({ led, sensors: v })} />
+      </Row>
+      {sensors && <SensorGrid mv={diag?.sensors ?? null} />}
+    </>
+  );
+}
+
+// 칸마다 값과 밝기. 밝기는 이번 판의 가장 작은 값 ~ 가장 큰 값으로 나눈다
+export function SensorGrid({ mv }: { mv: number[] | null }) {
+  if (!mv || mv.length !== ROWS * COLS) return <p className="note">센서 값을 기다리고 있어요.</p>;
+  const lo = Math.min(...mv);
+  const span = Math.max(...mv) - lo || 1;
+  return (
+    <div className="sensors" role="img" aria-label="패드 적외선 센서 값">
+      {mv.map((v, i) => (
+        <span key={i} style={{ "--a": ((v - lo) / span).toFixed(2) } as React.CSSProperties}>
+          {v}
+        </span>
+      ))}
+    </div>
+  );
+}

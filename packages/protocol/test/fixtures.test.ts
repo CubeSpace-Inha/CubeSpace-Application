@@ -32,6 +32,8 @@ const TYPES: Record<string, string[]> = {
     "error",
     "padFrame",
     "padBright",
+    "stats",
+    "sensors",
     "pic",
     "picClear",
     "picResult",

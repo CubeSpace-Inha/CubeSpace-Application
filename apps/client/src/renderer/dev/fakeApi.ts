@@ -22,7 +22,7 @@ import {
   type CubeSpaceApi,
   type LedPic,
 } from "@cubespace/protocol";
-import type { Cube, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
+import type { Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
 import { OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -38,6 +38,7 @@ function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic
 // 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
 export function createFakeApi(initial: Snapshot = OK) {
   let current = initial;
+  let fakeTest: DiagTest = { led: "off", sensors: false }; // 설정 > 테스트
   if (initial.usages.some((u) => u.inRotation === undefined)) {
     current = structuredClone(initial);
     for (const u of current.usages)
@@ -107,6 +108,17 @@ export function createFakeApi(initial: Snapshot = OK) {
         const to = mode === "ai" || w?.status === "linked" ? cellOf(c) : null;
         s.layout = s.layout.flatMap((p) => (p.window !== from ? [p] : to ? [{ ...p, window: to }] : []));
       }),
+    // 브라우저 미리보기 · 테스트: 그럴듯한 측정값. 센서는 가운데가 밝다
+    async getDiag() {
+      const st = (v: number) => ({ last: v, avg: v, max: v * 2, n: 30 });
+      return {
+        stats: { padPipe: st(1.2), winPipe: st(0.9), usb: st(28), react: st(3), layout: st(35) },
+        sensors: fakeTest.sensors ? Array.from({ length: 77 }, (_, i) => 40 + (i === 38 ? 900 : (i * 7) % 30)) : null,
+      };
+    },
+    async setTest(t) {
+      fakeTest = { ...t };
+    },
     async rescanDevices() {
       if (current.pad.session !== "up") throw new Error("패드가 연결되어 있지 않아요");
     },

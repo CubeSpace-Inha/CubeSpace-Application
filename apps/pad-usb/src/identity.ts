@@ -13,6 +13,7 @@ export type Out =
   | { to: "core"; type: "tap3"; payload: { id: string } }
   | { to: "core"; type: "padButton"; payload: Record<string, never> }
   | { to: "core"; type: "sync" }
+  | { to: "core"; type: "sensors"; payload: { mv: number[] } }
   | { to: "core"; type: "picResult"; payload: { cubeId: string; scene: number; code: number } }
   | {
       to: "core";

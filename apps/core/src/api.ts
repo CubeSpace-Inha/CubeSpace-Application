@@ -22,6 +22,8 @@ import {
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
+  type Diag,
+  type DiagTest,
   type DraftRes,
   type FeedbackReq,
   type Library,
@@ -62,6 +64,8 @@ export type Side = {
   isDir(path: string): boolean; // 작업 폴더가 있는가
   cloud: Pick<Cloud, "on" | "syncSkillLikes" | "draft" | "feedback" | "share" | "setShare" | "syncLibrary">; // 서버. 꺼져 있으면 on이 false
   library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
+  getDiag?(): Diag; // 설정 > 테스트(diag.ts). 없으면 빈 측정
+  setTest?(test: DiagTest): void; // LED · 센서 테스트(padLink)
 };
 
 export const battLevel = (pct: number | null): BattLevel =>
@@ -147,6 +151,16 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
+    },
+    getDiag: () =>
+      Promise.resolve(
+        side.getDiag?.() ?? {
+          stats: { padPipe: null, winPipe: null, usb: null, react: null, layout: null },
+          sensors: null,
+        },
+      ),
+    async setTest(test) {
+      side.setTest?.(test);
     },
     async rescanDevices() {
       if (!side.rescan()) throw new Error("패드가 연결되어 있지 않아요");
