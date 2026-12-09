@@ -36,6 +36,7 @@ export type CoreToWin =
   | Envelope<"listWindows", { monitor: number }> // → WinInfo[]. rect는 그 모니터(번호, listMonitors와 같음) 작업 영역 기준
   | Envelope<"listMonitors", Empty> // → MonitorInfo[]
   | Envelope<"applyLayout", { monitor: number; items: LayoutItem[] }> // → ItemResult[]
+  | Envelope<"cancelPlacement", { hwnds: string[] }> // → null. 이 창들의 지연 보정만 취소한다
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
   | Envelope<"launch", { exe: string; args: string[] }>; // → null
 

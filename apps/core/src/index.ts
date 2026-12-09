@@ -111,7 +111,8 @@ async function main() {
         }
       : undefined,
     assistant: createPresetAssistant(cloud),
-    padCubes: () => pad.cubes(),
+    discovered: (cubes) => pad.discovered(cubes),
+    rescan: () => pad.rescan(),
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command: (hwnd, cmd) => win.command(hwnd, cmd),

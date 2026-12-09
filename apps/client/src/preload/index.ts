@@ -9,6 +9,8 @@ const METHODS: Record<ApiMethod, true> = {
   getSnapshot: true,
   setMode: true,
   findCube: true,
+  rescanDevices: true,
+  findDevice: true,
   listAiModels: true,
   draftUsage: true,
   reviseUsage: true,

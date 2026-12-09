@@ -115,6 +115,43 @@ describe("따라가기", () => {
     expect(l.lost.map((s) => s.key)).toEqual([key]);
   });
 
+  it("두 큐브를 간격 그대로 밀면 앞 큐브가 지나간 자리에 가까워져도 각각 같은 빛을 따라간다", () => {
+    const t = createTracker();
+    t.frame(0, dark);
+    const lights = (dx: number) =>
+      synth([
+        [50 + dx, 60],
+        [100 + dx, 60],
+      ]);
+    const before = t.frame(50, lights(0)).spots.sort((a, b) => a.xy[0] - b.xy[0]);
+    expect(before).toHaveLength(2);
+    for (const dx of [30, 60]) {
+      const next = t.frame(50 + dx * 2, lights(dx));
+      expect(next.born).toHaveLength(0);
+      expect(next.lost).toHaveLength(0);
+      for (const [i, spot] of before.entries()) {
+        const current = next.spots.find((s) => s.key === spot.key)!;
+        expect(current.seen).toBe(true);
+        expect(dist(current.xy, [50 + 50 * i + dx, 60])).toBeLessThan(3);
+      }
+    }
+  });
+
+  it("한 빛이 사라지면서 다른 빛이 생겨도 제자리에 있는 이웃의 자리는 빼앗지 않는다", () => {
+    const t = createTracker();
+    t.frame(0, dark);
+    const spots = (left: number, right: number) =>
+      synth([
+        [left, 60],
+        [right, 60],
+      ]);
+    const initial = t.frame(50, spots(50, 88)).spots;
+    const fixed = initial.find((spot) => spot.xy[0] > 70)!;
+    const next = t.frame(100, spots(88, 126));
+    expect(next.born).toHaveLength(1);
+    expect(dist(next.spots.find((spot) => spot.key === fixed.key)!.xy, [88, 60])).toBeLessThan(2);
+  });
+
   it("hold 중에 빛이 꺼져도 lost 없음, 끝나면 lost", () => {
     const t = createTracker();
     t.frame(0, dark);

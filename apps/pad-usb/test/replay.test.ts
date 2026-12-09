@@ -37,6 +37,21 @@ describe("led·find·재연결", () => {
   const cmd = { cubeId: "E1:F1", glyph: "1", color: "#00FF00", blink: false };
   const padLines = (o: Out[]) => o.flatMap((x) => (x.to === "pad" ? [x.line] : []));
 
+  it("전체 다시 찾기는 연결된 큐브를 보존하고 검색을 패드로 보낸다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    const before = r.cubes();
+    outs.length = 0;
+    r.rescan();
+    expect(padLines(outs)).toEqual(["scan\n"]);
+    expect(r.cubes()).toEqual(before);
+    r.line(100, "C,2,up,aa:bb:cc:dd:e1:f2");
+    expect(r.cubes().map((c) => c.id)).toEqual(["E1:F1", "E1:F2"]);
+  });
+
   it("led는 연결된 큐브에 줄로 가고, H 뒤에 마지막 led·padFrame을 다시 보낸다", () => {
     const outs: Out[] = [];
     const r = createRunner((o) => outs.push(o));
@@ -53,6 +68,56 @@ describe("led·find·재연결", () => {
     expect(padLines(outs).some((l) => l.startsWith("led,1,00FF00,0,"))).toBe(true);
     expect(padLines(outs)).toContain(`W${"a".repeat(384)}\n`);
     expect(r.info()).toEqual({ padId: "AABBCCDDE1F1", fw: "1.0" });
+  });
+
+  it("패드 목록으로 놓친 연결과 끊김만 복구하고 같은 슬롯은 그대로 둔다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    r.line(0, "C,2,up,aa:bb:cc:dd:e1:f2");
+    outs.length = 0;
+    r.line(1, "L,aabbccdde1f1,-,aabbccdde1f3");
+    expect(r.cubes().map(({ id, link }) => [id, link])).toEqual([
+      ["E1:F1", "up"],
+      ["E1:F2", "down"],
+      ["E1:F3", "up"],
+    ]);
+    expect(padLines(outs).every((line) => !line.startsWith("error,1,"))).toBe(true);
+    expect(outs.filter((o) => o.to === "core" && o.type === "sync")).toHaveLength(1);
+    const before = r.cubes();
+    outs.length = 0;
+    r.line(2, "L,aabbccdde1f1,-,aabbccdde1f3");
+    r.line(3, "L,aabbccdde1f1,BAD");
+    expect(r.cubes()).toEqual(before);
+    expect(padLines(outs)).toEqual([]);
+  });
+
+  it("깜빡이던 미등록 큐브가 끊겼다가 돌아오면 기본 얼굴을 돌려준다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, C);
+    r.line(0, frame(100));
+    r.find("E1:F1");
+    r.line(100, "C,1,down");
+    r.line(2000, frame(2100));
+    outs.length = 0;
+    r.line(3000, C);
+    expect(padLines(outs)).toContain("led,1,FFFFFF,0,0000000000000000\n");
+  });
+
+  it("표시를 배정받은 적 없는 큐브도 신호 뒤 기본 얼굴로 돌아간다", () => {
+    const outs: Out[] = [];
+    const r = createRunner((o) => outs.push(o));
+    r.line(0, H);
+    r.line(0, C);
+    r.line(0, frame(100));
+    outs.length = 0;
+    r.find("E1:F1");
+    r.line(2000, frame(2100));
+    expect(padLines(outs)).toEqual(["led,1,FFFFFF,1,3C4299A5A599423C\n", "led,1,FFFFFF,0,0000000000000000\n"]);
   });
 
   it("find는 흰 깜빡임 2 s 뒤 마지막 led로 돌아간다", () => {

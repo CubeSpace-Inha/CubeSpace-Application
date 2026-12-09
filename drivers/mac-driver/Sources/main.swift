@@ -129,6 +129,10 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
             for x in results where !x.ok { Log.write("배치 안 됨 \(x.hwnd): \(x.error ?? "")") }
             Log.write(Layout.applyLine(results, ms: ms(since: t0), monitor: r.payload["monitor"] as? Int ?? 0))
             out = Wire.ok(results, id: r.id, ts: ts)
+        case "cancelPlacement":
+            guard let hwnds = r.payload["hwnds"] as? [String] else { throw LayoutError("hwnds가 없거나 틀림") }
+            Layout.cancelPlacement(hwnds)
+            out = Wire.ok(Optional<Int>.none, id: r.id, ts: ts)
         case "command":
             guard let hwnd = r.payload["hwnd"] as? String, let cmd = r.payload["cmd"] as? String else {
                 // noteFail은 command를 건너뛰므로 형식이 틀린 요청도 여기서 한 줄 남긴다

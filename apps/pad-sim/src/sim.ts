@@ -119,6 +119,7 @@ export async function startSim(
     // 그림 · LED 등 core의 요청은 받았다고만 답한다
     c.onMessage((e) => {
       log(`core → ${e.type} ${JSON.stringify(e.payload)}`);
+      if (e.type === "rescan") c.send("sync", { cubes: ops.state() });
       if (e.type === "find") opts.onFind?.((e.payload as { cubeId: string }).cubeId);
       const result = pics.receive(e.type, e.payload);
       if (result) {

@@ -33,6 +33,7 @@ const PAIR_WINDOW_MS = 1500;
 const PAIR_DIRECT_MS = 250;
 const PAIR_SETTLE_MS = 300;
 const IDENT_OFF_MS = 200;
+const IDENT_DARK_FRAMES = 2; // 200 ms 동안 끈다. 50 ms짜리 한 프레임의 잡음은 식별 증거에서 뺀다.
 // 한 번에 한 큐브만 끄고, 줄이 늦게 닿아도(1 s까지) 꺼졌다 돌아오는 것을 이 창 안에서 보도록 기다린다.
 // 1 s보다 늦게 닿으면 막지 못한다: 1.2~1.4 s는 자리를 못 잡고(바뀌지는 않음), 1.5 s부터는 다음 창에 섞여 바뀔 수 있다(패드가 전달을 알려 줘야 고쳐짐)
 const IDENT_DELIVERY_MS = 1000;
@@ -52,10 +53,11 @@ const VACATE_MS = 3000;
 const TRAIL = 8;
 const MERGE_SHIFT_MM = 4; // 합쳐졌다면 남은 빛이 사라진 빛 쪽으로 이만큼은 끌려온다
 const MOVE_MM = 2;
+const HALF_CELL_MM = 8.3335;
 const MERGE_MM = 60; // 붙은 두 큐브(35 mm)가 한 빛으로 합쳐졌다고 볼 거리
 
 type Xy = [number, number];
-type SpotView = { key: number; xy: Xy; seen: boolean; peak: number };
+type SpotView = { key: number; xy: Xy; seen: boolean; missed: number; peak: number };
 type Cube = {
   id: string;
   slot: number | null;
@@ -97,6 +99,22 @@ type Ident = {
 };
 
 const dist = (a: Xy, b: Xy) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+// 작은 이동이 시작되거나 방향이 뒤집힌 첫 프레임은 두 관측을 평균해 교번 잡음을 줄인다.
+// 같은 방향으로 계속 밀거나 한 번에 반 칸(약 8 mm) 이상 밀면 이번 좌표를 그대로 보낸다.
+function movementXy(trail: Xy[], xy: Xy): Xy {
+  const previous = trail.at(-1);
+  if (!previous) return xy;
+  const dx = xy[0] - previous[0];
+  const dy = xy[1] - previous[1];
+  const before = trail.at(-2);
+  if (
+    Math.hypot(dx, dy) > HALF_CELL_MM ||
+    (before && dx * (previous[0] - before[0]) + dy * (previous[1] - before[1]) > 0)
+  )
+    return xy;
+  return [previous[0] + dx / 2, previous[1] + dy / 2];
+}
+
 const nearestCell = (xy: Xy) => {
   let best = 0;
   for (let i = 1; i < 77; i++)
@@ -114,8 +132,8 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   let ident: Ident | null = null;
   let lastArrival = -Infinity; // 마지막 placed나 새 빛
   // 배경으로 삼은 빛 자리: 적외선이 꺼지면 배경이 내려가 다시 생긴 빛으로 돌아온다. cell의 값이 drop 넘게 떨어지면 빛이 떠난 것
-  // fell = 지금 식별 창에서 그 자리 값이 실제로 떨어졌다(꺼졌다). 그래야 그 자리에서 다시 생긴 빛을 돌아온 빛으로 친다
-  let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number; fell: boolean }[] = [];
+  // darkFrames는 식별 창의 연속 꺼짐 프레임 수다. 문턱을 채운 자리는 다시 켜질 때까지 기억한다.
+  let absorbed: { xy: Xy; until: number; cell: number; level: number; drop: number; darkFrames: number }[] = [];
   let lastMv: number[] = [];
   let first = true;
   let now = 0;
@@ -190,7 +208,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
   }
 
   function startIdent(slotNo: number, o: Out[]) {
-    for (const a of absorbed) a.fell = false;
+    for (const a of absorbed) a.darkFrames = 0;
     ident = {
       slot: slotNo,
       end: now + IDENT_WINDOW_MS,
@@ -285,7 +303,7 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
               cell,
               level: lastMv[cell]!,
               drop: sp.peak / 2,
-              fell: false,
+              darkFrames: 0,
             });
           }
           tracker.absorb(key);
@@ -534,17 +552,19 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
     now = ms;
     const o: Out[] = [];
     const r = tracker.frame(ms, mv);
-    spots = new Map(r.spots.map((sp) => [sp.key, { key: sp.key, xy: sp.xy, seen: sp.seen, peak: sp.peak }]));
+    spots = new Map(r.spots.map((sp) => [sp.key, sp]));
     lastMv = mv;
     // 식별로 끈 게 아닌데 배경 자리 값이 떨어지면 그 빛은 떠났다
     absorbed = absorbed.filter((a) => ms < a.until && (ident !== null || mv[a.cell]! >= a.level - a.drop));
-    if (ident) for (const a of absorbed) if (mv[a.cell]! < a.level - a.drop) a.fell = true;
+    if (ident)
+      for (const a of absorbed)
+        if (a.darkFrames < IDENT_DARK_FRAMES) a.darkFrames = mv[a.cell]! < a.level - a.drop ? a.darkFrames + 1 : 0;
     // 첫 프레임은 통째로 배경이 된다. 그 빛도 배경이 된 빛처럼 기억해야 식별로 꺼졌다 돌아올 때 한 번에 짝짓는다
     if (first) {
       first = false;
       for (const p of tracker.peaks(mv)) {
         const cell = nearestCell(p.xy);
-        absorbed.push({ xy: p.xy, until: ms + FIRST_LIFE_MS, cell, level: mv[cell]!, drop: p.peak / 2, fell: false });
+        absorbed.push({ xy: p.xy, until: ms + FIRST_LIFE_MS, cell, level: mv[cell]!, drop: p.peak / 2, darkFrames: 0 });
       }
     }
 
@@ -555,7 +575,12 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
       let at = -1;
       absorbed.forEach((a, i) => {
         const d = dist(a.xy, sp.xy);
-        if ((!ident || a.fell) && d <= tracker.joinMm && (at < 0 || d < dist(absorbed[at]!.xy, sp.xy))) at = i;
+        if (
+          (!ident || a.darkFrames >= IDENT_DARK_FRAMES) &&
+          d <= tracker.joinMm &&
+          (at < 0 || d < dist(absorbed[at]!.xy, sp.xy))
+        )
+          at = i;
       });
       if (at >= 0) absorbed.splice(at, 1);
       if (ident) {
@@ -620,13 +645,14 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
 
     for (const sp of spots.values()) {
       if (ident && isFree(sp.key)) {
-        if (!sp.seen && ident.lit.has(sp.key)) ident.dark.add(sp.key);
+        if (sp.missed >= IDENT_DARK_FRAMES && ident.lit.has(sp.key)) ident.dark.add(sp.key);
         else if (sp.seen && ident.dark.has(sp.key)) ident.back.add(sp.key);
         else if (sp.seen) ident.lit.add(sp.key);
       }
       const owner = owners.get(sp.key);
       if (!owner || !sp.seen) continue;
       const c = cubes.get(owner)!;
+      const xy = movementXy(c.trail, sp.xy);
       c.trail.push(sp.xy);
       if (c.trail.length > TRAIL) c.trail.shift();
       const s = c.slot === null ? undefined : slots.get(c.slot);
@@ -634,9 +660,9 @@ export function createIdentity(tracker: ReturnType<typeof import("./tracker").cr
         c.lifted = true;
         c.sentXy = sp.xy;
         o.push(cubeMsg(c, sp.xy, true));
-      } else if (c.sentXy === null || dist(c.sentXy, sp.xy) > MOVE_MM) {
-        c.sentXy = sp.xy;
-        o.push(cubeMsg(c, sp.xy, c.lifted));
+      } else if (c.sentXy === null || dist(c.sentXy, xy) > MOVE_MM) {
+        c.sentXy = xy;
+        o.push(cubeMsg(c, xy, c.lifted));
       }
     }
 

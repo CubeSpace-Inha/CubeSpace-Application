@@ -107,6 +107,14 @@ export function createFakeApi(initial: Snapshot = OK) {
         const to = mode === "ai" || w?.status === "linked" ? cellOf(c) : null;
         s.layout = s.layout.flatMap((p) => (p.window !== from ? [p] : to ? [{ ...p, window: to }] : []));
       }),
+    async rescanDevices() {
+      if (current.pad.session !== "up") throw new Error("패드가 연결되어 있지 않아요");
+    },
+    async findDevice(id) {
+      const registered = current.cubes.find((c) => c.mac4 === id);
+      const online = registered ? registered.link === "up" : current.discovered?.includes(id);
+      if (current.pad.session !== "up" || !online) throw new Error("연결이 끊겨 있어 찾을 수 없어요");
+    },
     findCube(slot) {
       const c = current.cubes.find((x) => x.slot === slot);
       if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
@@ -282,6 +290,7 @@ export function createFakeApi(initial: Snapshot = OK) {
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;
         s.cubes = s.cubes.filter((x) => x !== c);
+        if (s.pad.session === "up" && c.link === "up") s.discovered = [...(s.discovered ?? []), c.mac4];
       }),
     // core와 같은 차례로 거절한다. 서버로 보내지는 않고 평가했다는 표시만 남긴다
     sendFeedback(slot, items) {

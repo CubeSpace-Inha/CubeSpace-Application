@@ -64,6 +64,7 @@ export type LedCommand = {
 export type CoreToPad =
   | Envelope<"led", LedCommand>
   | Envelope<"find", { cubeId: string }>
+  | Envelope<"rescan", Empty> // 무선 큐브를 다시 찾는다. 목록은 sync로 온다
   | Envelope<"padFrame", { cells: string }>
   | Envelope<"error", { cubeId: string; on: boolean }>
   // 그림은 바이트가 아닌 LedPic으로 보낸다: pad-usb가 방향만큼 돌린 뒤 인코딩한다

@@ -80,6 +80,8 @@ export async function startFakeWin(
         return MONITORS;
       case "listWindows":
         return wins.map((w) => info(w, e.payload.monitor ?? 1));
+      case "cancelPlacement":
+        return null; // 가짜 창은 지연 보정이 없다
       case "applyLayout":
         last = e.payload.items;
         onChange();

@@ -6,7 +6,17 @@ import { parseEnvelope, PROTOCOL_VERSION } from "../src/envelope";
 // 견본은 C#(win-driver)도 같이 읽는다. 여기서는 봉투 모양과 type만 확인한다.
 const dir = join(__dirname, "../fixtures");
 const TYPES: Record<string, string[]> = {
-  win: ["listWindows", "listMonitors", "applyLayout", "command", "launch", "result", "windowOpened", "windowClosed"],
+  win: [
+    "listWindows",
+    "listMonitors",
+    "applyLayout",
+    "cancelPlacement",
+    "command",
+    "launch",
+    "result",
+    "windowOpened",
+    "windowClosed",
+  ],
   pad: [
     "hello",
     "sync",

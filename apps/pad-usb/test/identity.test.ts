@@ -96,6 +96,47 @@ describe("하나 놓기", () => {
     expect(s.id.seated(1)).toBe(idOf(1));
   });
 
+  it("센서 하나에 가만히 놓인 큐브는 이웃 잡음으로 이동을 보내지 않고, 다음 칸으로 밀면 바로 보낸다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    const light = (column: number, noise: number) => {
+      const mv = Array<number>(77).fill(0);
+      mv[3 * 11 + column] = 1810;
+      mv[3 * 11 + column - 1] = noise;
+      mv[3 * 11 + column + 1] = Math.max(0, 20 - noise);
+      s.feed(s.id.frame((s.t += 50), mv));
+    };
+    for (let i = 0; i < 60; i++) light(5, i % 2 ? 2 : 18);
+    light(5, 56); // 실측한 빈 센서의 잡음 최댓값
+    expect(s.cubes()).toHaveLength(1);
+    expect(near(s.cubes()[0]!.payload.xy, sensorXy(3, 5))).toBe(true);
+    light(6, 8);
+    expect(s.cubes()).toHaveLength(2);
+    expect(near(s.cubes()[1]!.payload.xy, sensorXy(3, 6))).toBe(true);
+  });
+
+  it("넓은 빛 양옆에 40 mV의 교번 잡음이 있어도 정지하고, 천천히 밀면 두 프레임 안에 따라간다", () => {
+    const s = new Sim();
+    s.link(1);
+    s.ev(1, "placed");
+    s.light(1, P1);
+    s.run(1000);
+    for (let i = 0; i < 60; i++) {
+      const mv = synth([P1]);
+      const noise = i % 2 ? -40 : 40;
+      mv[2 * 11 + 1] += noise;
+      mv[2 * 11 + 3] -= noise;
+      s.feed(s.id.frame((s.t += 50), mv));
+    }
+    expect(s.cubes()).toHaveLength(1);
+    for (const dx of [3, 6]) {
+      s.light(1, [P1[0] + dx, P1[1]]);
+      s.run(50);
+    }
+    expect(near(s.cubes().at(-1)!.payload.xy, [P1[0] + 6, P1[1]])).toBe(true);
+  });
+
   it("책상: placed만, 빛 없음 → core 메시지 없음", () => {
     const s = new Sim();
     s.link(1);
@@ -124,6 +165,35 @@ describe("늦게 연결", () => {
 });
 
 describe("둘 동시 놓기", () => {
+  it.each([false, true])("이웃 빛이 식별 전에 한 프레임 끊겨도 자리가 바뀌지 않는다 (시작부터 켜짐 %s)", (initial) => {
+    const s = new Sim(
+      450,
+      initial
+        ? [
+            [1, P1],
+            [2, P2],
+          ]
+        : [],
+    );
+    for (const slot of [1, 2]) {
+      s.link(slot);
+      s.ev(slot, "placed");
+    }
+    s.light(1, P1);
+    s.light(2, P2);
+    s.run(600);
+    expect(s.pad()).toContain("ident,1,200\n");
+    s.light(2, null);
+    s.run(50);
+    s.light(2, P2);
+    s.run(50);
+    expect(s.cubes()).toHaveLength(0);
+    s.run(2500);
+    const placed = new Map(s.cubes().map((c) => [c.payload.id, c.payload.xy]));
+    expect(near(placed.get(idOf(1)) ?? null, P1)).toBe(true);
+    expect(near(placed.get(idOf(2)) ?? null, P2)).toBe(true);
+  });
+
   it("식별 끝나기 전 cube 메시지 없음, 끝나면 각자 맞는 자리", () => {
     const s = new Sim();
     s.link(1);

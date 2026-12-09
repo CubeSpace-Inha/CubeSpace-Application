@@ -8,6 +8,8 @@ const COLS = 11;
 const PITCH = 16.667;
 const ORIGIN = 16.67;
 const RISE_MS = 10000;
+const STILL_MM = 2;
+const NOISE_MV = 30; // 패드 실측에서 좁은 빛 옆 칸의 수 mV는 위치를 나타내지 않는다
 
 export function sensorXy(r: number, c: number): [number, number] {
   return [ORIGIN + PITCH * c, ORIGIN + PITCH * r];
@@ -15,6 +17,7 @@ export function sensorXy(r: number, c: number): [number, number] {
 
 type Cand = { r: number; c: number; xy: [number, number]; peak: number };
 type Live = Spot & { missed: number; holdUntil: number };
+type Pair = { s: Live; c: Cand; d: number };
 
 const cellOf = (xy: [number, number]) => [
   Math.min(ROWS - 1, Math.max(0, Math.round((xy[1] - ORIGIN) / PITCH))),
@@ -24,6 +27,9 @@ const cellOf = (xy: [number, number]) => [
 // 빛 세기가 거리 제곱에 반비례하는 꼴의 제곱이라 v^-1/2가 거리의 2차식이다: 봉우리 줄·열의 세 칸에 포물선을 맞춰 칸 사이 자리를 구한다.
 // 가장자리 봉우리는 한쪽 이웃이 없어 안쪽으로 두 칸을 쓴다. 칸 단위 어긋남을 돌려준다.
 function refine(at: (d: number) => number | undefined): number {
+  // 잡음만 있는 이웃의 역제곱근이 반 칸 이동으로 커지는 것을 막는다.
+  const neighbor = Math.max(at(-1) ?? 0, at(1) ?? 0);
+  if (neighbor <= NOISE_MV) return 0;
   const k = at(-1) === undefined ? 1 : at(1) === undefined ? -1 : 0;
   const u = (d: number) => 1 / Math.sqrt(Math.max(at(d + k)!, 1));
   const a = u(-1);
@@ -31,7 +37,8 @@ function refine(at: (d: number) => number | undefined): number {
   const c = u(1);
   const den = a + c - 2 * b;
   if (den <= 0) return 0;
-  return Math.max(-1, Math.min(1, k + (a - c) / (2 * den)));
+  const limit = (neighbor - NOISE_MV) / at(0)!;
+  return Math.max(-limit, Math.min(limit, k + (a - c) / (2 * den)));
 }
 
 function findCands(diff: number[], o: TrackerOpts): Cand[] {
@@ -72,14 +79,21 @@ export function createTracker(opts: Partial<TrackerOpts> = {}) {
   let nextKey = 1;
   let live: Live[] = [];
 
-  const pub = (s: Live, seen: boolean) => ({ key: s.key, xy: s.xy, peak: s.peak, bornMs: s.bornMs, seen });
+  const pub = (s: Live, seen: boolean) => ({
+    key: s.key,
+    xy: s.xy,
+    peak: s.peak,
+    bornMs: s.bornMs,
+    seen,
+    missed: s.missed,
+  });
 
   function frame(ms: number, mv: number[]) {
     if (!bg) bg = mv.slice(); // 올려 둔 채 시작한 빛은 처음부터 배경
     const diff = mv.map((v, i) => v - bg![i]);
     const cands = findCands(diff, o);
 
-    const pairs: { s: Live; c: Cand; d: number }[] = [];
+    const pairs: Pair[] = [];
     for (const s of live)
       for (const c of cands) {
         const d = Math.hypot(s.xy[0] - c.xy[0], s.xy[1] - c.xy[1]);
@@ -87,11 +101,29 @@ export function createTracker(opts: Partial<TrackerOpts> = {}) {
       }
     pairs.sort((a, b) => a.d - b.d);
     const seen = new Set<Live>();
-    const used = new Set<Cand>();
-    for (const { s, c } of pairs) {
-      if (seen.has(s) || used.has(c)) continue;
-      seen.add(s);
-      used.add(c);
+    const used = new Map<Cand, Pair>();
+    for (const pair of pairs) {
+      if (seen.has(pair.s) || used.has(pair.c)) continue;
+      seen.add(pair.s);
+      used.set(pair.c, pair);
+    }
+
+    // 함께 밀면 앞 큐브의 옛 자리에는 뒤 큐브의 새 빛이 더 가까울 수 있다.
+    // 짝이 끊긴 빛부터 빈 봉우리로 이어지는 대안을 찾되 정지한 큐브의 짝은 지킨다.
+    function reconnect(s: Live, visited: Set<Cand>): boolean {
+      for (const pair of pairs) {
+        if (pair.s !== s || visited.has(pair.c)) continue;
+        visited.add(pair.c);
+        const owner = used.get(pair.c);
+        if (owner && (owner.d <= STILL_MM || !reconnect(owner.s, visited))) continue;
+        used.set(pair.c, pair);
+        return true;
+      }
+      return false;
+    }
+    for (const s of live)
+      if (!s.missed && !seen.has(s) && used.size < cands.length && reconnect(s, new Set())) seen.add(s);
+    for (const { s, c } of used.values()) {
       s.xy = c.xy;
       s.peak = c.peak;
       s.missed = 0;
