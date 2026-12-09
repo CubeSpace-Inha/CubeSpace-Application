@@ -7,7 +7,8 @@ import {
   maxNewColors,
   sortImageFiles,
   IMAGE_ACCEPT,
-  IMAGE_LIMIT_NOTE,
+  IMAGE_FORMATS,
+  IMAGE_LIMITS,
   type FrameAdjust,
   type ImportPrefs,
   type Converted,
@@ -274,7 +275,9 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                     <button className="importPick" onClick={() => fileInput.current?.click()}>
                       파일 고르기
                     </button>
-                    <small className="importLimit">{IMAGE_LIMIT_NOTE}</small>
+                    <small className="importLimit" title={IMAGE_LIMITS}>
+                      {IMAGE_FORMATS}
+                    </small>
                   </>
                 )}
                 <input
@@ -314,7 +317,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
             )}
             {rejected > 0 && (
               <p role="alert" className="importReject">
-                {rejected}개는 넣을 수 없어요. {IMAGE_LIMIT_NOTE}
+                {rejected}개는 넣을 수 없어요 ({IMAGE_FORMATS}, 10 MB 이하)
               </p>
             )}
           </section>

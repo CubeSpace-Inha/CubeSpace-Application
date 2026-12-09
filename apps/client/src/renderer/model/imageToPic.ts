@@ -23,8 +23,9 @@ const frameMs = (ms: number, fallback: number) => (ms > 0 ? Math.min(65535, Math
 export const IMAGE_TYPES = ["image/png", "image/gif", "image/jpeg", "image/webp"] as const;
 export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-export const IMAGE_LIMIT_NOTE =
-  "PNG · GIF · JPG · WebP, 파일당 10 MB까지 넣을 수 있어요. 움직이는 그림은 16장까지 넣어요.";
+export const IMAGE_FORMATS = "PNG · GIF · JPG · WebP";
+export const IMAGE_LIMITS = "10 MB 이하 · 움직이는 그림 16장까지";
+export const IMAGE_LIMIT_NOTE = `넣을 수 없는 파일이에요. ${IMAGE_FORMATS}, 10 MB 이하만 넣어요.`;
 export const sortImageFiles = <T extends { name: string; type: string; size?: number }>(files: readonly T[]): T[] =>
   files
     .filter((f) => (IMAGE_TYPES as readonly string[]).includes(f.type) && (f.size ?? 0) <= MAX_IMAGE_BYTES)

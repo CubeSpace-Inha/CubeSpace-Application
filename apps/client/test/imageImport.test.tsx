@@ -188,12 +188,15 @@ it("칸 맞춤을 끄면 전처럼 읽고, 일반 그림은 칸 맞춤이 꺼져
 });
 it("넣을 수 없는 파일은 몇 개인지와 형식 · 크기 한도를 알린다", async () => {
   setup();
-  expect(screen.getByText(/PNG · GIF · JPG · WebP/)).toBeTruthy();
+  // 형식만 한 줄, 크기 · 장 수 한도는 마우스를 올리면 보인다
+  expect(screen.getByText("PNG · GIF · JPG · WebP").getAttribute("title")).toBe("10 MB 이하 · 움직이는 그림 16장까지");
   fireEvent.change(screen.getByTestId("led-file"), {
     target: {
       files: [new File(["x"], "memo.txt", { type: "text/plain" }), new File(["x"], "a.svg", { type: "image/svg+xml" })],
     },
   });
-  expect((await screen.findByRole("alert")).textContent).toContain("2개는 넣을 수 없어요");
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "2개는 넣을 수 없어요 (PNG · GIF · JPG · WebP, 10 MB 이하)",
+  );
   expect(screen.getByTestId("led-file").getAttribute("accept")).toBe("image/png,image/gif,image/jpeg,image/webp");
 });
