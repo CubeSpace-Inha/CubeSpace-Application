@@ -104,12 +104,6 @@ export function Sheet({
   const st = src.stages[si];
   const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
-  // 검토 결과는 시트 맨 아래에 나오므로 새 결과가 오면 그 자리로 내려 보여 준다
-  const reviewBox = useRef<HTMLElement>(null);
-  const review = draft?.review;
-  useEffect(() => {
-    if (review) reviewBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-  }, [review]);
 
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
@@ -414,7 +408,7 @@ export function Sheet({
         </div>
       )}
       {draft?.review && (
-        <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
+        <section className="presetReview" aria-label="검토 결과" aria-live="polite">
           <h4>검토 결과</h4>
           {draft.review.token && (
             <p className="reviewReady">
