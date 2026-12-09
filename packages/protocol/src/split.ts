@@ -9,46 +9,81 @@ export const PAD_CHECK = { xy: [PAD_W / 2, PAD_H / 2] as [number, number], r: 20
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
+type Rect = [number, number, number, number];
+type Pt = { i: number; nx: number; ny: number };
+
+// ---- 큐브 자리대로 나누기(CubeSpace-LayoutSimulator PadForm.cs ComputeGrid와 같은 규칙)
+// 열 먼저(x가 가까운 큐브끼리 열, 열 안을 y로)와 줄 먼저(y가 가까운 큐브끼리 줄, 줄 안을 x로)를 둘 다 만들고,
+// 큐브 중심과 그 칸 중심 거리의 합이 작은 쪽을 고른다. 같으면 열 먼저.
+
+// 같은 열 · 줄로 볼지 가르는 간격(그 축 길이 대비 비율). 이보다 벌어지면 새 열 · 줄
+export const GROUP_GAP = 0.15;
+
+// 정렬된 중심들 → 경계 [0, 이웃 중심의 가운데 …, 1]
+function bounds(centers: number[]): number[] {
+  const b = [0];
+  for (let k = 1; k < centers.length; k++) b.push((centers[k - 1]! + centers[k]!) / 2);
+  b.push(1);
+  return b;
+}
+
+// outer 축으로 무리를 묶고 무리 안을 inner 축으로 나눈다. 돌려주는 R은 입력 순서(i) 자리에 둔다
+function gridBy(a: Pt[], outer: "nx" | "ny"): Rect[] {
+  const inner = outer === "nx" ? "ny" : "nx";
+  const groups: Pt[][] = [];
+  let prev: number | null = null;
+  for (const p of [...a].sort((p, q) => p[outer] - q[outer])) {
+    if (prev === null || p[outer] - prev > GROUP_GAP) groups.push([]);
+    groups.at(-1)!.push(p);
+    prev = p[outer];
+  }
+  const ob = bounds(groups.map((g) => g.reduce((s, p) => s + p[outer], 0) / g.length));
+  const R: Rect[] = [];
+  groups.forEach((g, gi) => {
+    const cells = [...g].sort((p, q) => p[inner] - q[inner]);
+    const ib = bounds(cells.map((p) => p[inner]));
+    cells.forEach((p, k) => {
+      const [o0, o1, n0, n1] = [ob[gi]!, ob[gi + 1]!, ib[k]!, ib[k + 1]!];
+      R[p.i] = outer === "nx" ? [o0, n0, o1 - o0, n1 - n0] : [n0, o0, n1 - n0, o1 - o0];
+    });
+  });
+  return R;
+}
+
+const misfit = (a: Pt[], R: Rect[]) =>
+  a.reduce((s, p) => {
+    const [x, y, w, h] = R[p.i]!;
+    return s + Math.hypot(p.nx - (x + w / 2), p.ny - (y + h / 2));
+  }, 0);
+
+export function gridRects(a: Pt[]): Rect[] {
+  const cols = gridBy(a, "nx");
+  const rows = gridBy(a, "ny");
+  return misfit(a, rows) < misfit(a, cols) - 1e-6 ? rows : cols;
+}
+
 // 큐브 위치와 규칙으로 창 사각형 [x, y, w, h](0~1)
-export function splitRects(list: { xy: [number, number] }[], rules: Rules): [number, number, number, number][] {
-  const a = list.map((c, i) => ({
+// 기본은 큐브 자리대로(gridRects). 설정에서 고른 고정 모양(2개 반반 · 3/4개 세로 칸)만 따로 둔다
+export function splitRects(list: { xy: [number, number] }[], rules: Rules): Rect[] {
+  const a: Pt[] = list.map((c, i) => ({
     i,
-    nx: c.xy[0] / PAD_W,
-    ny: c.xy[1] / PAD_H,
+    nx: clamp(c.xy[0] / PAD_W, 0, 1),
+    ny: clamp(c.xy[1] / PAD_H, 0, 1),
   }));
   const n = a.length;
   const by = (k: "nx" | "ny") => [...a].sort((p, q) => p[k] - q[k]);
-  const R: [number, number, number, number][] = [];
-  if (n === 1) R[0] = [0, 0, 1, 1];
-  if (n === 2) {
-    const [l, r] = by("nx") as [(typeof a)[0], (typeof a)[0]];
-    const m = rules.split2 === "half" ? 0.5 : clamp((l.nx + r.nx) / 2, 0.3, 0.7);
-    R[l.i] = [0, 0, m, 1];
-    R[r.i] = [m, 0, 1 - m, 1];
+  const R: Rect[] = [];
+  if (n === 2 && rules.split2 === "half") {
+    const [l, r] = by("nx") as [Pt, Pt];
+    R[l.i] = [0, 0, 0.5, 1];
+    R[r.i] = [0.5, 0, 0.5, 1];
+    return R;
   }
-  if (n > 2 && (n === 3 ? rules.split3 : rules.split4) === "col")
+  if (n > 2 && (n === 3 ? rules.split3 : rules.split4) === "col") {
     by("nx").forEach((c, k) => (R[c.i] = [k / n, 0, 1 / n, 1]));
-  else if (n === 3) {
-    const [l, ...rs] = by("nx") as [(typeof a)[0], (typeof a)[0], (typeof a)[0]];
-    const [t, b] = rs.sort((p, q) => p.ny - q.ny) as [(typeof a)[0], (typeof a)[0]];
-    const m = clamp((l.nx + (t.nx + b.nx) / 2) / 2, 0.3, 0.7);
-    const my = clamp((t.ny + b.ny) / 2, 0.3, 0.7);
-    R[l.i] = [0, 0, m, 1];
-    R[t.i] = [m, 0, 1 - m, my];
-    R[b.i] = [m, my, 1 - m, 1 - my];
-  } else if (n === 4) {
-    const s = by("ny");
-    const [t0, t1] = s.slice(0, 2).sort((p, q) => p.nx - q.nx) as [(typeof a)[0], (typeof a)[0]];
-    const [b0, b1] = s.slice(2).sort((p, q) => p.nx - q.nx) as [(typeof a)[0], (typeof a)[0]];
-    const my = clamp((t0.ny + t1.ny + b0.ny + b1.ny) / 4, 0.3, 0.7);
-    const mt = clamp((t0.nx + t1.nx) / 2, 0.3, 0.7);
-    const mb = clamp((b0.nx + b1.nx) / 2, 0.3, 0.7);
-    R[t0.i] = [0, 0, mt, my];
-    R[t1.i] = [mt, 0, 1 - mt, my];
-    R[b0.i] = [0, my, mb, 1 - my];
-    R[b1.i] = [mb, my, 1 - mb, 1 - my];
+    return R;
   }
-  return R;
+  return n ? gridRects(a) : R;
 }
 
 // ---- 선 밀기: 나누기는 놓기 · 빼기 때만 새로 정하고, 놓인 뒤 큐브 움직임은 선만 옮긴다
