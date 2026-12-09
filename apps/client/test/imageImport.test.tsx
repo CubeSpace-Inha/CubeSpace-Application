@@ -146,3 +146,29 @@ it("끼울 때 정지 이미지 미리보기는 선택한 장의 시간을 쓴�
     vi.useRealTimers();
   }
 });
+// #53 도안: 칸마다 한 색인 그림은 칸 그대로 읽고 조절은 잠근다, 도안 받기 단추가 있다
+it("도안 모양 그림은 칸 그대로 읽고 조절 · 배경 지우기가 잠긴다", async () => {
+  const side = 64,
+    rgba = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) rgba.set(x < 8 && y < 8 ? [255, 0, 0, 255] : [0, 0, 0, 255], 4 * (y * side + x));
+  vi.mocked(readImageFrames).mockResolvedValue([{ width: side, height: side, rgba, ms: 100 }]);
+  const { insert } = setup(blankPic(), [file]);
+  expect(await screen.findByText("도안 칸에 맞춰 읽었어요")).toBeTruthy();
+  expect(slider("확대").disabled).toBe(true);
+  expect(slider("밝기").disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>("switch", { name: "배경 지우기" }).disabled).toBe(true);
+  fireEvent.click(btn("넣기"));
+  const px = insert.mock.calls[0][0].c.px[0] as number[];
+  expect(px[0]).toBe(1);
+  expect(px.filter(Boolean)).toHaveLength(1);
+});
+it("일반 그림은 도안으로 읽지 않고, 도안 받기 단추는 늘 있다", async () => {
+  vi.mocked(readImageFrames).mockResolvedValue([frame]);
+  setup(blankPic(), [file]);
+  expect(btn("도안 받기").disabled).toBe(false);
+  await screen.findByLabelText("담을 위치");
+  expect(screen.queryByText("도안 칸에 맞춰 읽었어요")).toBeNull();
+  expect(slider("확대").disabled).toBe(false);
+  fireEvent.click(btn("도안 받기")); // jsdom에는 canvas가 없어 내려받지 않고 넘어간다
+});

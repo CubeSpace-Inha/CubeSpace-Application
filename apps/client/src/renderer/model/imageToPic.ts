@@ -7,6 +7,7 @@ import {
   type LedPic,
 } from "@cubespace/protocol";
 import { blankPic, isBlankPic } from "./picEdit";
+import { gridCells } from "./ledTemplate";
 
 export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: number; ms: number };
 
@@ -170,11 +171,13 @@ export function convertFrames(
   prefs: ImportPrefs,
   own: Record<number, Partial<FrameAdjust>>,
   base: LedPic,
+  grid = false, // 도안 모양(isGridFrame)이면 칸 가운데 색을 그대로 읽는다: 배경 지우기 · 확대 · 위치 · 밝기 조절을 건너뛴다
 ): Converted {
   const blank = isBlankPic(base);
   const old = blank ? [] : base.palette;
   const oldRgb = old.map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as Rgb);
   const frames = src.slice(0, blank ? MAX_FRAMES : MAX_FRAMES - base.frames.length).map((f, i) => {
+    if (grid) return gridCells(f);
     const a = { ...prefs.all, ...own[i] };
     return adjustFrame(fitFrame(prefs.removeBg ? backgroundOf(f) : f, a), a);
   });

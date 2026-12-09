@@ -12,6 +12,7 @@ import {
   type ImageFrame,
 } from "../model/imageToPic";
 import { isBlankPic } from "../model/picEdit";
+import { isGridFrame, templateFrame } from "../model/ledTemplate";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { readImageFrames } from "./readImage";
 import { LedIcon } from "./LedIcon";
@@ -24,6 +25,28 @@ type Batch = { frames: ImageFrame[]; failed: number; names: string[] };
 const EMPTY: Batch = { frames: [], failed: 0, names: [] };
 
 const emptyCells = Array<number>(64).fill(0);
+
+// 도안(고른 장의 그림을 얹은 8 × 8 칸 그림)을 PNG로 내려받는다
+function downloadTemplate(base: LedPic, frame: number) {
+  const f = templateFrame(base, frame);
+  const canvas = document.createElement("canvas");
+  canvas.width = f.width;
+  canvas.height = f.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const data = ctx.createImageData(f.width, f.height);
+  data.data.set(f.rgba);
+  ctx.putImageData(data, 0, 0);
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cubespace-led-도안.png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, "image/png");
+}
 const limit = (v: number) => Math.min(1, Math.max(-1, v));
 const settings = [
   ["zoom", "확대"],
@@ -92,7 +115,9 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
       setSelection(next);
     }
   };
-  const c = useMemo(() => convertFrames(batch.frames, prefs, own, base), [batch, prefs, own, base]);
+  // 모든 장이 도안 모양이면 칸 가운데 색을 그대로 읽는다(조절은 쓰지 않는다)
+  const cellwise = useMemo(() => batch.frames.length > 0 && batch.frames.every(isGridFrame), [batch]);
+  const c = useMemo(() => convertFrames(batch.frames, prefs, own, base, cellwise), [batch, prefs, own, base, cellwise]);
   useEffect(() => {
     if (scope !== "all" || c.px.length < 2) return;
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -265,6 +290,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                   {batch.names.length > 1 && ` 외 ${batch.names.length - 1}개`}
                 </span>
                 <b>{batch.frames.length > 1 ? `${c.px.length}장` : `${c.added}색`}</b>
+                {cellwise && <small>도안 칸에 맞춰 읽었어요</small>}
               </div>
             ) : (
               batch.failed > 0 && <p role="alert">이미지를 읽지 못했어요</p>
@@ -298,7 +324,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                     value={v}
                     display={zoom ? v + "%" : v < 0 ? "−" + Math.abs(v) : v > 0 ? "+" + v : "0"}
                     changed={v !== BASE_ADJUST[key]}
-                    disabled={!has}
+                    disabled={!has || cellwise}
                     onChange={(n) => change({ [key]: n })}
                     onReset={() => change({ [key]: BASE_ADJUST[key] })}
                   />
@@ -317,13 +343,20 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                   <Switch
                     label={label}
                     checked={prefs[key] && !(key === "keepColors" && blank)}
-                    disabled={!has || (key === "keepColors" && blank)}
+                    disabled={!has || (key === "keepColors" && blank) || (key === "removeBg" && cellwise)}
                     onChange={(on) => onPrefs({ ...prefs, [key]: on })}
                   />
                 </label>
               ))}
             </div>
             <footer>
+              <button
+                className="importTemplate"
+                title="8 × 8 칸 도안(PNG)을 내려받아 그 위에 그린 GIF를 올리면 칸 그대로 읽어요"
+                onClick={() => downloadTemplate(base, isBlankPic(base) ? 0 : Math.min(after, base.frames.length - 1))}
+              >
+                도안 받기
+              </button>
               <button
                 disabled={!has}
                 onClick={() => {
