@@ -9,7 +9,7 @@ import { callTimeout } from "./callTimeout";
 // core 연결. 붙어 보고 없으면 core를 띄운다. 끊기면 1 · 2 · 4 …초(최대 30초) 뒤 다시 붙는다.
 // core는 client와 따로 산다(client가 죽어도 상태 · 창 배치는 이어진다).
 
-export type CoreOpts = { dataDir: string; devSeed: boolean; resourcesPath?: string };
+export type CoreOpts = { dataDir: string; devSeed: boolean; resourcesPath?: string; replaceRunning?: boolean };
 
 // 업데이트 뒤에도 같은 설치의 core에 붙되, 개발 세션 또는 다른 사용자의 core와 섞이지 않게 한다.
 export function corePipeTag(opts: CoreOpts) {
@@ -84,21 +84,43 @@ function launchCore(appPath: string, opts: CoreOpts) {
   }).unref();
 }
 
+// 설치 프로그램이 파일을 교체한 경우 옛 core가 자식까지 정리한 뒤 새 core를 띄운다.
+function stopCore(c: Conn): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("core 종료 응답 없음"));
+      c.close();
+    }, 5000);
+    c.onClose(() => {
+      clearTimeout(timer);
+      resolve();
+    });
+    c.send("shutdown", {});
+  });
+}
+
 export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: string) => void = console.log) {
   let conn: Conn | null = null;
   let last: Snapshot | null = null;
   let backoff = 1000;
   let quitting = false;
+  let replaceRunning = opts.replaceRunning;
+  let attaching: Promise<void>;
+  let retryTimer: NodeJS.Timeout | undefined;
   const listeners = new Set<(s: Snapshot) => void>();
   const downs = new Set<() => void>(); // core 연결이 끊길 때
   let waiters: ((c: Conn) => void)[] = [];
 
   async function attach() {
     const path = pipePath("core", corePipeTag(opts));
-    let c: Conn;
-    try {
-      c = await connect(path);
-    } catch {
+    let c = await connect(path).catch(() => null);
+    if (c && replaceRunning) {
+      await stopCore(c);
+      c = null;
+    }
+    replaceRunning = false;
+    if (!c) {
+      if (quitting) return;
       // 없으면 띄우고 5초 동안 붙어 본다
       launchCore(appPath, opts);
       for (let i = 0; ; i++) {
@@ -111,6 +133,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
         }
       }
     }
+    if (!c) throw new Error("core 연결 실패");
     backoff = 1000;
     conn = c;
     log("core 연결됨");
@@ -132,16 +155,20 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
   }
 
   function retry() {
-    setTimeout(() => void attach().catch(retry), backoff);
+    if (quitting) return;
+    retryTimer = setTimeout(start, backoff);
     backoff = Math.min(backoff * 2, 30_000);
   }
 
   const ready = () => (conn ? Promise.resolve(conn) : new Promise<Conn>((r) => waiters.push(r)));
 
-  void attach().catch((e: Error) => {
-    log(`core 연결 실패: ${e.message}`);
-    retry();
-  });
+  function start() {
+    attaching = attach().catch((e: Error) => {
+      log(`core 연결 실패: ${e.message}`);
+      retry();
+    });
+  }
+  start();
 
   return {
     // 붙을 때까지 기다렸다가 부른다
@@ -160,9 +187,11 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
       return () => void downs.delete(fn);
     },
     // 트레이 "종료": core가 하위 프로그램까지 끈다
-    shutdown() {
+    async shutdown() {
       quitting = true;
-      conn?.send("shutdown", {});
+      clearTimeout(retryTimer);
+      await attaching;
+      if (conn) await stopCore(conn);
     },
   };
 }
