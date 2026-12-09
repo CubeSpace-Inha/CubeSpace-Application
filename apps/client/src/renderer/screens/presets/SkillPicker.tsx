@@ -173,6 +173,11 @@ export function SkillPicker({
 
   const starLimit = Math.max(10000, Math.ceil(largestRepo / 10000) * 10000);
   const choices = ["", ...categories];
+  // 조건(용도 · 출처 · 권한 · 회사 · 별 · 설치 상태 · 좋아요 · 검색)이 바뀌면 새 목록은 맨 위에서 시작한다(#48)
+  const results = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (results.current) results.current.scrollTop = 0;
+  }, [category, source, access, company, minStars, filter, onlyFavorites, query]);
   const hasFilters = Boolean(onlyFavorites || query || category || source || access || filter !== "all");
   function clearFilters() {
     setOnlyFavorites(false);
@@ -420,7 +425,7 @@ export function SkillPicker({
                   </button>
                 )}
               </div>
-              <div className="skillResults" tabIndex={0} role="group" aria-label="넣을 스킬">
+              <div className="skillResults" ref={results} tabIndex={0} role="group" aria-label="넣을 스킬">
                 {count === 0 && (
                   <p className="note">
                     {onlyFavorites && !favorites.size

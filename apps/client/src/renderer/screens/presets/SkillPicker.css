@@ -110,8 +110,10 @@
   flex: 1;
   min-height: 0;
 }
+/* 스크롤바가 생기고 없어져도 너비가 바뀌지 않게 자리를 늘 둔다(#48) */
 .archiveSidebar {
   overflow: auto;
+  scrollbar-gutter: stable;
   min-height: 0;
   padding: 20px 14px;
   background: var(--side);
@@ -322,6 +324,7 @@
 }
 .skillResults {
   overflow: auto;
+  scrollbar-gutter: stable;
   overscroll-behavior: contain;
   padding: 0 26px 22px;
 }

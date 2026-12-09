@@ -1,3 +1,4 @@
+import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
@@ -271,4 +272,21 @@ it.each(["/presets", "/presets?open=u1"])("%s에서 CLI 전환 없이 바로 대
   expect(within(talk).getByRole("textbox")).toBeTruthy();
   expect(screen.queryByRole("group", { name: "작업 방식" })).toBeNull();
   expect(screen.queryByRole("button", { name: "CLI" })).toBeNull();
+});
+
+// #48 스킬 아카이브: 조건을 바꾸면 목록이 맨 위에서 시작한다
+it("스킬 아카이브에서 용도 · 설치 상태 · 검색을 바꾸면 목록 스크롤이 맨 위로 간다", async () => {
+  renderPresets("good");
+  fireEvent.click(within(await lib()).getByRole("button", { name: "스킬 아카이브" }));
+  const results = await screen.findByRole("group", { name: "넣을 스킬" });
+  const categories = within(screen.getByRole("group", { name: "용도 분류" })).getAllByRole("button");
+  results.scrollTop = 500;
+  fireEvent.click(categories[1]!);
+  expect(results.scrollTop).toBe(0);
+  results.scrollTop = 500;
+  fireEvent.click(categories[0]!);
+  expect(results.scrollTop).toBe(0);
+  results.scrollTop = 500;
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "design" } });
+  expect(results.scrollTop).toBe(0);
 });
