@@ -2,7 +2,7 @@ import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -289,4 +289,24 @@ it("스킬 아카이브에서 용도 · 설치 상태 · 검색을 바꾸면 목
   results.scrollTop = 500;
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "design" } });
   expect(results.scrollTop).toBe(0);
+});
+
+it("시트는 용도 → 일하는 태도 → 과정 → 큐브에 담기 순서이고 이름 줄 단추로 담기에 바로 간다", async () => {
+  renderPresets("good", "/presets?open=u4");
+  const sh = await sheet();
+  const heads = [...sh.querySelectorAll("h4")].map((h) => h.textContent);
+  const at = (t: string) => heads.indexOf(t);
+  expect(at("용도")).toBeGreaterThanOrEqual(0);
+  expect(at("용도")).toBeLessThan(at("일하는 태도"));
+  expect(at("일하는 태도")).toBeLessThan(at("과정"));
+  expect(at("과정")).toBeLessThan(at("큐브에 담기"));
+  const go = vi.fn();
+  const was = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = go;
+  try {
+    fireEvent.click(within(sh).getByRole("button", { name: "큐브에 담기로 가기" }));
+    expect(go.mock.contexts[0]).toBe(within(sh).getByRole("group", { name: "큐브에 담기" }));
+  } finally {
+    Element.prototype.scrollIntoView = was;
+  }
 });

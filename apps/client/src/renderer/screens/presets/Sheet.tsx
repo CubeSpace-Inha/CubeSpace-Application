@@ -108,6 +108,7 @@ export function Sheet({
   // 검토 결과는 시트 맨 아래에 나온다. 새 결과를 한 번 보기 전까지 아래에 그리로 가는 단추를 띄운다.
   // 한 번 보면(화면에 들어오거나 단추를 누르면) 그 결과에는 다시 띄우지 않고, 새로 검토하면 다시 띄운다
   const reviewBox = useRef<HTMLElement>(null);
+  const loadBox = useRef<HTMLDivElement>(null);
   const review = draft?.review;
   const [seenReview, setSeenReview] = useState<typeof review>();
   useEffect(() => {
@@ -244,6 +245,16 @@ export function Sheet({
                 {isUsed(s, preset.id) ? "보관함으로 이동" : "큐브 전환 목록에 추가"}
               </button>
             )}
+            {!busy && (
+              <button
+                type="button"
+                className="btn sm ghost"
+                aria-label="큐브에 담기로 가기"
+                onClick={() => loadBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })}
+              >
+                큐브에 담기 ↓
+              </button>
+            )}
             {frameLabel(s.frames, src.frame)}
             {preset && (
               <span>
@@ -273,31 +284,6 @@ export function Sheet({
           </button>
         )}
       </div>
-      {/* 큐브에 담기는 프리셋을 열자마자 보이게 이름 바로 아래에 둔다 */}
-      {!busy && (
-        <div className="blk">
-          <h4>큐브에 담기</h4>
-          {!single && (
-            <div className="scope">
-              <Seg
-                label="담을 범위"
-                options={[
-                  ["all", "전체 과정"],
-                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
-                ]}
-                value={range}
-                onChange={onScope}
-              />
-            </div>
-          )}
-          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
-          <p className="note">
-            {unpublished
-              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
-              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
-          </p>
-        </div>
-      )}
       <div className="blk presetPurpose">
         <h4>용도</h4>
         {draft ? (
@@ -416,6 +402,31 @@ export function Sheet({
           />
         )}
       </div>
+      {/* 흐름: 용도 → 작업 설정 → 일하는 태도 → 과정 → 큐브에 담기. 이름 줄의 단추로 바로 내려올 수 있다 */}
+      {!busy && (
+        <div ref={loadBox} className="blk" aria-label="큐브에 담기" role="group">
+          <h4>큐브에 담기</h4>
+          {!single && (
+            <div className="scope">
+              <Seg
+                label="담을 범위"
+                options={[
+                  ["all", "전체 과정"],
+                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
+                ]}
+                value={range}
+                onChange={onScope}
+              />
+            </div>
+          )}
+          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
+          <p className="note">
+            {unpublished
+              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
+              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
+          </p>
+        </div>
+      )}
       {!busy && preset && (
         <div className="blk acts">
           <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
