@@ -373,7 +373,9 @@ describe("core", () => {
     expect(store.get().cubes).toHaveLength(0);
     p.emit("sync", { cubes: [near] });
     expect(store.get().cubes.map((c) => c.mac4)).toEqual([near.id]);
-    expect(p.sent.filter((e) => e.type === "find")).toEqual([{ type: "find", payload: { cubeId: near.id } }]);
+    expect(p.sent.filter((e) => e.type === "find")).toEqual([
+      { type: "find", payload: { cubeId: near.id, glyph: LETTER_ROWS.A } },
+    ]);
     await api.unregisterCube(0);
     p.emit("sync", { cubes: [near] });
     expect(store.get().cubes).toHaveLength(0);
