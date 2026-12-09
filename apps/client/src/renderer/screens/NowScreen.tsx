@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext, useSearchParams } from "react-router";
 import type { Cube, CubeMode } from "@cubespace/protocol";
 import type { LayoutContext } from "../layout/AppLayout";
 import { usePresetDrag } from "../hooks/usePresetDrag";
+import { useWindowDrag } from "../hooks/useWindowDrag";
 import { dropCalls } from "../model/dragDrop";
 import { cubeView } from "../model/devices";
 import { errText } from "../model/errText";
@@ -22,6 +23,7 @@ import { Rail } from "./now/Rail";
 import { Verdict } from "./now/Verdict";
 import { DeviceGallery } from "./now/DeviceGallery";
 import { NavIcon } from "../layout/NavIcon";
+import { Seg } from "../parts/Seg";
 import "./NowScreen.css";
 
 const HOVER_MS = 130; // 올린 뒤 말풍선이 뜨기까지(시안 arm())
@@ -44,6 +46,9 @@ export function NowScreen() {
   const desk = params.get("view") === "desk";
   const [collapsed, setCollapsed] = useState(false);
   const drag = usePresetDrag(s, api, toast);
+  const winDrag = useWindowDrag(s, api, toast);
+  // 오른쪽 바에 보일 목록: 프리셋 또는 창(둘 다 줄을 큐브에 끌어다 놓아 배정한다)
+  const [side, setSide] = useState<"preset" | "window">("preset");
   const [play, setPlay] = useState(true);
   const [open, setOpen] = useState<{ key: string; anchor: HTMLElement } | null>(null); // key: "pc" · "pad" · 큐브 이름
   const [targetMac, setTargetMac] = useState<string | null>(null);
@@ -100,17 +105,19 @@ export function NowScreen() {
   const dropOn =
     drag.id && drag.over && typeof drag.over === "object" && dropCalls(s, drag.id, drag.over).add
       ? drag.overName
-      : null;
+      : winDrag.on
+        ? winDrag.overName
+        : null;
   const ui = useMemo(
     () => ({ hot: new Set(hot.split(" ").filter(Boolean)), sel: pop, finding, over: dropOn }),
     [hot, pop, finding, dropOn],
   );
 
   // 끄는 동안에는 말풍선을 띄우지 않는다
-  if (drag.on && hov) setHov(null);
+  if ((drag.on || winDrag.on) && hov) setHov(null);
 
   const arm = (el: HTMLElement, now = false) => {
-    if (drag.on) return;
+    if (drag.on || winDrag.on) return;
     if (hovEl.current === el && !now) return;
     clearTimeout(hovTimer.current);
     hovEl.current = el;
@@ -186,6 +193,17 @@ export function NowScreen() {
   const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
 
   const popCube = pop && s.cubes.find((c) => c.name === pop);
+  const sideTabs = (
+    <Seg
+      label="오른쪽 목록"
+      options={[
+        ["preset", "프리셋"],
+        ["window", "창"],
+      ]}
+      value={side}
+      onChange={setSide}
+    />
+  );
   const popAnchor = open?.anchor;
   const hovPreset = hov?.dataset.preset;
   const hovRow = hovPreset
@@ -239,10 +257,13 @@ export function NowScreen() {
                     focusDev(winTarget.name);
                   }}
                 />
+              ) : side === "window" && !target ? (
+                <WindowBar s={s} drag={winDrag} head={sideTabs} onClose={() => {}} />
               ) : (
                 <PresetBar
                   s={s}
                   drag={drag}
+                  head={target ? undefined : sideTabs}
                   target={target}
                   onClose={() => {
                     setTargetMac(null);

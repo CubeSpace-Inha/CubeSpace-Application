@@ -244,6 +244,11 @@
   padding-right: 6px;
   scrollbar-width: thin;
 }
+/* 오른쪽 바 위의 프리셋 · 창 고르기 */
+.pscroll > .seg {
+  justify-self: start;
+  margin: 0 10px 8px;
+}
 .psh {
   display: flex;
   align-items: baseline;
