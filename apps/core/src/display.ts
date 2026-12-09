@@ -4,6 +4,7 @@ import {
   REG_ICONS,
   windowAppPic,
   aiCell,
+  canChooseProgression,
   type Cube,
   type LedCommand,
   type LedPic,
@@ -42,7 +43,13 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
   if (c.mode === "ai") {
     // 패드 위에서 고치는 중이면 막대, AI가 묻는 중이면 깜빡이는 물음표
     if (c.xy && c.effortEdit) return led(effortRows(c.effort), AI_COLOR);
-    if (c.xy && c.ai?.phase === "ask") return { ...led("?", AI_COLOR), blink: true };
+    if (c.xy && c.ai && (c.ai.phase === "ask" || c.ai.phase === "run")) {
+      const asking = c.ai.phase === "ask";
+      const glyph = asking && c.ai.ask?.kind !== "stage" ? "?" : String(Math.min(c.ai.at + 1, 9));
+      return { ...led(glyph, AI_COLOR), blink: asking };
+    }
+    if (c.reviewPreset && canChooseProgression(s, c) && c.reviewPreset === c.settings[c.current]?.usage)
+      return led("?", AI_COLOR);
     return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
   }
   const w = s.windows.find((x) => x.id === c.window);
@@ -59,6 +66,7 @@ export function cubeLed(s: Snapshot, c: Cube): LedCommand {
 export function scene0For(s: Snapshot, c: Cube): LedPic | null {
   if (c.mode === "ai") {
     if (c.effortEdit || c.ai?.phase === "run" || c.ai?.phase === "ask") return null;
+    if (c.reviewPreset && canChooseProgression(s, c) && c.reviewPreset === c.settings[c.current]?.usage) return null;
     const id = c.settings[c.current]?.usage;
     return s.usages.find((u) => u.id === id)?.led ?? null;
   }

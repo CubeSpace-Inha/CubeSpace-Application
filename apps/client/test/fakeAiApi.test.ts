@@ -10,6 +10,7 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
   const t = createFakeApi();
   await t.api.startAi(1, "버그 고치기");
   expect((await cubeB(t)).ai).toEqual({
+    id: expect.any(String),
     phase: "run",
     task: "버그 고치기",
     step: 0,
@@ -18,7 +19,7 @@ it("패드 위 AI 모드 큐브에서 시작하고 멈춘다", async () => {
     name: "웹 앱 개발",
     frame: "dev",
     frameVersion: 1,
-    stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
+    stages: [{ tasks: expect.any(Array), key: "plan", title: "기획", access: "read", skills: [] }],
     at: 0,
     flow: [],
     workDir: "/Users/me/cube-space",
@@ -59,6 +60,22 @@ it("답은 묻는 중일 때만 받는다", async () => {
   t.push(structuredClone(FIXTURES.ask!));
   await t.api.answerAi(1, false);
   expect((await cubeB(t)).ai?.phase).toBe("halt");
+});
+
+it("다른 작업이나 단계에서 보낸 승인은 현재 질문을 허용하지 않는다", async () => {
+  const s = structuredClone(FIXTURES.ask!);
+  s.cubes[1]!.ai!.id = "new";
+  const t = createFakeApi(s);
+  for (const expected of [
+    { runId: "old", at: 0, kind: "write" },
+    { runId: "new", at: 1, kind: "write" },
+    { runId: "new", at: 0, kind: "stage" },
+  ] as const) {
+    await expect(t.api.answerAi(1, true, expected)).rejects.toThrow("질문이 바뀌었어요");
+    expect((await cubeB(t)).ai?.phase).toBe("ask");
+  }
+  await t.api.answerAi(1, true, { runId: "new", at: 0, kind: "write" });
+  expect((await cubeB(t)).ai?.asked).toBe(true);
 });
 
 it("평가는 core와 같은 까닭으로 거절하고 보내면 rated를 붙인다", async () => {

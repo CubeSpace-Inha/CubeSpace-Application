@@ -1,3 +1,4 @@
+import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
 import type { AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
 import { validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
@@ -14,14 +15,28 @@ export type TapResult = "yes" | "no" | "effort" | "toggle" | "none";
 // 시작할 때 담은 세팅의 과정이 쓰기인가. 전체 과정이면 첫 과정으로 보고, 알 수 없으면 쓰기로 본다
 function writes(s: Snapshot, run: AiRun): boolean {
   if (!s.usages.some((u) => u.id === run.usage)) return true;
-  return run.stages[0]?.access !== "read";
+  return run.stages[run.at]?.access !== "read";
 }
 
 // 패드 위 · 연결된 AI 모드 큐브인가(윗면 조작이 듣는 조건)
 const live = (c: Cube) => c.mode === "ai" && c.xy !== null && c.link === "up";
 
+export function canChooseProgression(s: Snapshot, c: Cube): boolean {
+  const setting = c.settings[c.current];
+  return (
+    c.mode === "ai" && setting?.stage === "all" && s.usages.some((u) => u.id === setting.usage && u.stages.length > 1)
+  );
+}
+
+export function setAiProgression(s: Snapshot, c: Cube, review: boolean) {
+  if (typeof review !== "boolean" || !canChooseProgression(s, c) || c.ai?.phase === "run" || c.ai?.phase === "ask")
+    throw new Error("전체 과정을 시작하기 전에 진행 방식을 골라 주세요");
+  if (review) c.reviewPreset = c.settings[c.current]!.usage;
+  else delete c.reviewPreset;
+}
+
 // 지금 줄의 프리셋 이름과 범위의 과정, 작업 폴더를 함께 담는다. 시작할 때 정한 권한은 작업이 끝날 때까지 유지한다
-export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptions): void {
+export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptions, files: AiAttachment[] = []): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
   // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
   if (s.pad.session !== "up") throw new Error("패드가 연결돼 있지 않아요");
@@ -43,6 +58,7 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
     stages.push({
       key: x.key,
       title: x.title,
+      ...(x.tasks && { tasks: [...x.tasks] }),
       access,
       skills: x.skills.filter((id) => !s.settings.prefs.blockedSkills?.includes(id)),
     });
@@ -50,17 +66,30 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");
   const runSettings = u.runSettings || options ? { ...u.runSettings } : undefined;
   if (options !== undefined) {
+    if (!runSettings || !options || typeof options !== "object" || Array.isArray(options))
+      throw new Error("실행 옵션을 확인해 주세요");
+    const { progression, ...modelSettings } = options;
     if (
-      !runSettings ||
-      !validPresetSettings(options) ||
-      Object.keys(options).some((k) => k !== "model" && k !== "effort")
+      (progression !== undefined && progression !== "auto" && progression !== "review") ||
+      (progression === "review" && (set.stage !== "all" || stages.length < 2)) ||
+      Object.keys(modelSettings).some((k) => k !== "model" && k !== "effort") ||
+      !validPresetSettings(modelSettings)
     )
       throw new Error("실행 옵션을 확인해 주세요");
-    runSettings.model = options.model;
-    runSettings.effort = options.effort;
+    if (progression === undefined || Object.keys(modelSettings).length) {
+      runSettings.model = modelSettings.model;
+      runSettings.effort = modelSettings.effort;
+    }
   }
+  checkAiAttachments(files);
+  const review =
+    (options?.progression ?? (canChooseProgression(s, c) && c.reviewPreset === u.id ? "review" : "auto")) === "review";
+  delete c.reviewPreset;
   c.ai = {
+    id: crypto.randomUUID(),
+    ...(files.length && { attachmentNames: files.map((f) => f.name) }),
     phase: "run",
+    ...(review && { progression: "review" as const }),
     task,
     step: 0,
     usage: set.usage,
@@ -77,6 +106,14 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
   };
 }
 
+export function stageCheckpoint(a: AiRun): NonNullable<AiRun["ask"]> {
+  return {
+    kind: "stage",
+    q: `${a.stages[a.at]!.title} 단계를 시작할까요?`,
+    d: `${a.stages[a.at - 1]!.title} 결과를 확인해 주세요.`,
+  };
+}
+
 // 견본 한 걸음. 쓰기 과정은 ASK_AT에서 한 번 묻고 멈춘다
 export function stepAi(s: Snapshot, c: Cube): void {
   const a = c.ai;
@@ -86,16 +123,39 @@ export function stepAi(s: Snapshot, c: Cube): void {
     a.ask = { q: "파일을 고쳐도 될까요?", d: a.task };
     return;
   }
-  if (++a.step >= AI_STEPS) a.phase = "done";
+  if (++a.step < AI_STEPS) return;
+  if (a.at + 1 >= a.stages.length) {
+    a.phase = "done";
+    return;
+  }
+  a.flow.push({ id: `prev-${a.at}`, kind: "prev", text: a.stages[a.at]!.title });
+  a.at += 1;
+  a.step = 0;
+  if (a.progression === "review") {
+    a.phase = "ask";
+    a.ask = stageCheckpoint(a);
+  }
 }
 
-export function answerAi(c: Cube, yes: boolean): void {
+export type AiApproval = { runId: string | null; at: number; kind: "stage" | "write" };
+
+export function aiApproval(a: AiRun): AiApproval {
+  return { runId: a.id ?? null, at: a.at, kind: a.ask?.kind ?? "write" };
+}
+
+export function answerAi(c: Cube, yes: boolean, expected?: AiApproval): void {
   const a = c.ai;
   if (a?.phase !== "ask") return;
+  if (expected !== undefined) {
+    const current = aiApproval(a);
+    if (!expected || expected.runId !== current.runId || expected.at !== current.at || expected.kind !== current.kind)
+      throw new Error("질문이 바뀌었어요. 현재 질문을 확인해 주세요.");
+  }
+  const checkpoint = a.ask?.kind === "stage";
   delete a.ask;
   if (yes) {
     a.phase = "run";
-    a.asked = true;
+    if (!checkpoint) a.asked = true;
   } else a.phase = "halt";
 }
 

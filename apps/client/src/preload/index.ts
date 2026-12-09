@@ -40,6 +40,10 @@ const METHODS: Record<ApiMethod, true> = {
   stopPairing: true,
   unregisterCube: true,
   startAi: true,
+  listAiHistory: true,
+  getAiHistory: true,
+  askAi: true,
+  setAiProgression: true,
   stopAi: true,
   answerAi: true,
   connectAccount: true,
@@ -70,6 +74,7 @@ contextBridge.exposeInMainWorld("cubeSpace", {
 // 앱 main이 맡는 일(폴더 고르기 · 본 창 열기)
 let listeners = 0;
 contextBridge.exposeInMainWorld("cubeShell", {
+  closeAiWindow: () => ipcRenderer.send("ai-window:hide"),
   pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
   openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
   openAccess: () => ipcRenderer.invoke("shell:openAccess"),

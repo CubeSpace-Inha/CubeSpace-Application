@@ -8,6 +8,8 @@ import {
   dialAi,
   isAiCell,
   tapAi,
+  canChooseProgression,
+  setAiProgression,
   type Cube,
   type DialLevel,
   type DiagTest,
@@ -456,12 +458,18 @@ export function createPadLink(
           // 한 번 = AI의 질문에 예, 세 번 = 생각 세기 고치기. 두 번 두드림과 같은 거름
           const c0 = store.get().cubes.find((c) => c.mac4 === e.payload.id);
           if (!c0 || c0.link === "down" || !c0.xy || store.get().picker?.slot === c0.slot) break;
-          store.change((s) =>
-            tapAi(
-              s.cubes.find((x) => x.slot === c0.slot)!,
-              e.type === "tap1" ? 1 : 3,
-            ),
-          );
+          store.change((s) => {
+            const c = s.cubes.find((x) => x.slot === c0.slot)!;
+            if (
+              e.type === "tap1" &&
+              !c.effortEdit &&
+              c.ai?.phase !== "ask" &&
+              c.ai?.phase !== "run" &&
+              canChooseProgression(s, c)
+            ) {
+              setAiProgression(s, c, c.reviewPreset !== c.settings[c.current]!.usage);
+            } else tapAi(c, e.type === "tap1" ? 1 : 3);
+          });
           break;
         }
         case "picResult":

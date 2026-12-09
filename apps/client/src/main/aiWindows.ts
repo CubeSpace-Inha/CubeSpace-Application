@@ -8,7 +8,7 @@ export const AI_WINDOW_OPTS: BrowserWindowConstructorOptions = {
   resizable: false,
   minimizable: false,
   maximizable: false,
-  closable: false, // destroy()로만 없어진다
+  closable: true,
   fullscreenable: false,
   skipTaskbar: true,
   show: false,
@@ -27,12 +27,12 @@ export const aiBounds = (rect: Rect, area: Area) => {
 };
 
 // layout의 ai 칸 가운데 그 mac4의 큐브가 AI 모드이고 패드 위인 것만
-export const aiSlots = (s: Snapshot): { slot: Slot; rect: Rect }[] =>
+export const aiSlots = (s: Snapshot) =>
   s.layout.flatMap((p) => {
     if (!isAiCell(p.window)) return [];
     const mac4 = p.window.slice("ai:".length);
     const c = s.cubes.find((c) => c.mac4 === mac4);
-    return c && c.mode === "ai" && c.xy ? [{ slot: c.slot, rect: p.rect }] : [];
+    return c && c.mode === "ai" && c.xy ? [{ cube: c, rect: p.rect }] : [];
   });
 
 // 고른 모니터(work = 창 어댑터가 준 물리 픽셀 작업 영역)가 놓인 화면의 작업 영역(DIP). 없으면 주 화면
@@ -46,41 +46,96 @@ export function workArea(s: Snapshot): Area {
 
 const same = (a: Area, b: Area) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
-export function createAiWindows(load: (w: BrowserWindow, slot: Slot) => void): {
+export type HiddenAiWindow = { name: string; reopen(): void };
+type AiWindow = { win: BrowserWindow; bounds: Area; mac4: string; name: string; hidden: boolean; lifted: boolean };
+
+export function createAiWindows(
+  load: (w: BrowserWindow, slot: Slot) => void,
+  onHiddenChange: (items: HiddenAiWindow[]) => void = () => {},
+): {
   update(s: Snapshot): void;
   clear(): void; // 창을 모두 없앤다. 그 뒤에도 update가 다시 만든다
 } {
-  const wins = new Map<Slot, { win: BrowserWindow; bounds: Area }>();
+  const wins = new Map<Slot, AiWindow>();
+
+  function reopen(entry: AiWindow) {
+    entry.hidden = false;
+    entry.lifted = false;
+    entry.win.show();
+    publishHidden();
+  }
+
+  const publishHidden = () => {
+    const items: HiddenAiWindow[] = [];
+    for (const [slot, entry] of wins) {
+      if (!entry.hidden) continue;
+      items.push({
+        name: entry.name,
+        reopen() {
+          if (wins.get(slot) !== entry || entry.win.isDestroyed()) return;
+          reopen(entry);
+        },
+      });
+    }
+    onHiddenChange(items);
+  };
 
   const drop = (slot: Slot) => {
     const e = wins.get(slot);
     if (e && !e.win.isDestroyed()) e.win.destroy();
     wins.delete(slot);
+    if (e?.hidden) publishHidden();
   };
 
   return {
     update(s) {
       const slots = aiSlots(s);
-      for (const slot of [...wins.keys()]) if (!slots.some((x) => x.slot === slot)) drop(slot);
+      for (const [slot, entry] of wins) {
+        if (entry.win.isDestroyed() || !slots.some(({ cube }) => cube.slot === slot && cube.mac4 === entry.mac4))
+          drop(slot);
+      }
       if (slots.length === 0) return;
       const area = workArea(s);
-      for (const { slot, rect } of slots) {
+      for (const { cube, rect } of slots) {
+        const { slot, name, mac4 } = cube;
         const bounds = aiBounds(rect, area);
-        let e = wins.get(slot);
-        if (e && e.win.isDestroyed()) e = undefined;
+        const e = wins.get(slot);
         if (!e) {
           const win = new BrowserWindow({
             ...AI_WINDOW_OPTS,
             webPreferences: { preload: join(__dirname, "../preload/index.js"), sandbox: true, contextIsolation: true },
           });
+          const entry = { win, bounds, mac4, name, hidden: false, lifted: false };
+          wins.set(slot, entry);
+          const hide = () => {
+            win.hide();
+            entry.hidden = true;
+            publishHidden();
+          };
+          win.webContents.ipc.on("ai-window:hide", hide);
+          win.on("close", (event) => {
+            event.preventDefault();
+            hide();
+          });
           win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
           load(win, slot);
           win.setBounds(bounds);
           win.showInactive(); // 입력 초점을 가져가지 않고 뜬다
-          wins.set(slot, { win, bounds });
-        } else if (!same(e.bounds, bounds)) {
-          e.win.setBounds(bounds);
-          e.bounds = bounds;
+        } else {
+          if (!same(e.bounds, bounds)) {
+            e.win.setBounds(bounds);
+            e.bounds = bounds;
+          }
+          if (e.name !== name) {
+            e.name = name;
+            if (e.hidden) publishHidden();
+          }
+          if (e.hidden) {
+            const live = s.pad.session === "up" && cube.link === "up";
+            const placed = cube.state === "run" || cube.state === "idle" || cube.state === "protected";
+            if (e.lifted && live && placed) reopen(e);
+            else e.lifted = live && cube.state === "lifted";
+          }
         }
       }
     },

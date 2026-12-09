@@ -51,13 +51,17 @@ export type AiFlow =
   | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
   | { id: string; kind: "end"; text: string } // 마지막 답
   | { id: string; kind: "prev"; text: string; result?: string }; // 끝난 앞 과정의 이름
-export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[] };
+export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[]; tasks?: string[] };
 export type AiRun = {
+  id?: string;
+  questions?: import("./aiHistory").AiQuestion[];
+  attachmentNames?: string[];
   runSettings?: PresetSettings;
   phase: AiPhase;
   task: string;
   step: number;
-  ask?: { q: string; d: string };
+  ask?: { q: string; d: string; kind?: "stage" };
+  progression?: "review";
   asked?: true;
   usage: string; // 시킬 때의 전환 목록 줄(프리셋 id와 범위)
   stage: string;
@@ -90,6 +94,7 @@ export type Cube = {
   charging: boolean; // 충전 중
   settings: CubeSetting[]; // 배정한 프리셋과 범위 한 쌍. 미배정이면 빈 배열
   current: number; // 이전 다중 배정 파일 호환용. 복원·배정 후에는 0
+  reviewPreset?: string; // 다음 전체 작업의 단계별 확인을 선택한 프리셋
   ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
