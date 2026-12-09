@@ -36,7 +36,7 @@ export const aiSlots = (s: Snapshot): { slot: Slot; rect: Rect }[] =>
   });
 
 // 고른 모니터(work = 창 어댑터가 준 물리 픽셀 작업 영역)가 놓인 화면의 작업 영역(DIP). 없으면 주 화면
-function workArea(s: Snapshot): Area {
+export function workArea(s: Snapshot): Area {
   const work = s.monitor.work;
   if (!work) return screen.getPrimaryDisplay().workArea;
   let rect: Area = { x: work[0], y: work[1], width: work[2], height: work[3] };

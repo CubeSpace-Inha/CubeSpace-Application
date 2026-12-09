@@ -24,7 +24,7 @@ import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
 import { createPicSync } from "./picSync";
-import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
+import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
@@ -338,6 +338,12 @@ export function createPadLink(
     });
   }
 
+  // 고르기 목록의 창 줄에 싣는 창 자리(최소화 창은 화면에 없어 뺀다)
+  const rectOf: RectOf = (hwnd) => {
+    const g = side.geometry().get(hwnd);
+    return g && !g.minimized ? g.rect : undefined;
+  };
+
   function find(id: string): boolean {
     if (!padConn || store.get().pad.session !== "up" || !confirmed(known.get(id))) return false;
     // 등록된 큐브는 윗면에 자기 이름 글자를 깜빡여 앱의 A · B · C와 실물을 맞춰 보게 한다
@@ -441,7 +447,7 @@ export function createPadLink(
           }
           // 같은 단계의 되풀이는 그 큐브의 목록이 열려 있을 때만 받는다(취소됐거나 다른 큐브에 넘어간 목록을 다시 열지 않는다)
           if (level !== 0 && level === prev && !mine) break;
-          store.change((s) => dial(s, id, level, Date.now()));
+          store.change((s) => dial(s, id, level, Date.now(), rectOf));
           if (slot !== undefined && store.get().picker?.slot === slot) watchDial();
           break;
         }

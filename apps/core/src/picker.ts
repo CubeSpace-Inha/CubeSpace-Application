@@ -38,10 +38,16 @@ export function pickable(s: Snapshot, w: Snapshot["windows"][number]): boolean {
 }
 
 // 묶을 수 있는 창(s.windows 순서) + 맨 끝 묶지 않음
-export function windowItems(s: Snapshot, c: Cube): PickerItem[] {
+// 창 자리(winLink geometry). 최소화했거나 모르면 undefined
+export type RectOf = (hwnd: WindowId) => [number, number, number, number] | undefined;
+
+export function windowItems(s: Snapshot, c: Cube, rectOf?: RectOf): PickerItem[] {
   const items = s.windows
     .filter((w) => pickable(s, w) && (w.owner === null || w.owner === c.name))
-    .map((w) => ({ id: w.id, title: w.title || w.app, sub: w.app, app: w.app }));
+    .map((w) => {
+      const rect = rectOf?.(w.id);
+      return { id: w.id, title: w.title || w.app, sub: w.app, app: w.app, ...(rect && { rect }) };
+    });
   return [...items, { id: NONE, title: "묶지 않음", sub: "" }];
 }
 
@@ -54,13 +60,13 @@ export function usageItems(s: Snapshot, c: Cube): PickerItem[] {
   });
 }
 
-const itemsOf = (s: Snapshot, c: Cube, kind: "window" | "usage") =>
-  kind === "window" ? windowItems(s, c) : usageItems(s, c);
+const itemsOf = (s: Snapshot, c: Cube, kind: "window" | "usage", rectOf?: RectOf) =>
+  kind === "window" ? windowItems(s, c, rectOf) : usageItems(s, c);
 
 const stepMs = (level: Exclude<DialLevel, 0>) => STEP_MS[Math.abs(level) as 1 | 2];
 
 // 큐브의 다이얼 단계가 바뀌었다. 확정은 여기서 하지 않고 0으로 세운 뒤 1 s가 지나면 step이 한다
-export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): void {
+export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number, rectOf?: RectOf): void {
   const c = s.cubes.find((x) => x.mac4 === mac4);
   // 살짝 뜬(바닥 스위치가 떨어진) 큐브는 고르지 않는다: 들면 고르기를 취소한다(12/01)
   if (!c || c.link === "down" || !c.xy || c.state === "lifted") return;
@@ -77,7 +83,7 @@ export function dial(s: Snapshot, mac4: string, level: DialLevel, now: number): 
   // 한 번에 한 큐브의 목록만 뜬다. 열기만 하고 강조는 지금 묶인 창 · 지금 세팅에서 시작한다
   s.picker = null;
   const kind = c.mode === "window" ? "window" : "usage";
-  const items = itemsOf(s, c, kind);
+  const items = itemsOf(s, c, kind, rectOf);
   if (items.length < 2 && !(kind === "usage" && items.length && !c.settings[c.current])) {
     // 창: 묶지 않음 말고 후보가 없다. 세팅: 고를 것이 하나 이하
     notify(s, c.slot, kind === "window" ? "noWindows" : items.length ? "oneSetting" : "noSettings", now);

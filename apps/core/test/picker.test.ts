@@ -33,6 +33,18 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(p.index).toBe(0); // 지금 묶인 창
   });
 
+  it("창 줄에는 그 창의 자리를 싣는다(목록을 그 창 한가운데에 띄우려고). 최소화 창 · 묶지 않음 줄은 자리 없음", async () => {
+    r = await rig({ w1: { rect: [0, 0, 0.5, 1] }, w3: { rect: [0.5, 0, 1, 0.5] } });
+    r.pad.send("dial", { id: A, level: 1 });
+    const items = r.store.get().picker!.items;
+    expect(items.map((i) => [i.id, i.rect])).toEqual([
+      ["w1", [0, 0, 0.5, 1]],
+      ["w3", [0.5, 0, 1, 0.5]],
+      ["w4", undefined],
+      ["none", undefined],
+    ]);
+  });
+
   it("±1이면 1000 ms마다 한 칸, ±2로 바꾸면 그때부터 500 ms마다. 끝에서 반대쪽으로 넘어간다", () => {
     dial(A, 1);
     vi.advanceTimersByTime(999);
