@@ -1,8 +1,8 @@
 import {
+  checkDraftModels,
   draftFrom,
   isGuideBody,
   PURPOSE_MAX,
-  type DraftModel,
   type DraftReq,
   type DraftRes,
 } from "@cubespace/protocol";
@@ -10,22 +10,6 @@ import { DRAFT_V2 } from "../prompts/draftV1";
 import type { Ctx, Deps } from "./handler";
 import { dayOf, fail, installOf, json } from "./http";
 import { LlmError } from "./llm";
-
-const MODEL_COUNT = 30;
-const EFFORT_COUNT = 10;
-const word = (v: unknown): v is string => typeof v === "string" && !!v.trim() && v.length <= 80 && !/\s/.test(v);
-
-function modelsOf(v: unknown): DraftModel[] | null {
-  if (!Array.isArray(v) || v.length > MODEL_COUNT) return null;
-  const out: DraftModel[] = [];
-  for (const m of v) {
-    if (!m || typeof m !== "object") return null;
-    const { model, efforts } = m as Record<string, unknown>;
-    if (!word(model) || !Array.isArray(efforts) || efforts.length > EFFORT_COUNT || !efforts.every(word)) return null;
-    out.push({ model, efforts: efforts as string[] });
-  }
-  return out;
-}
 
 function parseReq(body: unknown): DraftReq | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -35,7 +19,7 @@ function parseReq(body: unknown): DraftReq | null {
   if (b.defaultGuide !== undefined && !isGuideBody(b.defaultGuide)) return null;
   const purpose = b.purpose.trim();
   if (purpose.length < 1 || purpose.length > PURPOSE_MAX) return null;
-  const models = b.models === undefined ? undefined : modelsOf(b.models);
+  const models = b.models === undefined ? undefined : checkDraftModels(b.models);
   if (models === null) return null;
   return {
     purpose,

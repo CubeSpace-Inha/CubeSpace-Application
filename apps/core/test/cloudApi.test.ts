@@ -216,6 +216,33 @@ describe("초안과 클라우드", () => {
       ]);
     });
 
+    it("서버 한도를 넘는 목록은 버리고 자른 뒤 보낸다", async () => {
+      const many = Array.from({ length: 35 }, (_, i) => ({
+        model: `m${i}`,
+        name: `M${i}`,
+        isDefault: i === 0,
+        defaultEffort: "low",
+        efforts: ["low"],
+      }));
+      const odd = [
+        { model: "has space", name: "a", isDefault: false, defaultEffort: "low", efforts: ["low"] },
+        { model: "x".repeat(81), name: "b", isDefault: false, defaultEffort: "low", efforts: ["low"] },
+        {
+          model: "wide",
+          name: "c",
+          isDefault: false,
+          defaultEffort: "low",
+          efforts: ["minimal", "low", "low", "high", "ultra", "bad word"],
+        },
+      ];
+      const r = await makeWith(staged([undefined, undefined]), () => Promise.resolve([...odd, ...many]));
+      await r.api.draftUsage("서버 초안", "big");
+      const sent = r.calls.draft[0]!.req.models!;
+      expect(sent).toHaveLength(30);
+      expect(sent[0]).toEqual({ model: "wide", efforts: ["low", "high"] });
+      expect(sent.some((m) => /\s/.test(m.model) || m.model.length > 80)).toBe(false);
+    });
+
     it("목록이 비었거나 조회가 실패하면 models를 빼고 단계 값도 남기지 않는다", async () => {
       for (const list of [() => Promise.resolve([]), () => Promise.reject(new Error("x"))]) {
         const r = await makeWith(staged(["gpt-fast", "low"]), list);

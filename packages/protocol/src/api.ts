@@ -24,7 +24,7 @@ export type CubeSpaceApi = {
   setCubeWindow(slot: Slot, window: string | null): Promise<void>;
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
-  listAiModels(): Promise<AiModel[]>;
+  listAiModels(refresh?: boolean): Promise<AiModel[]>; // core가 세션 동안 기억한다. refresh면 다시 읽는다
   draftUsage(purpose: string, size: WorkSize, settings?: PresetSettings): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
   reviseUsage(draft: UsageDraft, messages: PresetMessage[]): Promise<PresetRevision>;
   reviewUsage(draft: UsageDraft, id?: string, version?: number): Promise<PresetReview>;

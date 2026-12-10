@@ -7,7 +7,7 @@ import { createAccount } from "./account";
 import { openAiArchive } from "./aiArchive";
 import { prepareAiFiles } from "./aiAttachments";
 import { askCodex } from "./askCodex";
-import { listAiModels } from "./aiModels";
+import { cachedAiModels, listAiModels } from "./aiModels";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
 import { findCodex, killAllCodex, openCodex } from "./codex";
@@ -115,14 +115,14 @@ async function main() {
     question: data ? (ai, text, files) => askCodex(open, ai, text, files) : undefined,
     prepareAttachments: exec?.prepareAttachments,
     listAiModels: data
-      ? async () => {
+      ? cachedAiModels(async () => {
           const codex = await open();
           try {
             return await listAiModels(codex);
           } finally {
             codex.close();
           }
-        }
+        })
       : undefined,
     assistant: createPresetAssistant(cloud, () => store.get().defaultGuide?.body),
     discovered: (cubes) => pad.discovered(cubes),

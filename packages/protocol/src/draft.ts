@@ -1,4 +1,5 @@
 import type { UsageDraft, WorkSize } from "./api";
+import type { DraftModel } from "./cloud";
 import type { FrameLike } from "./library";
 import { stageRunSettings } from "./presetSettings";
 import { KEYWORD_MAX, NAME_MAX } from "./usage";
@@ -21,8 +22,51 @@ const texts = (v: unknown, max: number, count: number): string[] =>
         .slice(0, count)
     : [];
 
-const runWord = (v: unknown): string | undefined =>
-  typeof v === "string" && v.trim() && !/\s/.test(v) ? v : undefined;
+// 서버가 받는 모델 목록의 한도. core는 보내기 전에 cleanDraftModels로, 서버는 checkDraftModels로 같은 규칙을 쓴다
+export const DRAFT_MODEL_COUNT = 30;
+export const DRAFT_EFFORT_COUNT = 10;
+export const DRAFT_EFFORTS: readonly string[] = ["low", "medium", "high", "xhigh", "max"];
+// 모델 id · 세기 이름: 공백 없는 한 낱말, 80자까지
+export const draftWord = (v: unknown): v is string =>
+  typeof v === "string" && !!v.trim() && v.length <= 80 && !/\s/.test(v);
+
+// 서버: 한도를 넘거나 모양이 틀리면 null(요청 전체를 거절한다)
+export function checkDraftModels(v: unknown): DraftModel[] | null {
+  if (!Array.isArray(v) || v.length > DRAFT_MODEL_COUNT) return null;
+  const out: DraftModel[] = [];
+  for (const m of v) {
+    if (!m || typeof m !== "object") return null;
+    const { model, efforts } = m as Record<string, unknown>;
+    if (
+      !draftWord(model) ||
+      !Array.isArray(efforts) ||
+      efforts.length > DRAFT_EFFORT_COUNT ||
+      !efforts.every(draftWord)
+    )
+      return null;
+    out.push({ model, efforts: efforts as string[] });
+  }
+  return out;
+}
+
+// core: Codex 목록에서 서버 한도 안에 드는 것만 남긴다. 거절당하지 않게 버리고 자른다
+export function cleanDraftModels(models: readonly DraftModel[]): DraftModel[] {
+  const out: DraftModel[] = [];
+  for (const { model, efforts } of models) {
+    if (out.length >= DRAFT_MODEL_COUNT) break;
+    if (!draftWord(model) || out.some((x) => x.model === model)) continue;
+    out.push({
+      model,
+      efforts: [...new Set(efforts.filter((e) => draftWord(e) && DRAFT_EFFORTS.includes(e)))].slice(
+        0,
+        DRAFT_EFFORT_COUNT,
+      ),
+    });
+  }
+  return out;
+}
+
+const runWord = (v: unknown): string | undefined => (draftWord(v) ? v : undefined);
 
 // 모델(서버)이 준 값(파싱된 JSON)을 저장할 수 있는 초안으로. 못 쓰면 null
 export function draftFrom(

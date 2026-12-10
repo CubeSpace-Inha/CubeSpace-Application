@@ -1,4 +1,4 @@
-import { stageRunSettings, validPresetSettings, type AiModel, type PresetSettings } from "./presetSettings";
+import { stageRunSettings, validPresetSettings, type AiModel } from "./presetSettings";
 import type {
   CubeSpaceApi,
   PresetMessage,
@@ -63,12 +63,7 @@ export function presetWorkflow(
   snapshot: () => Snapshot,
   assistant: PresetAssistant | undefined,
   persist: (d: UsageDraft, old: Usage | undefined, reviewed: boolean) => string,
-  generate?: (
-    purpose: string,
-    size: WorkSize,
-    settings: PresetSettings | undefined,
-    models: AiModel[],
-  ) => Promise<UsageDraft>,
+  generate?: (purpose: string, size: WorkSize, models: AiModel[]) => Promise<UsageDraft>,
   listModels?: () => Promise<AiModel[]>,
 ): Pick<CubeSpaceApi, "draftUsage" | "reviseUsage" | "reviewUsage" | "saveUsage"> {
   type Receipt = { content: string; id?: string; version?: number; saved?: string };
@@ -109,7 +104,7 @@ export function presetWorkflow(
       const picks = !settings?.model && !settings?.effort;
       const models = picks && listModels ? await listModels().catch((): AiModel[] => []) : [];
       const result = generate
-        ? await generate(purpose, size, settings, models)
+        ? await generate(purpose, size, models)
         : draftFromSample(snapshot().frames, purpose, size);
       const catalog = allowedSkills().filter((skill) => skill.source === "list");
       return {

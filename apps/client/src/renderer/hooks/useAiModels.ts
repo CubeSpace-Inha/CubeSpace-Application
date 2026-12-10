@@ -9,7 +9,7 @@ export function useAiModels(api: CubeSpaceApi) {
   const [tries, setTries] = useState(0);
   useEffect(() => {
     let active = true;
-    api.listAiModels().then(
+    api.listAiModels(tries > 0).then(
       (rows) => {
         if (!active) return;
         setModels(rows);

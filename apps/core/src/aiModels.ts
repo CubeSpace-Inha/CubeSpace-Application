@@ -1,6 +1,22 @@
 import type { AiModel } from "@cubespace/protocol";
 import type { Codex } from "./codex";
 
+// 목록은 열 때마다 Codex 프로세스를 띄우므로 core가 도는 동안 기억한다. 실패는 기억하지 않고, refresh는 새로 읽는다
+export function cachedAiModels(load: () => Promise<AiModel[]>): (refresh?: boolean) => Promise<AiModel[]> {
+  let cached: Promise<AiModel[]> | undefined;
+  return (refresh) => {
+    if (!cached || refresh) {
+      const next = load();
+      cached = next;
+      // 실패한 읽기가 아직 기억돼 있을 때만 비워, 그 사이 새로 읽기 시작한 것은 지키지 않는다
+      next.catch(() => {
+        if (cached === next) cached = undefined;
+      });
+    }
+    return cached;
+  };
+}
+
 export async function listAiModels(codex: Codex): Promise<AiModel[]> {
   const result: AiModel[] = [];
   const cursors = new Set<string>();
