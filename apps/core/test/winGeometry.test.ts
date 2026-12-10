@@ -131,13 +131,16 @@ describe("고른 모니터(12/01 결정, I7)", () => {
     const p = fakeConn();
     pad.attach(p.conn);
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     expect(store.get().monitor.no).toBe(3);
-    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(10);
     expect(asked(w).at(-1)).toBe(3);
     expect((w.sent.filter((x) => x.type === "applyLayout").at(-1)!.payload as { monitor: number }).monitor).toBe(3);
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     expect(store.get().monitor.no).toBe(1);
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     expect(store.get().monitor.no).toBe(2);
   });
 
@@ -147,6 +150,7 @@ describe("고른 모니터(12/01 결정, I7)", () => {
     const p = fakeConn();
     pad.attach(p.conn);
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     expect(store.get().monitor.no).toBe(3);
     await win.attach(driver().conn);
     expect(store.get().monitor.no).toBe(3);
@@ -157,12 +161,13 @@ describe("고른 모니터(12/01 결정, I7)", () => {
     expect(store.get().monitor).toEqual({ no: 2, count: 2, work: [0, 0, 1920, 1040] });
   });
 
-  it("모니터를 아직 모르면(창 프로그램 없음) 버튼은 아무 일도 하지 않는다. 한 번 두드림도 아직 뜻이 없다", () => {
+  it("모니터를 아직 모르면(창 프로그램 없음) 버튼은 아무 일도 하지 않는다. 한 번 두드림도 아직 뜻이 없다", async () => {
     const { store, pad } = setup();
     const p = fakeConn();
     pad.attach(p.conn);
     const before = store.get();
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     p.emit("tap1", { id: "A2:F0" });
     expect(store.get().monitor).toEqual(before.monitor);
   });

@@ -26,11 +26,22 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
+import {
+  cells as gameCells,
+  newGame,
+  paddleAt,
+  step as gameStep,
+  tap as gameTap,
+  topFace,
+  type Breakout,
+} from "./game";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
+const DOUBLE_MS = 400; // 패드 옆 버튼을 이 안에 두 번 누르면 더블클릭(게임 모드 켜고 끄기)
+const GAME_TICK_MS = 100; // 게임 한 판 그리기 간격(물리는 이 안에서 두 번 돈다)
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 import type { DiagStore } from "./diag";
@@ -73,6 +84,9 @@ export function createPadLink(
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
+  // 패드 게임. 켜 있는 동안 큐브 자리는 게임에만 쓰고 창 배치는 건드리지 않는다(끝낼 때 한 번 맞춘다)
+  let game: { g: Breakout; cubeId: string | null; timer: ReturnType<typeof setInterval> } | null = null;
+  let pressTimer: ReturnType<typeof setTimeout> | undefined; // 첫 번째 버튼 누름 뒤 더블클릭을 기다린다
   // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
   const levels = new Map<string, DialLevel>();
   let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -125,29 +139,35 @@ export function createPadLink(
         padConn.send("error", { cubeId: c.mac4, on });
       }
       const led =
-        test.led === "cubes" ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false } : cubeLed(s, c);
+        game && c.mac4 === game.cubeId
+          ? { cubeId: c.mac4, ...topFace(game.g), blink: false }
+          : test.led === "cubes"
+            ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false }
+            : cubeLed(s, c);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
       sentLed.set(c.mac4, key);
       padConn.send("led", led);
     }
     const geo = side.geometry();
-    const cells =
-      testCells(test.led, Date.now()) ??
-      padCells(
-        s,
-        [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
-      );
+    const cells = game
+      ? gameCells(game.g, gamePaddle()?.p ?? null)
+      : (testCells(test.led, Date.now()) ??
+        padCells(
+          s,
+          [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+        ));
     if (cells !== sentFrame) {
       sentFrame = cells;
       padConn.send("padFrame", { cells });
       if (test.led === "off") side.diag?.frameSent();
       // 현재 상태 알림이 끝난 뒤 최신 그림만 공개한다. 창 위치만 바뀐 경우에도 화면이 갱신된다.
-      queueMicrotask(() => {
-        const latest = store.get();
-        if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
-          store.set({ ...latest, pad: { ...latest.pad, cells } });
-      });
+      if (!game)
+        queueMicrotask(() => {
+          const latest = store.get();
+          if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
+            store.set({ ...latest, pad: { ...latest.pad, cells } });
+        });
     }
     const pct = s.settings.prefs.padLed;
     if (pct !== sentBright) {
@@ -160,10 +180,66 @@ export function createPadLink(
       padConn.send("cubeBright", { step });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
+    if (game) return; // 게임 중에는 큐브 윗면 그림을 보내지 않는다
     const msgs = pics.plan(s);
     for (const m of msgs) padConn.send(m.type, m.payload);
     pics.sent(msgs);
   }
+
+  // 게임의 패들이 되는 큐브: 패드 위에 놓인(뜨지 않은) 큐브 중 쓰던 것, 없으면 처음 것
+  function gamePaddle() {
+    if (!game) return null;
+    const here = [...known.values()].filter((p) => online(p) && p.xy && !p.lifted);
+    const cur = here.find((p) => p.id === game!.cubeId) ?? here[0];
+    if (!cur) return null;
+    game.cubeId = cur.id;
+    return { id: cur.id, p: paddleAt(cur.xy!) };
+  }
+
+  function startGame() {
+    if (game || !padConn || store.get().pad.session !== "up") return;
+    const first = [...known.values()].find((p) => online(p) && p.xy && !p.lifted);
+    if (!first) return; // 패드 위에 큐브가 없으면 시작하지 않는다
+    game = { g: newGame(), cubeId: first.id, timer: setInterval(tickGame, GAME_TICK_MS) };
+    store.change((s) => {
+      s.picker = null;
+    });
+    padConn.send("picClear", { cubeId: first.id, scene: 255 });
+    pics.reset();
+    redraw();
+  }
+
+  // 게임을 끝내고 창 모드 화면으로 돌아간다. 게임 중에 옮기거나 뺀 큐브는 이때 한 번 반영한다
+  function endGame() {
+    if (!game) return;
+    clearInterval(game.timer);
+    game = null;
+    sentFrame = "";
+    sentLed.clear();
+    pics.reset();
+    if (!padConn) return;
+    reflect(
+      store
+        .get()
+        .cubes.filter((c) => c.xy && !known.get(c.mac4)?.xy)
+        .map((c) => c.mac4),
+    );
+    redraw();
+  }
+
+  function tickGame() {
+    const pd = gamePaddle();
+    if (game && pd) {
+      gameStep(game.g, pd.p);
+      gameStep(game.g, pd.p);
+    }
+    redraw();
+  }
+
+  const nextMonitor = () =>
+    store.change((s) => {
+      if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
+    });
 
   // 넘기는 중(0이 아님)에 그 큐브의 다이얼 소식이 2.5 s 없으면 0이 빠진 것으로 보고 확정 없이 닫는다(되풀이는 1 s마다)
   function watchDial() {
@@ -307,6 +383,10 @@ export function createPadLink(
     const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null, positionOnly: true as const };
     const next = { ...p, ...patch };
     known.set(id, next);
+    if (game) {
+      if (![...known.values()].some((x) => online(x) && x.xy)) endGame(); // 큐브를 모두 뺐다
+      return;
+    }
     reflect(p.xy && !next.xy ? [id] : [], placed);
   }
 
@@ -390,6 +470,13 @@ export function createPadLink(
     conn.onMessage((raw) => {
       if (conn !== padConn) return;
       const e = raw as PadToCore;
+      // 게임 중: 한 번 두드림 = 발사(끝났으면 새 판), 세 번 = 처음부터. 두 번 두드림 · 돌리기는 쓰지 않는다
+      if (game && (e.type === "tap" || e.type === "tap1" || e.type === "tap3" || e.type === "dial")) {
+        if (e.type === "tap1") game.g = gameTap(game.g, Math.random);
+        else if (e.type === "tap3") game.g = newGame();
+        redraw();
+        return;
+      }
       switch (e.type) {
         case "hello":
           store.change((s) => {
@@ -409,6 +496,10 @@ export function createPadLink(
           const before = [...known.values()].filter((p) => p.xy).map((p) => p.id);
           known.clear();
           for (const p of e.payload.cubes) known.set(p.id, p);
+          if (game) {
+            if (![...known.values()].some((x) => online(x) && x.xy)) endGame();
+            break;
+          }
           reflect(before.filter((id) => !known.get(id)?.xy));
           tryPair();
           break;
@@ -417,7 +508,7 @@ export function createPadLink(
           side.diag?.moved(); // 반응 시간(react)은 여기서부터 창 배치를 보낼 때까지
           // 빛의 자리만 바꾼다. 연결 · 저전압 · 잠듦은 sync · diag만 바꾼다(끊긴 채 밀리거나 꺼지기 직전인 큐브의 빛도 온다)
           update(e.payload.id, { xy: e.payload.xy, lifted: e.payload.lifted ?? false }, e.payload.id);
-          tryPair();
+          if (!game) tryPair();
           break;
         case "diag": {
           const off = e.payload.lowVolt || e.payload.asleep;
@@ -500,10 +591,18 @@ export function createPadLink(
           if (test.sensors) side.diag?.setSensors(e.payload.mv);
           break;
         case "padButton":
-          // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
-          store.change((s) => {
-            if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
-          });
+          // 패드 옆 버튼. 두 번 빠르게 누르면(더블클릭) 게임 모드를 켜고 끈다.
+          // 한 번이면 DOUBLE_MS 뒤에 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로, 모니터를 모르면 그대로). 게임 중에는 무시한다
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = undefined;
+            if (game) endGame();
+            else startGame();
+          } else
+            pressTimer = setTimeout(() => {
+              pressTimer = undefined;
+              if (!game) nextMonitor();
+            }, DOUBLE_MS);
           break;
       }
     });
@@ -513,6 +612,12 @@ export function createPadLink(
   function detach(conn: Conn) {
     if (conn !== padConn) return;
     padConn = null;
+    clearTimeout(pressTimer);
+    pressTimer = undefined;
+    if (game) {
+      clearInterval(game.timer);
+      game = null;
+    }
     sentLed.clear();
     sentError.clear();
     sentFrame = "";

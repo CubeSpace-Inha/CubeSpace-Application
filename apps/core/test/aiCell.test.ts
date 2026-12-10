@@ -222,6 +222,7 @@ describe("monitor.work", () => {
     const p = fakeConn();
     pad.attach(p.conn);
     p.emit("padButton", {});
+    await vi.advanceTimersByTimeAsync(400); // 더블클릭을 기다린 뒤 모니터가 바뀐다
     expect(store.get().monitor).toEqual({ no: 1, count: 2, work: [0, 0, 1920, 1040] });
   });
 });
