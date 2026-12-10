@@ -84,7 +84,7 @@ it("보내기 단추로 startAi를 부르고 글을 비운다", async () => {
   const t = await box();
   fireEvent.change(t, { target: { value: "비밀번호 보기" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
-  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "비밀번호 보기"));
+  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "비밀번호 보기", undefined, undefined, null));
   await waitFor(() => expect(t.value).toBe(""));
 });
 
@@ -104,10 +104,16 @@ it("고르고 끌어놓은 파일 중 뺀 파일을 제외하고 보낸다. 거�
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
   await waitFor(() => expect(t.value).toBe(""));
   expect(screen.queryByRole("button", { name: "셋째.txt 첨부 삭제" })).toBeNull();
-  expect(spies.startAi).toHaveBeenLastCalledWith(1, "비교해 줘", undefined, [
-    { name: "첫째.txt", base64: "b25l" },
-    { name: "셋째.txt", base64: "dGhyZWU=" },
-  ]);
+  expect(spies.startAi).toHaveBeenLastCalledWith(
+    1,
+    "비교해 줘",
+    undefined,
+    [
+      { name: "첫째.txt", base64: "b25l" },
+      { name: "셋째.txt", base64: "dGhyZWU=" },
+    ],
+    null,
+  );
 });
 
 it("Enter는 보내고 Shift+Enter는 보내지 않고 한글 조합 중 Enter도 보내지 않는다", async () => {
@@ -119,7 +125,7 @@ it("Enter는 보내고 Shift+Enter는 보내지 않고 한글 조합 중 Enter�
   fireEvent.keyDown(t, { key: "Enter", keyCode: 229 });
   expect(spies.startAi).not.toHaveBeenCalled();
   fireEvent.keyDown(t, { key: "Enter" });
-  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "가나"));
+  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "가나", undefined, undefined, null));
 });
 
 it("거절되면 이유를 입력칸 위에 한 줄로 보이고 글은 남긴다", async () => {
@@ -362,7 +368,13 @@ it("모델 변경 후 지원하는 세기만 골라 이번 작업에 전달하�
   fireEvent.change(await box(), { target: { value: "로그인 화면 검토" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
   await waitFor(() =>
-    expect(spies.startAi).toHaveBeenCalledWith(1, "로그인 화면 검토", { model: "preview-fast", effort: "medium" }),
+    expect(spies.startAi).toHaveBeenCalledWith(
+      1,
+      "로그인 화면 검토",
+      { model: "preview-fast", effort: "medium" },
+      undefined,
+      null,
+    ),
   );
   expect(screen.getByRole("heading", { name: "로그인 화면 검토" })).toBeTruthy();
   expect(model.disabled).toBe(true);

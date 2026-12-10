@@ -160,6 +160,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     task: string,
     options: Parameters<CubeSpaceApi["startAi"]>[2],
     files: Parameters<CubeSpaceApi["startAi"]>[3],
+    conversation?: string | null,
   ) {
     if (!task.trim()) throw new Error("할 일을 적어 주세요");
     if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
@@ -168,7 +169,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
     if (!dir) throw new Error("작업 폴더를 골라 주세요");
     if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive()));
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive(), conversation));
     if (files?.length) side.prepareAttachments?.(slot, files, dir);
   }
   const done = (fn: () => void) => {
@@ -428,10 +429,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
-    startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, slot, task, options, files)),
-    queueAi: (slot, text, files) =>
+    // pipe는 빈 인자를 null로 보낸다(JSON)
+    startAi: (slot, task, options, files, conversation) =>
+      change(slot, (s, c) => begin(s, c, slot, task, options, files ?? undefined, conversation)),
+    queueAi: (slot, text, files, conversation) =>
       change(slot, (_, c) => {
-        const id = queueAi(c, text, files);
+        const id = queueAi(c, text, files ?? undefined, conversation);
         if (files?.length) queuedFiles.set(id, files);
       }),
     // 줄이 빠지면 구독이 첨부를 버리므로 change 안에서 먼저 꺼내 둔다

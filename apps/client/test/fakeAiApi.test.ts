@@ -287,6 +287,18 @@ it("대화를 지우면 그 대화의 대기열 줄도 지운다", async () => {
   expect((await cubeB(t)).queue!.map((q) => q.id)).toEqual(["keep"]);
 });
 
+it("보낸 때 보던 대화가 큐브가 보는 대화와 다르면 core처럼 시작 · 줄 세우기를 거절한다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청", undefined, undefined, null);
+  const first = (await cubeB(t)).conversation!;
+  await expect(t.api.queueAi(1, "다른 대화 줄", undefined, "other")).rejects.toThrow("보던 대화가 바뀌었어요");
+  await t.api.queueAi(1, "같은 대화 줄", undefined, first);
+  await finish(t);
+  expect((await cubeB(t)).ai).toMatchObject({ task: "같은 대화 줄", conversation: first });
+  await t.api.stopAi(1);
+  await expect(t.api.startAi(1, "새 대화로", undefined, undefined, null)).rejects.toThrow("보던 대화가 바뀌었어요");
+});
+
 it("대기열은 5개까지 받고 꺼내기는 그 줄을 뺀다", async () => {
   const t = createFakeApi();
   await t.api.startAi(1, "첫 요청");

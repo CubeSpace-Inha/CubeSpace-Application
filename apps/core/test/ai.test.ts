@@ -396,6 +396,24 @@ describe("대화 이어 시작과 대화 API", () => {
     expect((await x.api.getAiConversation(first)).runs[0]!.task).toBe("첫 요청");
   });
 
+  it("보낸 때 보던 대화와 큐브가 보는 대화가 다르면 시작 · 줄 세우기를 거절한다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "대화 A");
+    const a = finish(x, 0, "A 결과");
+    await x.api.openAiConversation(0, null);
+    await x.api.startAi(0, "대화 B");
+    const b = finish(x, 0, "B 결과");
+    await expect(x.api.startAi(0, "A에 이어서", undefined, undefined, a)).rejects.toThrow("보던 대화가 바뀌었어요");
+    await expect(x.api.startAi(0, "새 대화로", undefined, undefined, null)).rejects.toThrow("보던 대화가 바뀌었어요");
+    expect((await x.api.getAiConversation(b)).runs.map((r) => r.task)).toEqual(["대화 B"]);
+    // pipe는 빈 인자를 null로 보낸다
+    await x.api.startAi(0, "B에 이어서", null as never, null as never, b);
+    expect(x.store.get().cubes[0]!.ai).toMatchObject({ task: "B에 이어서", conversation: b });
+    await expect(x.api.queueAi(0, "A 줄", undefined, a)).rejects.toThrow("보던 대화가 바뀌었어요");
+    await x.api.queueAi(0, "B 줄", null as never, b);
+    expect(x.store.get().cubes[0]!.queue?.map((q) => q.text)).toEqual(["B 줄"]);
+  });
+
   it("작업 기록에 시킬 때의 범위 이름을 남긴다", async () => {
     const x = await twoCubes();
     await x.api.startAi(0, "기획만 시킨 요청");

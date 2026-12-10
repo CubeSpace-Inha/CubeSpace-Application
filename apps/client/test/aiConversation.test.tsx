@@ -78,7 +78,7 @@ it("대화 목록에서 지난 대화를 열면 모든 작업이 보이고 이�
   fireEvent.change(await box(), { target: { value: "옛 대화 이어서" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
   await turn("옛 대화 이어서");
-  expect(start).toHaveBeenCalledWith(1, "옛 대화 이어서");
+  expect(start).toHaveBeenCalledWith(1, "옛 대화 이어서", undefined, undefined, old);
   expect((await fake.api.getAiConversation(old)).runs).toHaveLength(3);
 });
 
@@ -305,6 +305,36 @@ it("다시 연 기록의 답은 잘린 과정 글이 아니라 저장된 마지�
   await screen.findByText(full);
   fireEvent.click(screen.getByRole("button", { name: "답 복사" }));
   expect(writeText).toHaveBeenCalledWith(full);
+});
+
+it("첨부를 읽는 사이 다른 대화를 열면 요청을 그 대화에 넣지 않고 거절한다", async () => {
+  const fake = fresh();
+  const a = await done(fake, "대화 A", "A 답");
+  await fake.api.openAiConversation(1, null);
+  const b = await done(fake, "대화 B", "B 답");
+  await fake.api.openAiConversation(1, a);
+  // 파일 읽기를 붙잡아 둔다
+  let release = () => {};
+  const read = vi.spyOn(FileReader.prototype, "readAsDataURL").mockImplementation(function (this: FileReader) {
+    release = () => {
+      Object.defineProperty(this, "result", { value: "data:text/plain;base64,b25l" });
+      this.onload?.(new ProgressEvent("load") as ProgressEvent<FileReader>);
+    };
+  });
+  onTestFinished(() => read.mockRestore());
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("대화 A");
+  const t = await box();
+  fireEvent.change(screen.getByLabelText("첨부할 파일 선택"), { target: { files: [new File(["one"], "자료.txt")] } });
+  fireEvent.change(t, { target: { value: "A에 이어서" } });
+  fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+  fireEvent.click(await item("대화 B"));
+  await waitFor(async () => expect((await fake.api.getSnapshot()).cubes[1]!.conversation).toBe(b));
+  release();
+  expect((await screen.findByRole("alert")).textContent).toBe("보던 대화가 바뀌었어요. 다시 보내 주세요");
+  expect((await fake.api.getAiConversation(b)).runs.map((r) => r.task)).toEqual(["대화 B"]);
+  expect((await fake.api.getAiConversation(a)).runs.map((r) => r.task)).toEqual(["대화 A"]);
+  expect(t.value).toBe("A에 이어서");
 });
 
 it("계정이 끊겨도 저장된 대화를 열어 읽고, 새 작업만 안내로 막는다", async () => {

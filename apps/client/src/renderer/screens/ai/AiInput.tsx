@@ -22,6 +22,7 @@ export function AiInput({
   api,
   shell,
   slot,
+  conversation,
   view,
   catalog,
   askInstall,
@@ -36,6 +37,7 @@ export function AiInput({
   api: CubeSpaceApi;
   shell: ShellApi;
   slot: Slot;
+  conversation: string | null; // 보는 대화. 보낼 때 함께 넘겨 그사이 대화가 바뀌면 core가 거절한다
   view: AiView;
   catalog: Skill[];
   askInstall: boolean;
@@ -182,7 +184,7 @@ export function AiInput({
     }
     if (running) {
       if (!text.trim()) return;
-      return deliver((f) => (f ? api.queueAi(slot, text, f) : api.queueAi(slot, text)), text);
+      return deliver((f) => api.queueAi(slot, text, f, conversation), text);
     }
     if (view.noPreset) return;
     // 이 작업에 쓸 스킬 중 못 받은 것이 있으면 askInstall이 켜져 있을 때 먼저 묻고, 꺼져 있으면 받고 시작한다
@@ -203,10 +205,8 @@ export function AiInput({
     const installed = ids.reduce<Promise<void>>((p, id) => p.then(() => api.installSkill(id)), Promise.resolve());
     const request = installed.then(() =>
       files.length
-        ? readAttachments(files).then((selected) => api.startAi(slot, sent, options, selected))
-        : options
-          ? api.startAi(slot, sent, options)
-          : api.startAi(slot, sent),
+        ? readAttachments(files).then((selected) => api.startAi(slot, sent, options, selected, conversation))
+        : api.startAi(slot, sent, options, undefined, conversation),
     );
     request
       .then(

@@ -51,7 +51,12 @@ it("일하는 중 보낸 글은 대기열에 들어가고 꺼내기 · 지우기
   enter(t);
   expect(await screen.findByText("끝나면 문서도 고쳐 줘")).toBeTruthy();
   expect(screen.getByText("지금 작업 끝나면 보냄")).toBeTruthy();
-  expect(spies.queueAi).toHaveBeenCalledWith(1, "끝나면 문서도 고쳐 줘");
+  expect(spies.queueAi).toHaveBeenCalledWith(
+    1,
+    "끝나면 문서도 고쳐 줘",
+    undefined,
+    (await api.getSnapshot()).cubes[1]!.conversation,
+  );
   expect(spies.askAi).not.toHaveBeenCalled();
   expect(spies.startAi).not.toHaveBeenCalled();
   await waitFor(() => expect(t.value).toBe(""));

@@ -275,7 +275,7 @@ describe("보내기 전 못 받은 스킬", () => {
     expect(within(dlg).queryByText("frontend-design")).toBeNull();
     expect(startAi).not.toHaveBeenCalled();
     fireEvent.click(within(dlg).getByRole("button", { name: "받고 시작" }));
-    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일", undefined, undefined, expect.any(String)));
     expect(install.mock.calls).toEqual([[TF], [BG]]);
     expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
   });
@@ -296,13 +296,13 @@ describe("보내기 전 못 받은 스킬", () => {
         name: "받지 않고 시작",
       }),
     );
-    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일", undefined, undefined, expect.any(String)));
     expect(install).not.toHaveBeenCalled();
   });
 
   it("askInstall이 꺼져 있으면 묻지 않고 받은 뒤 시작한다", async () => {
     const { install, startAi } = await start(scene([FD, TF], false));
-    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일", undefined, undefined, expect.any(String)));
     expect(install).toHaveBeenCalledWith(TF);
     expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
   });
@@ -327,7 +327,7 @@ describe("보내기 전 못 받은 스킬", () => {
     const s = scene([FD, TF]);
     s.skills.find((k) => k.id === TF)!.state = "revoked";
     const { install, startAi } = await start(s);
-    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일"));
+    await waitFor(() => expect(startAi).toHaveBeenCalledWith(1, "할 일", undefined, undefined, expect.any(String)));
     expect(install).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog", { name: "필요한 스킬 받기" })).toBeNull();
   });

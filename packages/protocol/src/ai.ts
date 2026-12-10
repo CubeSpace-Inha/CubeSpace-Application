@@ -120,9 +120,16 @@ export function startAi(
 const running = (c: Cube) => c.ai?.phase === "run" || c.ai?.phase === "ask";
 const conversationOf = (c: Cube) => c.ai && (c.ai.conversation ?? c.ai.id);
 
+// 화면이 보낸 때 보던 대화(expected)와 지금 큐브가 보는 대화가 다르면 거절한다. 첨부를 읽는 사이 다른 대화를 열면
+// 요청이 그 대화로 가지 않게. undefined = 확인하지 않음(대기열 자동 시작 등)
+function checkViewed(now: string | null, expected: string | null | undefined) {
+  if (expected !== undefined && expected !== now) throw new Error("보던 대화가 바뀌었어요. 다시 보내 주세요");
+}
+
 // 보는 대화를 이어 시작할 때 쓸 번호와 앞 내용. 다른 큐브가 그 대화를 진행 중이면 거절한다
-export function aiConversationLink(s: Snapshot, c: Cube, archive: RunArchive) {
+export function aiConversationLink(s: Snapshot, c: Cube, archive: RunArchive, expected?: string | null) {
   const id = c.conversation;
+  checkViewed(id ?? null, expected);
   if (!id) return undefined;
   const busy = s.cubes.find((x) => x !== c && running(x) && conversationOf(x) === id);
   if (busy) throw new Error(`이 대화는 큐브 ${busy.name}가 진행 중이에요`);
@@ -172,9 +179,10 @@ export const AI_QUEUE_MAX = 5;
 export const AI_QUEUE_HELD = "멈춰서 보내지 않았어요";
 
 // 일하는 중에 보낸 글을 지금 보는 대화에 묶어 줄 세운다. 첨부는 이름 · 크기만 남기고 내용은 부른 쪽이 줄 id로 쥔다
-export function queueAi(c: Cube, text: string, files: AiAttachment[] = []): string {
+export function queueAi(c: Cube, text: string, files: AiAttachment[] = [], expected?: string | null): string {
   if (!text.trim()) throw new Error("할 일을 적어 주세요");
   const conversation = c.conversation ?? c.ai?.conversation ?? c.ai?.id;
+  checkViewed(conversation ?? null, expected);
   if (!conversation) throw new Error("이어 갈 대화가 없어요");
   if ((c.queue?.length ?? 0) >= AI_QUEUE_MAX) throw new Error("기다리는 요청은 5개까지예요");
   checkAiAttachments(files);

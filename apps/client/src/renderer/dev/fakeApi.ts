@@ -161,6 +161,7 @@ export function createFakeApi(
     task: string,
     options: Parameters<CubeSpaceApi["startAi"]>[2],
     files: Parameters<CubeSpaceApi["startAi"]>[3],
+    conversation?: string | null,
   ) {
     if (!task.trim()) throw new Error("할 일을 적어 주세요");
     if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
@@ -169,7 +170,7 @@ export function createFakeApi(
       s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
     ))
       throw new Error("작업 폴더를 골라 주세요");
-    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive));
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive, conversation));
   }
 
   const previewGuides = previewGuideLibrary(guides);
@@ -430,10 +431,11 @@ export function createFakeApi(
       return Promise.resolve();
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
-    startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, task, options, files)),
-    queueAi: (slot, text, files) =>
+    startAi: (slot, task, options, files, conversation) =>
+      change(slot, (s, c) => begin(s, c, task, options, files ?? undefined, conversation)),
+    queueAi: (slot, text, files, conversation) =>
       change(slot, (_, c) => {
-        const id = queueAi(c, text, files);
+        const id = queueAi(c, text, files ?? undefined, conversation);
         if (files?.length) queuedFiles.set(id, files);
       }),
     unqueueAi(slot, id) {

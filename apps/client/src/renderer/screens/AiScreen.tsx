@@ -210,6 +210,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                         api={api}
                         shell={shell}
                         slot={slot}
+                        conversation={viewed}
                         view={view}
                         catalog={snapshot.skills}
                         askInstall={snapshot.settings.prefs.askInstall}
