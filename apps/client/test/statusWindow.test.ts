@@ -14,10 +14,12 @@ const screen = Object.assign(new EventEmitter(), {
     workArea: { x: -1920, y: 0, width: 1920, height: 1080 },
   }),
   screenToDipRect: (_: unknown, r: unknown) => r,
+  getDisplayNearestPoint: () => display,
 });
 const contents = Object.assign(new EventEmitter(), { send: vi.fn(), ipc: new EventEmitter() });
 const ignore = vi.fn(),
   show = vi.fn(),
+  hide = vi.fn(),
   bounds = vi.fn(),
   destroy = vi.fn(),
   options = vi.fn();
@@ -30,6 +32,7 @@ vi.mock("electron", () => ({
     webContents = contents;
     setIgnoreMouseEvents = ignore;
     showInactive = show;
+    hide = hide;
     setBounds = bounds;
     destroy = destroy;
   },
@@ -117,5 +120,93 @@ it("Mac 카메라 경계의 중앙과 아랫변에 붙는다", async () => {
   } finally {
     widget.destroy();
     vi.unstubAllGlobals();
+  }
+});
+
+it("Windows에서는 머리줄을 끌어 옮기고, 펼쳐도 옮긴 자리를 지키며, 작업 영역 밖으로 나가지 않는다", () => {
+  vi.stubGlobal("process", { ...process, platform: "win32" });
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  const widget = createStatusWindow(vi.fn());
+  try {
+    contents.emit("did-finish-load");
+    const closed = bounds.mock.lastCall![0];
+    screen.getCursorScreenPoint.mockReturnValue({ x: 600, y: 20 });
+    contents.ipc.emit("device:drag", {}, "start");
+    screen.getCursorScreenPoint.mockReturnValue({ x: 800, y: 70 });
+    contents.ipc.emit("device:drag", {}, "move");
+    contents.ipc.emit("device:drag", {}, "end");
+    const moved = bounds.mock.lastCall![0];
+    expect(moved).toMatchObject({ x: closed.x + 200, y: closed.y + 50, width: 144 });
+    contents.ipc.emit("device:toggle");
+    const opened = bounds.mock.lastCall![0];
+    expect(opened.x + opened.width / 2).toBe(moved.x + moved.width / 2);
+    expect(opened.y).toBe(moved.y);
+    screen.getCursorScreenPoint.mockReturnValue({ x: 800, y: 70 });
+    contents.ipc.emit("device:drag", {}, "start");
+    screen.getCursorScreenPoint.mockReturnValue({ x: 5000, y: 5000 });
+    contents.ipc.emit("device:drag", {}, "move");
+    expect(bounds.mock.lastCall![0]).toMatchObject({ x: 1280 - opened.width, y: 720 - 156 });
+  } finally {
+    widget.destroy();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("Mac에서는 끌어도 노치 자리에서 움직이지 않는다", () => {
+  vi.stubGlobal("process", { ...process, platform: "darwin" });
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  const widget = createStatusWindow(vi.fn());
+  try {
+    const closed = bounds.mock.lastCall![0];
+    screen.getCursorScreenPoint.mockReturnValue({ x: 600, y: 20 });
+    contents.ipc.emit("device:drag", {}, "start");
+    screen.getCursorScreenPoint.mockReturnValue({ x: 800, y: 70 });
+    contents.ipc.emit("device:drag", {}, "move");
+    expect(bounds.mock.lastCall![0]).toEqual(closed);
+  } finally {
+    widget.destroy();
+    vi.unstubAllGlobals();
+  }
+});
+
+it("큐브가 3대를 넘으면 홈처럼 패드 왼쪽에 3×2로 펼쳐 가로를 줄인다", () => {
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  const widget = createStatusWindow(vi.fn());
+  try {
+    const cubes = [0, 1, 2, 3, 4, 5].map((slot) => ({
+      slot,
+      name: "ABCDEF"[slot]!,
+      kind: "ok",
+      text: "",
+      pct: 80,
+      linked: true,
+    })) as DeviceStatus["cubes"];
+    widget.update({ title: "패드 연결", subtitle: "큐브 6/6대 연결", state: "up", cubes }, null);
+    contents.emit("did-finish-load");
+    contents.ipc.emit("device:toggle");
+    expect(bounds.mock.lastCall![0]).toMatchObject({ width: 432, height: 240 });
+  } finally {
+    widget.destroy();
+  }
+});
+
+it("앱 창이 떠 있는 동안 숨었다가, 창이 사라지면 초점을 뺏지 않고 다시 나타난다", () => {
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  contents.removeAllListeners("did-finish-load");
+  const widget = createStatusWindow(vi.fn());
+  try {
+    widget.setHidden(true);
+    contents.emit("did-finish-load");
+    expect(show).not.toHaveBeenCalled();
+    widget.setHidden(false);
+    expect(show).toHaveBeenCalledOnce();
+    widget.setHidden(true);
+    expect(hide).toHaveBeenCalledOnce();
+  } finally {
+    widget.destroy();
   }
 });

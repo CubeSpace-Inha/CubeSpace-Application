@@ -1,7 +1,7 @@
-import { BrowserWindow, screen, type Rectangle } from "electron";
+import { BrowserWindow, screen, type Point, type Rectangle } from "electron";
 import { join } from "node:path";
 import type { Snapshot } from "@cubespace/protocol";
-import { waitingStatus, type DeviceStatus } from "./deviceStatus";
+import { waitingStatus, widgetSize, type DeviceStatus } from "./deviceStatus";
 import { workArea } from "./workArea";
 
 import { readMacCameras, type CameraMap } from "./macCamera";
@@ -20,9 +20,14 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
   let status = waitingStatus;
   let expanded = false;
   let ready = false;
+  // 앱 창이 화면에 있는 동안은 같은 정보를 두 번 보여 주지 않게 위젯을 숨긴다.
+  let hidden = false;
   let wide = false;
   let revision = 0;
   let compactFallback: ReturnType<typeof setTimeout> | undefined;
+  // Windows에서 사용자가 옮긴 자리(가운데 x, 위 y). 없으면 작업 영역 위 가운데에 둔다.
+  let anchor: Point | null = null;
+  let drag: { cursor: Point; anchor: Point } | null = null;
   const win = new BrowserWindow({
     title: "CUBE SPACE 상태",
     show: false,
@@ -52,15 +57,29 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
       if (ready) win.webContents.send("device:camera", cameraWidth);
     }
     const width = Math.min(
-      wide ? Math.max(compactWidth, 256, 64 + (1 + status.cubes.length) * 92) : compactWidth,
+      wide ? Math.max(compactWidth, widgetSize(status.cubes.length).width) : compactWidth,
       area.width,
     );
+    const height = wide ? widgetSize(status.cubes.length).height : 30;
+    if (anchor) {
+      // 펼쳐도 옮긴 자리를 지키되, 놓인 화면의 작업 영역 밖으로는 나가지 않게 한다.
+      const near = screen.getDisplayNearestPoint(anchor).workArea;
+      const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
+      bounds = {
+        x: Math.round(clamp(anchor.x - width / 2, near.x, near.x + near.width - width)),
+        y: Math.round(clamp(anchor.y, near.y, near.y + near.height - height)),
+        width,
+        height,
+      };
+      win.setBounds(bounds);
+      return;
+    }
     const center = camera && display ? display.bounds.x + camera.center : area.x + area.width / 2;
     bounds = {
       x: Math.round(center - width / 2),
       y: camera && display ? Math.round(display.bounds.y + camera.bottom) : area.y + (mac ? 0 : 14),
       width,
-      height: wide ? 156 : 30,
+      height,
     };
     win.setBounds(bounds);
   }
@@ -101,7 +120,7 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
   }
   // 보이지 않는 창 영역을 늘리지 않고 가장자리 근처의 포인터도 감지한다.
   const hover = setInterval(() => {
-    if (!ready) return;
+    if (!ready || hidden) return;
     const p = screen.getCursorScreenPoint();
     const margin = expanded ? 14 : 10;
     const near =
@@ -120,6 +139,17 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
     }
   }, 50);
   win.webContents.ipc.on("device:compact", (_event, id: number) => compact(id));
+  // Mac은 노치에 붙어 있어 옮기지 않는다.
+  win.webContents.ipc.on("device:drag", (_event, phase: "start" | "move" | "end") => {
+    if (mac) return;
+    if (phase === "start") {
+      drag = { cursor: screen.getCursorScreenPoint(), anchor: { x: bounds.x + bounds.width / 2, y: bounds.y } };
+    } else if (phase === "move" && drag) {
+      const p = screen.getCursorScreenPoint();
+      anchor = { x: drag.anchor.x + p.x - drag.cursor.x, y: drag.anchor.y + p.y - drag.cursor.y };
+      position();
+    } else drag = null;
+  });
   win.webContents.ipc.on("device:toggle", () => {
     suppressHover = expanded;
     expand(!expanded);
@@ -127,7 +157,7 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
   win.webContents.on("did-finish-load", () => {
     win.webContents.send("device:camera", cameraWidth);
     publish();
-    if (!ready) win.showInactive();
+    if (!ready && !hidden) win.showInactive();
     ready = true;
   });
   load(win);
@@ -143,6 +173,14 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
       status = next;
       if (resize) position();
       if (ready) publish();
+    },
+    setHidden(next: boolean) {
+      if (next === hidden) return;
+      hidden = next;
+      if (next && expanded) expand(false);
+      if (!ready) return;
+      if (next) win.hide();
+      else win.showInactive();
     },
     destroy() {
       readGeneration++;

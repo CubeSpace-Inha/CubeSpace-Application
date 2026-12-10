@@ -1,8 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { StatusWidget } from "../src/renderer/status/StatusWidget";
-import { deviceStatus } from "../src/main/deviceStatus";
+import { deviceStatus, type DeviceStatus } from "../src/main/deviceStatus";
 import { OK } from "../src/renderer/dev/fixtures";
+
+// jsdom에는 PointerEvent가 없어 좌표와 단추가 빠진다: MouseEvent로 대신한다
+window.PointerEvent ??= class extends MouseEvent {} as unknown as typeof PointerEvent;
 
 it("큐브 아이콘으로 접고 펼치며 홈의 테마와 배터리 경고를 사용한다", () => {
   localStorage.setItem("cs-theme", "dark");
@@ -38,4 +41,42 @@ it("큐브 아이콘으로 접고 펼치며 홈의 테마와 배터리 경고를
     localStorage.removeItem("cs-theme");
     delete document.documentElement.dataset.theme;
   }
+});
+
+it("옮길 수 있는 위젯은 끌면 위치만 옮기고 펼치지 않으며, 그냥 누르면 펼친다", () => {
+  const toggle = vi.fn();
+  const drag = vi.fn();
+  render(
+    <StatusWidget
+      revision={0}
+      compact={vi.fn()}
+      status={deviceStatus(OK)}
+      expanded={false}
+      toggle={toggle}
+      drag={drag}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "장치 상태 보기" });
+  fireEvent.pointerDown(button, { button: 0, screenX: 10, screenY: 10 });
+  fireEvent.pointerMove(button, { screenX: 40, screenY: 12 });
+  fireEvent.pointerUp(button, { screenX: 40, screenY: 12 });
+  fireEvent.click(button);
+  expect(drag.mock.calls.map(([phase]) => phase)).toEqual(["start", "move", "end"]);
+  expect(toggle).not.toHaveBeenCalled();
+  fireEvent.pointerDown(button, { button: 0, screenX: 10, screenY: 10 });
+  fireEvent.pointerUp(button, { screenX: 11, screenY: 10 });
+  fireEvent.click(button);
+  expect(toggle).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ["up", deviceStatus(OK)],
+  ["pad", deviceStatus({ ...OK, pad: { ...OK.pad, session: "lost" } })],
+  ["service", deviceStatus(null)],
+  ["wait", { title: "장치 확인 중", subtitle: "", state: "waiting", cubes: [] } as DeviceStatus],
+])("큐브 마크 색으로 상태(%s)를 보여 준다", (kind, status) => {
+  const { container } = render(
+    <StatusWidget revision={0} compact={vi.fn()} status={status} expanded toggle={vi.fn()} />,
+  );
+  expect(container.querySelector<HTMLElement>(".widget-mark")?.dataset.state).toBe(kind);
 });

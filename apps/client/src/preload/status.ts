@@ -8,6 +8,9 @@ ipcRenderer.on("device:camera", (_event, width: number) => {
 });
 
 const bridge = {
+  // Mac은 노치 아래에 고정하고, 그 밖(Windows)에서만 끌어 옮긴다.
+  movable: process.platform !== "darwin",
+  drag: (phase: "start" | "move" | "end") => ipcRenderer.send("device:drag", phase),
   toggle: () => ipcRenderer.send("device:toggle"),
   compact: (revision: number) => ipcRenderer.send("device:compact", revision),
   onStatus(listener: (status: DeviceStatus, expanded: boolean, revision: number) => void) {

@@ -1,10 +1,17 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import cubeIcon from "../assets/widget-cube.png";
-import type { DeviceStatus } from "../../main/deviceStatus";
+import { widgetSize, type DeviceStatus } from "../../main/deviceStatus";
 import { useTheme } from "../hooks/useTheme";
 import { cubeModels, padModel } from "../model/deviceModels";
 import { SLOTS } from "../model/pairing";
 import { Battery } from "../parts/Battery";
+
+// 큐브 마크 색으로 연결 상태를 보여 준다. 따로 아이콘을 두지 않는다.
+function markState(status: DeviceStatus) {
+  if (status.state === "up") return "up";
+  if (status.state === "waiting") return "wait";
+  return status.title === "패드 연결 끊김" ? "pad" : "service";
+}
 
 export function StatusWidget({
   status,
@@ -12,15 +19,20 @@ export function StatusWidget({
   revision,
   compact,
   toggle,
+  drag,
 }: {
   status: DeviceStatus;
   expanded: boolean;
   revision: number;
   compact(revision: number): void;
   toggle(): void;
+  drag?(phase: "start" | "move" | "end"): void;
 }) {
   useTheme();
   const capsule = useRef<HTMLElement>(null);
+  // 누른 자리와 끌었는지. 4px 넘게 움직이면 옮기기로 보고 뒤따르는 click으로 펼치지 않는다.
+  const press = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
   useLayoutEffect(() => {
     if (expanded || !revision || !capsule.current) return;
     let current = true;
@@ -34,18 +46,46 @@ export function StatusWidget({
     };
   }, [expanded, revision, compact]);
   const { cubes } = status;
+  const { cols, rows } = widgetSize(cubes.length);
   return (
-    <main ref={capsule} className={expanded ? "status-widget open" : "status-widget"}>
+    <main
+      ref={capsule}
+      className={["status-widget", expanded && "open", rows === 2 && "rows-2"].filter(Boolean).join(" ")}
+      style={{ "--cols": cols } as CSSProperties}
+    >
       <button
-        className="widget-toggle"
+        className={drag ? "widget-toggle movable" : "widget-toggle"}
         type="button"
-        onClick={toggle}
+        onClick={() => {
+          if (dragged.current) dragged.current = false;
+          else toggle();
+        }}
+        onPointerDown={(e) => {
+          if (!drag || e.button !== 0) return;
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          press.current = { x: e.screenX, y: e.screenY, moved: false };
+          dragged.current = false;
+          drag("start");
+        }}
+        onPointerMove={(e) => {
+          const p = press.current;
+          if (!drag || !p) return;
+          if (!p.moved && Math.hypot(e.screenX - p.x, e.screenY - p.y) < 4) return;
+          p.moved = true;
+          drag("move");
+        }}
+        onPointerUp={() => {
+          if (!drag || !press.current) return;
+          dragged.current = press.current.moved;
+          press.current = null;
+          drag("end");
+        }}
         aria-label={expanded ? "장치 상태 접기" : "장치 상태 보기"}
         aria-expanded={expanded}
         aria-controls="details"
         aria-describedby="signals"
       >
-        <img src={cubeIcon} alt="" draggable={false} />
+        <span className="widget-mark" data-state={markState(status)} style={{ maskImage: `url(${cubeIcon})` }} />
         <strong aria-hidden={!expanded}>{status.title}</strong>
         <span
           id="signals"

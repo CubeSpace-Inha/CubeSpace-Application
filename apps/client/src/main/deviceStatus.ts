@@ -7,6 +7,12 @@ export type DeviceStatus = {
   state: "up" | "down" | "waiting";
   cubes: { slot: Slot; name: string; kind: DevKind; text: string; pct: number | null; linked: boolean }[];
 };
+// 펼친 위젯 크기. 홈처럼 패드를 왼쪽에 두고 큐브는 한 줄에 3대까지, 넘으면 두 줄로 놓는다.
+export function widgetSize(cubes: number) {
+  const cols = Math.min(Math.max(cubes, 1), 3);
+  const rows = cubes > 3 ? 2 : 1;
+  return { cols, rows, width: Math.max(256, 64 + (1 + cols) * 92), height: rows === 2 ? 240 : 156 };
+}
 export const waitingStatus: DeviceStatus = { title: "장치 확인 중", subtitle: "", state: "waiting", cubes: [] };
 
 export function deviceStatus(snapshot: Snapshot | null): DeviceStatus {

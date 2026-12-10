@@ -20,6 +20,7 @@ window.deviceWidget.onStatus((status, expanded, revision) => {
       revision={revision}
       compact={window.deviceWidget.compact}
       toggle={window.deviceWidget.toggle}
+      drag={window.deviceWidget.movable ? window.deviceWidget.drag : undefined}
     />,
   );
 });

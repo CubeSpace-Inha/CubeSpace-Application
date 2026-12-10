@@ -151,6 +151,11 @@ else
     function getMain() {
       if (win && !win.isDestroyed()) return win;
       const w = createWindow();
+      // 앱 창이 보이면 위젯을 숨기고, 숨기거나 최소화하면 위젯이 대신 상태를 보여 준다.
+      const syncWidget = () => widget?.setHidden(!w.isDestroyed() && w.isVisible() && !w.isMinimized());
+      w.on("show", syncWidget).on("hide", syncWidget).on("minimize", syncWidget).on("restore", syncWidget);
+      w.on("closed", () => widget?.setHidden(false));
+      syncWidget();
       w.once("ready-to-show", () => void openGuide(true));
       return w;
     }
@@ -181,6 +186,15 @@ else
       updateStatus(trayStatus(status));
     };
     core.onSnapshot(displayStatus);
+    // 큐브로 창을 새로 배치할 때마다 큐브에 배정되지 않는 앱 창이 앞을 가리지 않게 내린다. 상태는 위젯이 보여 준다.
+    // 처음 받은 스냅샷은 기준으로만 쓴다: 앱을 켜자마자 이미 놓인 배치로 창을 내리지 않는다.
+    let placed: Set<string> | undefined;
+    core.onSnapshot((s) => {
+      const next = new Set(s.layout.map((p) => p.window));
+      const added = placed && [...next].some((id) => !placed!.has(id));
+      if (added && win && !win.isDestroyed() && win.isVisible() && !win.isMinimized()) win.minimize();
+      placed = next;
+    });
     core.onDown(() => displayStatus(null));
     app.once("will-quit", () => tray.destroy());
     if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
