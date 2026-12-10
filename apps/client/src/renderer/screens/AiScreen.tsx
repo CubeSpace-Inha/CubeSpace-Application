@@ -73,8 +73,10 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
         ? `${snapshot.skills.find((s) => s.id === busy.skill)?.name ?? busy.skill} 스킬 읽는 중`
         : null;
   const last = list.at(-1);
+  // 계정 · Codex · 프리셋이 없어도 저장된 대화는 읽는다. 새 작업만 입력칸 자리의 안내로 막는다
+  const blocked = isEmptyState(state) ? state : null;
   const note =
-    last && !live && !running && !readOnly
+    last && !live && !running && !readOnly && !blocked
       ? staleNote(last, {
           cube: view.cube.name,
           preset: view.name,
@@ -143,9 +145,9 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
             </p>
           )}
           <div className="aiWorkspace" data-state={state}>
-            {isEmptyState(state) ? (
+            {blocked && !list.length ? (
               <div className="aiEmptyWorkspace">
-                <AiEmpty kind={state} shell={shell} />
+                <AiEmpty kind={blocked} shell={shell} />
               </div>
             ) : (
               <div className="aiDesk">
@@ -188,6 +190,8 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                       진행 중인 대화로 돌아가기
                     </button>
                   </div>
+                ) : blocked ? (
+                  <AiEmpty kind={blocked} shell={shell} />
                 ) : (
                   <>
                     {live?.ask && approval && (

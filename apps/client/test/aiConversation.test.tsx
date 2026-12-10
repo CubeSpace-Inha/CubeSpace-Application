@@ -307,6 +307,23 @@ it("다시 연 기록의 답은 잘린 과정 글이 아니라 저장된 마지�
   expect(writeText).toHaveBeenCalledWith(full);
 });
 
+it("계정이 끊겨도 저장된 대화를 열어 읽고, 새 작업만 안내로 막는다", async () => {
+  const fake = fresh();
+  const id = await done(fake, "읽을 대화", "읽을 답이에요");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.disconnectAccount();
+  expect((await fake.api.getSnapshot()).account.state).not.toBe("on");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  expect(await screen.findByText("ChatGPT 계정을 연결해 주세요")).toBeTruthy();
+  await ready();
+  fireEvent.click(await item("읽을 대화"));
+  await turn("읽을 대화");
+  expect(screen.getByText("읽을 답이에요")).toBeTruthy();
+  expect(screen.getByText("ChatGPT 계정을 연결해 주세요")).toBeTruthy(); // 입력칸 자리의 안내
+  expect(screen.queryByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ })).toBeNull();
+  expect((await fake.api.getSnapshot()).cubes[1]!.conversation).toBe(id);
+});
+
 it("차례 메타에 프리셋 · 범위 · 시각을 보인다(지금 작업은 기록이 오기 전에도)", async () => {
   const fake = fresh();
   const id = await done(fake, "범위를 볼 요청", "답");
