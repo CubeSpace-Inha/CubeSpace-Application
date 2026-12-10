@@ -9,7 +9,8 @@ import iconsV1 from "../../../packages/protocol/src/app-icons-v1.json";
 import iconsV2 from "../../../packages/protocol/src/app-icons-v2.json";
 import iconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { migrate, MIGRATIONS, pgRepo } from "../src/pgRepo";
+import selection from "../../../docs/skill-archive-selection.json";
+import { migrate, MIGRATIONS, pgRepo, storeSkillWhen } from "../src/pgRepo";
 import type { FeedbackRow } from "../src/repo";
 import { repoContract } from "./repoContract";
 
@@ -51,6 +52,26 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
   it("migrate는 여러 번 불러도 각 이전을 한 번만 적는다", async () => {
     const r = await pool.query<{ n: number }>("select count(*)::int as n from migrations");
     expect(r.rows[0]!.n).toBe(MIGRATIONS.length);
+  });
+
+  it("storeSkillWhen은 표가 없으면 건너뛰고, 있으면 아는 id에만 when을 넣는다", async () => {
+    const known = selection.skills[0]!;
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      await storeSkillWhen(client);
+      await client.query("create temporary table skill_archive(id text, metadata jsonb, source_markdown text)");
+      await client.query(`insert into skill_archive values ($1, '{"a":1}'), ('없는-id', '{"a":2}')`, [known.id]);
+      await storeSkillWhen(client);
+      await storeSkillWhen(client);
+      const r = await client.query("select id, metadata from skill_archive order by id");
+      const byId = Object.fromEntries(r.rows.map((x) => [x.id, x.metadata]));
+      expect(byId[known.id]).toEqual({ a: 1, when: known.when });
+      expect(byId["없는-id"]).toEqual({ a: 2 });
+    } finally {
+      await client.query("rollback");
+      client.release();
+    }
   });
 
   it("기존 사본의 가져오기 기록을 설치별로 이전한다", async () => {
