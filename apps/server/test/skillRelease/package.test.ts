@@ -33,6 +33,19 @@ describe("extractSafely", () => {
     expect(() => extractSafely(f, into)).toThrow();
     expect(() => readFileSync(join(into, "a.txt"))).toThrow();
   });
+  it("skipLinks면 링크는 풀지 않고 이름만 돌려준다", () => {
+    const f = tgz((d) => {
+      writeFileSync(join(d, "a.txt"), "hi");
+      // [id]처럼 glob 문자가 든 파일 이름도 그대로 풀려야 한다
+      writeFileSync(join(d, "[id].tsx"), "x");
+      symlinkSync("/etc/passwd", join(d, "l"));
+    });
+    const into = tmp();
+    expect(extractSafely(f, into, { skipLinks: true })).toEqual(["./l"]);
+    expect(readFileSync(join(into, "a.txt"), "utf8")).toBe("hi");
+    expect(readFileSync(join(into, "[id].tsx"), "utf8")).toBe("x");
+    expect(() => readFileSync(join(into, "l"))).toThrow();
+  });
   it("하드 링크가 있으면 던진다", () => {
     const f = tgz((d) => {
       writeFileSync(join(d, "a.txt"), "hi");

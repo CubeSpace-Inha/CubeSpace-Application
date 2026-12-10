@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { safePath } from "@cubespace/protocol";
 
 export type PackageFile = { path: string; text: string };
@@ -10,20 +10,35 @@ const EXEC_EXT = /\.(py|sh|js|mjs|ts|rb|ps1)$/;
 const TAR_OPTS = { encoding: "utf8", maxBuffer: 1 << 28 } as const;
 
 // 풀기 전에 목록을 먼저 읽는다: 링크 · 장치 파일 · 밖으로 나가는 경로가 하나라도 있으면 아무것도 풀지 않는다
-export function extractSafely(tgz: string, into: string): void {
+// skipLinks: 링크는 풀지 않고 이름만 돌려준다(저장소 어딘가의 링크 때문에 묶음 전체를 버리지 않으려는 용도)
+export function extractSafely(tgz: string, into: string, opts: { skipLinks?: boolean } = {}): string[] {
   const names = execFileSync("tar", ["-tzf", tgz], TAR_OPTS).split("\n").filter(Boolean);
   const kinds = execFileSync("tar", ["-tvzf", tgz], TAR_OPTS)
     .split("\n")
     .filter(Boolean)
     .map((l) => l[0]);
   if (names.length !== kinds.length) throw new Error("묶음 목록을 읽을 수 없어요");
+  const links: string[] = [];
+  const regular: string[] = [];
   names.forEach((name, i) => {
-    if (kinds[i] !== "-" && kinds[i] !== "d") throw new Error(`묶음에 파일이 아닌 항목이 있어요: ${name}`);
+    const k = kinds[i];
+    if (opts.skipLinks && (k === "l" || k === "h")) links.push(name);
+    else if (k !== "-" && k !== "d") throw new Error(`묶음에 파일이 아닌 항목이 있어요: ${name}`);
+    else if (k === "-") regular.push(name);
     if (name.startsWith("/") || name.includes("\\") || name.split("/").includes("..")) {
       throw new Error(`묶음에 위험한 경로가 있어요: ${name}`);
     }
   });
-  execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into]);
+  if (!opts.skipLinks) {
+    execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into]);
+    return links;
+  }
+  // 링크를 뺀 일반 파일만 목록으로 풀어 링크를 따라 밖에 쓰는 일을 막는다
+  const list = join(dirname(into), `${basename(into)}.list`);
+  // -T 항목은 glob 패턴으로 읽히므로 [ ] * ? \ 는 이스케이프한다
+  writeFileSync(list, regular.map((n) => n.replace(/[\\*?[\]]/g, "\\$&")).join("\n") + "\n");
+  execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into, "-T", list]);
+  return links;
 }
 
 // 앱의 skillHash(apps/core/src/skills.ts)와 같은 식이어야 설치 후 해시가 맞는다
