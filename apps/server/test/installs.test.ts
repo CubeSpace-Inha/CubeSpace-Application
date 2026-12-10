@@ -3,11 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_LIMITS, type Limits } from "../src/config";
 import { createHandler } from "../src/handler";
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { dayOf, installOf, keyHash } from "../src/http";
 import { loadLibrary } from "../src/library";
 import { DRAFT_V1 } from "../prompts/draftV1";
 import { memoryRepo, type Repo } from "../src/repo";
-import { call, DAY, NOW, readLibraryFile } from "./helpers";
+import { call, checkWhen, DAY, NOW, readLibraryFile } from "./helpers";
 
 // 헤더 값은 Latin-1만 실을 수 있어 "비밀키" 대신 ASCII로 쓴다
 const SECRET_KEY = "secret-key-must-not-be-logged";
@@ -24,13 +25,13 @@ afterEach(() => vi.restoreAllMocks());
 
 const library = loadLibrary(readLibraryFile("library.json"));
 
-function setup(o: { repo?: Partial<Repo>; limits?: Partial<Limits> } = {}) {
+function setup(o: { repo?: Partial<Repo>; limits?: Partial<Limits>; library?: typeof library } = {}) {
   const repo = memoryRepo();
   let ids = 0;
   let keys = 0;
   const handler = createHandler({
     repo: { ...repo, ...o.repo },
-    library,
+    library: o.library ?? library,
     limits: { ...DEFAULT_LIMITS, ...o.limits },
     llm: { ask: () => Promise.reject(new Error("unused")) },
     prompt: DRAFT_V1,
@@ -88,6 +89,30 @@ describe("GET /library", () => {
     expect(body).toEqual(want);
     expect(parseLibrary(body)).toEqual(want);
     expect(logs).toEqual(["[server] GET library 200 -"]);
+  });
+
+  it("GET /library 응답의 앱 스킬 18개에는 purpose · when이 있다", async () => {
+    // 실제 서버처럼 library.json에 archive-releases.json을 얹은 라이브러리로 연다
+    const full = loadLibrary({
+      ...(readLibraryFile("library.json") as object),
+      skills: [
+        ...(readLibraryFile("library.json") as { skills: unknown[] }).skills,
+        ...(readLibraryFile("archive-releases.json") as unknown[]),
+      ],
+    });
+    const { handler } = setup({ library: full });
+    const { body } = await call(handler, "GET", "/library");
+    const skills = (body as { skills: { id: string; purpose?: string; when?: string }[] }).skills;
+    const read = (name: string) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8")) as { id: string }[];
+    const ids = [...read("../../core/src/skills/list.json"), ...read("../library/archive-releases.json")].map(
+      (s) => s.id,
+    );
+    expect(ids).toHaveLength(18);
+    for (const id of ids) {
+      const s = skills.find((x) => x.id === id);
+      expect(s?.purpose, id).toBeTruthy();
+      expect(checkWhen(s?.when ?? ""), id).toBe(true);
+    }
   });
 });
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { parseLibrary, type LibFrame, type LibSkill } from "@cubespace/protocol";
 import { describe, expect, it } from "vitest";
 import { itemHash, loadLibrary, type Published } from "../src/library";
-import { readLibraryFile } from "./helpers";
+import { checkWhen, readLibraryFile } from "./helpers";
 
 type Raw = { frames: LibFrame[]; skills: LibSkill[] };
 const raw = (): Raw => {
@@ -81,4 +81,23 @@ it("앱 기본 스킬은 모두 서버 공개 이력에 등록되어 있다", ()
   }[];
   const published = new Set(pub().skills.map((s) => s.id));
   expect(appSkills.filter((s) => !published.has(s.id)).map((s) => s.id)).toEqual([]);
+});
+
+it("앱 목록과 서버 번들 스킬은 purpose · when이 비지 않고 서로 같다", () => {
+  const read = (url: string) => JSON.parse(readFileSync(new URL(url, import.meta.url), "utf8")) as LibSkill[];
+  const appSkills = read("../../core/src/skills/list.json");
+  const releases = readLibraryFile("archive-releases.json") as LibSkill[];
+  const bundle = [...(readLibraryFile("library.json") as Raw).skills, ...releases];
+  const shared = ["title", "category", "purpose", "example", "options", "when"] as const;
+  const targets = [...appSkills, ...releases];
+  expect(targets).toHaveLength(18);
+  for (const a of targets) {
+    expect(a.purpose?.trim(), a.id).toBeTruthy();
+    expect(checkWhen(a.when ?? ""), a.id).toBe(true);
+    const b = bundle.find((x) => x.id === a.id);
+    expect(b, a.id).toBeDefined();
+    for (const k of shared) expect(b?.[k], `${a.id} ${k}`).toEqual(a[k]);
+    expect(b?.files, a.id).toEqual(a.files);
+    expect(b?.sha256, a.id).toBe(a.sha256);
+  }
 });

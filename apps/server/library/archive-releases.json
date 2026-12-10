@@ -10,10 +10,11 @@
     "sha256": "a43e54ecb03a21ab46dbb86c2da0241e8720b4b507be6f8f8feb10582d334c91",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1,
+    "version": 2,
     "title": "분석 결과 검증",
     "category": "실험·측정",
-    "purpose": "분석의 집계와 분모, 누락값, 차트, 결론이 원자료와 일치하는지 검토한다."
+    "purpose": "분석의 집계와 분모, 누락값, 차트, 결론이 원자료와 일치하는지 검토한다.",
+    "when": "분석 결과를 이해관계자에게 공유하기 전에 계산과 결론을 점검해야 할 때"
   },
   {
     "id": "anthropics-knowledge-work-plugins-knowledge-synthesis",
@@ -26,9 +27,10 @@
     "sha256": "a4d479ba9f32a2c130de7745ea81b26b388fd364bb576a5685408be92781262d",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1,
+    "version": 2,
     "title": "수집 자료의 출처 대조",
     "category": "기획·조사",
-    "purpose": "여러 자료를 대조해 주장별 근거와 출처 간 불일치, 중복 인용을 정리한다."
+    "purpose": "여러 자료를 대조해 주장별 근거와 출처 간 불일치, 중복 인용을 정리한다.",
+    "when": "여러 곳에서 찾은 검색 결과를 하나의 답으로 합쳐야 할 때"
   }
 ]

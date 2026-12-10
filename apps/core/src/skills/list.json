@@ -20,7 +20,8 @@
     "category": "개발 도구",
     "purpose": "프로젝트 설정을 읽고 Claude Code로 자동화할 수 있는 반복 작업을 찾아줍니다.",
     "title": "프로젝트 자동화 찾기",
-    "example": "이 프로젝트에서 반복하는 작업을 찾아 자동화 방법을 추천해 줘."
+    "example": "이 프로젝트에서 반복하는 작업을 찾아 자동화 방법을 추천해 줘.",
+    "when": "프로젝트에 Claude Code를 처음 맞추거나 쓸 만한 기능이 궁금할 때"
   },
   {
     "id": "anthropics-claude-plugins-official-claude-md-management-claude-md-improver",
@@ -41,7 +42,8 @@
     "category": "개발 도구",
     "purpose": "Claude가 참고하는 프로젝트 지침 파일(CLAUDE.md)을 읽고 개선할 내용을 제안합니다.",
     "title": "CLAUDE.md 지침 개선",
-    "example": "CLAUDE.md에서 새 팀원이 헷갈릴 만한 지침을 찾아 정리해 줘."
+    "example": "CLAUDE.md에서 새 팀원이 헷갈릴 만한 지침을 찾아 정리해 줘.",
+    "when": "CLAUDE.md가 낡았거나 부실한 것 같아 점검하고 싶을 때"
   },
   {
     "id": "anthropics-claude-plugins-official-frontend-design-frontend-design",
@@ -57,7 +59,8 @@
     "category": "화면 디자인",
     "purpose": "원하는 분위기와 기능에 맞춰 웹 화면을 설계하고 코드로 만듭니다.",
     "title": "웹 화면 디자인",
-    "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘."
+    "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘.",
+    "when": "새 웹 화면을 만들거나 밋밋한 기존 화면의 인상을 바꿀 때"
   },
   {
     "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcp-server",
@@ -83,7 +86,8 @@
     "category": "개발 도구",
     "purpose": "AI가 외부 도구를 쓸 수 있도록 MCP 서버를 설계하고 기본 코드를 만듭니다.",
     "title": "MCP 서버 만들기",
-    "example": "팀 문서를 검색하는 MCP 서버의 기본 코드를 만들어 줘."
+    "example": "팀 문서를 검색하는 MCP 서버의 기본 코드를 만들어 줘.",
+    "when": "Claude가 쓸 수 있게 API를 MCP 서버로 감싸야 할 때"
   },
   {
     "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcpb",
@@ -99,7 +103,8 @@
     "category": "개발 도구",
     "purpose": "내 컴퓨터에서 쓰는 MCP 서버를 다른 사람에게 전달할 수 있는 파일로 묶습니다.",
     "title": "MCP 서버 패키징",
-    "example": "이 MCP 서버를 팀원에게 배포할 수 있게 .mcpb 파일로 묶어 줘."
+    "example": "이 MCP 서버를 팀원에게 배포할 수 있게 .mcpb 파일로 묶어 줘.",
+    "when": "내 컴퓨터에서 돌리는 MCP 서버를 다른 사람에게 설치용 파일로 배포해야 할 때"
   },
   {
     "id": "anthropics-claude-plugins-official-plugin-dev-mcp-integration",
@@ -115,7 +120,8 @@
     "category": "개발 도구",
     "purpose": "Claude Code 플러그인에 MCP 서버를 연결할 때 필요한 설정과 인증 방법을 안내합니다.",
     "title": "플러그인에 MCP 연결",
-    "example": "내 플러그인에서 이 MCP 서버를 쓰려면 어떤 설정이 필요해?"
+    "example": "내 플러그인에서 이 MCP 서버를 쓰려면 어떤 설정이 필요해?",
+    "when": "플러그인에 .mcp.json으로 외부 서비스 MCP 서버를 붙일 때"
   },
   {
     "id": "anthropics-claude-plugins-official-plugin-dev-skill-development",
@@ -131,7 +137,8 @@
     "category": "개발 도구",
     "purpose": "Claude Code 플러그인에 넣을 스킬의 폴더와 작업 지침을 만듭니다.",
     "title": "플러그인 스킬 작성",
-    "example": "회의록을 정리하는 스킬을 만들고 필요한 파일과 지침을 작성해 줘."
+    "example": "회의록을 정리하는 스킬을 만들고 필요한 파일과 지침을 작성해 줘.",
+    "when": "플러그인에 새 스킬을 추가하거나 스킬 설명을 다듬을 때"
   },
   {
     "id": "anthropics-skills-academy-guide",
@@ -147,7 +154,8 @@
     "category": "학습·검토",
     "purpose": "배우고 싶은 주제에 맞는 공식 Claude Academy 강좌를 찾아줍니다.",
     "title": "Claude 학습 강좌 찾기",
-    "example": "Claude를 업무에 처음 쓰는 사람이 들을 강좌를 골라 줘."
+    "example": "Claude를 업무에 처음 쓰는 사람이 들을 강좌를 골라 줘.",
+    "when": "Claude 쓰는 법을 배우고 싶거나 팀에 도입할 교육 자료가 필요할 때"
   },
   {
     "id": "anthropics-skills-brand-guidelines",
@@ -163,7 +171,8 @@
     "category": "브랜드·테마",
     "purpose": "Anthropic의 브랜드 색상과 서체를 문서에 적용합니다.",
     "title": "브랜드 색상·서체 적용",
-    "example": "이 소개 자료의 제목과 본문에 Anthropic의 색상과 서체를 적용해 줘."
+    "example": "이 소개 자료의 제목과 본문에 Anthropic의 색상과 서체를 적용해 줘.",
+    "when": "만든 문서나 자료를 Anthropic 브랜드 스타일에 맞춰야 할 때"
   },
   {
     "id": "anthropics-skills-discernment-nudge",
@@ -179,7 +188,8 @@
     "category": "학습·검토",
     "purpose": "AI 답변에서 사실을 확인하거나 빠진 맥락을 찾을 수 있도록 후속 질문을 제안합니다.",
     "title": "AI 답변 점검",
-    "example": "이 답변의 결론을 믿기 전에 어떤 질문을 더 해 봐야 할까?"
+    "example": "이 답변의 결론을 믿기 전에 어떤 질문을 더 해 봐야 할까?",
+    "when": "AI가 준 조언이나 초안을 그대로 믿고 쓰기 전에 점검할 때"
   },
   {
     "id": "anthropics-skills-frontend-design",
@@ -195,7 +205,8 @@
     "category": "화면 디자인",
     "purpose": "원하는 분위기와 기능에 맞춰 웹 화면을 설계하고 코드로 만듭니다.",
     "title": "웹 화면 디자인",
-    "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘."
+    "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘.",
+    "when": "새 화면을 만들거나 밋밋한 기존 화면의 인상을 바꿔야 할 때"
   },
   {
     "id": "anthropics-skills-internal-comms",
@@ -217,7 +228,8 @@
     "category": "문서·커뮤니케이션",
     "purpose": "업데이트 내용을 사내 공지, 뉴스레터, FAQ 형식에 맞춰 정리합니다.",
     "title": "사내 공지·뉴스레터 작성",
-    "example": "이번 주 팀 업데이트를 전 직원이 읽을 짧은 공지로 써 줘."
+    "example": "이번 주 팀 업데이트를 전 직원이 읽을 짧은 공지로 써 줘.",
+    "when": "상황 보고, 리더십 업데이트, 사내 뉴스레터, 사고 보고서를 써야 할 때"
   },
   {
     "id": "anthropics-skills-theme-factory",
@@ -245,7 +257,8 @@
     "category": "브랜드·테마",
     "purpose": "슬라이드와 문서에 어울리는 색상과 서체를 골라 하나의 테마로 적용합니다.",
     "title": "슬라이드·문서 테마 적용",
-    "example": "이 발표 자료에 차분한 색상과 읽기 쉬운 서체를 적용해 줘."
+    "example": "이 발표 자료에 차분한 색상과 읽기 쉬운 서체를 적용해 줘.",
+    "when": "슬라이드나 문서, 랜딩 페이지에 통일된 색과 글꼴을 입혀야 할 때"
   },
   {
     "id": "openai-skills-define-goal",
@@ -261,7 +274,8 @@
     "purpose": "모호한 요청을 확인 가능한 목표와 완료 조건으로 정리합니다.",
     "example": "이 작업의 목표와 완료 기준을 정리해 줘.",
     "access": "read",
-    "license": "Apache-2.0"
+    "license": "Apache-2.0",
+    "when": "목표가 막연해서 끝났는지 판단할 기준을 정해야 할 때"
   },
   {
     "id": "obsidianmd-obsidian-skills-json-canvas",
@@ -278,7 +292,8 @@
     "example": "조사 결과를 연결 관계가 보이는 캔버스로 정리해 줘.",
     "access": "write",
     "license": "MIT",
-    "options": ["새 캔버스 만들기", "기존 캔버스에 노드 추가", "두 노드 연결하기"]
+    "options": ["새 캔버스 만들기", "기존 캔버스에 노드 추가", "두 노드 연결하기"],
+    "when": "Obsidian의 .canvas 파일로 마인드맵이나 흐름도를 만들 때"
   },
   {
     "id": "phuryn-pm-skills-create-prd",
@@ -295,6 +310,7 @@
     "example": "사용자 인터뷰에서 나온 요구를 짧은 PRD로 정리해 줘.",
     "access": "write",
     "license": "MIT",
-    "options": ["짧은 PRD 작성", "상세 PRD 작성"]
+    "options": ["짧은 PRD 작성", "상세 PRD 작성"],
+    "when": "PRD를 쓰려는데 사용자, 가치, 출시 범위를 한 문서로 묶어야 할 때"
   }
 ]
