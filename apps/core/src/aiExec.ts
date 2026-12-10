@@ -268,7 +268,13 @@ export function createAiExec(o: {
     const title = job.stages[job.at]!.title;
     const answer = (job.answer ?? job.said ?? "").slice(0, HANDOFF_MAX);
     const id = cubeOf(job)?.ai?.id;
-    if (id) o.stageResult?.(id, job.at, job.answer ?? job.said ?? "");
+    // 기록을 못 남겨도 작업은 이어 간다(기록은 보조라 작업을 멈출 이유가 아니다)
+    if (id)
+      try {
+        o.stageResult?.(id, job.at, job.answer ?? job.said ?? "");
+      } catch (e) {
+        console.error((e as Error).message);
+      }
     const more = job.at + 1 < job.stages.length;
     job.thread = job.turn = null;
     job.answer = job.said = undefined;
@@ -423,7 +429,9 @@ export function createAiExec(o: {
 
   return {
     prepareAttachments(slot, files, workDir) {
-      pendingFiles.set(slot, prepareAiFiles(o.dataDir, workDir, files));
+      const next = prepareAiFiles(o.dataDir, workDir, files);
+      pendingFiles.get(slot)?.remove(); // 쓰이지 않은 앞 사본이 다음 작업에 섞이지 않게 지운다
+      pendingFiles.set(slot, next);
     },
     // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도를 복사해 쥐고, 과정 본문은 지금 틀의 지시문으로 모두 만들어 둔다.
     // 그래서 도는 중에 틀이 바뀌어도 이 작업의 다음 과정은 시작 때 지시문으로 간다
@@ -431,7 +439,11 @@ export function createAiExec(o: {
       const s = o.store.get();
       const c = s.cubes.find((x) => x.slot === slot);
       const a = c?.ai;
-      if (!c || a?.phase !== "run") return;
+      if (!c || a?.phase !== "run") {
+        pendingFiles.get(slot)?.remove();
+        pendingFiles.delete(slot);
+        return;
+      }
       const old = jobs.get(slot);
       if (old) {
         jobs.delete(slot); // 옛 작업이 새 작업의 상태를 쓰지 않게 먼저 뗀다

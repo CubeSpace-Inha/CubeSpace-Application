@@ -153,6 +153,40 @@ it("Windows에서는 머리줄을 끌어 옮기고, 펼쳐도 옮긴 자리를 �
   }
 });
 
+it("Windows에서 좁은 보조 화면으로 옮긴 뒤 펼쳐도 그 화면 밖으로 넘치지 않는다", () => {
+  vi.stubGlobal("process", { ...process, platform: "win32" });
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  const narrow = { workArea: { x: 1280, y: 0, width: 360, height: 720 } };
+  const widget = createStatusWindow(vi.fn());
+  try {
+    const cubes = [0, 1, 2, 3, 4, 5].map((slot) => ({
+      slot,
+      name: "ABCDEF"[slot]!,
+      kind: "ok",
+      text: "",
+      pct: 80,
+      linked: true,
+    })) as DeviceStatus["cubes"];
+    widget.update({ title: "패드 연결", subtitle: "큐브 6/6대 연결", state: "up", cubes }, null);
+    contents.emit("did-finish-load");
+    using near = vi.spyOn(screen, "getDisplayNearestPoint");
+    near.mockReturnValue(narrow);
+    screen.getCursorScreenPoint.mockReturnValue({ x: 600, y: 20 });
+    contents.ipc.emit("device:drag", {}, "start");
+    screen.getCursorScreenPoint.mockReturnValue({ x: 1460, y: 20 });
+    contents.ipc.emit("device:drag", {}, "move");
+    contents.ipc.emit("device:drag", {}, "end");
+    contents.ipc.emit("device:toggle");
+    const opened = bounds.mock.lastCall![0];
+    expect(opened.x).toBeGreaterThanOrEqual(1280);
+    expect(opened.x + opened.width).toBeLessThanOrEqual(1280 + 360);
+  } finally {
+    widget.destroy();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("Mac에서는 끌어도 노치 자리에서 움직이지 않는다", () => {
   vi.stubGlobal("process", { ...process, platform: "darwin" });
   vi.clearAllMocks();

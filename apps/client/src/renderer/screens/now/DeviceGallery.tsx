@@ -1,6 +1,6 @@
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { NavIcon } from "../../layout/NavIcon";
-import type { Snapshot } from "@cubespace/protocol";
+import type { CubeSpaceApi, Snapshot } from "@cubespace/protocol";
 import { cubeView } from "../../model/devices";
 import { heldPreset, heldWindow } from "../../model/held";
 import { cubeLabel } from "./cubeLabel";
@@ -9,12 +9,28 @@ import { PadLeds } from "./PadLeds";
 import { CubeBattery } from "./CubeBattery";
 import { NowUi } from "./NowUi";
 import { cubeModels, padModel } from "../../model/deviceModels";
-export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) {
+import { usePairing } from "../../hooks/usePairing";
+import { freeSlot } from "../../model/pairing";
+export function DeviceGallery({ s, api, toast }: { s: Snapshot; api: CubeSpaceApi; toast: (text: string) => void }) {
   const ui = useContext(NowUi),
     ready = s.pad.session === "up";
+  // 장치 추가: 단추 하나로 등록을 켜고 끈다. 안내는 미등록 큐브 아래에, 결과는 알림으로 보인다(따로 뜨는 창 없음).
+  // 홈을 떠나면 usePairing이 등록을 끝낸다
+  const { phase, start, stop } = usePairing(s, api, (slot) => toast(`큐브 ${"ABCDEF"[slot]}를 등록했어요`));
+  const placing = phase === "place";
+  useEffect(() => {
+    if (phase === "none") toast("켜진 미등록 큐브를 찾지 못했어요. 등록할 큐브를 켜고 다시 눌러 주세요");
+  }, [phase, toast]);
+  const add = () => {
+    if (!ready) toast("패드를 USB로 PC에 연결해 주세요");
+    else if (freeSlot(s) === undefined) toast("큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 더할 수 있어요");
+    else start();
+  };
+  // 패드가 찾은 미등록 큐브는 장치 사이(등록된 큐브 뒤)에 흐리게 보인다. 큐브는 모두 합쳐 여섯 자리까지
+  const found = ready ? (s.discovered ?? []).slice(0, Math.max(0, 6 - s.cubes.length)) : [];
   return (
     <div className="home gallery-main">
-      <div className="device-grid" role="group" aria-label="등록된 장치">
+      <div className="device-grid" role="group" aria-label="장치">
         <div className="gallery-device gallery-pad">
           <button
             type="button"
@@ -101,11 +117,40 @@ export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) 
             </div>
           );
         })}
+        {found.map((id, i) => (
+          <div
+            key={id}
+            className={placing ? "gallery-device unreg placing" : "gallery-device unreg"}
+            role="group"
+            aria-label={`큐브 ${id}, 미등록`}
+          >
+            <span className="device-art">
+              <span className="device-model device-cube">
+                <img src={cubeModels[(s.cubes.length + i) % cubeModels.length]} alt="" draggable={false} />
+              </span>
+            </span>
+            <span className="device-name">CUBE {id}</span>
+            <span className="device-meta">
+              <span className="device-state check">{placing ? "패드 가운데에 올려 주세요" : "미등록"}</span>
+            </span>
+          </div>
+        ))}
       </div>
-      <button type="button" className="gallery-add" onClick={onAdd}>
-        <NavIcon name="plus" />
-        장치 추가
-      </button>
+      {placing && s.pairing ? (
+        <div className="pair-live">
+          <span role="status">
+            등록 중 {Math.min(s.pairing.done.length + 1, s.pairing.total)}/{s.pairing.total}
+          </span>
+          <button type="button" className="gallery-add stop" onClick={stop}>
+            등록 끝내기
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="gallery-add" onClick={add}>
+          <NavIcon name="plus" />
+          장치 추가
+        </button>
+      )}
     </div>
   );
 }

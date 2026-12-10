@@ -114,7 +114,7 @@ export function AiInput({
       const request = files.length
         ? readAttachments(files).then((selected) => api.askAi(slot, question, sent, selected))
         : api.askAi(slot, question, sent);
-      request
+      void request
         .then(
           () => {
             setText((t) => (t === sent ? "" : t));

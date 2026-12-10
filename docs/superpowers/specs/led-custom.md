@@ -50,7 +50,7 @@
 - core `persist.ts`가 `--data` 폴더의 `cubespace.json`에 프리셋 · 아이콘 · prefs를 저장한다.
 - 프리셋(`Usage`)에는 아이콘 칸이 없다. 저장은 `saveUsage(draft, id?)`이고, 고치면 판이 오른다.
 - 화면 메뉴는 `layout/nav.ts`의 지금 · 프리셋 · 설정 셋. 화면 테스트 대역은 `apps/client/src/renderer/dev/fakeApi.ts`.
-- 시안 `docs/pad-home.html`에 8 × 8 편집기(칸 칠하기 · 색 · 되돌리기)가, `docs/LED아이콘_8x8_RGB.json`에 RGB 도안 세트가 있다.
+- `docs/LED아이콘_8x8_RGB.json`에 RGB 도안 세트가 있다.
 
 ## 4. 접근
 

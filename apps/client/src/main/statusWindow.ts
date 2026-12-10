@@ -56,14 +56,15 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
       cameraWidth = nextCameraWidth;
       if (ready) win.webContents.send("device:camera", cameraWidth);
     }
+    // 옮긴 위젯은 놓인 화면의 작업 영역을 기준으로 너비를 줄인다(좁은 보조 화면에서 넘치지 않게)
+    const near = anchor ? screen.getDisplayNearestPoint(anchor).workArea : null;
     const width = Math.min(
       wide ? Math.max(compactWidth, widgetSize(status.cubes.length).width) : compactWidth,
-      area.width,
+      (near ?? area).width,
     );
     const height = wide ? widgetSize(status.cubes.length).height : 30;
-    if (anchor) {
+    if (anchor && near) {
       // 펼쳐도 옮긴 자리를 지키되, 놓인 화면의 작업 영역 밖으로는 나가지 않게 한다.
-      const near = screen.getDisplayNearestPoint(anchor).workArea;
       const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
       bounds = {
         x: Math.round(clamp(anchor.x - width / 2, near.x, near.x + near.width - width)),

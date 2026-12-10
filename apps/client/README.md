@@ -30,4 +30,4 @@ src/renderer/    React 화면
 test/            Vitest 테스트
 ```
 
-화면 시안은 루트 `docs/app-screens.html`(지금 · 프리셋 · 설정 · AI 창)이다. 고르기 바는 `docs/pad-home.html`을 따른다.
+화면 시안은 루트 `docs/app-screens.html`(지금 · 프리셋 · 설정 · AI 창)이다.
