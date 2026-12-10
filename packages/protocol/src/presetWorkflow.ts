@@ -1,4 +1,4 @@
-import { stageRunSettings, validPresetSettings } from "./presetSettings";
+import { stageRunSettings, validPresetSettings, type AiModel, type PresetSettings } from "./presetSettings";
 import type {
   CubeSpaceApi,
   PresetMessage,
@@ -63,7 +63,13 @@ export function presetWorkflow(
   snapshot: () => Snapshot,
   assistant: PresetAssistant | undefined,
   persist: (d: UsageDraft, old: Usage | undefined, reviewed: boolean) => string,
-  generate?: (purpose: string, size: WorkSize) => Promise<UsageDraft>,
+  generate?: (
+    purpose: string,
+    size: WorkSize,
+    settings: PresetSettings | undefined,
+    models: AiModel[],
+  ) => Promise<UsageDraft>,
+  listModels?: () => Promise<AiModel[]>,
 ): Pick<CubeSpaceApi, "draftUsage" | "reviseUsage" | "reviewUsage" | "saveUsage"> {
   type Receipt = { content: string; id?: string; version?: number; saved?: string };
   const receipts = new Map<string, Receipt>();
@@ -99,17 +105,30 @@ export function presetWorkflow(
   return {
     async draftUsage(purpose, size, settings) {
       if (!validPresetSettings(settings)) throw new Error("작업 설정을 확인해 주세요.");
-      const result = generate ? await generate(purpose, size) : draftFromSample(snapshot().frames, purpose, size);
+      // 작업 설정이 모델이나 세기를 정했으면 단계에서 고르지 않는다. 목록 조회가 실패해도 초안은 만든다
+      const picks = !settings?.model && !settings?.effort;
+      const models = picks && listModels ? await listModels().catch((): AiModel[] => []) : [];
+      const result = generate
+        ? await generate(purpose, size, settings, models)
+        : draftFromSample(snapshot().frames, purpose, size);
       const catalog = allowedSkills().filter((skill) => skill.source === "list");
       return {
         ...result,
         ...(settings && { runSettings: { ...settings } }),
-        stages: omitBlocked(result).stages.map((st) => {
+        stages: omitBlocked(result).stages.map(({ model, effort, ...st }) => {
           const access = settings?.readOnly ? "read" : st.access;
           const skills = st.skills.filter((id) =>
             catalog.some((k) => k.id === id && (access === "write" || k.access === "read")),
           );
-          return { ...st, access, skills: settings?.autoSkills === false ? [] : [...new Set(skills)] };
+          // 목록에 없는 모델은 모델과 세기를 함께 버리고, 그 모델이 지원하지 않는 세기만 버린다
+          const known = models.find((m) => m.model === model);
+          return {
+            ...st,
+            access,
+            skills: settings?.autoSkills === false ? [] : [...new Set(skills)],
+            ...(known &&
+              stageRunSettings({ model, effort: known.efforts.includes(effort ?? "") ? effort : undefined })),
+          };
         }),
       };
     },

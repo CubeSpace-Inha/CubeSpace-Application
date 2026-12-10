@@ -1,5 +1,6 @@
 import type { UsageDraft, WorkSize } from "./api";
 import type { FrameLike } from "./library";
+import { stageRunSettings } from "./presetSettings";
 import { KEYWORD_MAX, NAME_MAX } from "./usage";
 
 // 화면의 글자 한도(apps/client/src/renderer/model/draft.ts LIMITS)와 같다
@@ -19,6 +20,9 @@ const texts = (v: unknown, max: number, count: number): string[] =>
         .filter(Boolean)
         .slice(0, count)
     : [];
+
+const runWord = (v: unknown): string | undefined =>
+  typeof v === "string" && v.trim() && !/\s/.test(v) ? v : undefined;
 
 // 모델(서버)이 준 값(파싱된 JSON)을 저장할 수 있는 초안으로. 못 쓰면 null
 export function draftFrom(
@@ -60,7 +64,15 @@ export function draftFrom(
     if (!stage || used.has(stage.key)) return null;
     const { key, title, access } = stage;
     used.add(key);
-    stages.push({ key, title, access, tasks, skills: [...new Set(picked)].slice(0, SKILL_COUNT) });
+    // 옛 서버는 model · effort를 주지 않는다. 목록과의 대조는 부르는 쪽(core)이 한다
+    stages.push({
+      key,
+      title,
+      access,
+      tasks,
+      skills: [...new Set(picked)].slice(0, SKILL_COUNT),
+      ...stageRunSettings({ model: runWord(x.model), effort: runWord(x.effort) }),
+    });
   }
   const name = typeof r.name === "string" ? r.name.trim().slice(0, NAME_MAX).trim() : "";
   return {

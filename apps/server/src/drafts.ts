@@ -1,8 +1,31 @@
-import { draftFrom, isGuideBody, PURPOSE_MAX, type DraftReq, type DraftRes } from "@cubespace/protocol";
+import {
+  draftFrom,
+  isGuideBody,
+  PURPOSE_MAX,
+  type DraftModel,
+  type DraftReq,
+  type DraftRes,
+} from "@cubespace/protocol";
 import { DRAFT_V2 } from "../prompts/draftV1";
 import type { Ctx, Deps } from "./handler";
 import { dayOf, fail, installOf, json } from "./http";
 import { LlmError } from "./llm";
+
+const MODEL_COUNT = 30;
+const EFFORT_COUNT = 10;
+const word = (v: unknown): v is string => typeof v === "string" && !!v.trim() && v.length <= 80 && !/\s/.test(v);
+
+function modelsOf(v: unknown): DraftModel[] | null {
+  if (!Array.isArray(v) || v.length > MODEL_COUNT) return null;
+  const out: DraftModel[] = [];
+  for (const m of v) {
+    if (!m || typeof m !== "object") return null;
+    const { model, efforts } = m as Record<string, unknown>;
+    if (!word(model) || !Array.isArray(efforts) || efforts.length > EFFORT_COUNT || !efforts.every(word)) return null;
+    out.push({ model, efforts: efforts as string[] });
+  }
+  return out;
+}
 
 function parseReq(body: unknown): DraftReq | null {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
@@ -12,6 +35,8 @@ function parseReq(body: unknown): DraftReq | null {
   if (b.defaultGuide !== undefined && !isGuideBody(b.defaultGuide)) return null;
   const purpose = b.purpose.trim();
   if (purpose.length < 1 || purpose.length > PURPOSE_MAX) return null;
+  const models = b.models === undefined ? undefined : modelsOf(b.models);
+  if (models === null) return null;
   return {
     purpose,
     size: b.size,
@@ -19,6 +44,7 @@ function parseReq(body: unknown): DraftReq | null {
     consent: b.consent,
     defaultGuide: b.defaultGuide,
     ...(b.customStages === true && { customStages: true }),
+    ...(models?.length && { models }),
   };
 }
 
@@ -36,7 +62,13 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   const prompt = r.customStages ? DRAFT_V2 : d.prompt;
   let answer: { value: unknown; tokens: number };
   try {
-    const ask = prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills);
+    const ask = prompt.ask(
+      r.purpose,
+      r.size,
+      d.library.frames,
+      d.library.skills,
+      r.customStages ? r.models : undefined,
+    );
     answer = await d.llm.ask(
       r.defaultGuide ? { ...ask, user: `${ask.user}\n\n사용자의 기본 작업 지침:\n${r.defaultGuide}` } : ask,
     );

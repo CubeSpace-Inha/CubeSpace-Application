@@ -15,6 +15,8 @@ export type FeedbackReq = {
   frameVersion: number;
   items: FeedbackLine[];
 };
+// 초안이 단계마다 고를 수 있는 모델과 그 모델이 지원하는 생각 세기
+export type DraftModel = { model: string; efforts: string[] };
 export type DraftReq = {
   customStages?: true;
   purpose: string;
@@ -22,6 +24,7 @@ export type DraftReq = {
   log: boolean;
   consent: boolean;
   defaultGuide?: string;
+  models?: DraftModel[];
 };
 export type DraftRes = { planId: string; promptVersion: string; libraryVersion: string; draft: UsageDraft };
 export type InstallRes = { key: string };

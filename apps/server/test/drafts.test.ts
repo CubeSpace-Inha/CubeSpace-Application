@@ -107,6 +107,48 @@ describe("POST /drafts", () => {
     expect(logs).toContain("[server] POST drafts 200 -");
   });
 
+  it("models를 주면 단계마다 model · effort를 받는다", async () => {
+    const models = [
+      { model: "gpt-fast", efforts: ["low", "medium"] },
+      { model: "gpt-deep", efforts: ["high", "xhigh"] },
+    ];
+    const value = answer({
+      stages: [
+        { title: "읽기", access: "read", tasks: ["조사"], skills: [], model: "gpt-fast", effort: "low" },
+        { title: "쓰기", access: "write", tasks: ["작성"], skills: [], model: "gpt-deep", effort: "xhigh" },
+      ],
+    });
+    const s = setup({ value });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/drafts", { body: body({ customStages: true, models }), key });
+    expect(res.status).toBe(200);
+    const schema = JSON.stringify(s.asks[0]!.schema);
+    expect(schema).toContain('"model":{"type":"string","enum":["gpt-fast","gpt-deep"]}');
+    expect(schema).toContain('"effort":{"type":"string","enum":["low","medium","high","xhigh","max"]}');
+    expect(s.asks[0]!.system).toContain("단계 난이도에 맞게 고른다");
+    expect((res.body as DraftRes).draft.stages.map((x) => [x.model, x.effort])).toEqual([
+      ["gpt-fast", "low"],
+      ["gpt-deep", "xhigh"],
+    ]);
+    for (const bad of [
+      Array.from({ length: 31 }, (_, i) => ({ model: `m${i}`, efforts: ["low"] })),
+      [{ model: "m", efforts: Array.from({ length: 11 }, () => "low") }],
+      [{ model: "", efforts: [] }],
+      "gpt",
+    ])
+      expect((await call(s.handler, "POST", "/drafts", { body: body({ models: bad }), key })).status).toBe(400);
+  });
+
+  it("models가 없으면 스키마에 없다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    await call(s.handler, "POST", "/drafts", { body: body({ customStages: true }), key });
+    const schema = JSON.stringify(s.asks[0]!.schema);
+    expect(schema).not.toContain('"model"');
+    expect(schema).not.toContain('"effort"');
+    expect(s.asks[0]!.system).not.toContain("단계 난이도에 맞게 고른다");
+  });
+
   it("log가 꺼져 있으면 drafts에 아무것도 없고 usage 횟수 · 토큰만 오른다", async () => {
     const s = setup({ tokens: 123 });
     const key = await withKey(s);

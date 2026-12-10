@@ -25,6 +25,7 @@ import {
   startAi,
   presetWorkflow,
   stopAi,
+  type AiModel,
   type BattLevel,
   type Cube,
   type CubeSpaceApi,
@@ -34,12 +35,14 @@ import {
   type FeedbackReq,
   type Library,
   type LedPic,
+  type PresetSettings,
   type SampleWhy,
   type Slot,
   type Snapshot,
   type Usage,
   type UsageDraft,
   type WindowCommand,
+  type WorkSize,
 } from "@cubespace/protocol";
 import { release, switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
@@ -116,7 +119,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     for (const u of usages) topId = Math.max(topId, Number(/^u(\d+)$/.exec(u.id)?.[1] ?? 0));
   };
 
-  const generateDraft: CubeSpaceApi["draftUsage"] = async (purpose, size) => {
+  const generateDraft = async (
+    purpose: string,
+    size: WorkSize,
+    _settings: PresetSettings | undefined,
+    models: AiModel[],
+  ): Promise<UsageDraft> => {
     const until = Date.now() + DRAFT_MS; // 이 호출 전체의 한도(client 한도 120초 안)
     const p = purpose.trim().slice(0, PURPOSE_MAX);
     // 추천해도 되는 라이브러리 스킬(숨김 · 철회 빼고). 받은 뒤 바뀔 수 있어 쓸 때마다 본다
@@ -150,6 +158,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           log,
           consent: log && side.cloud.share(),
           defaultGuide: store.get().defaultGuide?.body,
+          ...(models.length && { models: models.map(({ model, efforts }) => ({ model, efforts })) }),
         },
         until,
       );
@@ -258,6 +267,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         return saved;
       },
       generateDraft,
+      () => side.listAiModels?.() ?? Promise.resolve([]),
     ),
     ...guideApi(
       (command) => side.cloud.guideLibrary?.(command) ?? Promise.reject(new Error("지침 서버에 연결해 주세요.")),

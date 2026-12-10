@@ -39,6 +39,7 @@ export function setup(
     cloud?: Side["cloud"];
     library?: Side["library"];
     exec?: (store: Store) => AiExec;
+    listAiModels?: Side["listAiModels"];
     slowMs?: number;
     diag?: DiagStore;
   } = {},
@@ -49,6 +50,7 @@ export function setup(
   const command: Side["command"] = (hwnd, cmd) => (calls.push(`${cmd} ${hwnd}`), win.command(hwnd, cmd));
   const api = createApi(store, {
     prepareAttachments: exec?.prepareAttachments,
+    listAiModels: o.listAiModels,
     discovered: (cubes) => pad.discovered(cubes),
     rescan: () => pad.rescan(),
     tryPair: () => pad.tryPair(),
