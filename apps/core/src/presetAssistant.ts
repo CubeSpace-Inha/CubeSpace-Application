@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   NAME_MAX,
   TASK_MAX,
+  reviewItems,
   type PresetAssistant,
   type PresetRevision,
   type Skill,
@@ -104,7 +105,8 @@ export function createPresetAssistant(
         },
         Date.now() + 120_000,
       );
-      return { errors: list(result.errors), suggestions: list(result.suggestions) };
+      if (!Array.isArray(result.errors) || !Array.isArray(result.suggestions)) return invalid();
+      return { errors: reviewItems(result.errors), suggestions: reviewItems(result.suggestions) };
     },
   };
 }

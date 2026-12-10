@@ -132,7 +132,10 @@ it("직접 수정 뒤 여러 차례 보완해도 이전 검토 의견과 선택�
   const { api } = await editSaved();
   vi.spyOn(api, "reviewUsage").mockResolvedValueOnce({
     errors: [],
-    suggestions: ["출처 확인", "날짜 확인"],
+    suggestions: [
+      { text: "출처 확인", kind: "ask" },
+      { text: "날짜 확인", kind: "ask" },
+    ],
     writes: [],
     token: "review",
   });

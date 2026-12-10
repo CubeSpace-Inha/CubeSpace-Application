@@ -111,4 +111,6 @@ export type UsageDraft = {
 
 export type PresetMessage = { who: "a" | "u"; text: string; stageKey?: string };
 export type PresetRevision = { draft: UsageDraft | null; reply: string };
-export type PresetReview = { errors: string[]; suggestions: string[]; writes: string[]; token?: string };
+// apply는 앱이 바로 고칠 수 있는 항목, ask는 사용자의 답이 필요한 항목
+export type ReviewItem = { text: string; kind: "apply" | "ask"; question?: string };
+export type PresetReview = { errors: ReviewItem[]; suggestions: ReviewItem[]; writes: string[]; token?: string };

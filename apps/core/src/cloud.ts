@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isGuideShelf, type CubeSpaceApi } from "@cubespace/protocol";
+import { isGuideShelf, reviewItems, type CubeSpaceApi } from "@cubespace/protocol";
 import type {
   ReviseReq,
   ReviseRes,
@@ -203,7 +203,7 @@ export function createCloud(o: {
     if (left <= 0) throw fail(route, "down");
     let res: Response;
     try {
-      res = await o.fetch(`${url}/${route}`, {
+      res = await o.fetch(`${url}/${route}${route === "reviews" ? "?v=2" : ""}`, {
         method: route === "library" ? "GET" : "POST",
         redirect: "error",
         signal: AbortSignal.timeout(left),
@@ -439,11 +439,10 @@ export function createCloud(o: {
     },
     async review(req, until) {
       const data = await preset("reviews", req, until);
-      const strings = (xs: unknown): xs is string[] =>
-        Array.isArray(xs) && xs.every((x) => typeof x === "string" && x.trim());
-      if (!("errors" in data) || !("suggestions" in data) || !strings(data.errors) || !strings(data.suggestions))
+      const { errors, suggestions } = data as { errors?: unknown; suggestions?: unknown };
+      if (!Array.isArray(errors) || !Array.isArray(suggestions))
         throw new Error("서버가 답을 끝내지 못했어요. 다시 해 주세요");
-      return { promptVersion: data.promptVersion, errors: data.errors, suggestions: data.suggestions };
+      return { promptVersion: data.promptVersion, errors: reviewItems(errors), suggestions: reviewItems(suggestions) };
     },
     async draft(req, until) {
       const end = Math.min(until, Date.now() + ms.draft);

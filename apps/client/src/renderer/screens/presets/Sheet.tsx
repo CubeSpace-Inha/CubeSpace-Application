@@ -477,8 +477,8 @@ export function Sheet({
                 수정할 사항
               </h5>
               <ul>
-                {draft.review.errors.map((line, i) => (
-                  <li key={i}>{line}</li>
+                {draft.review.errors.map((item, i) => (
+                  <li key={i}>{item.text}</li>
                 ))}
               </ul>
             </div>
@@ -487,8 +487,8 @@ export function Sheet({
             <div>
               <h5>개선 제안</h5>
               <ul>
-                {draft.review.suggestions.map((line, i) => (
-                  <li key={i}>{line}</li>
+                {draft.review.suggestions.map((item, i) => (
+                  <li key={i}>{item.text}</li>
                 ))}
               </ul>
             </div>

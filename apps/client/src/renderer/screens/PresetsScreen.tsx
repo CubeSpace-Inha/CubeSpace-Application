@@ -175,7 +175,7 @@ export function PresetsScreen() {
           request: undefined,
           pending: undefined,
           review: result,
-          reviewContext: [...result.errors, ...result.suggestions].join("\n"),
+          reviewContext: [...result.errors, ...result.suggestions].map((i) => i.text).join("\n"),
         });
     } catch (e) {
       if (get().request === request)
@@ -183,7 +183,7 @@ export function PresetsScreen() {
           ...get(),
           request: undefined,
           pending: undefined,
-          review: { errors: [errText(e)], suggestions: [], writes: [] },
+          review: { errors: [{ text: errText(e), kind: "ask" }], suggestions: [], writes: [] },
         });
     }
   };
@@ -287,7 +287,7 @@ export function PresetsScreen() {
       } catch (e) {
         const message = errText(e);
         if (message.includes("다시 검토") && get().msgs === cur.msgs) {
-          set({ ...get(), review: { errors: [message], suggestions: [], writes: [] } });
+          set({ ...get(), review: { errors: [{ text: message, kind: "ask" }], suggestions: [], writes: [] } });
         }
         toast(message);
         return;

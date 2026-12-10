@@ -71,6 +71,7 @@ function setup(
 ) {
   const store = createStore();
   const calls: Call[] = [];
+  const urls: string[] = [];
   const offers: unknown[] = [];
   const lines: string[] = [];
   let keys = 0;
@@ -85,6 +86,7 @@ function setup(
   const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     expect(new URL(String(input)).origin).toBe(URL0);
     const route = new URL(String(input)).pathname.slice(1) as Route;
+    urls.push(String(input));
     calls.push({
       route,
       method: init?.method ?? "GET",
@@ -109,7 +111,7 @@ function setup(
     log: (m) => lines.push(m),
     ms: o.ms,
   });
-  return { cloud, store, calls, offers, lines };
+  return { cloud, store, calls, urls, offers, lines };
 }
 
 const soon = () => Date.now() + 1000;
@@ -676,6 +678,20 @@ it.each([502, 429, 404, 503])("검토가 %s이면 키를 갱신한 뒤 까닭을
     status === 502 ? /끝내지/ : status === 429 ? /한도/ : /연결할 수/,
   );
   expect(calls.map((x) => x.route)).toEqual(["installs", "reviews", "installs", "reviews"]);
+});
+
+it("검토는 ?v=2로 부르고 옛 글자 배열 답도 답이 필요함으로 받는다", async () => {
+  const { cloud, urls } = setup({
+    replies: {
+      reviews: [
+        { status: 200, body: { promptVersion: "v", errors: ["a"], suggestions: [{ text: "b", kind: "apply" }] } },
+      ],
+    },
+  });
+  const r = await cloud.review({ draft: RES.draft, skills: [] }, Date.now() + 1000);
+  expect(urls.at(-1)).toContain("/reviews?v=2");
+  expect(r.errors).toEqual([{ text: "a", kind: "ask" }]);
+  expect(r.suggestions).toEqual([{ text: "b", kind: "apply" }]);
 });
 
 it("초안 · 대화 · 검토는 설정한 서버로만 보내고 작업 설정은 전송하지 않는다", async () => {

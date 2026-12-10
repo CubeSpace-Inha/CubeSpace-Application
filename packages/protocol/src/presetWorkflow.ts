@@ -1,5 +1,13 @@
 import { validPresetSettings } from "./presetSettings";
-import type { CubeSpaceApi, PresetMessage, PresetRevision, PresetReview, UsageDraft, WorkSize } from "./api";
+import type {
+  CubeSpaceApi,
+  PresetMessage,
+  PresetRevision,
+  PresetReview,
+  ReviewItem,
+  UsageDraft,
+  WorkSize,
+} from "./api";
 import type { Skill, Snapshot, Usage } from "./snapshot";
 import { checkPic } from "./pic";
 import { cleanPlan } from "./cloud";
@@ -10,6 +18,24 @@ export type PresetAssistant = {
   revise(draft: UsageDraft, messages: PresetMessage[], skills: Skill[]): Promise<PresetRevision>;
   review(draft: UsageDraft, skills: Skill[]): Promise<Pick<PresetReview, "errors" | "suggestions">>;
 };
+
+// 옛 서버는 글자 배열로 답하므로 글자는 답이 필요한 항목으로 읽는다. 알 수 없는 값은 버린다.
+export function reviewItems(raw: unknown): ReviewItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x): ReviewItem[] => {
+    if (typeof x === "string") return x.trim() ? [{ text: x, kind: "ask" }] : [];
+    if (!x || typeof x !== "object") return [];
+    const { text, kind, question } = x as Record<string, unknown>;
+    if (typeof text !== "string" || !text.trim()) return [];
+    return [
+      {
+        text,
+        kind: kind === "apply" ? "apply" : "ask",
+        ...(typeof question === "string" && question.trim() ? { question } : {}),
+      },
+    ];
+  });
+}
 
 // 검토 내용과 저장할 필드를 같은 모양으로 묶는다. 저장본의 실행 지시문이나 클라이언트 전용 값은 받지 않는다.
 export function presetContent(d: UsageDraft): UsageDraft {
@@ -92,23 +118,14 @@ export function presetWorkflow(
       const writes = d.stages
         .filter((st) => st.access === "write" && base?.stages.find((old) => old.key === st.key)?.access !== "write")
         .map((st) => st.title);
-      const errors = stageIssues(d, snapshot().skills);
-      if (!snapshot().frames.some((f) => f.id === d.frame)) errors.push("작업 틀을 확인해 주세요.");
+      const errors: ReviewItem[] = stageIssues(d, snapshot().skills).map((text) => ({ text, kind: "apply" }));
+      if (!snapshot().frames.some((f) => f.id === d.frame))
+        errors.push({ text: "작업 틀을 확인해 주세요.", kind: "ask" });
       if (errors.length) return { errors, suggestions: [], writes };
       const advice = await connected().review(omitBlocked(d), allowedSkills());
       connected();
       checkVersion(id, version);
-      const installs = d.stages.flatMap((st) => {
-        const missing = st.skills
-          .map((id) => snapshot().skills.find((k) => k.id === id))
-          .filter((k) => k && !k.installed && !snapshot().settings.prefs.blockedSkills.includes(k.id));
-        return missing.length
-          ? [
-              `${st.title} 단계에서 ${missing.map((k) => k!.name).join(", ")} 스킬을 쓰려면 ‘이 단계의 스킬’에서 설치해 주세요.`,
-            ]
-          : [];
-      });
-      const result = { ...advice, suggestions: [...advice.suggestions, ...installs], writes };
+      const result = { ...advice, writes };
       if (result.errors.length) return result;
       const token = crypto.randomUUID();
       if (receipts.size >= 128) receipts.delete(receipts.keys().next().value!);

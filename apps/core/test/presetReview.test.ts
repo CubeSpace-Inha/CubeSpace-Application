@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_FRAMES, draftFromSample } from "@cubespace/protocol";
+import { DEFAULT_FRAMES, draftFromSample, type ReviewItem } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { createStore } from "../src/store";
 import { anyDir, defaultLibrary, noCloud, noAccount, noSkills } from "./rig";
@@ -11,7 +11,10 @@ function setup() {
   });
   const assistant = {
     revise: async () => ({ draft: null, reply: "어느 단계를 바꿀까요?" }),
-    review: vi.fn(async () => ({ errors: [] as string[], suggestions: ["출처도 적어 보세요"] })),
+    review: vi.fn(async () => ({
+      errors: [] as ReviewItem[],
+      suggestions: [{ text: "출처도 적어 보세요", kind: "ask" as const }],
+    })),
   };
   const side: Side = {
     account: noAccount,
@@ -47,7 +50,7 @@ describe("최신 초안만 확정", () => {
     const { api, d, store, assistant } = setup();
     expect((await api.reviewUsage({ ...d, stages: [] })).errors.length).toBeGreaterThan(0);
     expect(assistant.review).not.toHaveBeenCalled();
-    assistant.review.mockResolvedValueOnce({ errors: ["서로 충돌하는 지시"], suggestions: [] });
+    assistant.review.mockResolvedValueOnce({ errors: [{ text: "서로 충돌하는 지시", kind: "ask" }], suggestions: [] });
     expect((await api.reviewUsage(d)).token).toBeUndefined();
     store.change((s) => {
       s.cloud.on = false;

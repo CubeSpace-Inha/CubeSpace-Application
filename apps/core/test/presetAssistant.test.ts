@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { UsageDraft } from "@cubespace/protocol";
+import type { ReviewRes, UsageDraft } from "@cubespace/protocol";
 import { createPresetAssistant } from "../src/presetAssistant";
 
 const draft: UsageDraft = {
@@ -15,12 +15,10 @@ function setup(answer: unknown, options: { fail?: boolean; guide?: () => string 
   const revise = vi.fn<(body: unknown) => Promise<{ promptVersion: string; revision: unknown }>>(async () => {
     return { promptVersion: "v", revision: answer };
   });
-  const review = vi.fn<(body: unknown) => Promise<{ promptVersion: string; errors: string[]; suggestions: string[] }>>(
-    async () => {
-      if (options.fail) throw new Error("server");
-      return { promptVersion: "v", ...(answer as { errors: string[]; suggestions: string[] }) };
-    },
-  );
+  const review = vi.fn<(body: unknown) => Promise<ReviewRes>>(async () => {
+    if (options.fail) throw new Error("server");
+    return { promptVersion: "v", ...(answer as Pick<ReviewRes, "errors" | "suggestions">) };
+  });
   const a = createPresetAssistant({ revise, review }, options.guide);
   return { a, revise, review };
 }
@@ -86,7 +84,10 @@ it("변경 없는 확인 질문에는 초안을 내지 않고, 없는 키를 수
 });
 
 it("내용 충돌과 선택 의견을 분리하고 오류 턴·깨진 검토 결과는 통과시키지 않는다", async () => {
-  const advice = { errors: ["본문의 두 지시가 충돌해요"], suggestions: ["근거를 표시하세요"] };
+  const advice = {
+    errors: [{ text: "본문의 두 지시가 충돌해요", kind: "ask" }],
+    suggestions: [{ text: "근거를 표시하세요", kind: "apply" }],
+  };
   await expect(setup(advice).a.review(draft, [])).resolves.toEqual(advice);
   await expect(setup({ errors: "없음", suggestions: [] }).a.review(draft, [])).rejects.toThrow();
   await expect(setup(advice, { fail: true }).a.review(draft, [])).rejects.toThrow();

@@ -1,4 +1,4 @@
-import type { DraftPlan, UsageDraft, WorkSize } from "./api";
+import type { DraftPlan, ReviewItem, UsageDraft, WorkSize } from "./api";
 import type { AiRun } from "./snapshot";
 
 export const PURPOSE_MAX = 500; // 용도 글. core가 잘라 보내고 서버는 넘으면 400
@@ -68,5 +68,5 @@ export type ReviseReq = ReviewReq & {
   autoSkills: boolean;
   readOnly: boolean;
 };
-export type ReviewRes = { promptVersion: string; errors: string[]; suggestions: string[] };
+export type ReviewRes = { promptVersion: string; errors: ReviewItem[]; suggestions: ReviewItem[] };
 export type ReviseRes = { promptVersion: string; revision: unknown };

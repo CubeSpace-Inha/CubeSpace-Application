@@ -6,7 +6,6 @@ import {
   PRIORITY_MAX,
   TASK_MAX,
   type ReviseReq,
-  type ReviewRes,
   type ReviseRes,
 } from "@cubespace/protocol";
 import { rules } from "../prompts/presetSchema";
@@ -84,7 +83,7 @@ export async function postPreset(d: Deps, route: "revisions" | "reviews", body: 
   if (!editing && reviewOutput(answer.value))
     return json(200, {
       promptVersion: reviewVersion,
-      ...(answer.value as Pick<ReviewRes, "errors" | "suggestions">),
-    } satisfies ReviewRes);
+      ...(answer.value as Record<"errors" | "suggestions", string[]>),
+    } satisfies Record<"errors" | "suggestions", string[]> & { promptVersion: string });
   return fail(502, "llm");
 }
