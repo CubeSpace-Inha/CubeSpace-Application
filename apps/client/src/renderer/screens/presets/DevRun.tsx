@@ -16,7 +16,9 @@ export function DevRun({
   toast: (text: string) => void;
 }) {
   const [task, setTask] = useState("");
-  const cube = s.cubes.find((c) => c.settings.some((x) => x.usage === usage.id));
+  // 코어는 큐브의 현재 줄(current)의 프리셋을 실행하므로, 이 프리셋을 지금 줄로 둔 큐브만 고른다
+  const cube = s.cubes.find((c) => c.settings[c.current]?.usage === usage.id);
+  const held = s.cubes.some((c) => c.settings.some((x) => x.usage === usage.id));
   const { model, effort } = usage.runSettings ?? {};
   const run = () => {
     if (!cube) return;
@@ -41,7 +43,11 @@ export function DevRun({
           실행
         </button>
       </div>
-      {!cube && <small className="devRunHint">이 프리셋을 담은 큐브가 없어요</small>}
+      {!cube && (
+        <small className="devRunHint">
+          {held ? "이 프리셋을 지금 고른 큐브가 없어요" : "이 프리셋을 담은 큐브가 없어요"}
+        </small>
+      )}
     </div>
   );
 }
