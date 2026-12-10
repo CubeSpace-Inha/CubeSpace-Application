@@ -42,9 +42,11 @@ export function decide(e: ReviewEntry): { status: Status } {
   const m = e.model;
   if (!m || m.packageSha256 !== e.sha256) return { status: "검토 없음" };
   const vs = [m.credential, m.exfiltration, m.remoteExec, m.injection];
+  // 런타임에 검증되지 않는 JSON이라 알 수 없는 판정은 공개로 흐르지 않게 검토 없음으로 본다
+  if (vs.some((v) => v !== "ok" && v !== "주의" && v !== "거부")) return { status: "검토 없음" };
   if (vs.includes("거부")) return { status: "거부" };
   // 정적 검사에 걸렸으면 모델이 모두 ok라도 최소 주의로 본다
-  if (!vs.includes("주의") && e.hits.length === 0) return { status: "공개" };
+  if (vs.every((v) => v === "ok") && e.hits.length === 0) return { status: "공개" };
   const a = e.founderApproval;
   return { status: a && a.sha256 === e.sha256 && a.verdicts === verdictKey(e) ? "공개" : "승인 필요" };
 }

@@ -57,6 +57,13 @@ describe("decide", () => {
   });
 });
 
+describe("decide 알 수 없는 판정", () => {
+  it.each(["Ok", "caution", "reject", "거부 ", undefined])("판정 %s는 검토 없음", (v) => {
+    const bad = model({ credential: v as never });
+    expect(status(entry({ model: bad }))).toBe("검토 없음");
+  });
+});
+
 describe("renderTable", () => {
   it("승인 필요 줄을 맨 위에 둔다", () => {
     const md = renderTable([entry({ id: "aaa-ok" }), entry({ id: "zzz-need", model: model({ credential: "주의" }) })]);
