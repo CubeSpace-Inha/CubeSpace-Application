@@ -26,7 +26,7 @@ import {
 } from "../../model/draft";
 import { errText } from "../../model/errText";
 import { syncText } from "../../model/ledList";
-import { frameLabel, isUsed } from "../../model/presets";
+import { frameLabel } from "../../model/presets";
 import { LedIcon } from "../../parts/LedIcon";
 import { PresetWorkSettings } from "./PresetWorkSettings";
 import { Seg } from "../../parts/Seg";
@@ -37,7 +37,6 @@ import { StageEditor } from "./StageEditor";
 import { StageDetail } from "./StageDetail";
 import { StagePipe } from "./StagePipe";
 
-const day = (ms: number) => `${new Date(ms).getMonth() + 1}월 ${new Date(ms).getDate()}일`;
 const X = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 6l12 12M18 6L6 18" />
@@ -145,10 +144,9 @@ export function Sheet({
   const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
 
-  // 검토 결과는 시트 맨 아래에 나온다. 새 결과를 한 번 보기 전까지 아래에 그리로 가는 단추를 띄운다.
+  // 검토 결과는 과정 아래에 나와 화면 밖일 수 있다. 새 결과를 한 번 보기 전까지 아래에 그리로 가는 단추를 띄운다.
   // 한 번 보면(화면에 들어오거나 단추를 누르면) 그 결과에는 다시 띄우지 않고, 새로 검토하면 다시 띄운다
   const reviewBox = useRef<HTMLElement>(null);
-  const loadBox = useRef<HTMLDivElement>(null);
   const review = draft?.review;
   const applicable = review ? [...review.errors, ...review.suggestions].filter((i) => i.kind === "apply") : [];
   const [seenReview, setSeenReview] = useState<typeof review>();
@@ -292,31 +290,9 @@ export function Sheet({
             <h2 className="nm">{preset!.name}</h2>
           )}
           <small>
-            {preset && (
-              <button
-                type="button"
-                className="btn sm ghost"
-                onClick={() => void api.setPresetInRotation(preset.id, !isUsed(s, preset.id)).catch(fail)}
-              >
-                {isUsed(s, preset.id) ? "보관함으로 이동" : "큐브 전환 목록에 추가"}
-              </button>
-            )}
-            {!busy && (
-              <button
-                type="button"
-                className="btn sm ghost"
-                aria-label="큐브에 담기로 가기"
-                onClick={() => loadBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })}
-              >
-                큐브에 담기 ↓
-              </button>
-            )}
-            <span>{frameLabel(s.frames, src.frame)}</span>
-            {preset && (
-              <span>
-                {preset.version}판, {day(preset.savedAt)} 저장
-              </span>
-            )}
+            <span>
+              {live ? `${frameLabel(s.frames, src.frame)} · ${live.version}판` : frameLabel(s.frames, src.frame)}
+            </span>
           </small>
         </div>
         {draft ? (
@@ -435,18 +411,6 @@ export function Sheet({
               <LedIcon name="plus" size={13} /> 단계 추가
             </button>
           )}
-          {needInstall.length > 0 && (
-            <button
-              type="button"
-              className="addb stageAdd"
-              aria-label={`필요한 스킬 모두 설치 ${needInstall.length}개`}
-              title={needInstall.map((k) => k.name).join(", ")}
-              disabled={busy || locked || installingAll}
-              onClick={() => void installAll()}
-            >
-              {installingAll ? "스킬 받는 중" : `필요한 스킬 모두 설치 (${needInstall.length})`}
-            </button>
-          )}
         </div>
         <StagePipe stages={src.stages} index={si} built={built} onPick={onStage} />
         {st && (
@@ -469,39 +433,22 @@ export function Sheet({
             onRemoveSkill={(id) => removeSkill(st.key, id)}
           />
         )}
+        {needInstall.length > 0 && (
+          <div className="skillNotice" title={needInstall.map((k) => k.name).join(", ")}>
+            <LedIcon name="alert" size={16} />
+            <span>받지 않은 스킬 {needInstall.length}개</span>
+            <button
+              type="button"
+              className="btn sm"
+              aria-label="받지 않은 스킬 모두 설치"
+              disabled={busy || locked || installingAll}
+              onClick={() => void installAll()}
+            >
+              {installingAll ? "받는 중" : "모두 설치"}
+            </button>
+          </div>
+        )}
       </div>
-      {/* 흐름: 용도 → 작업 설정 → 일하는 태도 → 과정 → 큐브에 담기. 이름 줄의 단추로 바로 내려올 수 있다 */}
-      {!busy && (
-        <div ref={loadBox} className="blk" aria-label="큐브에 담기" role="group">
-          <h4>큐브에 담기</h4>
-          {!single && (
-            <div className="scope">
-              <Seg
-                label="담을 범위"
-                options={[
-                  ["all", "전체 과정"],
-                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
-                ]}
-                value={range}
-                onChange={onScope}
-              />
-            </div>
-          )}
-          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
-          <p className="note">
-            {unpublished
-              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
-              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
-          </p>
-        </div>
-      )}
-      {!busy && preset && (
-        <div className="blk acts">
-          <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
-            {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
-          </button>
-        </div>
-      )}
       {draft?.review && (
         <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
           <div className="reviewHead">
@@ -549,6 +496,37 @@ export function Sheet({
             <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
           )}
         </section>
+      )}
+      {!busy && (
+        <div className="blk" aria-label="큐브에 담기" role="group">
+          <h4>큐브에 담기</h4>
+          {!single && (
+            <div className="scope">
+              <Seg
+                label="담을 범위"
+                options={[
+                  ["all", "전체 과정"],
+                  ...src.stages.map((x) => [x.key, x.title || "제목 없는 단계"] as const),
+                ]}
+                value={range}
+                onChange={onScope}
+              />
+            </div>
+          )}
+          <LoadCubes s={s} usage={live?.id} label={labelOf} disabled={locked || unpublished} onToggle={toggle} />
+          <p className="note">
+            {unpublished
+              ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
+              : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
+          </p>
+        </div>
+      )}
+      {!busy && preset && (
+        <div className="blk acts">
+          <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
+            {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
+          </button>
+        </div>
       )}
       {review && seenReview !== review && (
         <button

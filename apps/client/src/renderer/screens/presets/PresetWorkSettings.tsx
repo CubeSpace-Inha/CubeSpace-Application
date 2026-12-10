@@ -2,17 +2,8 @@ import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router";
 import { DEFAULT_STAGE_MINUTES, MAX_STAGE_MINUTES, type AiModel, type PresetSettings } from "@cubespace/protocol";
 import type { LayoutContext } from "../../layout/AppLayout";
+import { effortName } from "../../model/effort";
 import { errText } from "../../model/errText";
-
-const effortLabel: Record<string, string> = {
-  none: "없음",
-  minimal: "최소",
-  low: "낮음",
-  medium: "보통",
-  high: "높음",
-  xhigh: "매우 높음",
-  max: "최대",
-};
 
 export function PresetWorkSettings({
   value = {},
@@ -48,6 +39,13 @@ export function PresetWorkSettings({
     };
   }, [api, open, editable, retry]);
   const model = models.find((m) => (value.model ? m.model === value.model : m.isDefault));
+  // 기본이 아닌 값만 한 줄로 모은다
+  const others = [
+    value.stageMinutes !== undefined && `제한 시간 ${value.stageMinutes}분`,
+    value.readOnly && "읽기 전용",
+    value.webSearch !== undefined && (value.webSearch ? "웹 검색 켬" : "웹 검색 끔"),
+    value.autoSkills === false && "스킬 직접 선택",
+  ].filter((x): x is string => !!x);
   const pickFolder = async () => {
     try {
       const path = await shell?.pickFolder();
@@ -58,10 +56,34 @@ export function PresetWorkSettings({
   };
   return (
     <div className="presetWork">
-      <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>
-        작업 설정
-      </button>
-      {open && (
+      <div className="presetWorkHead">
+        <h4>작업 설정</h4>
+        {editable && (
+          <button type="button" className="btn sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+            바꾸기
+          </button>
+        )}
+      </div>
+      <dl className="workSummary">
+        <dt>모델</dt>
+        <dd>
+          {value.model ?? "자동"}
+          {!value.model && <span className="dim"> 단계마다 골라요</span>}
+        </dd>
+        <dt>생각 세기</dt>
+        <dd>
+          {value.effort ? effortName(value.effort) : "자동"}
+          {!value.effort && <span className="dim"> 단계마다 골라요</span>}
+        </dd>
+        <dt>작업 폴더</dt>
+        <dd>{value.workDir ?? "자동"}</dd>
+        <dt>그 밖</dt>
+        <dd>
+          {others.length ? others.join(" · ") : "자동"}
+          {!others.length && <span className="dim"> 제한 시간 · 웹 검색 · 스킬 연결</span>}
+        </dd>
+      </dl>
+      {open && editable && (
         <fieldset aria-label="Codex 작업 설정" disabled={disabled || !editable}>
           <label>
             모델
@@ -84,7 +106,7 @@ export function PresetWorkSettings({
               <option value="">기본값 · 실행 시 큐브 설정</option>
               {Array.from(new Set([...(model?.efforts ?? []), ...(value.effort ? [value.effort] : [])])).map((e) => (
                 <option key={e} value={e}>
-                  {effortLabel[e] ?? e}
+                  {effortName(e)}
                 </option>
               ))}
             </select>

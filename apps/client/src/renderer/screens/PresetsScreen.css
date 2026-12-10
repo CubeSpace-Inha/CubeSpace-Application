@@ -525,7 +525,6 @@
   padding: var(--pane-inset);
   display: grid;
   align-content: start;
-  gap: 24px;
 }
 .sheet:has(> .note:only-child) {
   place-content: center;
@@ -536,6 +535,7 @@
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
+  padding-bottom: 24px;
 }
 .sh .face {
   width: 40px;
@@ -573,11 +573,24 @@
 }
 .blk {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
+/* 시트의 섹션: 위에 줄을 긋고 위아래 24px */
+.sheet > .blk,
+.sheet > .presetWork,
+.sheet > .presetReview {
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.sheet > .sh ~ .note {
+  padding-top: 16px;
+}
+.sheet > .blk.acts {
+  padding-bottom: 0;
+}
 .blk > h4 {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -693,7 +706,7 @@
 }
 .stageHeading h4,
 .presetReview > h4 {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -751,6 +764,11 @@
 .stageAccess .seg {
   background: var(--sunk2);
 }
+.presetPurpose .tin {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
 .presetPurpose p {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -779,9 +797,7 @@
 .presetReview {
   display: grid;
   min-width: 0;
-  gap: 8px;
-  padding-block: 14px;
-  border-block: 1px solid var(--line);
+  gap: 12px;
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -1200,14 +1216,49 @@
 }
 
 .presetWork {
+  display: grid;
+  gap: 12px;
   min-width: 0;
+}
+.presetWorkHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.presetWorkHead h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.workSummary {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.workSummary dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.workSummary dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workSummary .dim {
+  font-size: 12px;
+  color: var(--muted);
 }
 .presetWork fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
   gap: 10px;
   min-width: 0;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1245,6 +1296,20 @@
   flex: 1;
 }
 
+.skillNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.skillNotice svg {
+  flex: none;
+  color: var(--warn);
+}
+.skillNotice span {
+  flex: 1;
+  min-width: 0;
+}
 .stageInstall {
   padding-inline: 4px;
   color: var(--warn);
@@ -1465,4 +1530,28 @@
 .template-save [role="alert"] {
   width: 100%;
   color: var(--bad);
+}
+
+/* 시트 글자 다섯 단계: 18(이름) · 15(단계 제목) · 13(본문) · 12(제목 · 보조 · 칩 · 작은 단추) · 11(꼬리표) */
+.sheet h4,
+.sheet legend,
+.sheet .stageAccess {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet .sh small,
+.sheet .note,
+.sheet .reviewWrites,
+.sheet .reviewLegend,
+.sheet .reviewNeed,
+.sheet .chipx,
+.sheet .addb,
+.sheet .btn.sm,
+.sheet .seg button {
+  font-size: 12px;
+}
+.sheet .pn small {
+  font-size: 11px;
+  line-height: 1.4;
 }

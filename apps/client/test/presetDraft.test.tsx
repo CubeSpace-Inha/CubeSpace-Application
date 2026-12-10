@@ -173,7 +173,7 @@ it("기본 설정으로 초안을 만들고 프리셋에서 변경한 설정을 
   await settle();
   await lines(5);
   expect(generate).toHaveBeenCalledWith(PURPOSE, "big");
-  press("작업 설정");
+  press("바꾸기");
   await settle();
   const choose = (name: string, value: string) =>
     fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
@@ -197,7 +197,7 @@ it("기본 설정으로 초안을 만들고 프리셋에서 변경한 설정을 
   expect(saved.runSettings).toEqual(settings);
   expect(saved.stages.every((st) => st.access === "read")).toBe(true);
   press("고치기");
-  press("작업 설정");
+  press("바꾸기");
   await settle();
   expect(screen.getByDisplayValue("/workspace/slides")).toBeTruthy();
   await review();
@@ -963,7 +963,7 @@ it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 �
   expect(sizeBtn().disabled).toBe(true);
   expect(sizeBtn().textContent).toBe("작은 작업");
   expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
-  expect(within(sheet()).getByText("간단")).toBeTruthy();
+  expect(within(sheet()).getByText("간단 · 1판")).toBeTruthy();
   expect(within(lib()).getByRole("button", { name: /^오타 고치기 프리셋, 간단 1판/ })).toBeTruthy();
 });
 
@@ -1436,6 +1436,13 @@ it("검토 결과가 나오면 아래의 검토 결과로 가는 단추가 생�
   }
 });
 
+it("검토 결과는 큐브에 담기보다 앞에 있다", async () => {
+  await finished();
+  const result = screen.getByRole("region", { name: "검토 결과" });
+  const load = screen.getByRole("group", { name: "큐브에 담기" });
+  expect(result.compareDocumentPosition(load) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   const u4 = snap.usages.find((u) => u.id === "u4")!;
@@ -1447,10 +1454,11 @@ it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => 
   const fake = await renderPresets(snap, "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");
   const want = [...new Set(u4.stages.flatMap((x) => x.skills))].filter((id) => need.includes(id));
-  press(`필요한 스킬 모두 설치 ${want.length}개`);
+  expect(screen.getByText(`받지 않은 스킬 ${want.length}개`)).toBeTruthy();
+  press("받지 않은 스킬 모두 설치");
   await settle();
   expect(install.mock.calls.map(([id]) => id).sort()).toEqual([...want].sort());
-  expect(screen.queryByRole("button", { name: /필요한 스킬 모두 설치/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "받지 않은 스킬 모두 설치" })).toBeNull();
 });
 
 // 검토 결과를 바로 적용하거나 질문에 답하는 시험: 검토는 apply 하나 · ask 하나를 돌려 준다
