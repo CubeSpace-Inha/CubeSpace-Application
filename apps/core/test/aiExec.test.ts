@@ -605,6 +605,32 @@ describe("실행기(대역 · 가짜 시계)", () => {
     });
   });
 
+  it("실패하거나 거절된 패치의 파일은 고친 파일에 넣지 않는다", async () => {
+    await start();
+    for (const [id, status] of [
+      ["f1", "failed"],
+      ["f2", "declined"],
+    ])
+      item(1, "completed", {
+        type: "fileChange",
+        id,
+        status,
+        changes: [{ path: "a.ts", kind: { type: "delete" }, diff: "" }],
+      });
+    expect(ai().files).toBeUndefined();
+  });
+
+  it("작업 폴더 안의 ..로 시작하는 이름도 상대 경로로 남긴다", async () => {
+    await start();
+    item(1, "completed", {
+      type: "fileChange",
+      id: "f1",
+      status: "completed",
+      changes: [{ path: join(work, "..notes/a.md"), kind: { type: "add" }, diff: "" }],
+    });
+    expect(ai().files).toEqual([{ path: join("..notes", "a.md"), kind: "add" }]);
+  });
+
   it("고친 파일은 단계를 넘어도 · 중간에 멈춰도 남는다", async () => {
     setting("u1", "all");
     await start();

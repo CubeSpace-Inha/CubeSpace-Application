@@ -37,7 +37,6 @@ export const AI_FILE_OPEN_EXT: readonly string[] = [
   ".yml",
   ".toml",
   ".ini",
-  ".xml",
   ".css",
   ".scss",
   ".ts",
@@ -55,9 +54,6 @@ export const AI_FILE_OPEN_EXT: readonly string[] = [
   ".go",
   ".rs",
   ".swift",
-  ".rb",
-  ".php",
-  ".sql",
   ".graphql",
   ".proto",
   ".png",
@@ -84,9 +80,10 @@ const aiFileExt = (path: string) => {
   return !name.includes(":") && dot > 0 ? name.slice(dot) : null;
 };
 export const aiFileOpenable = (path: string) => AI_FILE_OPEN_EXT.includes(aiFileExt(path)!);
-// 열지 않고 파일 탐색기에서 골라 보이기만 하는 Office 형식. 매크로 · 외부 연결을 품을 수 있는데
-// AI가 쓴 파일에는 인터넷 표시가 없어 Office의 제한된 보기가 걸리지 않는다
-export const AI_FILE_REVEAL_EXT: readonly string[] = [".docx", ".xlsx", ".pptx"];
+// 열지 않고 파일 탐색기에서 골라 보이기만 하는 형식. Office는 매크로 · 외부 연결을, PDF는 스크립트를 품을 수 있는데
+// AI가 쓴 파일에는 인터넷 표시가 없어 제한된 보기가 걸리지 않는다. .rb · .php · .sql · .xml은 인터프리터나
+// 브라우저가 맡아 실행할 수 있어 아예 목록에서 뺐다
+export const AI_FILE_REVEAL_EXT: readonly string[] = [".docx", ".xlsx", ".pptx", ".pdf"];
 export const aiFileRevealed = (path: string) => AI_FILE_REVEAL_EXT.includes(aiFileExt(path)!);
 export type AiHistoryRecord = AiHistoryItem & {
   conversation: string; // 대화 번호(첫 작업 id). 옛 기록은 읽을 때 자기 id로 채운다

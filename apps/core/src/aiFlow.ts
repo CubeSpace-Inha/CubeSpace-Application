@@ -1,4 +1,4 @@
-import { isAbsolute, relative } from "node:path";
+import { isAbsolute, relative, sep } from "node:path";
 import type { AiFileChange, AiFlow } from "@cubespace/protocol";
 
 // Codex 대화 항목(ThreadItem, codex-cli 0.172.0) 하나를 AI 창 흐름 한 줄로 옮긴다. 화면에 실을 것이 없는 항목은 null.
@@ -16,7 +16,7 @@ const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object
 function inWork(path: string, workDir?: string): string {
   if (!workDir || !isAbsolute(path)) return path;
   const rel = relative(workDir, path);
-  return rel && !rel.startsWith("..") && !isAbsolute(rel) ? rel : path;
+  return rel && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel) ? rel : path;
 }
 
 export function flowOf(

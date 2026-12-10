@@ -169,6 +169,11 @@ test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 허�
     "a.htm",
     "README",
     "a.md.exe",
+    // 인터프리터 · 브라우저가 맡아 실행할 수 있는 형식
+    "setup.rb",
+    "a.php",
+    "q.sql",
+    "page.xml",
   ])
     expect(aiFileOpenable(p), p).toBe(false);
   for (const p of ["a.md", "notes.txt", "work/a.md", "pyproject.toml", "a.md. ", "src\\App.TSX", "x.pdf"])
@@ -176,9 +181,9 @@ test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 허�
 });
 
 test("Office 파일은 열지 않고 폴더에서 보이게 한다(대소문자 · 끝 점도 같게)", async () => {
-  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX."]) writeFileSync(join(work, name), "");
+  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX.", "doc.pdf"]) writeFileSync(join(work, name), "");
   const api = apiWith([rec("r1", work)]);
-  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX."])
+  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX.", "doc.pdf"])
     expect(await api.resolveAiFile("r1", name), name).toEqual({ path: join(work, name), reveal: true });
   expect(await api.resolveAiFile("r1", "docs/b.ts")).toEqual({ path: join(work, "docs", "b.ts"), reveal: false });
   // 링크 이름이 글이어도 대상이 Office면 폴더에서 보인다

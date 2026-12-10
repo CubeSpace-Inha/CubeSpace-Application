@@ -243,7 +243,8 @@ export function createAiExec(o: {
       const row = flowOf(it, done ? "completed" : "started", job.ctx);
       if (row) edit(job, (a) => put(a.flow, row));
       // 흐름 줄은 단계가 넘어가거나 줄 상한에서 사라지므로 고친 파일은 완료될 때마다 따로 쌓아 곧바로 쓴다
-      if (done && row?.kind === "act" && row.changes?.length) {
+      // 실패하거나 거절된 패치는 파일을 바꾸지 않았으므로 고친 파일에 넣지 않는다
+      if (done && isObj(it) && it.status === "completed" && row?.kind === "act" && row.changes?.length) {
         for (const c of row.changes) {
           job.files.delete(c.path);
           job.files.set(c.path, c.kind);
