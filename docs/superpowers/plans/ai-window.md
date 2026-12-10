@@ -316,3 +316,48 @@ renderer가 넘긴 폴더를 믿지 않는다. 작업 폴더는 core가 작업 i
 - [ ] **Step 2:** `pnpm check` (루트) PASS.
 - [ ] **Step 3:** 시안 대조 — `pnpm --filter @cubespace/client preview:web` 후 `?ai=1&scn=aiConv` · `aiQueue` · `ask`를 960×540 · 480×1040에서 열어 각 보드(`B1Done` · `B1Queue` · `B1Ask` · `B1Tall` · `B1TallList`)와 배치 · 크기 · 색 · 글을 대조. 어긋난 곳은 고치고 다시 `pnpm check`. 대조 결과(보드별 맞음/고침)를 PR 설명에 적는다.
 - [ ] **Step 4: 커밋** — `test: AI 대화 견본 장면 추가`
+
+---
+
+## 후속: 기록 쓰기 묶기
+
+**Goal:** 일하는 중의 기록 디스크 쓰기를 2초에 한 번 이하로 묶어 core가 멈칫하지 않게 한다.
+
+**Spec:** `docs/superpowers/specs/ai-window.md` "기록 쓰기 묶기" 절(사용자 결정: 묶어 쓰기, 2초).
+
+**Global Constraints:** 위 Global Constraints 그대로. 추가: 저장 형식 · 파일 경로는 바꾸지 않는다. 디스크 없는 저장소(`createRunArchive()`, 화면 가짜 API)는 묶지 않는다.
+
+**Review Focus:**
+
+1. 예약이 걸린 채 작업이 `done`이 됨 → 끝난 기록이 바로 써지고 예약된 쓰기가 그 뒤에 옛 내용을 덮지 않는다.
+2. 과정 변경 뒤 끝나고 곧바로 그 대화를 지움 → 2초 뒤에도 파일이 다시 생기지 않는다.
+3. 계속 바뀌는 긴 작업 → 예약이 미뤄지지 않아 2초마다 한 번은 써진다.
+4. 예약 중 `question` · `stageResult` · `suggest` · 실행 중단 → 바로 쓰고, 예약 쓰기는 최신 메모리 기록을 쓴다.
+
+### Task 11: 기록 쓰기 묶기 (모델: sonnet)
+
+**Files:**
+
+- Modify: `packages/protocol/src/aiHistory.ts`(`createRunArchive`: `capture` · `save` · `removeConversation`, 새 `flush`), `apps/core/src/index.ts`(`shutdown`)
+- Test: `apps/core/test/aiArchive.test.ts`(`describe("쓰기 묶기")`, `vi.useFakeTimers()`, 기존 `fake()` 디스크 대역의 `write`를 `vi.fn`으로 감싸 횟수를 센다)
+
+**Interfaces:**
+
+- Produces: `export const AI_HISTORY_WRITE_DELAY = 2_000;`(ms), 저장소 메서드 `flush(): void`(남은 예약을 모두 바로 쓰고 지운다).
+- 가벼운 변경 = `capture`에서 기존 기록이 있고 `old.phase === ai.phase`, `old.at === ai.at`, `working(ai.phase)`인데 `newText` 또는 `moved`만 참인 경우. 메모리 기록은 바로 고치고(`memory.set` · `track`), 그 id에 예약이 없을 때만 `setTimeout(AI_HISTORY_WRITE_DELAY)`로 예약한다(있으면 그대로 둔다). 예약이 불리면 `memory.get(id)`의 최신 기록을 `disk.write`한다.
+- 그 밖의 모든 `save`(새 기록, 상태 · 단계 변화, 끝남, `restore`, `observe`의 실행 중단, `stageResult`, `question`, `suggest`)는 지금처럼 바로 쓰고 그 id의 예약을 지운다.
+- `removeConversation`은 지운 작업의 예약을 지운다.
+- `disk`가 없으면 예약하지 않는다.
+- core `shutdown`: `archive = undefined` 앞에서 `archive?.flush()`.
+
+- [ ] **Step 1: 실패하는 테스트** (`describe("쓰기 묶기")`)
+  - `"일하는 중 과정만 바뀌면 2초에 한 번만 쓴다"`: 작업 시작(쓰기 1번) 뒤 같은 단계에서 과정 줄 5개를 차례로 `observe` → `write` 횟수 그대로, `vi.advanceTimersByTime(2_000)` 뒤 1번 늘고 파일 기록 `flow` 길이 5. 그 사이 `get(id).flow` 길이는 바로 5.
+  - `"계속 바뀌어도 예약은 미뤄지지 않는다"`: 1초마다 과정 줄을 더하며 5초 → `write`가 2초마다(최소 2번) 늘어난다.
+  - `"끝나면 바로 쓰고 남은 예약은 옛 내용으로 덮지 않는다"`: 과정 변경으로 예약 → `done` 스냅샷 `observe` → 바로 써져 파일 `phase === "done"`, 2초 더 지나도 `write` 횟수 그대로이고 파일 `phase`도 `"done"`.
+  - `"과정 변경 뒤 끝나고 지우면 2초 뒤에도 파일이 다시 생기지 않는다"`: 과정 변경(예약) → `done` → `removeConversation` → `vi.advanceTimersByTime(2_000)` 뒤 디스크 대역에 그 id가 없다. (예약은 일하는 작업에만 생기고 일하는 작업은 지울 수 없어, 예약이 남은 채 지우는 경우는 만들 수 없다. `removeConversation`의 예약 지우기는 방어 코드로 둔다.)
+  - `"flush는 남은 예약을 바로 쓴다"`: 과정 변경 후 `archive.flush()` → `write` 1번, 이후 타이머가 지나도 더 쓰지 않는다.
+  - `"디스크 없는 저장소는 묶지 않는다"`: `createRunArchive()`로 같은 흐름 → `get(id)`가 바로 최신이고 타이머가 없다(`vi.getTimerCount() === 0`).
+- [ ] **Step 2: 실패 확인** — `pnpm --filter @cubespace/core exec vitest run test/aiArchive.test.ts -t "쓰기 묶기"` → FAIL.
+- [ ] **Step 3: 구현** — 위 Interfaces 그대로. 기존 테스트가 일하는 중의 디스크 내용을 바로 읽는다면(예: 앞 단계 과정을 다시 열어 읽는 시험) 읽기 전에 `archive.flush()`를 부르게 고친다(테스트의 뜻은 그대로).
+- [ ] **Step 4: 통과 확인** — `pnpm --filter @cubespace/core exec vitest run test/aiArchive.test.ts` PASS, `pnpm --filter @cubespace/protocol check` · `pnpm --filter @cubespace/core check` · `pnpm --filter @cubespace/client check` PASS(샌드박스 소켓 실패만 예외).
+- [ ] **Step 5: 커밋** — `fix: 일하는 중 AI 기록 쓰기를 2초로 묶기`(본문에 왜 · 무엇), 스펙 · 계획 변경도 같은 커밋.

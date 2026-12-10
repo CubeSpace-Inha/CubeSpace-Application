@@ -182,6 +182,7 @@ async function main() {
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
     // 종료 중인 작업은 다음 시작에서 실행 중단으로 복구한다.
+    archive?.flush();
     archive = undefined;
     exec?.stopAll();
     killAllCodex(); // 위 둘이 아직 받지 못한 초기화 중의 자식까지

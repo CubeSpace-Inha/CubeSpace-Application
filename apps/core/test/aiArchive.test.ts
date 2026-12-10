@@ -1,7 +1,14 @@
 import { existsSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createRunArchive, type AiHistoryRecord, type AiRun, type Cube, type Snapshot } from "@cubespace/protocol";
+import {
+  createRunArchive,
+  type AiFlow,
+  type AiHistoryRecord,
+  type AiRun,
+  type Cube,
+  type Snapshot,
+} from "@cubespace/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { openAiArchive } from "../src/aiArchive";
 import { prepareAiFiles } from "../src/aiAttachments";
@@ -234,6 +241,7 @@ it("도중에 멈춘 단계는 시작 때의 요청과 마지막 중간 응답�
     s.usages.find((u) => u.id === "u1")!.stages[0]!.tasks = ["변경한 요청"];
     s.cubes[0]!.ai!.flow = [{ id: "a", kind: "say", text: "있는 자료를 읽었습니다." }];
   });
+  archive.flush(); // 일하는 중 변경은 2초 묶어 쓰므로 디스크를 읽기 전에 비운다
   expect(openAiArchive(dir).get(id)).toMatchObject({
     phase: "interrupted",
     stages: [{ partial: "있는 자료를 읽었습니다." }],
@@ -557,6 +565,87 @@ describe("대화", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe("쓰기 묶기", () => {
+    const row = (n: number) => ({ id: `f${n}`, kind: "act", verb: "read", text: `파일 ${n}`, busy: false }) as AiFlow;
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => row(i + 1));
+    function counted() {
+      const { disk, files } = fake([]);
+      const write = vi.fn(disk.write);
+      return { archive: createRunArchive({ ...disk, write }), write, files };
+    }
+    const at = (ms: number) => vi.advanceTimersByTime(ms);
+    afterEach(() => vi.useRealTimers());
+
+    it("일하는 중 과정만 바뀌면 2초에 한 번만 쓴다", () => {
+      vi.useFakeTimers();
+      const { archive, write, files } = counted();
+      archive.observe(snap(cube(run("r1"))));
+      expect(write).toHaveBeenCalledTimes(1);
+      for (let n = 1; n <= 5; n++) archive.observe(snap(cube(run("r1", { flow: rows(n) }))));
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(archive.get("r1").flow).toHaveLength(5);
+      at(2_000);
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(files.get("r1")!.flow).toHaveLength(5);
+    });
+
+    it("계속 바뀌어도 예약은 미뤄지지 않는다", () => {
+      vi.useFakeTimers();
+      const { archive, write } = counted();
+      archive.observe(snap(cube(run("r1"))));
+      for (let n = 1; n <= 5; n++) {
+        archive.observe(snap(cube(run("r1", { flow: rows(n) }))));
+        at(1_000);
+      }
+      expect(write.mock.calls.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it("끝나면 바로 쓰고 남은 예약은 옛 내용으로 덮지 않는다", () => {
+      vi.useFakeTimers();
+      const { archive, write, files } = counted();
+      archive.observe(snap(cube(run("r1"))));
+      archive.observe(snap(cube(run("r1", { flow: rows(2) }))));
+      archive.observe(snap(cube(run("r1", { flow: rows(2), phase: "done" }))));
+      expect(files.get("r1")!.phase).toBe("done");
+      const count = write.mock.calls.length;
+      at(2_000);
+      expect(write).toHaveBeenCalledTimes(count);
+      expect(files.get("r1")!.phase).toBe("done");
+    });
+
+    it("과정 변경 뒤 끝나고 지우면 2초 뒤에도 파일이 다시 생기지 않는다", () => {
+      vi.useFakeTimers();
+      const { archive, files } = counted();
+      archive.observe(snap(cube(run("r1"))));
+      archive.observe(snap(cube(run("r1", { flow: rows(2) }))));
+      archive.observe(snap(cube(run("r1", { flow: rows(2), phase: "done" }))));
+      archive.removeConversation("r1");
+      at(2_000);
+      expect(files.has("r1")).toBe(false);
+    });
+
+    it("flush는 남은 예약을 바로 쓴다", () => {
+      vi.useFakeTimers();
+      const { archive, write, files } = counted();
+      archive.observe(snap(cube(run("r1"))));
+      archive.observe(snap(cube(run("r1", { flow: rows(3) }))));
+      archive.flush();
+      expect(write).toHaveBeenCalledTimes(2);
+      expect(files.get("r1")!.flow).toHaveLength(3);
+      at(5_000);
+      expect(write).toHaveBeenCalledTimes(2);
+    });
+
+    it("디스크 없는 저장소는 묶지 않는다", () => {
+      vi.useFakeTimers();
+      const archive = createRunArchive();
+      archive.observe(snap(cube(run("r1"))));
+      archive.observe(snap(cube(run("r1", { flow: rows(4) }))));
+      expect(archive.get("r1").flow).toHaveLength(4);
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });
 
