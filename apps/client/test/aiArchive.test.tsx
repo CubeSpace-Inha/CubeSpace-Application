@@ -50,6 +50,20 @@ it("진행 중 대화가 목록에 있으면 3초마다 다시 읽는다", async
   expect(read.mock.calls.length).toBeGreaterThan(first);
 });
 
+it("진행 중 대화가 있으면 한 번 읽기에 실패해도 3초마다 계속 다시 읽는다", async () => {
+  const fake = createFakeApi(structuredClone(OK));
+  await fake.api.startAi(1, "도는 중");
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  render(list(fake));
+  await screen.findByRole("button", { name: /^도는 중\s*큐브/ });
+  const read = vi.spyOn(fake.api, "listAiConversations").mockRejectedValueOnce(new Error("잠깐 끊김"));
+  await act(() => vi.advanceTimersByTimeAsync(3100));
+  expect(read).toHaveBeenCalledTimes(1);
+  await act(() => vi.advanceTimersByTimeAsync(3100));
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(await screen.findByRole("button", { name: /^도는 중\s*큐브/ })).toBeTruthy();
+});
+
 it("묶음 이름으로 오늘의 대화를 나눈다", async () => {
   const fake = createFakeApi(structuredClone(OK));
   await fake.api.startAi(1, "오늘 한 일");

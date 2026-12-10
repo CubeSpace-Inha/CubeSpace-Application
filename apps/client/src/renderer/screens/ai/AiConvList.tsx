@@ -85,6 +85,7 @@ export function AiConvList({
   useEffect(() => {
     let gone = false;
     let timer: ReturnType<typeof setTimeout>;
+    let busy = false; // 마지막으로 읽은 목록에 진행 중 대화가 있었나: 한 번 못 읽어도 계속 다시 읽는다
     async function read() {
       try {
         const got = await Promise.all(Array.from({ length: pages }, (_, p) => api.listAiConversations(query, p)));
@@ -95,10 +96,12 @@ export function AiConvList({
         setItems(all);
         setMore(got.at(-1)!.more);
         setError("");
-        if (all.some((i) => i.phase === "run" || i.phase === "ask")) timer = setTimeout(() => void read(), POLL);
+        busy = all.some((i) => i.phase === "run" || i.phase === "ask");
       } catch (e) {
-        if (!gone) setError(errText(e));
+        if (gone) return;
+        setError(errText(e));
       }
+      if (busy) timer = setTimeout(() => void read(), POLL);
     }
     void read();
     return () => {
