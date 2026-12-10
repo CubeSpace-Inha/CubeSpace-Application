@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ImageImport } from "../src/renderer/parts/ImageImport";
@@ -145,4 +145,58 @@ it("끼울 때 정지 이미지 미리보기는 선택한 장의 시간을 쓴�
     cleanup();
     vi.useRealTimers();
   }
+});
+// #53 칸 그림: 칸 범위에 맞춰 확대 · 위치를 잡고 칸 맞춤을 켠다(끌 수 있고, 확대 · 위치는 계속 바꿀 수 있다)
+function screenFrame() {
+  // 여백 13 · 칸 24 · 틈 6 · 배경 20 · 꺼진 칸 43(받은 GIF 모양), 칸 0만 빨강
+  const side = 260,
+    rgba = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++)
+    for (let x = 0; x < side; x++) {
+      const gx = x - 13,
+        gy = y - 13;
+      const inTile = gx >= 0 && gy >= 0 && gx < 240 && gy < 240 && gx % 30 < 24 && gy % 30 < 24;
+      const first = inTile && gx < 24 && gy < 24;
+      rgba.set(first ? [255, 0, 0, 255] : inTile ? [43, 43, 43, 255] : [20, 20, 20, 255], 4 * (y * side + x));
+    }
+  return { width: side, height: side, rgba, ms: 100 };
+}
+it("칸 그림은 칸 맞춤이 켜지고 확대가 칸 범위에 맞고, 칸 가운데 색만 넣는다", async () => {
+  vi.mocked(readImageFrames).mockResolvedValue([screenFrame()]);
+  const { insert } = setup(blankPic(), [file]);
+  expect(await screen.findByText("칸 맞춤으로 읽어요")).toBeTruthy();
+  await waitFor(() =>
+    expect(screen.getByRole("switch", { name: "칸 맞춤" }).getAttribute("aria-checked")).toBe("true"),
+  );
+  expect(slider("확대").disabled).toBe(false);
+  expect(slider("확대").value).toBe("111");
+  expect(screen.getByText("111%")).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>("switch", { name: "배경 지우기" }).disabled).toBe(true);
+  fireEvent.click(btn("넣기"));
+  const c = insert.mock.calls[0][0].c;
+  expect(c.palette).toEqual(["#FF0000"]);
+  expect((c.px[0] as number[]).flatMap((v, i) => (v ? [i] : []))).toEqual([0]);
+});
+it("칸 맞춤을 끄면 전처럼 읽고, 일반 그림은 칸 맞춤이 꺼져 있다", async () => {
+  vi.mocked(readImageFrames).mockResolvedValue([frame]);
+  setup(blankPic(), [file]);
+  await screen.findByLabelText("담을 위치");
+  expect(screen.queryByText("칸 맞춤으로 읽어요")).toBeNull();
+  expect(screen.getByRole("switch", { name: "칸 맞춤" }).getAttribute("aria-checked")).toBe("false");
+  expect(btn("도안 받기").disabled).toBe(false);
+  fireEvent.click(btn("도안 받기")); // jsdom에는 canvas가 없어 내려받지 않고 넘어간다
+});
+it("넣을 수 없는 파일은 몇 개인지와 형식 · 크기 한도를 알린다", async () => {
+  setup();
+  // 형식만 한 줄, 크기 · 장 수 한도는 마우스를 올리면 보인다
+  expect(screen.getByText("PNG · GIF · JPG · WebP").getAttribute("title")).toBe("10 MB 이하 · 움직이는 그림 16장까지");
+  fireEvent.change(screen.getByTestId("led-file"), {
+    target: {
+      files: [new File(["x"], "memo.txt", { type: "text/plain" }), new File(["x"], "a.svg", { type: "image/svg+xml" })],
+    },
+  });
+  expect((await screen.findByRole("alert")).textContent).toBe(
+    "2개는 넣을 수 없어요 (PNG · GIF · JPG · WebP, 10 MB 이하)",
+  );
+  expect(screen.getByTestId("led-file").getAttribute("accept")).toBe("image/png,image/gif,image/jpeg,image/webp");
 });

@@ -25,6 +25,7 @@ const METHODS: Record<ApiMethod, true> = {
   setPresetInRotation: true,
   addCubeSetting: true,
   selectCubePreset: true,
+  setCubeWindow: true,
   removeCubeSetting: true,
   syncSkillLikes: true,
   setSkillBlocked: true,
@@ -75,6 +76,7 @@ contextBridge.exposeInMainWorld("cubeSpace", {
 let listeners = 0;
 contextBridge.exposeInMainWorld("cubeShell", {
   closeAiWindow: () => ipcRenderer.send("ai-window:hide"),
+  openAiWindow: (slot) => ipcRenderer.invoke("shell:openAiWindow", slot),
   pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
   openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
   openAccess: () => ipcRenderer.invoke("shell:openAccess"),

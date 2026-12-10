@@ -59,3 +59,9 @@ test("cubeShell에 openAccess가 있고 shell:openAccess를 부른다", async ()
   await (exposed["cubeShell"] as unknown as { openAccess(): Promise<void> }).openAccess();
   expect(log).toEqual(["invoke shell:openAccess"]);
 });
+
+test("openAiWindow는 슬롯을 shell:openAiWindow로 main에 보낸다", async () => {
+  log.length = 0;
+  await (exposed["cubeShell"] as unknown as { openAiWindow(slot: number): Promise<void> }).openAiWindow(1);
+  expect(log).toEqual(["invoke shell:openAiWindow"]);
+});

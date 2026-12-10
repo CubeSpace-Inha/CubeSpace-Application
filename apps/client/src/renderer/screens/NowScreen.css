@@ -244,6 +244,11 @@
   padding-right: 6px;
   scrollbar-width: thin;
 }
+/* 오른쪽 바 위의 프리셋 · 창 고르기 */
+.pscroll > .seg {
+  justify-self: start;
+  margin: 0 10px 8px;
+}
 .psh {
   display: flex;
   align-items: baseline;
@@ -1299,4 +1304,10 @@ button.mrow:not(.now):hover p b {
   border-top: 1px solid var(--line);
   font-size: 12.5px;
   color: var(--muted);
+}
+/* 창 끌기: 묶인 창을 묶지 않은 창 쪽에 올리면 그 묶음이 밝아진다(놓으면 배정을 푼다) */
+.pside[data-drop-over="unbound"] .plist[data-window-list="unbound"] {
+  border-radius: 10px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--line2);
 }

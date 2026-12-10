@@ -1,4 +1,12 @@
-import { settingLabel, windowAppPic, type Cube, type FrameId, type LedPic, type Snapshot } from "@cubespace/protocol";
+import {
+  settingLabel,
+  windowAppPic,
+  windowName,
+  type Cube,
+  type FrameId,
+  type LedPic,
+  type Snapshot,
+} from "@cubespace/protocol";
 import { ICON_ROWS, REG_ICONS, toPixels, type Pixels } from "../cube/led";
 import { winOf } from "./cubeColor";
 import { cubeView } from "./devices";
@@ -16,7 +24,7 @@ export function heldWindow(s: Snapshot, c: Cube): Held {
   if (!w) return null;
   const pic = windowAppPic(s.led.apps, w, s.appIconCatalog);
   const icon = pic ? w.app : toPixels(Object.hasOwn(REG_ICONS, c.icon) ? REG_ICONS[c.icon] : ICON_ROWS.q);
-  return { title: w.title || w.app, sub: w.app, icon, pic: pic ?? undefined };
+  return { ...windowName(w), icon, pic: pic ?? undefined };
 }
 
 export function heldPreset(s: Snapshot, c: Cube): Held {

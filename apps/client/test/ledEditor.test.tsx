@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { readImageFrames } from "../src/renderer/parts/readImage";
 import { LedEditor, DEFAULT_MEMO } from "../src/renderer/parts/LedEditor";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
+import { IMAGE_LIMIT_NOTE } from "../src/renderer/model/imageToPic";
 
 afterEach(() => {
   cleanup();
@@ -346,7 +347,7 @@ it("못 읽은 파일은 세어 알리고, 하나도 못 읽으면 실패 문구
   expect(screen.queryByRole("button", { name: /^2장/ })).toBeNull();
 });
 
-it("이미지가 아닌 파일을 끌어 놓으면 아무것도 바뀌지 않는다", async () => {
+it("이미지가 아닌 파일을 끌어 놓으면 넣을 수 있는 형식만 알리고 그림은 바뀌지 않는다", async () => {
   const onSave = vi.fn();
   const { container } = render(<LedEditor initial={null} onSave={onSave} />);
   fireEvent.drop(container.firstElementChild!, {
@@ -354,7 +355,7 @@ it("이미지가 아닌 파일을 끌어 놓으면 아무것도 바뀌지 않는
   });
   await act(() => Promise.resolve());
   expect(readImageFrames).not.toHaveBeenCalled();
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe(IMAGE_LIMIT_NOTE);
   fireEvent.click(btn("저장"));
   expect((onSave.mock.calls[0][0] as LedPic).frames).toHaveLength(1);
 });

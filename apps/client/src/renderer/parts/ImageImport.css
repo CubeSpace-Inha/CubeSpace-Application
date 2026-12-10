@@ -181,6 +181,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.importInfo small {
+  color: var(--accent);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
 .importInfo b {
   font-weight: 600;
   color: var(--ink2);
@@ -228,13 +233,16 @@
   font-size: 13px;
   font-weight: 600;
 }
-.importAdjust footer button:first-child {
-  margin-right: auto;
+/* 도안 받기 · 처음대로는 글자 단추, 처음대로 뒤로 취소 · 넣기를 오른쪽에 붙인다 */
+.importAdjust footer button:nth-child(-n + 2) {
   background: none;
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
   padding: 0 2px;
+}
+.importAdjust footer button:nth-child(2) {
+  margin-right: auto;
 }
 .importAdjust footer button:last-child {
   padding: 0 16px;
@@ -353,4 +361,17 @@
 }
 .importToggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
+}
+/* 넣을 수 있는 형식 · 크기 안내와 거른 파일 알림 */
+.importLimit {
+  color: var(--faint);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: help;
+}
+.importReject {
+  margin-top: 6px;
+  color: var(--bad);
+  font-size: 11.5px;
 }

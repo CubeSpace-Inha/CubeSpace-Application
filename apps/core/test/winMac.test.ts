@@ -94,15 +94,15 @@ describe("읽기 주기 문턱", () => {
       return type === "listWindows" ? [info("w1")] : type === "listMonitors" ? MON : [];
     });
     await win.attach(w.conn);
-    await vi.advanceTimersByTimeAsync(250);
-    expect(polls(w)).toBe(2);
-    await vi.advanceTimersByTimeAsync(250);
-    return polls(w);
+    await vi.advanceTimersByTimeAsync(0); // 붙을 때 읽기 · 첫 배치 답 직후 읽기(#44)까지 끝낸 뒤부터 센다
+    const n = polls(w);
+    await vi.advanceTimersByTimeAsync(600);
+    return polls(w) - n; // 600 ms 동안 읽은 횟수: 250 ms 주기면 2, 늘어난 500 ms 주기면 1
   };
 
-  it("slowMs 2에서 5 ms 읽기는 주기를 늘린다", async () => expect(await run(2, 5)).toBe(2));
-  it("slowMs 20에서 5 ms 읽기는 늘리지 않는다", async () => expect(await run(20, 5)).toBe(3));
-  it("slowMs 20에서 25 ms 읽기는 늘린다", async () => expect(await run(20, 25)).toBe(2));
+  it("slowMs 2에서 5 ms 읽기는 주기를 늘린다", async () => expect(await run(2, 5)).toBe(1));
+  it("slowMs 20에서 5 ms 읽기는 늘리지 않는다", async () => expect(await run(20, 5)).toBe(2));
+  it("slowMs 20에서 25 ms 읽기는 늘린다", async () => expect(await run(20, 25)).toBe(1));
 });
 
 describe("다시 붙기와 자기 창", () => {

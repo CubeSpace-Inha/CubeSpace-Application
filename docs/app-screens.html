@@ -1224,7 +1224,7 @@ button.skr:disabled { cursor: default; opacity: .55; }
     return `<header><span class="tile">${faceOf(c)}</span><div><b>큐브 ${c.n}</b><small>${s.t}</small></div>${s.k === 'lost' ? `<span class="bat crit">마지막 ${c.batt}%</span>` : bat(c, s)}${X}</header>
       <div class="mlist" role="radiogroup" aria-label="큐브 ${c.n}의 모드">${held(c, true)}</div>
       <p class="note">줄을 누르면 그 모드로 바뀌어요. 큐브는 창 하나와 프리셋 하나를 따로 기억해요.</p>
-      <div class="acts"><button type="button" class="btn sm" data-find="${c.n}">큐브 찾기</button><button type="button" class="btn sm ghost" data-pick-for="${c.n}">프리셋 변경</button></div>`;
+      <div class="acts"><button type="button" class="btn sm" data-find="${c.n}">깜빡이기</button><button type="button" class="btn sm ghost" data-pick-for="${c.n}">프리셋 변경</button></div>`;
   }
   // 큐브가 맡은 것 두 줄. pick이면 누를 수 있는 줄(모드 바꾸기)이고 둘 다 보인다. 아니면 보기만 하고, 다른 모드의 빈 줄은 뺀다
   function held(c, pick) { const w = winOf(c), a = aiOf(c);

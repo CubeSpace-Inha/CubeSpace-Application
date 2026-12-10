@@ -545,9 +545,22 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   font-size: 12.5px;
   color: var(--muted);
   padding-left: 7px;
+  white-space: nowrap; /* 단추 · 틀 · 판 정보는 한 줄. 자리가 모자라면 글 쪽이 말줄임으로 줄어든다 */
+}
+.sh small > .btn {
+  flex: none;
+}
+.sh small > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sh > .btn {
+  white-space: nowrap;
 }
 .sh .nm {
   font-size: 18px;
@@ -742,6 +755,26 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
   font-size: 13px;
+}
+/* 검토 결과가 화면 밖에 있을 때 시트 아래에 떠서 그리로 데려간다 */
+.reviewJump {
+  position: sticky;
+  bottom: 12px;
+  justify-self: center;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: var(--thumb-shadow);
+}
+.reviewJump .ic {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .presetReview {
   display: grid;

@@ -120,7 +120,8 @@ describe("고른 모니터(12/01 결정, I7)", () => {
     await win.attach(w.conn);
     expect(store.get().monitor).toEqual({ no: 2, count: 3, work: [0, 0, 1920, 1040] });
     await vi.advanceTimersByTimeAsync(250);
-    expect(asked(w)).toEqual([2, 2]);
+    // 붙을 때 · 첫 배치 답 직후(#44) · 250 ms 주기
+    expect(asked(w)).toEqual([2, 2, 2]);
   });
 
   it("패드 옆 버튼을 누르면 다음 모니터로(끝에서 처음으로), 바로 그 모니터의 창 목록을 다시 읽고 배치도 옮긴다", async () => {
@@ -211,6 +212,56 @@ describe("배치 요청은 한 번에 하나(끄는 동안 요청이 쌓이지 �
     await vi.advanceTimersByTimeAsync(0);
     return { store, win, w, p, move: (x: number) => p.emit("cube", { id: A, xy: [x, 60] }) };
   }
+
+  it("배치 답을 받으면 다음 주기를 기다리지 않고 곧바로 창 자리를 읽는다(#44)", async () => {
+    const { w, move } = await twoCubes();
+    await vi.advanceTimersByTimeAsync(100); // 주기 중간: 다음 읽기까지 150 ms 남음
+    w.hold();
+    move(90);
+    const before = polls(w);
+    w.waits[0]!.ok();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(polls(w)).toBe(before + 1);
+    // 그 뒤로는 다시 250 ms 주기
+    await vi.advanceTimersByTimeAsync(249);
+    expect(polls(w)).toBe(before + 1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(polls(w)).toBe(before + 2);
+  });
+
+  it("곧바로 읽기 뒤에 느려도 쉬지 않고 읽지 않는다(늘리기는 250 ms부터)", async () => {
+    const { win, store } = setup({ slowMs: 2 });
+    const w = fakeConn((type) => {
+      if (type === "listWindows") vi.advanceTimersByTime(5);
+      return type === "listWindows"
+        ? [info("w1")]
+        : type === "listMonitors"
+          ? [{ no: 1, primary: true, work: [0, 0, 1920, 1040] }]
+          : [];
+    });
+    await win.attach(w.conn);
+    store.change((s) => void (s.layout = [{ window: "w1", rect: [0, 0, 1, 1] }])); // 배치 답 → 곧바로 읽기
+    await vi.advanceTimersByTimeAsync(0);
+    const n = polls(w);
+    await vi.advanceTimersByTimeAsync(499);
+    expect(polls(w)).toBe(n); // 느린 읽기 뒤라 500 ms를 기다린다
+    await vi.advanceTimersByTimeAsync(1);
+    expect(polls(w)).toBe(n + 1);
+  });
+
+  it("Windows 기본값: 한 번 읽기가 5 ms여도 주기를 늘리지 않는다(#44)", async () => {
+    const { win } = setup();
+    const w = fakeConn((type) => {
+      if (type === "listWindows") vi.advanceTimersByTime(5);
+      return type === "listWindows" ? [info("w1")] : [];
+    });
+    await win.attach(w.conn);
+    const n = polls(w);
+    await vi.advanceTimersByTimeAsync(260);
+    expect(polls(w)).toBe(n + 1);
+    await vi.advanceTimersByTimeAsync(260);
+    expect(polls(w)).toBe(n + 2);
+  });
 
   it("빠르게 선을 여러 번 밀면 옛 자리의 실패는 최신 배치에서 창을 빼지 않는다", async () => {
     const { w, store, move } = await twoCubes();

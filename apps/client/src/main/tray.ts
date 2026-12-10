@@ -44,7 +44,7 @@ export function createTray(
     const details = items.join("\n");
     if (details === current.join("\n")) return;
     current = items;
-    tray.setToolTip("CUBE SPACE\n" + details);
+    tray.setToolTip("CUBESPACE\n" + details);
     updateMenu();
   }
   function updateHidden(items: HiddenAiWindow[]) {

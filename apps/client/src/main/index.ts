@@ -1,8 +1,8 @@
 /// <reference types="electron-vite/node" />
-import { app, BrowserWindow, dialog, Menu, screen } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen } from "electron";
 import { join } from "node:path";
-import type { Prefs, Snapshot } from "@cubespace/protocol";
-import icon from "../../resources/icon.png?asset";
+import type { Prefs, Slot, Snapshot } from "@cubespace/protocol";
+import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 · 트레이 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
@@ -29,7 +29,7 @@ function createWindow(): BrowserWindow {
     height: Math.min(900, height),
     minWidth: 720,
     minHeight: 560,
-    title: "CUBE SPACE",
+    title: "CUBESPACE",
     icon,
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
@@ -156,10 +156,17 @@ else
     }
     registerShell(getMain);
     const { tray, show, updateStatus, updateHidden } = createTray(icon, getMain, quit, () => void openGuide(false));
+    // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
     const aiWindows = createAiWindows((w, slot) => {
       if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
     }, updateHidden);
+    // 화면의 "AI 창 열기"(ShellApi.openAiWindow). 슬롯은 0~5 정수만 받는다
+    ipcMain.handle("shell:openAiWindow", (_, slot: unknown) => {
+      if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 0 || slot > 5)
+        throw new Error("열 수 없는 창이에요");
+      aiWindows.open(slot as Slot);
+    });
     core.onSnapshot(aiWindows.update);
     core.onDown(aiWindows.clear);
     let monitor: Snapshot["monitor"]["work"] = null;

@@ -16,6 +16,7 @@ import {
   isStoredScene,
   NAME_MAX,
   selectCubePreset,
+  pickable,
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
@@ -40,10 +41,10 @@ import {
   type UsageDraft,
   type WindowCommand,
 } from "@cubespace/protocol";
-import { switchMode } from "./bind";
+import { release, switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
 import { draftEdited, draftHash } from "./plan";
-import { prune } from "./picker";
+import { chooseWindow, prune } from "./picker";
 import { relayout, type Store } from "./store";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -174,6 +175,27 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     setMode(slot, mode) {
       let hwnd = null as string | null;
       const result = change(slot, (s, c) => (hwnd = switchMode(s, c, mode)));
+      if (hwnd) side.command(hwnd, "minOnly");
+      return result;
+    },
+    // 화면의 창 변경: 큐브를 돌려 고르기의 확정과 같은 규칙(picker.ts chooseWindow).
+    // 풀기(null)는 모드와 상관없다(AI 모드 큐브가 기억한 창도 푼다).
+    // 다른 큐브가 맡은 창이면 그 큐브에서 풀고 이 큐브에 묶는다(맞바꾸지 않는다: 그 큐브는 빈다)
+    setCubeWindow(slot, id) {
+      let hwnd = null as string | null;
+      const result = change(slot, (s, c) => {
+        if (id === null) {
+          hwnd = chooseWindow(s, c, null);
+          return;
+        }
+        if (c.mode !== "window") throw new Error("창 모드인 큐브만 창을 바꿀 수 있어요");
+        const w = s.windows.find((x) => x.id === id);
+        const other = w?.owner && w.owner !== c.name ? s.cubes.find((x) => x.name === w.owner) : undefined;
+        if (!w || !pickable(s, w) || (w.owner && w.owner !== c.name && !other))
+          throw new Error("고를 수 없는 창이에요");
+        if (other) release(s, other);
+        hwnd = chooseWindow(s, c, id);
+      });
       if (hwnd) side.command(hwnd, "minOnly");
       return result;
     },

@@ -75,8 +75,12 @@ it("값만 저장하는 줄은 setPrefs를 부른다", async () => {
   expect((await t.prefs()).dropBind).toBe(false);
   group("장치");
   fireEvent.change(screen.getByRole("slider", { name: "패드 LED 밝기" }), { target: { value: "40" } });
-  fireEvent.change(screen.getByRole("slider", { name: "큐브 윗면 밝기" }), { target: { value: "25" } });
-  expect(await t.prefs()).toMatchObject({ padLed: 40, cubeLed: 25 });
+  // 큐브 윗면은 실제로 달라지는 8단계 눈금에만 선다. 저장은 %(단계 3 = 38%)
+  const cube = screen.getByRole("slider", { name: "큐브 윗면 밝기" });
+  expect([cube.getAttribute("min"), cube.getAttribute("max"), cube.getAttribute("step")]).toEqual(["1", "8", "1"]);
+  fireEvent.change(cube, { target: { value: "3" } });
+  expect(await t.prefs()).toMatchObject({ padLed: 40, cubeLed: 38 });
+  expect(screen.getByText("3 / 8")).toBeTruthy();
   group("AI");
   fireEvent.click(screen.getByRole("switch", { name: "스킬을 깔기 전에 묻기" }));
   fireEvent.click(screen.getByRole("switch", { name: "웹에 나가는 도구 쓰기" }));

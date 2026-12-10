@@ -30,7 +30,9 @@ export function createWinLink(
   log: (m: string) => void = () => {},
   opts: { slowMs?: number; diag?: DiagStore; resolveTab?: ResolveTab } = {},
 ) {
-  const slowMs = opts.slowMs ?? (process.platform === "darwin" ? 20 : 2); // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다
+  // 읽기 한 번이 이보다 오래 걸리면 주기를 늘린다. Windows도 파이프 왕복 · 창 훑기로 2 ms를 쉽게 넘어
+  // 평소 읽기에도 주기가 500 · 1000 ms로 늘어 패드 그림이 늦었다(#44). Mac과 같은 20 ms로 둔다
+  const slowMs = opts.slowMs ?? 20;
   let conn: Conn | null = null;
   let ready = false; // 새 연결의 창 목록을 확인한 뒤에만 배치를 보낸다
   let latest: WinInfo[] = [];
@@ -116,6 +118,12 @@ export function createWinLink(
       .then((results) => {
         opts.diag?.add("layout", performance.now() - t0);
         opts.diag?.layoutDone();
+        // 옮긴 창 자리를 다음 주기(최대 250 ms · 늘어나면 1 s)까지 기다리지 않고 곧바로 읽어 패드 그림을 바꾼다(#44).
+        // 읽는 중이던 것은 gen을 올려 버린다(그 답은 주기를 다시 잡지 않는다)
+        if (conn === c) {
+          clearTimeout(timer);
+          poll(c, 0, ++gen);
+        }
         // 기다리는 동안 창을 빼거나 경계를 옮겼으면 최신 배치의 결과로 상태를 정한다.
         if (conn !== c || queued) return;
         const current = store.get();
@@ -167,7 +175,8 @@ export function createWinLink(
           latest = list.filter((w) => !isSelf(w));
           refreshIcons();
           geoChanged();
-          poll(c, performance.now() - t0 > slowMs ? Math.min(wait * 2, 1000) : POLL_MS, g);
+          // 곧바로 읽기(wait 0) 뒤에 느렸으면 0 × 2 = 0이 되어 쉬지 않고 읽으므로 늘리기는 250 ms부터 센다
+          poll(c, performance.now() - t0 > slowMs ? Math.min(Math.max(wait, POLL_MS) * 2, 1000) : POLL_MS, g);
         })
         .catch((e: Error) => {
           log(`창 자리 읽기 실패: ${e.message}`);

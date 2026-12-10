@@ -309,6 +309,21 @@ describe("보내기", () => {
     expect(p2.sent.filter((x) => x.type === "led")).toHaveLength(6);
     expect(p2.sent.filter((x) => x.type === "padFrame")).toHaveLength(1);
     expect(p2.sent.filter((x) => x.type === "padBright")).toHaveLength(1);
+    expect(p2.sent.filter((x) => x.type === "cubeBright")).toHaveLength(1);
+  });
+
+  it("큐브 윗면 밝기는 단계(1 ~ 8)로 붙을 때 한 번, 단계가 바뀔 때만 다시 보낸다", () => {
+    const steps = () => r.pad.sent("cubeBright");
+    expect(steps()).toEqual([{ step: 8 }]); // 기본 100% = 원래 밝기
+    r.store.change((s) => {
+      s.settings.prefs.cubeLed = 99; // 같은 단계 8
+    });
+    expect(steps()).toHaveLength(1);
+    r.store.change((s) => {
+      s.settings.prefs.cubeLed = 38;
+    });
+    expect(steps().at(-1)).toEqual({ step: 3 });
+    expect(steps()).toHaveLength(2);
   });
 
   it("패드 LED 밝기는 붙을 때 한 번, 설정이 바뀔 때만 다시 보낸다", () => {

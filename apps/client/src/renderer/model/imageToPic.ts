@@ -19,9 +19,16 @@ export type ImageInsert = { pic: LedPic; first: number; added: number; cut: numb
 
 const frameMs = (ms: number, fallback: number) => (ms > 0 ? Math.min(65535, Math.round(ms)) : fallback);
 
-export const sortImageFiles = <T extends { name: string; type: string }>(files: readonly T[]): T[] =>
+// 넣을 수 있는 파일: 이 형식들만, 파일 하나가 10 MB 이하. 움직이는 그림(GIF · WebP · APNG)은 앞 16장까지
+export const IMAGE_TYPES = ["image/png", "image/gif", "image/jpeg", "image/webp"] as const;
+export const IMAGE_ACCEPT = IMAGE_TYPES.join(",");
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+export const IMAGE_FORMATS = "PNG · GIF · JPG · WebP";
+export const IMAGE_LIMITS = "10 MB 이하 · 움직이는 그림 16장까지";
+export const IMAGE_LIMIT_NOTE = `넣을 수 없는 파일이에요. ${IMAGE_FORMATS}, 10 MB 이하만 넣어요.`;
+export const sortImageFiles = <T extends { name: string; type: string; size?: number }>(files: readonly T[]): T[] =>
   files
-    .filter((f) => f.type.startsWith("image/"))
+    .filter((f) => (IMAGE_TYPES as readonly string[]).includes(f.type) && (f.size ?? 0) <= MAX_IMAGE_BYTES)
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
 export function importNote(r: ImageInsert, failed: number): string {
@@ -165,17 +172,35 @@ function cellVotes(f: ImageFrame, colors: Rgb[]) {
     return visible * 2 < 64 * 255 ? 0 : votes.indexOf(Math.max(...votes));
   });
 }
+// 칸 맞춤에서 가장 밝은 채널이 이 값 이하면 꺼짐: LED 화면 그림의 배경 · 꺼진 칸 회색
+const GRID_OFF = 72;
+// 칸 맞춤: 맞춘 64 × 64 장의 칸(8 × 8 블록)마다 가운데 픽셀 색으로 블록을 채운다. 어두운 색은 꺼짐(투명)
+function centerCells(f: ImageFrame): ImageFrame {
+  const rgba = new Uint8ClampedArray(64 * 64 * 4);
+  for (let cell = 0; cell < 64; cell++) {
+    const r = Math.floor(cell / 8),
+      c = cell % 8,
+      j = 4 * ((r * 8 + 4) * 64 + c * 8 + 4);
+    const on = f.rgba[j + 3] >= 128 && Math.max(f.rgba[j], f.rgba[j + 1], f.rgba[j + 2]) > GRID_OFF;
+    if (!on) continue;
+    for (let dy = 0; dy < 8; dy++)
+      for (let dx = 0; dx < 8; dx++) rgba.set(f.rgba.subarray(j, j + 4), 4 * ((r * 8 + dy) * 64 + c * 8 + dx));
+  }
+  return { width: 64, height: 64, rgba, ms: f.ms };
+}
 export function convertFrames(
   src: ImageFrame[],
   prefs: ImportPrefs,
   own: Record<number, Partial<FrameAdjust>>,
   base: LedPic,
+  grid = false, // 칸 맞춤: 확대 · 위치로 맞춘 칸마다 가운데 색을 읽는다(배경 지우기는 건너뛴다, ledTemplate.gridFit)
 ): Converted {
   const blank = isBlankPic(base);
   const old = blank ? [] : base.palette;
   const oldRgb = old.map((h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)) as Rgb);
   const frames = src.slice(0, blank ? MAX_FRAMES : MAX_FRAMES - base.frames.length).map((f, i) => {
     const a = { ...prefs.all, ...own[i] };
+    if (grid) return centerCells(adjustFrame(fitFrame(f, a), a));
     return adjustFrame(fitFrame(prefs.removeBg ? backgroundOf(f) : f, a), a);
   });
   const counts = new Map<number, number>();

@@ -38,7 +38,8 @@ it("큐브 전환 목록과 보관함이 따로 묶인다", async () => {
   expect(
     within(within(b).getByRole("button", { name: "발표 자료 프리셋, 쓰지 않음" })).queryByText(/템플릿 · v/),
   ).toBeNull();
-  expect(within(b).getAllByRole("button")).toHaveLength(5);
+  const lists = within(b).getAllByRole("list");
+  expect(lists.map((list) => within(list).getAllByRole("button").length)).toEqual([4, 1]);
 });
 
 it("같은 용도에 큐브 여섯 개를 배정하면 실행 범위별로 한 번씩 표시한다", async () => {

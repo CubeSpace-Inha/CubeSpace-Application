@@ -47,6 +47,7 @@ export function createAiWindows(
 ): {
   update(s: Snapshot): void;
   clear(): void; // 창을 모두 없앤다. 그 뒤에도 update가 다시 만든다
+  open(slot: Slot): boolean; // 그 슬롯의 AI 창을 보이고 앞으로 가져와 초점을 준다. 창이 없으면(AI 모드가 아니거나 패드 밖) false
 } {
   const wins = new Map<Slot, AiWindow>();
 
@@ -133,6 +134,13 @@ export function createAiWindows(
     },
     clear() {
       for (const slot of [...wins.keys()]) drop(slot);
+    },
+    open(slot) {
+      const e = wins.get(slot);
+      if (!e || e.win.isDestroyed()) return false;
+      reopen(e); // 숨겨 둔 창은 다시 보이고, 떠 있는 창은 그대로 앞으로 온다
+      e.win.focus();
+      return true;
     },
   };
 }

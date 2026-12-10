@@ -127,6 +127,23 @@ describe("놓아 묶기", () => {
 describe("배터리 · 무선 · 잠듦", () => {
   beforeEach(async () => (r = await rig()));
 
+  it("pad-usb를 다시 켜 배터리를 모르는(null) sync · diag가 와도 마지막 배터리를 지킨다(#32)", () => {
+    r.pad.send("diag", { id: A, rssi: null, battPct: 64 });
+    expect(r.cube(A).battPct).toBe(64);
+    const level = r.cube(A).battLevel;
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: null },
+        { id: B, xy: [150, 60], link: "up", battPct: null },
+      ],
+    });
+    r.pad.send("diag", { id: A, rssi: null, battPct: null });
+    expect(r.cube(A)).toMatchObject({ battPct: 64, battLevel: level });
+    // 큐브가 새 값을 보내면 그 값으로 바뀐다
+    r.pad.send("diag", { id: A, rssi: null, battPct: 63 });
+    expect(r.cube(A).battPct).toBe(63);
+  });
+
   it("저전압이면 묶임만 풀고 창은 그대로, 다음 배치 계기까지 배치도 그대로", async () => {
     const n = layouts().length;
     const before = placed();

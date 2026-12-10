@@ -8,6 +8,7 @@ import { useSkillInstall } from "../../hooks/useSkillInstall";
 import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../../model/aiSkillToken";
 import { errText } from "../../model/errText";
 import { AiFilePicker } from "./AiFilePicker";
+import { AiMissingSkills } from "./AiMissingSkills";
 import { AiSkillMenu } from "./AiSkillMenu";
 
 import { AiRunOptions } from "./AiRunOptions";
@@ -74,6 +75,7 @@ export function AiInput({
   };
   const [error, setError] = useState("");
   const [sending, setSendingState] = useState(false);
+  const [missingAsk, setMissingAsk] = useState(false); // 보내기 전 못 받은 스킬 확인을 띄웠다
   const sendingNow = useRef(false);
   function setSending(value: boolean) {
     sendingNow.current = value;
@@ -125,14 +127,29 @@ export function AiInput({
       return;
     }
     if (running || view.noPreset) return;
+    // 이 작업에 쓸 스킬 중 못 받은 것이 있으면 askInstall이 켜져 있을 때 먼저 묻고, 꺼져 있으면 받고 시작한다
+    if (view.missing.length && askInstall) {
+      setError("");
+      setMissingAsk(true);
+      return;
+    }
+    begin(view.missing.length > 0);
+  };
+  // 작업 시작. install이면 못 받은 스킬을 하나씩 받은 뒤 시작하고, 받지 못하면 그 까닭을 보이고 시작하지 않는다
+  const begin = (install: boolean) => {
+    if (sendingNow.current) return;
     const sent = text;
+    const ids = install ? view.missing.map((k) => k.id) : [];
     setError("");
     setSending(true);
-    const request = files.length
-      ? readAttachments(files).then((selected) => api.startAi(slot, sent, options, selected))
-      : options
-        ? api.startAi(slot, sent, options)
-        : api.startAi(slot, sent);
+    const installed = ids.reduce<Promise<void>>((p, id) => p.then(() => api.installSkill(id)), Promise.resolve());
+    const request = installed.then(() =>
+      files.length
+        ? readAttachments(files).then((selected) => api.startAi(slot, sent, options, selected))
+        : options
+          ? api.startAi(slot, sent, options)
+          : api.startAi(slot, sent),
+    );
     request
       .then(
         () => {
@@ -142,7 +159,10 @@ export function AiInput({
         },
         (e: unknown) => setError(errText(e)),
       )
-      .finally(() => setSending(false));
+      .finally(() => {
+        setSending(false);
+        setMissingAsk(false);
+      });
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다
@@ -218,14 +238,24 @@ export function AiInput({
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={onKey}
       />
-      {open && (
-        <AiSkillMenu
-          rows={view.skills}
-          catalog={catalog}
-          inst={inst}
-          query={mode === "dollar" && tok ? tok.query : null}
-          onChoose={choose}
+      {missingAsk && view.missing.length > 0 && !running ? (
+        <AiMissingSkills
+          skills={view.missing}
+          busy={sending}
+          onInstall={() => begin(true)}
+          onSkip={() => begin(false)}
+          onCancel={() => setMissingAsk(false)}
         />
+      ) : (
+        open && (
+          <AiSkillMenu
+            rows={view.skills}
+            catalog={catalog}
+            inst={inst}
+            query={mode === "dollar" && tok ? tok.query : null}
+            onChoose={choose}
+          />
+        )
       )}
       <div className="cbar">
         <div className="aimeta">

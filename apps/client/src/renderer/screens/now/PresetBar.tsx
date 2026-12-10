@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useOutletContext } from "react-router";
 import type { Cube, Snapshot, Usage } from "@cubespace/protocol";
 import type { PresetDrag } from "../../hooks/usePresetDrag";
@@ -18,11 +18,13 @@ export function PresetBar({
   s,
   drag,
   target,
+  head,
   onClose,
 }: {
   s: Snapshot;
   drag: PresetDrag;
   target?: Cube;
+  head?: ReactNode; // 목록 위에 둘 것(홈의 프리셋 · 창 고르기)
   onClose: () => void;
 }) {
   const { api, toast } = useOutletContext<LayoutContext>();
@@ -178,6 +180,7 @@ export function PresetBar({
       }}
     >
       <div ref={ref} className="pscroll" data-target={target?.mac4}>
+        {head}
         <div
           className="psh"
           data-preset-list="rotation"

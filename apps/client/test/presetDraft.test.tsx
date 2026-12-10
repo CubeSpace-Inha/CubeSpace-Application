@@ -1418,3 +1418,37 @@ it("서버가 꺼져도 견본을 만들고 검토 전 연결을 안내한다", 
   expect(screen.getByText("서버에 연결해야 프리셋을 고치고 확정할 수 있어요")).toBeTruthy();
   expect((screen.getByRole("button", { name: "검토하기" }) as HTMLButtonElement).disabled).toBe(true);
 });
+
+it("검토 결과가 나오면 아래의 검토 결과로 가는 단추가 생기고 누르면 그 자리로 간 뒤 사라진다", async () => {
+  const go = vi.fn();
+  const was = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = go;
+  try {
+    await finished();
+    expect(screen.getByRole("region", { name: "검토 결과" })).toBeTruthy();
+    press("검토 결과 보기");
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(go.mock.contexts[0]).toBe(screen.getByRole("region", { name: "검토 결과" }));
+    // 한 번 본 결과에는 단추가 다시 나오지 않는다
+    expect(screen.queryByRole("button", { name: "검토 결과 보기" })).toBeNull();
+  } finally {
+    Element.prototype.scrollIntoView = was;
+  }
+});
+
+it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => {
+  const snap = structuredClone(FIXTURES.good!);
+  const u4 = snap.usages.find((u) => u.id === "u4")!;
+  const need = snap.skills.filter((k) => k.source === "list" && !k.installed && !k.state).map((k) => k.id);
+  expect(need.length).toBeGreaterThanOrEqual(2);
+  // 서로 다른 단계에 설치 필요 스킬을 둘 둔다
+  u4.stages[0]!.skills = [...u4.stages[0]!.skills, need[0]!];
+  u4.stages[1]!.skills = [...u4.stages[1]!.skills, need[1]!];
+  const fake = await renderPresets(snap, "/presets?open=u4");
+  const install = vi.spyOn(fake.api, "installSkill");
+  const want = [...new Set(u4.stages.flatMap((x) => x.skills))].filter((id) => need.includes(id));
+  press(`필요한 스킬 모두 설치 ${want.length}개`);
+  await settle();
+  expect(install.mock.calls.map(([id]) => id).sort()).toEqual([...want].sort());
+  expect(screen.queryByRole("button", { name: /필요한 스킬 모두 설치/ })).toBeNull();
+});

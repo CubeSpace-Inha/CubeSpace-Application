@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAD_CHECK, type PadCube } from "@cubespace/protocol";
+import { LETTER_ROWS, PAD_CHECK, type PadCube } from "@cubespace/protocol";
 import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
 import { computeLayout, createStore, emptySnapshot, relayout } from "../src/store";
@@ -46,8 +46,8 @@ describe("core", () => {
       autoStart: true,
       tray: true,
       usageLog: false,
-      padLed: 60,
-      cubeLed: 80,
+      padLed: 25,
+      cubeLed: 100,
       workDir: "",
     });
     expect(s.skills).toEqual([]);
@@ -376,7 +376,9 @@ describe("core", () => {
     expect(store.get().cubes).toHaveLength(0);
     p.emit("sync", { cubes: [near] });
     expect(store.get().cubes.map((c) => c.mac4)).toEqual([near.id]);
-    expect(p.sent.filter((e) => e.type === "find")).toEqual([{ type: "find", payload: { cubeId: near.id } }]);
+    expect(p.sent.filter((e) => e.type === "find")).toEqual([
+      { type: "find", payload: { cubeId: near.id, glyph: LETTER_ROWS.A } },
+    ]);
     await api.unregisterCube(0);
     p.emit("sync", { cubes: [near] });
     expect(store.get().cubes).toHaveLength(0);
@@ -620,9 +622,9 @@ describe("모드별 기억과 큐브 찾기", () => {
     expect(r.win.sent("applyLayout")).toHaveLength(count);
   });
 
-  it("큐브 찾기는 패드에 find를 보낸다", async () => {
+  it("큐브 찾기는 패드에 find를 보낸다(등록된 큐브는 이름 글자 도안을 싣는다)", async () => {
     await r.api.findCube(0);
-    expect(r.pad.sent("find")).toEqual([{ cubeId: A }]);
+    expect(r.pad.sent("find")).toEqual([{ cubeId: A, glyph: LETTER_ROWS.A }]);
   });
 
   it("그 큐브의 무선이 끊겨 있으면 찾기를 거절하고 패드에 보내지 않는다", async () => {
@@ -677,7 +679,10 @@ describe("장치 재검색과 식별", () => {
     p.emit("cube", { id: B, xy: [5, 5] });
     expect(store.get().discovered).toEqual([]);
     for (const id of [A, B, "잠듦", "저전압", "꺼짐"]) await expect(api.findDevice(id)).rejects.toThrow();
-    expect(p.sent.filter((m) => m.type === "find").map((m) => m.payload)).toEqual([{ cubeId: A }, { cubeId: B }]);
+    expect(p.sent.filter((m) => m.type === "find").map((m) => m.payload)).toEqual([
+      { cubeId: A, glyph: LETTER_ROWS.A }, // 등록된 큐브 A
+      { cubeId: B }, // 미등록
+    ]);
   });
 
   it("교체한 패드의 늦은 sync·종료가 현재 목록이나 찾기 대상을 바꾸지 않는다", async () => {

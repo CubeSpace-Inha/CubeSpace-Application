@@ -207,6 +207,22 @@ it("sortImageFiles는 이미지가 아닌 파일을 빼고 숫자를 크기대�
   ).toEqual(["1.gif", "2.png", "10.png"]);
 });
 
+it("sortImageFiles는 PNG · GIF · JPG · WebP이고 10 MB 이하인 파일만 받는다", () => {
+  const f = (name: string, type: string, size = 1) => ({ name, type, size });
+  expect(
+    sortImageFiles([
+      f("a.png", "image/png"),
+      f("b.jpg", "image/jpeg"),
+      f("c.webp", "image/webp"),
+      f("d.gif", "image/gif"),
+      f("e.svg", "image/svg+xml"),
+      f("f.bmp", "image/bmp"),
+      f("g.heic", "image/heic"),
+      f("big.gif", "image/gif", 10 * 1024 * 1024 + 1),
+    ]).map((x) => x.name),
+  ).toEqual(["a.png", "b.jpg", "c.webp", "d.gif"]);
+});
+
 it("importNote: 넣은 자리 · 뺀 장 · 못 읽은 파일", () => {
   const pic = blankPic();
   expect(importNote({ pic, first: 1, added: 3, cut: 0 }, 0)).toBe("이미지 3장을 2~4장에 넣었어요.");

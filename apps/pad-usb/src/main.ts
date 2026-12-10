@@ -9,6 +9,7 @@ import type { Out } from "./identity";
 import { out, parseLine } from "./lines";
 import { createEcho } from "./echo";
 import { createRunner } from "./runner";
+import { claimSingleInstance } from "./singleInstance";
 import { createPinger, createPortWatch, nextPort, type SessionEnd } from "./watch";
 
 const RETRY_MS = 1000;
@@ -63,9 +64,10 @@ function onCore(c: Conn) {
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
     else if (m.type === "padBright") runner.bright(m.payload.pct);
+    else if (m.type === "cubeBright") runner.cubeBright(m.payload.step);
     else if (m.type === "sensors") runner.sensors(m.payload.on);
     else if (m.type === "rescan") runner.rescan();
-    else if (m.type === "find") runner.find(m.payload.cubeId);
+    else if (m.type === "find") runner.find(m.payload.cubeId, m.payload.glyph);
     else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);
     else if (m.type === "pic") runner.pic(m.payload);
     else if (m.type === "picClear") runner.picClear(m.payload);
@@ -175,6 +177,11 @@ async function replay(path: string) {
 
 async function main() {
   if (replayPath) return replay(replayPath);
+  // pnpm dev가 pad를 같이 켜므로 이미 도는 pad가 있으면 조용히 물러난다
+  if (!(await claimSingleInstance())) {
+    console.log("pnpm pad가 이미 실행 중이라 이 프로그램은 끝냅니다");
+    process.exit(0);
+  }
   let last: string | null = null;
   let end: SessionEnd | null = null;
   for (;;) {

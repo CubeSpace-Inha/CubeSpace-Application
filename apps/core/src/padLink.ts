@@ -1,5 +1,7 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
+  LETTER_ROWS,
+  cubeBrightStep,
   PAD_CHECK,
   PAD_H,
   PAD_W,
@@ -25,7 +27,7 @@ import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
 import { createPicSync } from "./picSync";
-import { DIAL_QUIET_MS, dial, windowItems } from "./picker";
+import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
@@ -107,6 +109,7 @@ export function createPadLink(
   const sentLed = new Map<string, string>();
   let sentFrame = "";
   let sentBright: number | null = null; // 마지막으로 보낸 패드 LED 밝기(설정 prefs.padLed)
+  let sentCubeBright: number | null = null; // 마지막으로 보낸 큐브 윗면 밝기 단계(설정 prefs.cubeLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
   const pics = createPicSync(store);
 
@@ -150,6 +153,11 @@ export function createPadLink(
     if (pct !== sentBright) {
       sentBright = pct;
       padConn.send("padBright", { pct });
+    }
+    const step = cubeBrightStep(s.settings.prefs.cubeLed);
+    if (step !== sentCubeBright) {
+      sentCubeBright = step;
+      padConn.send("cubeBright", { step });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
     const msgs = pics.plan(s);
@@ -216,8 +224,11 @@ export function createPadLink(
         if (c.link !== linkWas) levels.delete(c.mac4);
         // 패드가 모르는 동안(무선 끊김)은 배터리 · 도크 · 충전의 마지막 값을 둔다
         if (p) {
-          c.battPct = p.battPct;
-          c.battLevel = battLevel(p.battPct);
+          // 모르는 값(null)은 지우지 않는다: pad-usb를 다시 켜면 큐브의 다음 B 줄(최대 60 s)까지 모두 null이다(#32)
+          if (p.battPct !== null) {
+            c.battPct = p.battPct;
+            c.battLevel = battLevel(p.battPct);
+          }
           c.docked = p.docked ?? false;
           c.charging = p.charging ?? false;
         }
@@ -344,9 +355,18 @@ export function createPadLink(
     if (!pr) find(p.id);
   }
 
+  // 고르기 목록의 창 줄에 싣는 창 자리(최소화 창은 화면에 없어 뺀다)
+  const rectOf: RectOf = (hwnd) => {
+    const g = side.geometry().get(hwnd);
+    return g && !g.minimized ? g.rect : undefined;
+  };
+
   function find(id: string): boolean {
     if (!padConn || store.get().pad.session !== "up" || !confirmed(known.get(id))) return false;
-    padConn.send("find", { cubeId: id });
+    // 등록된 큐브는 윗면에 자기 이름 글자를 깜빡여 앱의 A · B · C와 실물을 맞춰 보게 한다
+    const name = store.get().cubes.find((c) => c.mac4 === id)?.name;
+    const glyph = name && name in LETTER_ROWS ? [...LETTER_ROWS[name as keyof typeof LETTER_ROWS]] : undefined;
+    padConn.send("find", glyph ? { cubeId: id, glyph } : { cubeId: id });
     return true;
   }
 
@@ -363,6 +383,7 @@ export function createPadLink(
     sentError.clear();
     sentFrame = "";
     sentBright = null;
+    sentCubeBright = null;
     pics.reset();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     if (test.sensors) conn.send("sensors", { on: true });
@@ -444,7 +465,7 @@ export function createPadLink(
           }
           // 같은 단계의 되풀이는 그 큐브의 목록이 열려 있을 때만 받는다(취소됐거나 다른 큐브에 넘어간 목록을 다시 열지 않는다)
           if (level !== 0 && level === prev && !mine) break;
-          store.change((s) => dial(s, id, level, Date.now()));
+          store.change((s) => dial(s, id, level, Date.now(), rectOf));
           if (slot !== undefined && store.get().picker?.slot === slot) watchDial();
           break;
         }
@@ -496,6 +517,7 @@ export function createPadLink(
     sentError.clear();
     sentFrame = "";
     sentBright = null;
+    sentCubeBright = null;
     pics.reset();
     known.clear();
     pairedHere.clear();

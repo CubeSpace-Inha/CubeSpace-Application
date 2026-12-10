@@ -132,6 +132,8 @@ export const out = {
   error: (slot: number, on: boolean) => `error,${slot},${on ? 1 : 0}\n`,
   frame: (cells: string) => `W${cells}\n`,
   echo: (n: number) => `echo,${n}\n`, // 지연 측정: 패드가 P,<n>으로 바로 답한다
+  // 큐브 윗면 밝기 단계(펌웨어 pad_lines.h는 1 ~ 8만 받는다)
+  cbright: (slot: number, step: number) => `cbright,${slot},${Math.round(Math.min(8, Math.max(1, step)))}\n`,
   bright: (pct: number) => `bright,${Math.round(Math.min(100, Math.max(0, pct)))}\n`, // 패드 LED 밝기(%)
   picBegin: (slot: number, scene: number, len: number, crc: number) => `pic,${slot},${scene},${len},${hex(crc, 4)}\n`,
   picData: (slot: number, off: number, bytes: Uint8Array) =>

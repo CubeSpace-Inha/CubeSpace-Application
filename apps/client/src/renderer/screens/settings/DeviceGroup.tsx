@@ -2,7 +2,9 @@ import { useState } from "react";
 import { BATT_WARN, cubeView } from "../../model/devices";
 import { Row } from "./Row";
 import { PairBox } from "./PairBox";
+import { CUBE_BRIGHT_STEPS, cubeBrightPct, cubeBrightStep } from "@cubespace/protocol";
 import { Slider } from "./Slider";
+import { StepSlider } from "./StepSlider";
 import { DeviceSignal } from "./DeviceSignal";
 import type { GroupProps } from "./GroupProps";
 
@@ -29,11 +31,12 @@ export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
           onChange={(padLed) => void api.setPrefs({ padLed }).catch(fail)}
         />
       </Row>
-      <Row title="큐브 윗면 밝기">
-        <Slider
+      <Row title="큐브 윗면 밝기" desc="실제로 밝기가 달라지는 8단계예요. 8단계가 원래 밝기예요">
+        <StepSlider
           label="큐브 윗면 밝기"
-          value={p.cubeLed}
-          onChange={(cubeLed) => void api.setPrefs({ cubeLed }).catch(fail)}
+          steps={CUBE_BRIGHT_STEPS}
+          value={cubeBrightStep(p.cubeLed)}
+          onChange={(step) => void api.setPrefs({ cubeLed: cubeBrightPct(step) }).catch(fail)}
         />
       </Row>
       <Row title="배터리 경고 기준" desc="이보다 낮으면 충전하라고 알려요" value={`${BATT_WARN}%`} />

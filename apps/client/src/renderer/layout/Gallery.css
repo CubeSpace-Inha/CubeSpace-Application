@@ -1,12 +1,4 @@
-.gallery-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline: calc(var(--page-inset) - 12px);
-}
-.gallery-add,
-.gallery-foot button {
+.gallery-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -16,9 +8,6 @@
   border-radius: 10px;
   font-weight: 650;
   white-space: nowrap;
-}
-.gallery-foot button:hover {
-  background: var(--sunk);
 }
 .gallery-add {
   place-self: end;
@@ -32,8 +21,7 @@
 .gallery-add:focus-visible {
   outline-color: var(--violet-ink);
 }
-.gallery-add svg,
-.gallery-foot svg {
+.gallery-add svg {
   width: 19px;
   height: 19px;
   fill: none;
@@ -259,33 +247,6 @@
 .gallery-device.upper .device-preview {
   inset: auto 0 calc(100% + 4px);
 }
-.gallery-foot {
-  min-height: 44px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 12px;
-}
-.gallery-foot button {
-  min-height: 36px;
-}
-.connection-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-.connection-indicator i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--ok-l);
-}
-.connection-indicator i:first-child {
-  width: 15px;
-  margin-inline-end: 3px;
-}
-.connection-indicator i.off {
-  background: var(--line2);
-}
 .gallery-app .pop {
   max-width: calc(100% - 24px);
   max-height: calc(100% - 24px);
@@ -315,7 +276,7 @@
 .app.current-shell {
   --page-inset: clamp(16px, 3cqi, 40px);
   --pane-inset: clamp(16px, 2cqi, 24px);
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .current-shell > .view {
   grid-row: 2;
@@ -351,12 +312,6 @@
   .current-shell > .view .ledEd[data-layout="screen"] .ledStage {
     width: 100%;
   }
-}
-.current-shell > .gallery-foot {
-  grid-row: 3;
-  position: relative;
-  z-index: 2;
-  background: var(--bg);
 }
 .current-gallery {
   display: flex;
@@ -398,6 +353,7 @@
 .current-nav .verdict {
   min-width: 0;
   margin-inline-end: auto;
+  translate: 0 8px; /* 풀이 줄이 붙은 판정 글이 오른쪽 단추보다 위로 떠 보여 조금 내린다. 레이아웃은 그대로 */
 }
 .status-gif {
   display: inline-block;
@@ -485,6 +441,28 @@
 }
 .current-gallery .is-collapsed .preset-shell {
   padding-inline: 8px;
+}
+/* 두 칸일 때 오른쪽 바는 화면 높이를 늘리지 않는다: 바 높이는 왼쪽 칸이 정하고, 목록(.pscroll)이 그 안에서 굴린다.
+   (목록 높이를 100vh 어림값으로 막으면 긴 창 목록에서 화면 전체 스크롤이 한 겹 더 생겼다) */
+@container app (min-width: 951px) {
+  .current-gallery .preset-shell {
+    contain: size;
+    display: flex;
+    flex-direction: column;
+  }
+  .current-gallery .gallery-layout:not(.is-collapsed) #home-presets {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+  .current-gallery .gallery-layout:not(.is-collapsed) .preset-shell .pside {
+    flex: 1;
+    min-height: 0;
+  }
+  .current-gallery .preset-shell .pscroll {
+    max-height: none;
+  }
 }
 .current-nav {
   --nav-item-size: 32px;

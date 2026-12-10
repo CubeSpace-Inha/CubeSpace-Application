@@ -26,7 +26,14 @@ import {
   removeColor,
   setColor,
 } from "../model/picEdit";
-import { importNote, insertConverted, type ImportPrefs, DEFAULT_PREFS, sortImageFiles } from "../model/imageToPic";
+import {
+  importNote,
+  insertConverted,
+  type ImportPrefs,
+  DEFAULT_PREFS,
+  sortImageFiles,
+  IMAGE_LIMIT_NOTE,
+} from "../model/imageToPic";
 import { ImageImport } from "./ImageImport";
 export type EditorMemo = { onion: boolean; recent: string[]; importPrefs: ImportPrefs };
 export const DEFAULT_MEMO: EditorMemo = { onion: false, recent: [], importPrefs: DEFAULT_PREFS };
@@ -371,6 +378,7 @@ export function LedEditor({
     if (readOnly) return;
     const dropped = sortImageFiles(Array.from(e.dataTransfer.files));
     if (dropped.length) openImport(dropped);
+    else if (e.dataTransfer.files.length) setSt((s) => ({ ...s, note: IMAGE_LIMIT_NOTE }));
   };
 
   const setOnion = (on: boolean) => setMemo({ ...memo, onion: on });

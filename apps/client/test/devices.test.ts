@@ -100,8 +100,8 @@ it("충전이 멈춘 큐브가 여럿이면 와로 잇는다", () => {
   expect(verdict(s).body).toBe("큐브 D와 E가 도크에 있는데 충전되지 않아요. 도크 어댑터를 확인해 주세요.");
 });
 
-it("등록한 큐브가 없으면 등록 단추를 단다", () => {
-  expect(verdict(FIXTURES.empty!).action).toBe("register");
+it("등록한 큐브가 없어도 단추는 달지 않는다(#46)", () => {
+  expect(verdict(FIXTURES.empty!).action).toBeUndefined();
   expect(verdict(FIXTURES.good!).action).toBeUndefined();
 });
 

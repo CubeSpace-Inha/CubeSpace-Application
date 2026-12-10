@@ -38,6 +38,9 @@ vi.mock("electron", () => ({
     show() {
       this.calls.push(["reopen"]);
     }
+    focus() {
+      this.calls.push(["focus"]);
+    }
     destroy() {
       this.destroyed = true;
       this.calls.push(["destroy"]);
@@ -273,4 +276,27 @@ test("밖에서 없어진 창은 다시 쓰지 않고 다음 update에 새로 �
   a.update(OK);
   expect(made).toHaveLength(2);
   expect(made[1]!.calls.map((c) => c[0])).toEqual(["setBounds", "show"]);
+});
+
+test("open은 숨긴 창을 다시 보이고, 떠 있는 창은 앞으로 가져와 초점을 준다", () => {
+  const hidden = vi.fn();
+  const a = createAiWindows(vi.fn(), hidden);
+  a.update(OK);
+  made[0]!.webContents.ipc.emit("ai-window:hide");
+  expect(a.open(1)).toBe(true);
+  expect(made[0]!.calls.slice(-2)).toEqual([["reopen"], ["focus"]]);
+  expect(hidden).toHaveBeenLastCalledWith([]);
+  made[0]!.calls.length = 0;
+  expect(a.open(1)).toBe(true); // 이미 떠 있다
+  expect(made[0]!.calls).toEqual([["reopen"], ["focus"]]);
+  expect(made).toHaveLength(1);
+});
+
+test("open은 창이 없는 슬롯(AI 모드가 아니거나 패드 밖)이면 아무것도 열지 않고 false", () => {
+  const a = createAiWindows(vi.fn(), vi.fn());
+  a.update(OK);
+  expect(a.open(0)).toBe(false);
+  expect(a.open(1)).toBe(true);
+  a.clear();
+  expect(a.open(1)).toBe(false);
 });

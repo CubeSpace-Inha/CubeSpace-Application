@@ -448,6 +448,26 @@ describe("runner와 장면 0", () => {
     expect(padLines(outs)).toEqual([]);
   });
 
+  it("큐브 윗면 밝기는 연결된 큐브에 보내고, 큐브가 다시 붙거나 패드가 다시 켜지면 또 보낸다", () => {
+    const { r, outs } = live();
+    const cb = () => padLines(outs).filter((l) => l.startsWith("cbright,"));
+    r.cubeBright(3);
+    expect(cb()).toEqual(["cbright,1,3\n"]);
+    outs.length = 0;
+    r.line(3000, C);
+    expect(cb()).toEqual(["cbright,1,3\n"]);
+    outs.length = 0;
+    r.line(4000, H);
+    expect(cb()).toEqual(["cbright,1,3\n"]);
+  });
+
+  it("찾기에 도안이 오면 켬 도안 대신 그 도안(큐브 이름 글자)을 흰색으로 깜빡인다", () => {
+    const { r, outs } = live();
+    const glyph = ["........", "..####..", ".##..##.", ".##..##.", ".######.", ".##..##.", ".##..##.", "........"];
+    r.find(A, glyph);
+    expect(leds(outs)).toEqual([ledLine(1, { cubeId: A, glyph, color: "#FFFFFF", blink: true }, 0)]);
+  });
+
   // 방향 바뀜은 위 rotatePic 시험의 turn(180) 뒤 reshow에서 본다
   it("G 0 뒤 찾기가 끝나거나 C up · 패드 재시작 · 방향 바뀜으로 led를 다시 낼 때는 장면 0을 다시 올린다", () => {
     const { r, outs } = live();

@@ -105,6 +105,22 @@ export function Sheet({
   const range = !single && src.stages.some((x) => x.key === scope) ? scope : "all";
   useArrive(root, ".chipx, .task", `${preset?.id ?? "draft"}:${si}`);
 
+  // 검토 결과는 시트 맨 아래에 나온다. 새 결과를 한 번 보기 전까지 아래에 그리로 가는 단추를 띄운다.
+  // 한 번 보면(화면에 들어오거나 단추를 누르면) 그 결과에는 다시 띄우지 않고, 새로 검토하면 다시 띄운다
+  const reviewBox = useRef<HTMLElement>(null);
+  const loadBox = useRef<HTMLDivElement>(null);
+  const review = draft?.review;
+  const [seenReview, setSeenReview] = useState<typeof review>();
+  useEffect(() => {
+    const el = reviewBox.current;
+    if (!review || !el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) setSeenReview(review);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [review]);
+
   // 큐브에 담기: 새 초안은 초안에 적어 두었다가 저장 직후 담고, 저장한 프리셋(고치는 중인 초안 포함)은 그 프리셋에 바로 넣고 뺀다
   const fresh = !!d && !d.editId;
   const live = preset ?? s.usages.find((x) => x.id === d?.editId);
@@ -168,6 +184,21 @@ export function Sheet({
         setSavingLed(false);
       });
   };
+  // 과정 전체에서 아직 받지 않은 스킬(사용 안 함 · 숨김 · 철회는 뺀다). 과정 제목 옆 단추로 차례로 모두 받는다
+  const blocked = s.settings.prefs.blockedSkills;
+  const needInstall = [...new Set(src.stages.flatMap((x) => x.skills))].flatMap((id) => {
+    const k = s.skills.find((x) => x.id === id);
+    return k && !k.installed && !k.state && !blocked.includes(id) ? [k] : [];
+  });
+  const [installingAll, setInstallingAll] = useState(false);
+  const installAll = async () => {
+    setInstallingAll(true);
+    const failed: string[] = [];
+    for (const k of needInstall) await api.installSkill(k.id).catch(() => failed.push(k.name));
+    setInstallingAll(false);
+    if (failed.length) toast(`${failed.join(", ")} 스킬을 받지 못했어요`);
+    else toast(`스킬 ${needInstall.length}개를 받았어요`);
+  };
   const del = () => {
     if (!preset) return;
     if (!armed) return setArmed(true);
@@ -229,7 +260,17 @@ export function Sheet({
                 {isUsed(s, preset.id) ? "보관함으로 이동" : "큐브 전환 목록에 추가"}
               </button>
             )}
-            {frameLabel(s.frames, src.frame)}
+            {!busy && (
+              <button
+                type="button"
+                className="btn sm ghost"
+                aria-label="큐브에 담기로 가기"
+                onClick={() => loadBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" })}
+              >
+                큐브에 담기 ↓
+              </button>
+            )}
+            <span>{frameLabel(s.frames, src.frame)}</span>
             {preset && (
               <span>
                 {preset.version}판, {day(preset.savedAt)} 저장
@@ -291,43 +332,6 @@ export function Sheet({
             : undefined
         }
       />
-      {draft?.review && (
-        <section className="presetReview" aria-label="검토 결과" aria-live="polite">
-          <h4>검토 결과</h4>
-          {draft.review.token && (
-            <p className="reviewReady">
-              <LedIcon name="check" />
-              현재 초안을 확정할 수 있어요.
-            </p>
-          )}
-          {draft.review.errors.length > 0 && (
-            <div>
-              <h5 className="reviewIssues">
-                <LedIcon name="alert" />
-                수정할 사항
-              </h5>
-              <ul>
-                {draft.review.errors.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {draft.review.suggestions.length > 0 && (
-            <div>
-              <h5>개선 제안</h5>
-              <ul>
-                {draft.review.suggestions.map((line, i) => (
-                  <li key={i}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {draft.review.writes.length > 0 && (
-            <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
-          )}
-        </section>
-      )}
       {released.length > 0 && (
         <p className="note" aria-live="polite">
           확정하면 {released.map((c) => `큐브 ${c.name}`).join(", ")}에서 삭제한 단계의 배정이 풀려요.
@@ -390,6 +394,18 @@ export function Sheet({
               <LedIcon name="plus" size={13} /> 단계 추가
             </button>
           )}
+          {needInstall.length > 0 && (
+            <button
+              type="button"
+              className="addb stageAdd"
+              aria-label={`필요한 스킬 모두 설치 ${needInstall.length}개`}
+              title={needInstall.map((k) => k.name).join(", ")}
+              disabled={busy || locked || installingAll}
+              onClick={() => void installAll()}
+            >
+              {installingAll ? "스킬 받는 중" : `필요한 스킬 모두 설치 (${needInstall.length})`}
+            </button>
+          )}
         </div>
         <StagePipe stages={src.stages} index={si} built={built} onPick={onStage} />
         {st && (
@@ -413,8 +429,9 @@ export function Sheet({
           />
         )}
       </div>
+      {/* 흐름: 용도 → 작업 설정 → 일하는 태도 → 과정 → 큐브에 담기. 이름 줄의 단추로 바로 내려올 수 있다 */}
       {!busy && (
-        <div className="blk">
+        <div ref={loadBox} className="blk" aria-label="큐브에 담기" role="group">
           <h4>큐브에 담기</h4>
           {!single && (
             <div className="scope">
@@ -435,14 +452,66 @@ export function Sheet({
               ? "새 단계는 프리셋을 확정한 뒤 큐브에 담을 수 있어요."
               : "다른 프리셋이 담긴 큐브를 누르면 이 프리셋으로 교체해요."}
           </p>
-          {preset && (
-            <div className="acts">
-              <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
-                {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
-              </button>
+        </div>
+      )}
+      {!busy && preset && (
+        <div className="blk acts">
+          <button type="button" className={armed ? "btn sm ghost danger" : "btn sm ghost"} onClick={del}>
+            {armed ? "한 번 더 누르면 지워요" : "프리셋 지우기"}
+          </button>
+        </div>
+      )}
+      {draft?.review && (
+        <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
+          <h4>검토 결과</h4>
+          {draft.review.token && (
+            <p className="reviewReady">
+              <LedIcon name="check" />
+              현재 초안을 확정할 수 있어요.
+            </p>
+          )}
+          {draft.review.errors.length > 0 && (
+            <div>
+              <h5 className="reviewIssues">
+                <LedIcon name="alert" />
+                수정할 사항
+              </h5>
+              <ul>
+                {draft.review.errors.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
             </div>
           )}
-        </div>
+          {draft.review.suggestions.length > 0 && (
+            <div>
+              <h5>개선 제안</h5>
+              <ul>
+                {draft.review.suggestions.map((line, i) => (
+                  <li key={i}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {draft.review.writes.length > 0 && (
+            <p className="reviewWrites">새로 파일을 쓸 수 있는 단계 · {draft.review.writes.join(", ")}</p>
+          )}
+        </section>
+      )}
+      {review && seenReview !== review && (
+        <button
+          type="button"
+          className="btn sm reviewJump"
+          onClick={() => {
+            setSeenReview(review);
+            reviewBox.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+          }}
+        >
+          검토 결과 보기
+          <svg className="ic" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M6 13l6 6 6-6" />
+          </svg>
+        </button>
       )}
     </aside>
   );

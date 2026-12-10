@@ -8,11 +8,14 @@ import { faceOf, heldPreset, heldWindow } from "../src/renderer/model/held";
 const s = FIXTURES.good!;
 const cube = (n: string, x: Snapshot = s): Cube => x.cubes.find((c) => c.name === n)!;
 
-it("맡은 창은 제목과 앱 이름이고 제목이 없으면 앱 이름이다", () => {
+it("맡은 창은 제목과 앱 이름이고, 제목이 없거나 앱 이름과 같으면 이름 하나만이다", () => {
   expect(heldWindow(s, cube("A"))).toMatchObject({ title: "cube-space", sub: "VS Code", icon: "VS Code" });
   const t = structuredClone(s);
   t.windows.find((w) => w.id === "w1")!.title = "";
-  expect(heldWindow(t, cube("A", t))).toMatchObject({ title: "VS Code", sub: "VS Code" });
+  expect(heldWindow(t, cube("A", t))).toMatchObject({ title: "VS Code", sub: "" });
+  // 제목과 앱 이름이 같으면(대소문자 · 공백 무시) 앱 이름 줄은 빈다
+  t.windows.find((w) => w.id === "w1")!.title = " vs code ";
+  expect(heldWindow(t, cube("A", t))).toMatchObject({ title: "vs code", sub: "" });
   expect(heldWindow(s, cube("B"))).toBeNull();
 });
 
