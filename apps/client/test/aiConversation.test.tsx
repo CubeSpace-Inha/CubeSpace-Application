@@ -239,6 +239,74 @@ it("지금 작업이 기록의 같은 작업보다 앞선다", () => {
   expect(turns(null, ai, "B")).toHaveLength(1);
 });
 
+it("다시 연 기록의 답은 잘린 과정 글이 아니라 저장된 마지막 단계 결과 전문이다", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  const saved = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  onTestFinished(() => {
+    if (saved) Object.defineProperty(navigator, "clipboard", saved);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  });
+  const full = `${"가".repeat(4000)}끝 여섯 글자`;
+  const base = {
+    conversation: "r1",
+    slot: 1,
+    cube: "B",
+    mac4: "0000",
+    started: 1000,
+    name: "프리셋",
+    attachmentNames: [],
+    questions: [],
+  } as const;
+  const long = {
+    ...base,
+    id: "r1",
+    task: "긴 답 요청",
+    at: 0,
+    phase: "done",
+    stages: [{ title: "기획", result: full }],
+    flow: [{ id: "e1", kind: "end", text: full.slice(0, 4000) }],
+  } satisfies AiHistoryRecord;
+  const failed = {
+    ...base,
+    id: "r2",
+    task: "둘째 단계에서 실패한 요청",
+    at: 1,
+    phase: "fail",
+    stages: [
+      { title: "기획", result: "기획 답" },
+      { title: "구현", partial: "구현 중간 말" },
+    ],
+    flow: [
+      { id: "e2", kind: "end", text: "기획 답" },
+      { id: "s2", kind: "say", text: "구현 중간 말" },
+    ],
+  } satisfies AiHistoryRecord;
+  const silent = {
+    ...failed,
+    id: "r3",
+    stages: [{ title: "기획", result: "기획 답" }, { title: "구현" }],
+    flow: [{ id: "e3", kind: "end", text: "기획 답" }],
+  } satisfies AiHistoryRecord;
+  const [a, b, c] = turns({ id: "r1", runs: [long, failed, silent] }, undefined);
+  expect(a!.answer).toBe(full);
+  expect(a!.flow).toEqual([]);
+  expect(b!.answer).toBe("구현 중간 말");
+  expect(b!.flow.map((f) => f.id)).toEqual(["e2"]);
+  expect(c!.answer).toBeUndefined(); // 앞 단계 답을 작업 전체의 답으로 올리지 않는다
+
+  const fake = fresh();
+  const id = await done(fake, "긴 답 요청", full.slice(0, 4000));
+  vi.spyOn(fake.api, "getAiConversation").mockResolvedValue({
+    id,
+    runs: [{ ...(await fake.api.getAiConversation(id)).runs[0]!, stages: [{ title: "기획", result: full }] }],
+  });
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await screen.findByText(full);
+  fireEvent.click(screen.getByRole("button", { name: "답 복사" }));
+  expect(writeText).toHaveBeenCalledWith(full);
+});
+
 it("차례 메타에 프리셋 · 범위 · 시각을 보인다(지금 작업은 기록이 오기 전에도)", async () => {
   const fake = fresh();
   const id = await done(fake, "범위를 볼 요청", "답");

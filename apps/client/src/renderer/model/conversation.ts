@@ -30,25 +30,32 @@ export type Turn = {
 
 const working = (phase: Turn["phase"]) => phase === "run" || phase === "ask";
 
-// 답 = 마지막 끝 줄 → 마지막 말 → 마지막 단계 결과 → 중간 응답. 끝난 작업만 답이 있다
+// 답 = 작업이 멈춘 단계(at)의 저장된 결과 · 중간 응답(과정 글은 화면용으로 잘려 있다). 끝난 작업만 답이 있다.
+// 기록의 과정은 여러 단계에 걸쳐 쌓이므로 앞 단계의 끝 줄을 답으로 올리지 않는다.
+// 지금 작업의 과정은 지금 단계 줄만 있어 저장된 결과가 아직 없으면 과정에서 찾는다(live)
 function split(
   flow: AiFlow[],
   stages: Turn["stages"],
   phase: Turn["phase"],
+  at: number,
+  live: boolean,
 ): { flow: AiFlow[]; answer?: string; skip?: number } {
   if (working(phase)) return { flow };
-  const row = flow.findLast((f) => f.kind === "end") ?? flow.findLast((f) => f.kind === "say");
-  if (row && (row.kind === "end" || row.kind === "say"))
-    return { flow: flow.filter((f) => f !== row), answer: row.text };
-  const i = stages.findLastIndex((s) => (s.result ?? s.partial) !== undefined);
-  if (i < 0) return { flow };
-  return { flow, answer: stages[i]!.result ?? stages[i]!.partial, skip: i };
+  const last = flow.findLast((f) => f.kind === "end" || f.kind === "say");
+  const stored = stages[at] && (stages[at].result ?? stages[at].partial);
+  if (stored !== undefined) {
+    // 그 답을 보인 과정 줄(잘렸을 수 있다)은 과정 목록에서 뺀다
+    const row = last && (last.kind === "end" || last.kind === "say") && stored.startsWith(last.text) ? last : null;
+    return { flow: flow.filter((f) => f !== row), answer: stored, skip: at };
+  }
+  if (!live || !last || (last.kind !== "end" && last.kind !== "say")) return { flow };
+  return { flow: flow.filter((f) => f !== last), answer: last.text };
 }
 
 function fromRecord(r: AiHistoryRecord): Turn {
   // 과정 기록(flow)이 없는 옛 기록은 단계 결과 · 중간 응답을 과정 줄로 바꿔 같은 자리에 보인다
   const old = !r.flow;
-  const { flow, answer, skip } = split(r.flow ?? [], r.stages, r.phase);
+  const { flow, answer, skip } = split(r.flow ?? [], r.stages, r.phase, r.at, false);
   const rows: AiFlow[] = old
     ? r.stages.flatMap((s, i): AiFlow[] =>
         i === skip || (s.result ?? s.partial) === undefined
@@ -81,7 +88,7 @@ export function turns(conv: AiConversation | null, ai: AiRun | undefined, cube =
   const list = (conv?.runs ?? []).map(fromRecord);
   if (!ai) return list;
   const old = list.find((t) => t.id === ai.id);
-  const { flow, answer } = split(ai.flow, old?.stages ?? [], ai.phase);
+  const { flow, answer } = split(ai.flow, old?.stages ?? [], ai.phase, ai.at, true);
   const now: Turn = {
     id: ai.id ?? "now",
     task: ai.task,
