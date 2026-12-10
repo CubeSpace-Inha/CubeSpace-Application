@@ -57,7 +57,7 @@ AI 실행창은 창 크기에 관계없이 입력과 현재 작업을 한 열에
 
 GitHub 원문만으로는 스킬이 무엇인지 알기 어렵다는 피드백에 따라, 아카이브 스킬마다 '하는 일'과 '언제 쓰나'를 한국어 한 줄씩 보여 준다. 목표는 카드와 상세 창을 한 번 보고 고를 수 있게 하는 것이다.
 
-- 범위: 앱 아카이브 목록 18개(`apps/core/src/skills/list.json` 16개, `apps/server/library/archive-releases.json` 2개)와 DB 대표 205개(`docs/skill-archive-selection.json`). 18개 중 12개는 205개와 겹친다.
+- 범위: 앱 아카이브 목록 18개(`apps/core/src/skills/list.json` 16개, `apps/server/library/archive-releases.json` 2개)와 DB 대표 205개(`docs/skill-archive-selection.json`). 18개 중 11개는 205개와 겹친다.
 - 하는 일은 기존 `purpose`를 쓴다. 언제 쓰나는 새 `when` 항목으로, 각 `SKILL.md` 원문을 읽고 "~할 때" 형태로 직접 쓴다. 실행 중 AI 요약은 쓰지 않는다(비용 · 대기 · 문장 흔들림).
 - 상세 창은 하는 일 / 언제 쓰나 / 요청 예시 순으로 보인다. `desc`에 든 보안 검사 판정문은 사용자에게 보이지 않는다. 카드에는 지금처럼 하는 일 한 줄만 둔다.
 - `when`은 `LibSkill` · `Skill` 선택 항목이고, 서버 라이브러리 검증의 문자열 항목 목록에 더해 `GET /library`로도 전달된다.

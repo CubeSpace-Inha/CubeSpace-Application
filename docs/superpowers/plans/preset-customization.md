@@ -48,7 +48,7 @@
 공통 제약
 
 - `when`은 한국어 한 줄(줄바꿈 없음), 50자 이내, 받침 뒤 공백 + "때"로 끝난다("회의를 마치고 공지를 쓸 때"). 형식 검사는 두 데이터셋에 같은 함수 `checkWhen(s: string): boolean`(`apps/server/test/helpers.ts`)으로 한다: 줄바꿈 없음, 1~50자, 한글 포함, `/[가-힣] 때$/`, "때"가 끝 한 번만. 각 스킬의 고정 커밋 `SKILL.md` 원문을 읽고 쓴다(205개 원문 주소는 `docs/skill-archive-selection.json`의 `source.url`). 원문에 없는 기능을 지어내지 않는다.
-- 18개와 205개가 겹치는 12개는 두 곳의 `when`이 같다.
+- 18개와 205개가 겹치는 11개는 두 곳의 `when`이 같다.
 - 보안 판정문(`desc`)은 목록 스킬 상세에 보이지 않는다. 내 PC 스킬은 지금처럼 `desc`를 보인다.
 - 운영 DB에 쓰는 명령은 실행하지 않는다. `migrate`는 배포 때 창업자가 실행한다.
 
@@ -83,7 +83,7 @@
    - 커밋: `feat: 스킬 상세에 하는 일과 언제 쓰나 표시`
 
 4. **대표 205개의 `when` 작성** (sonnet 서브에이전트 4개가 약 50개씩 나눠 쓰기, 읽기 전용 + 할당 파일만 쓰기)
-   - 파일: `docs/skill-archive-selection.json`의 `skills[*]`에 `when`. 원문은 `source.url`의 고정 커밋 파일(raw.githubusercontent.com)을 읽는다. 겹치는 12개는 작업 2의 값을 그대로 쓴다.
+   - 파일: `docs/skill-archive-selection.json`의 `skills[*]`에 `when`. 원문은 `source.url`의 고정 커밋 파일(raw.githubusercontent.com)을 읽는다. 겹치는 11개는 작업 2의 값을 그대로 쓴다.
    - 시험: `apps/server/test/skillWhen.test.ts`(새 파일) "대표 205개 모두 when이 있다" — 205개 모두 `checkWhen(when)`이 참, 겹치는 id는 `list.json` · `archive-releases.json`과 같다.
    - 검수: 무작위 20개를 원문과 대조해 표로 남기고 창업자에게 보인다.
    - 확인: `pnpm --filter @cubespace/server exec vitest run test/skillWhen.test.ts`

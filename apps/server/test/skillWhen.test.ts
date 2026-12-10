@@ -14,8 +14,13 @@ it("대표 205개 모두 when이 있다", () => {
     ...(read("../../core/src/skills/list.json") as LibSkill[]),
     ...(readLibraryFile("archive-releases.json") as LibSkill[]),
   ];
+  let overlap = 0;
   for (const o of others) {
     const s = skills.find((x) => x.id === o.id);
-    if (s) expect(s.when, o.id).toEqual(o.when);
+    if (!s) continue;
+    overlap++;
+    expect(s.when, o.id).toEqual(o.when);
   }
+  // 겹치는 수가 몰래 바뀌면 문서(스펙 · 계획)의 11개도 같이 고친다
+  expect(overlap).toBe(11);
 });
