@@ -41,6 +41,35 @@ function valid(r: unknown, id: string): r is AiHistoryRecord {
   );
 }
 
+const verbs = new Set(["list", "read", "search", "run", "edit"]);
+const changeKinds = new Set(["add", "update", "delete", null]);
+const validFiles = (v: unknown) =>
+  Array.isArray(v) && v.every((f: unknown) => object(f) && text(f.path) && changeKinds.has(f.kind as string | null));
+function validRow(f: unknown) {
+  if (!object(f) || !text(f.id)) return false;
+  if (f.kind === "say" || f.kind === "end") return text(f.text);
+  if (f.kind === "skill") return text(f.skill) && (f.by === "self" || f.by === "user") && typeof f.busy === "boolean";
+  return (
+    f.kind === "act" &&
+    text(f.text) &&
+    verbs.has(f.verb as string) &&
+    typeof f.busy === "boolean" &&
+    (f.changes === undefined || validFiles(f.changes))
+  );
+}
+// 새 필드는 모양이 틀리면 그 필드만 버린다. 대화 번호가 없는 옛 기록은 작업 하나짜리 대화로 본다
+function tidy(r: AiHistoryRecord) {
+  const raw = r as unknown as Record<string, unknown>;
+  if (!text(raw.conversation) || !raw.conversation) r.conversation = r.id;
+  if (!optionalText(raw.workDir)) delete r.workDir;
+  if (!optionalText(raw.range)) delete r.range;
+  if (raw.flow !== undefined && !(Array.isArray(raw.flow) && raw.flow.every(validRow))) delete r.flow;
+  if (raw.files !== undefined && !validFiles(raw.files)) delete r.files;
+  if (raw.ended !== undefined && !(typeof raw.ended === "number" && Number.isFinite(raw.ended))) delete r.ended;
+  if (raw.suggestions !== undefined && !(Array.isArray(raw.suggestions) && raw.suggestions.every(text)))
+    delete r.suggestions;
+}
+
 // 한 실행의 변경만 임시 파일에 완성한 뒤 교체한다. 다른 core가 물러난 뒤에만 복구한다.
 export function openAiArchive(dataDir: string) {
   const dir = join(dataDir, "ai-history");
@@ -56,10 +85,17 @@ export function openAiArchive(dataDir: string) {
     if (!lstatSync(file).isFile()) throw new Error("작업 기록 파일을 읽을 수 없어요.");
     const record: unknown = JSON.parse(readFileSync(file, "utf8"));
     if (!valid(record, id)) throw new Error("작업 기록 형식을 읽을 수 없어요.");
+    tidy(record);
     return record;
   };
   const archive = createRunArchive({
     read,
+    // ai-history/<id>.json만 지운다. 폴더가 없거나 폴더가 아니면 디스크에 남은 것이 없다
+    remove(id) {
+      if (!/^[a-f0-9-]{36}$/.test(id)) throw new Error("작업 기록 번호를 확인해 주세요.");
+      if (lstatSync(dir, { throwIfNoEntry: false })?.isDirectory()) rmSync(join(dir, id + ".json"), { force: true });
+      unsaved.delete(id);
+    },
     write(record) {
       let tmp: string | undefined;
       try {

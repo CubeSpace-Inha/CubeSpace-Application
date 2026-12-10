@@ -1,5 +1,6 @@
 import { aiCell, isAiCell, stageAccess, type Snapshot } from "@cubespace/protocol";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
 const scn = (name: string) => FIXTURES[name]!;
@@ -16,6 +17,8 @@ test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · 
     "aiRun",
     "aiDone",
     "aiFail",
+    "aiConv",
+    "aiQueue",
     "empty",
     "pair",
     "three",
@@ -131,7 +134,20 @@ test("상황 견본은 good에서 그 상황만 다르다", () => {
   expect(scn("three").cubes.map((c) => c.name)).toEqual(["A", "B", "C"]);
   expect(scn("pair").cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D"]);
   expect(scn("pair").discovered).toHaveLength(2);
-  for (const name of ["lift", "lost", "usb", "pwr", "ask", "aiRun", "aiDone", "aiFail", "empty", "three"])
+  for (const name of [
+    "lift",
+    "lost",
+    "usb",
+    "pwr",
+    "ask",
+    "aiRun",
+    "aiDone",
+    "aiFail",
+    "aiConv",
+    "aiQueue",
+    "empty",
+    "three",
+  ])
     expect(scn(name).picker).toBeNull();
 });
 
@@ -192,4 +208,61 @@ test("picker는 good에 큐브 A의 창 고르기 목록이 열린 것이다", (
   expect(p).toMatchObject({ slot: 0, kind: "window", index: 0 });
   expect(p.items.map((i) => i.id)).toEqual(["w1", "w4", "w5", "w6", "w7", "none"]);
   expect(p.items[0]).toEqual({ id: "w1", title: "cube-space", sub: "VS Code", app: "VS Code" });
+});
+
+test("aiConv는 작업 둘로 끝난 대화에 추천이 붙고 기록 7개가 오늘 · 어제로 나뉜다", async () => {
+  const s = scn("aiConv");
+  const b = cube(s, "B");
+  expect(b.ai).toMatchObject({
+    phase: "done",
+    conversation: "c-main",
+    suggestions: ["테스트 더 쓰기", "바뀐 파일 검토하기"],
+  });
+  expect(b.conversation).toBe("c-main");
+  expect(b.queue).toBeUndefined();
+  const { api } = createFakeApi(s);
+  const { items } = await api.listAiConversations("", 0);
+  expect(items).toHaveLength(7);
+  expect(items.find((x) => x.id === "c-main")).toMatchObject({ runs: 2, phase: "done" });
+  expect((await api.getAiConversation("c-main")).runs).toHaveLength(2);
+  const day = (t: number) =>
+    Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86_400_000);
+  expect(items.map((x) => day(x.updated))).toEqual([0, 0, 0, 1, 1, 1, 1]);
+});
+
+test("자정 바로 뒤에도 오늘 견본 기록은 지금보다 늦지 않고 오늘 안에 있다", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 0, 2, 0, 0, 30));
+  vi.resetModules();
+  try {
+    const f = await import("../src/renderer/dev/fixtures");
+    const now = Date.now();
+    const start = new Date(now).setHours(0, 0, 0, 0);
+    const today = ["h1", "h2", "run-1"];
+    let seen = 0;
+    for (const s of Object.values(f.FIXTURES))
+      for (const r of f.AI_HISTORY.get(s) ?? []) {
+        expect(r.started, r.id).toBeLessThanOrEqual(now);
+        if (today.includes(r.id)) {
+          expect(r.started, r.id).toBeGreaterThanOrEqual(start);
+          seen++;
+        }
+      }
+    expect(seen).toBeGreaterThan(0);
+  } finally {
+    vi.useRealTimers();
+    vi.resetModules();
+  }
+});
+
+test("aiQueue는 같은 대화가 일하는 중이고 대기열이 한 줄이다", async () => {
+  const s = scn("aiQueue");
+  const b = cube(s, "B");
+  expect(b.ai).toMatchObject({ phase: "run", conversation: "c-main" });
+  expect(b.ai!.suggestions).toBeUndefined();
+  expect(b.queue).toEqual([{ id: "q1", conversation: "c-main", text: "끝나면 테스트도 돌려 줘" }]);
+  expect(b.ai!.flow.filter((f) => "busy" in f && f.busy)).toHaveLength(1);
+  const { items } = await createFakeApi(s).api.listAiConversations("", 0);
+  expect(items).toHaveLength(7);
+  expect(items[0]).toMatchObject({ id: "c-main", phase: "run" });
 });

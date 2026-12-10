@@ -151,6 +151,7 @@ describe("flowOf", () => {
       verb: "edit",
       text: "src/Login.tsx",
       busy: true,
+      changes: [{ path: "src/Login.tsx", kind: "update" }],
     });
     expect(flowOf(change("a.ts", "b.ts", "c.ts"), "completed", ctx)).toEqual({
       id: "f1",
@@ -158,6 +159,7 @@ describe("flowOf", () => {
       verb: "edit",
       text: "a.ts 외 2개",
       busy: false,
+      changes: ["a.ts", "b.ts", "c.ts"].map((path) => ({ path, kind: "update" })),
     });
   });
 

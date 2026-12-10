@@ -7,6 +7,8 @@ import { createAccount } from "./account";
 import { openAiArchive } from "./aiArchive";
 import { prepareAiFiles } from "./aiAttachments";
 import { askCodex } from "./askCodex";
+import { createAiFollow } from "./aiFollow";
+import { suggestCodex } from "./suggestCodex";
 import { listAiModels } from "./aiModels";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
@@ -160,6 +162,17 @@ async function main() {
   attachPicker(store, (h) => win.command(h, "minOnly"));
   attachNotices(store);
   attachAiRun(store, exec);
+  // 기록은 단일 인스턴스 확인 뒤에 열리므로 그 전에는 비어 있는 것으로 본다
+  createAiFollow({
+    store,
+    archive: {
+      latest: (mac4) => archive?.latest(mac4),
+      suggest: (id, list) => archive?.suggest(id, list),
+      conversation: (id) => archive!.conversation(id),
+    },
+    start: (slot, item) => api.sendQueuedAi(slot, item.id),
+    suggest: data ? (ai, earlier) => suggestCodex(open, ai, earlier) : undefined,
+  });
 
   let children: { stop(): void }[] = [];
   const shutdown = () => {

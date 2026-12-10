@@ -14,8 +14,12 @@ vi.mock("electron", () => ({
       onHandlers[ch] = fn;
     },
     off: (ch: string) => log.push(`off ${ch}`),
-    invoke: (ch: string) => {
-      log.push(`invoke ${ch}`);
+    invoke: (ch: string, ...a: unknown[]) => {
+      log.push(`invoke ${ch}${a.length ? ` ${JSON.stringify(a)}` : ""}`);
+      if (ch === "shell:openAiFile" && a[1] === "bad.md")
+        return Promise.reject(
+          new Error("Error invoking remote method 'shell:openAiFile': Error: 파일을 찾을 수 없어요"),
+        );
       return Promise.resolve(ch === "shell:ready" ? pending : undefined);
     },
   },
@@ -63,5 +67,15 @@ test("cubeShell에 openAccess가 있고 shell:openAccess를 부른다", async ()
 test("openAiWindow는 슬롯을 shell:openAiWindow로 main에 보낸다", async () => {
   log.length = 0;
   await (exposed["cubeShell"] as unknown as { openAiWindow(slot: number): Promise<void> }).openAiWindow(1);
-  expect(log).toEqual(["invoke shell:openAiWindow"]);
+  expect(log).toEqual(["invoke shell:openAiWindow [1]"]);
+});
+
+test("openLink · openAiFile은 ipc로 main에 보내고 거절 이유는 main의 글만 넘긴다", async () => {
+  type Shell = { openLink(url: string): Promise<boolean>; openAiFile(runId: string, path: string): Promise<void> };
+  const shell = exposed["cubeShell"] as unknown as Shell;
+  log.length = 0;
+  await shell.openLink("https://a.test");
+  await shell.openAiFile("r1", "a.md");
+  expect(log).toEqual(['invoke shell:openLink ["https://a.test"]', 'invoke shell:openAiFile ["r1","a.md"]']);
+  await expect(shell.openAiFile("r1", "bad.md")).rejects.toThrow(/^파일을 찾을 수 없어요$/);
 });

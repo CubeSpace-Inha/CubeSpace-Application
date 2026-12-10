@@ -203,6 +203,8 @@ const withShell = (s: Snapshot) => {
     openMain: () => Promise.resolve(),
     onGo: () => () => {},
     openAccess: vi.fn(() => Promise.resolve()),
+    openLink: () => Promise.resolve(false),
+    openAiFile: () => Promise.resolve(),
   };
   render(
     <MemoryRouter initialEntries={["/home?view=desk"]}>

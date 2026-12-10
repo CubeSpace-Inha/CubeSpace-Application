@@ -356,7 +356,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     const id = ai().id!;
     const answer = "결과".repeat(18_000);
     await finishTurn(1, answer);
-    expect((await r.api.getAiHistory(id)).stages[0]?.result).toBe(answer);
+    expect((await r.api.getAiConversation(id)).runs[0]!.stages[0]?.result).toBe(answer);
     await finishTurn(2, "설계 결과");
     await r.api.stopAi(0);
     const restored = openAiArchive(data).get(id);
@@ -551,6 +551,117 @@ describe("실행기(대역 · 가짜 시계)", () => {
     expect(cx().closed).toBe(true);
     expect(existsSync(tmpOf(1))).toBe(false);
     expect(phases).toEqual([undefined, "run", "done"]);
+  });
+
+  it("첫 단계 입력 맨 앞에 앞 내용을 붙이고 다음 단계에는 붙이지 않는다", async () => {
+    setting("u1", "all");
+    let put = false;
+    r.store.subscribe((s) => {
+      const x = s.cubes.find((c) => c.mac4 === A)?.ai;
+      if (x?.phase === "run" && !x.context && !put) {
+        put = true;
+        r.store.change((t) => (t.cubes[0]!.ai!.context = "앞서 이 대화에서 한 일:\n로그인을 고쳤다"));
+      }
+    });
+    await start("다음 일");
+    const first = turnsOf()[0]!.input[0] as { text: string };
+    expect(first.text).toBe("앞서 이 대화에서 한 일:\n로그인을 고쳤다\n\n다음 일");
+    await finishTurn(1, "기획 끝");
+    const second = turnsOf()[1]!
+      .input.map((x) => (x as { text?: string }).text)
+      .join("\n");
+    expect(second).toContain("다음 일");
+    expect(second).not.toContain("로그인을 고쳤다");
+  });
+
+  it("앞 내용이 없으면 입력은 그대로다", async () => {
+    await start();
+    expect(turnsOf()[0]!.input).toEqual([{ type: "text", text: "로그인 고치기" }]);
+  });
+
+  it("파일 변경은 모든 경로와 종류를 남긴다", async () => {
+    await start();
+    item(1, "completed", {
+      type: "fileChange",
+      id: "f1",
+      status: "completed",
+      changes: [
+        { path: "a.ts", kind: { type: "update" }, diff: "" },
+        { path: join(work, "src/b.ts"), kind: { type: "add" }, diff: "" },
+        { path: "c.ts", diff: "" },
+      ],
+    });
+    expect(flow()[0]).toEqual({
+      id: "f1",
+      kind: "act",
+      verb: "edit",
+      text: "a.ts 외 2개",
+      busy: false,
+      changes: [
+        { path: "a.ts", kind: "update" },
+        { path: "src/b.ts", kind: "add" },
+        { path: "c.ts", kind: null },
+      ],
+    });
+  });
+
+  it("실패하거나 거절된 패치의 파일은 고친 파일에 넣지 않는다", async () => {
+    await start();
+    for (const [id, status] of [
+      ["f1", "failed"],
+      ["f2", "declined"],
+    ])
+      item(1, "completed", {
+        type: "fileChange",
+        id,
+        status,
+        changes: [{ path: "a.ts", kind: { type: "delete" }, diff: "" }],
+      });
+    expect(ai().files).toBeUndefined();
+  });
+
+  it("작업 폴더 안의 ..로 시작하는 이름도 상대 경로로 남긴다", async () => {
+    await start();
+    item(1, "completed", {
+      type: "fileChange",
+      id: "f1",
+      status: "completed",
+      changes: [{ path: join(work, "..notes/a.md"), kind: { type: "add" }, diff: "" }],
+    });
+    expect(ai().files).toEqual([{ path: join("..notes", "a.md"), kind: "add" }]);
+  });
+
+  it("고친 파일은 단계를 넘어도 · 중간에 멈춰도 남는다", async () => {
+    setting("u1", "all");
+    await start();
+    const edit = (id: string, ...c: [string, string][]) => ({
+      type: "fileChange",
+      id,
+      status: "completed",
+      changes: c.map(([path, type]) => ({ path, kind: { type }, diff: "" })),
+    });
+    item(1, "completed", edit("f1", ["a.ts", "update"], ["b.ts", "update"]));
+    await finishTurn(1, "기획 끝");
+    item(2, "completed", edit("f2", ["b.ts", "add"]));
+    expect(ai().files).toEqual([
+      { path: "a.ts", kind: "update" },
+      { path: "b.ts", kind: "add" },
+    ]);
+    exec.stop(0);
+    expect(ai().files).toHaveLength(2);
+  });
+
+  it("1단계에서 고친 뒤 멈춰도 고친 파일이 남는다", async () => {
+    setting("u1", "all");
+    await start();
+    item(1, "completed", {
+      type: "fileChange",
+      id: "f1",
+      status: "completed",
+      changes: [{ path: "a.ts", kind: { type: "update" }, diff: "" }],
+    });
+    await r.api.stopAi(0);
+    expect(ai().files).toEqual([{ path: "a.ts", kind: "update" }]);
   });
 
   it("마지막 답이 없으면 마지막 중간 말을 마지막 답으로 바꾼다", async () => {

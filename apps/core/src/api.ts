@@ -1,7 +1,16 @@
-import { createRunArchive, makeAiQuestion, type AiQuestion, type AiRun, type RunArchive } from "@cubespace/protocol";
+import {
+  createRunArchive,
+  makeAiQuestion,
+  type AiAttachment,
+  type AiHistoryRecord,
+  type AiQuestion,
+  type AiRun,
+  type RunArchive,
+} from "@cubespace/protocol";
 import { randomUUID } from "node:crypto";
 import {
   addAiTemplate,
+  aiWorkingDirs,
   guideApi,
   buildStages,
   checkFeedback,
@@ -20,7 +29,12 @@ import {
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
+  aiConversationLink,
   answerAi,
+  deleteAiConversation,
+  openAiConversation,
+  queueAi,
+  unqueueAi,
   setAiProgression,
   startAi,
   presetWorkflow,
@@ -41,6 +55,7 @@ import {
   type UsageDraft,
   type WindowCommand,
 } from "@cubespace/protocol";
+import * as aiFiles from "./aiFiles";
 import { release, switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
 import { draftEdited, draftHash } from "./plan";
@@ -82,6 +97,26 @@ export type Side = {
   setTest?(test: DiagTest): void; // LED · 센서 테스트(padLink)
 };
 
+// 질문 답변기는 AiRun을 받으므로 지난 작업 기록을 그 모양으로 바꾼다
+const runOfRecord = (r: AiHistoryRecord): AiRun => ({
+  id: r.id,
+  phase: r.phase === "interrupted" ? "halt" : r.phase,
+  task: r.task,
+  step: 0,
+  usage: "",
+  stage: "",
+  name: r.name,
+  frame: "",
+  frameVersion: 0,
+  stages: r.stages.map((x) => ({ key: "", title: x.title, access: "read", skills: [], tasks: x.tasks })),
+  at: r.at,
+  flow: r.flow ?? [],
+  workDir: r.workDir ?? "",
+  read: [],
+  attachmentNames: r.attachmentNames,
+  questions: r.questions,
+});
+
 export const battLevel = (pct: number | null): BattLevel =>
   pct === null || pct > 30 ? "ok" : pct > 10 ? "low30" : "low10";
 
@@ -91,6 +126,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
   const archive = () => side.archive ?? memory;
   store.subscribe((s) => archive().observe(s));
   archive().observe(store.get());
+  // 기다리는 줄의 첨부 내용(줄 id → 파일). 스냅샷에는 이름만 싣는다. 어떤 길로든 줄이 사라지면 함께 버린다
+  const queuedFiles = new Map<string, AiAttachment[]>();
+  store.subscribe((s) => {
+    if (!queuedFiles.size) return;
+    const live = new Set(s.cubes.flatMap((c) => c.queue?.map((q) => q.id) ?? []));
+    for (const id of queuedFiles.keys()) if (!live.has(id)) queuedFiles.delete(id);
+  });
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
     try {
@@ -104,6 +146,32 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
     }
     return Promise.resolve();
+  }
+  // 작업 폴더는 화면이 아니라 기록에서 찾는다
+  function workDirOf(runId: string) {
+    const dir = archive().get(runId).workDir;
+    if (!dir) throw new Error("이 기록은 파일 위치를 몰라요");
+    return dir;
+  }
+  // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중이에요"로 거절된다
+  function begin(
+    s: Snapshot,
+    c: Cube,
+    slot: Slot,
+    task: string,
+    options: Parameters<CubeSpaceApi["startAi"]>[2],
+    files: Parameters<CubeSpaceApi["startAi"]>[3],
+    conversation?: string | null,
+  ) {
+    if (!task.trim()) throw new Error("할 일을 적어 주세요");
+    if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+    if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+    const dir =
+      s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
+    if (!dir) throw new Error("작업 폴더를 골라 주세요");
+    if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive(), conversation));
+    if (files?.length) side.prepareAttachments?.(slot, files, dir);
   }
   const done = (fn: () => void) => {
     fn();
@@ -362,26 +430,59 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
-    startAi: (slot, task, options, files) =>
-      change(slot, (s, c) => {
-        if (!task.trim()) throw new Error("할 일을 적어 주세요");
-        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
-        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        const dir =
-          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
-        if (!dir) throw new Error("작업 폴더를 골라 주세요");
-        if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-        startAi(s, c, task, options ?? undefined, files);
-        if (files?.length) side.prepareAttachments?.(slot, files, dir);
+    // pipe는 빈 인자를 null로 보낸다(JSON)
+    startAi: (slot, task, options, files, conversation) =>
+      change(slot, (s, c) => begin(s, c, slot, task, options, files ?? undefined, conversation)),
+    queueAi: (slot, text, files, conversation) =>
+      change(slot, (_, c) => {
+        const id = queueAi(c, text, files ?? undefined, conversation);
+        if (files?.length) queuedFiles.set(id, files);
       }),
-    listAiHistory: async (slot, page) => {
-      if (slot == null) return archive().list(undefined, page);
-      const cube = store.get().cubes.find((c) => c.slot === slot);
-      return cube ? archive().list(cube.mac4, page) : { items: [], more: false };
+    // 줄이 빠지면 구독이 첨부를 버리므로 change 안에서 먼저 꺼내 둔다
+    unqueueAi(slot, id) {
+      let files: AiAttachment[] = [];
+      return change(slot, (_, c) => {
+        unqueueAi(c, id);
+        files = queuedFiles.get(id) ?? [];
+      }).then(() => files);
     },
-    getAiHistory: async (id) => archive().get(id),
+    // 줄의 대화로 시작한다: 시작이 거절되면 줄은 그대로 남는다
+    sendQueuedAi: (slot, id) =>
+      change(slot, (s, c) => {
+        const item = c.queue?.find((q) => q.id === id);
+        if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
+        c.conversation = item.conversation;
+        begin(s, c, slot, item.text, undefined, queuedFiles.get(id));
+        unqueueAi(c, id);
+      }),
+    listAiConversations: async (query, page) => archive().conversations(query, page),
+    getAiConversation: async (id) => archive().conversation(id),
+    // 열기만 막는다. 미리보기 · 목록은 아무것도 실행하지 않으니 일하는 중에도 둔다
+    resolveAiFile: async (runId, path) => {
+      const dir = workDirOf(runId);
+      if (aiWorkingDirs(store.get()).some((d) => aiFiles.sameDir(d, dir))) throw new Error(aiFiles.BUSY);
+      return aiFiles.openableAiFile(dir, path);
+    },
+    readAiFile: async (runId, path) => aiFiles.readAiFile(workDirOf(runId), path),
+    existingAiFiles: async (runId, paths) => aiFiles.existingAiFiles(workDirOf(runId), paths),
+    async deleteAiConversation(id) {
+      let failed: Error | undefined;
+      store.change((s) => void (failed = deleteAiConversation(s, id, archive())));
+      if (failed) throw failed;
+    },
+    openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     async askAi(slot, runId, text, files) {
-      const ai = store.get().cubes.find((c) => c.slot === slot)?.ai;
+      const cube = store.get().cubes.find((c) => c.slot === slot);
+      // 지금 작업이 아니면 그 큐브가 보는 대화의 기록에만 묻는다
+      let ai = cube?.ai?.id === runId ? cube.ai : undefined;
+      if (!ai && cube?.conversation) {
+        const record = archive().get(runId);
+        if (record.conversation === cube.conversation) {
+          // 옛 기록은 답할 AI를 띄울 폴더를 모른다
+          if (!record.workDir) throw new Error("이 기록은 파일 위치를 몰라요");
+          ai = runOfRecord(record);
+        }
+      }
       const q = makeAiQuestion(ai, runId, text, files);
       if (store.get().account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
       const original = archive();

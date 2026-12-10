@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { failAi, type LedCommand } from "@cubespace/protocol";
+import { createRunArchive, failAi, type LedCommand } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AI_STEP_MS, EFFORT_EDIT_MS } from "../src/aiRun";
 import { attachPersist, DATA_FILE, type Persisted } from "../src/persist";
@@ -356,5 +356,185 @@ describe("저장", () => {
     const old = createStore();
     attachPersist(old, dir);
     expect(old.get().cubes.map((c) => c.effort)).toEqual(saved.cubes.map(() => 1));
+  });
+});
+
+describe("대화 이어 시작과 대화 API", () => {
+  // 큐브 A · B를 AI 모드로. 기록 보관소를 밖에서 쥔다
+  async function twoCubes(question?: () => Promise<string>) {
+    const archive = createRunArchive();
+    const x = await rig({}, { archive, question });
+    x.store.change((s) => {
+      for (const c of s.cubes.slice(0, 2)) {
+        c.mode = "ai";
+        c.settings = [{ usage: "u1", stage: "plan" }];
+        c.current = 0;
+      }
+    });
+    return { ...x, archive };
+  }
+  const finish = (x: Awaited<ReturnType<typeof twoCubes>>, slot: number, result: string) => {
+    const id = x.store.get().cubes[slot]!.ai!.id!;
+    x.archive.stageResult(id, 0, result);
+    x.store.change((s) => {
+      s.cubes[slot]!.ai!.phase = "done";
+    });
+    return id;
+  };
+
+  it("끝난 대화에서 다시 시키면 같은 대화 번호와 앞 내용으로 시작한다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "첫 요청");
+    const first = finish(x, 0, "첫 결과");
+    await x.api.startAi(0, "이어서");
+    const ai = x.store.get().cubes[0]!.ai!;
+    expect(ai.id).not.toBe(first);
+    expect(ai.conversation).toBe(first);
+    expect(ai.context).toContain("첫 요청");
+    expect(x.store.get().cubes[0]!.conversation).toBe(first);
+    expect((await x.api.getAiConversation(first)).runs.map((run) => run.id)).toEqual([first, ai.id]);
+    expect((await x.api.getAiConversation(first)).runs[0]!.task).toBe("첫 요청");
+  });
+
+  it("보낸 때 보던 대화와 큐브가 보는 대화가 다르면 시작 · 줄 세우기를 거절한다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "대화 A");
+    const a = finish(x, 0, "A 결과");
+    await x.api.openAiConversation(0, null);
+    await x.api.startAi(0, "대화 B");
+    const b = finish(x, 0, "B 결과");
+    await expect(x.api.startAi(0, "A에 이어서", undefined, undefined, a)).rejects.toThrow("보던 대화가 바뀌었어요");
+    await expect(x.api.startAi(0, "새 대화로", undefined, undefined, null)).rejects.toThrow("보던 대화가 바뀌었어요");
+    expect((await x.api.getAiConversation(b)).runs.map((r) => r.task)).toEqual(["대화 B"]);
+    // pipe는 빈 인자를 null로 보낸다
+    await x.api.startAi(0, "B에 이어서", null as never, null as never, b);
+    expect(x.store.get().cubes[0]!.ai).toMatchObject({ task: "B에 이어서", conversation: b });
+    await expect(x.api.queueAi(0, "A 줄", undefined, a)).rejects.toThrow("보던 대화가 바뀌었어요");
+    await x.api.queueAi(0, "B 줄", null as never, b);
+    expect(x.store.get().cubes[0]!.queue?.map((q) => q.text)).toEqual(["B 줄"]);
+  });
+
+  it("작업 기록에 시킬 때의 범위 이름을 남긴다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "기획만 시킨 요청");
+    const id = x.store.get().cubes[0]!.ai!.id!;
+    expect(x.archive.get(id).range).toBe("기획만");
+  });
+
+  it("앞 기록을 읽지 못해도 앞 내용 없이 시작한다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "첫 요청");
+    const first = finish(x, 0, "첫 결과");
+    vi.spyOn(x.archive, "contextFor").mockImplementation(() => {
+      throw new Error("파일 없음");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await x.api.startAi(0, "이어서");
+    expect(x.store.get().cubes[0]!.ai).toMatchObject({ conversation: first });
+    expect(x.store.get().cubes[0]!.ai!.context).toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it("새 대화에서 시키면 작업 id가 대화 번호가 된다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "새 요청");
+    const ai = x.store.get().cubes[0]!.ai!;
+    expect(x.store.get().cubes[0]!.conversation).toBe(ai.id);
+    expect(ai.context).toBeUndefined();
+    finish(x, 0, "결과");
+    await x.api.openAiConversation(0, null);
+    expect(x.store.get().cubes[0]!.ai).toBeUndefined();
+    await x.api.startAi(0, "또 새 요청");
+    expect(x.store.get().cubes[0]!.conversation).toBe(x.store.get().cubes[0]!.ai!.id);
+    expect(x.store.get().cubes[0]!.conversation).not.toBe(ai.id);
+  });
+
+  it("다른 큐브가 진행 중인 대화는 시작을 거절한다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "첫 요청");
+    const first = finish(x, 0, "결과");
+    await x.api.openAiConversation(1, first);
+    await x.api.startAi(0, "이어서"); // A가 진행 중
+    await expect(x.api.startAi(1, "나도")).rejects.toThrow("이 대화는 큐브 A가 진행 중이에요");
+    expect(x.store.get().cubes[1]!.ai).toBeUndefined();
+  });
+
+  it("진행 중인 대화 삭제는 거절하고 끝난 대화 삭제는 보던 큐브를 새 대화로 돌린다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "지울 요청");
+    const id = x.store.get().cubes[0]!.ai!.id!;
+    await x.api.openAiConversation(1, id);
+    await expect(x.api.deleteAiConversation(id)).rejects.toThrow("진행 중");
+    expect((await x.api.listAiConversations("", 0)).items.map((i) => i.id)).toEqual([id]);
+    finish(x, 0, "결과");
+    await x.api.deleteAiConversation(id);
+    for (const c of x.store.get().cubes.slice(0, 2)) {
+      expect(c.conversation).toBeNull();
+      expect(c.ai).toBeUndefined();
+    }
+    // 다음 변경에서 관찰이 지운 기록을 되살리지 않는다
+    x.store.change((s) => {
+      s.cubes[0]!.effort = 2;
+    });
+    expect((await x.api.listAiConversations("", 0)).items).toEqual([]);
+    await expect(x.api.getAiConversation(id)).rejects.toThrow();
+  });
+
+  it("지난 대화를 열고 /btw로 물으면 그 대화의 마지막 작업 기록에 답이 붙는다", async () => {
+    const x = await twoCubes(async () => "답이에요");
+    await x.api.startAi(0, "첫 요청");
+    const first = finish(x, 0, "결과");
+    await x.api.openAiConversation(1, first); // B는 c.ai가 없는 상태(재시작 뒤와 같다)
+    expect(x.store.get().cubes[1]!.ai).toBeUndefined();
+    await x.api.askAi(1, first, "왜 그랬어?");
+    await vi.waitFor(async () =>
+      expect((await x.api.getAiConversation(first)).runs[0]!.questions[0]?.answer).toBe("답이에요"),
+    );
+  });
+
+  it("작업 폴더를 모르는 옛 기록에는 /btw로 묻지 않는다", async () => {
+    const question = vi.fn(async () => "답");
+    const x = await twoCubes(question);
+    const id = "00000000-0000-0000-0000-000000000001";
+    x.archive.restore({
+      id,
+      conversation: id,
+      slot: 1,
+      cube: "B",
+      mac4: "0000",
+      started: 1,
+      name: "옛 프리셋",
+      task: "옛 요청",
+      at: 0,
+      phase: "done",
+      stages: [{ title: "기획" }],
+      attachmentNames: [],
+      questions: [],
+    });
+    await x.api.openAiConversation(1, id);
+    await expect(x.api.askAi(1, id, "왜?")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+    expect(x.archive.get(id).questions).toEqual([]);
+    expect(question).not.toHaveBeenCalled();
+  });
+
+  it("다른 대화의 작업으로는 물을 수 없다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "첫 요청");
+    const first = finish(x, 0, "결과");
+    await x.api.startAi(1, "다른 대화");
+    const other = finish(x, 1, "결과");
+    await x.api.openAiConversation(1, first);
+    await expect(x.api.askAi(1, other, "질문")).rejects.toThrow();
+    await x.api.openAiConversation(0, null);
+    await expect(x.api.askAi(0, first, "질문")).rejects.toThrow();
+  });
+
+  it("일하는 큐브는 대화를 열어도 보던 대화를 바꾸지 않는다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "첫 요청");
+    const mine = x.store.get().cubes[0]!.conversation;
+    await x.api.openAiConversation(0, "다른 번호");
+    expect(x.store.get().cubes[0]!.conversation).toBe(mine);
+    expect(x.store.get().cubes[0]!.ai?.phase).toBe("run");
   });
 });

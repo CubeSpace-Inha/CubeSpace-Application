@@ -22,6 +22,7 @@ const ignore = vi.fn(),
   hide = vi.fn(),
   bounds = vi.fn(),
   destroy = vi.fn(),
+  isDestroyed = vi.fn(() => false),
   options = vi.fn();
 vi.mock("electron", () => ({
   screen,
@@ -35,6 +36,7 @@ vi.mock("electron", () => ({
     hide = hide;
     setBounds = bounds;
     destroy = destroy;
+    isDestroyed = isDestroyed;
   },
 }));
 const { createStatusWindow } = await import("../src/main/statusWindow");
@@ -243,4 +245,18 @@ it("앱 창이 떠 있는 동안 숨었다가, 창이 사라지면 초점을 뺏
   } finally {
     widget.destroy();
   }
+});
+
+it("종료 중 위젯이 먼저 부서진 뒤 앱 창이 닫혀도 부서진 위젯을 띄우지 않는다", () => {
+  vi.clearAllMocks();
+  contents.ipc.removeAllListeners();
+  contents.removeAllListeners("did-finish-load");
+  const widget = createStatusWindow(vi.fn());
+  contents.emit("did-finish-load");
+  widget.setHidden(true);
+  widget.destroy();
+  isDestroyed.mockReturnValueOnce(true);
+  show.mockClear();
+  expect(() => widget.setHidden(false)).not.toThrow();
+  expect(show).not.toHaveBeenCalled();
 });

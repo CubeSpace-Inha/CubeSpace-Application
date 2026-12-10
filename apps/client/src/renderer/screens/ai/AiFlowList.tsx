@@ -1,36 +1,13 @@
 import type { ReactNode } from "react";
 import type { AiFlow, Skill } from "@cubespace/protocol";
-import { actVerb, skillText, textBlocks } from "../../model/aiFlow";
+import { actVerb, skillText } from "../../model/aiFlow";
+import { Markdown } from "./Markdown";
 
 const CHECK = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
-
-function Blocks({ text }: { text: string }) {
-  return (
-    <>
-      {textBlocks(text).map((b, i) =>
-        b.kind === "p" ? (
-          <p key={i}>{b.text}</p>
-        ) : b.kind === "ol" ? (
-          <ol key={i}>
-            {b.items.map((t, j) => (
-              <li key={j}>{t}</li>
-            ))}
-          </ol>
-        ) : (
-          <ul key={i}>
-            {b.items.map((t, j) => (
-              <li key={j}>{t}</li>
-            ))}
-          </ul>
-        ),
-      )}
-    </>
-  );
-}
 
 function Act({ f, skills }: { f: Extract<AiFlow, { kind: "act" | "skill" }>; skills: Skill[] }) {
   const busy = f.busy;
@@ -53,7 +30,17 @@ function Act({ f, skills }: { f: Extract<AiFlow, { kind: "act" | "skill" }>; ski
 }
 
 // 일하는 흐름: 말 · 한 일 · 스킬 · 앞 과정 · 끝. 줄은 id로 키를 줘 새 스냅샷이 와도 그대로 남는다
-export function AiFlowList({ flow, skills, thinking }: { flow: AiFlow[]; skills: Skill[]; thinking: boolean }) {
+export function AiFlowList({
+  flow,
+  skills,
+  thinking,
+  onLink,
+}: {
+  flow: AiFlow[];
+  skills: Skill[];
+  thinking: boolean;
+  onLink: (href: string) => void;
+}) {
   const out: ReactNode[] = [];
   let grp: ReactNode[] = [];
   let gk = "";
@@ -76,7 +63,7 @@ export function AiFlowList({ flow, skills, thinking }: { flow: AiFlow[]; skills:
     if (f.kind === "say")
       out.push(
         <div key={f.id} className="fsay">
-          <Blocks text={f.text} />
+          <Markdown text={f.text} onLink={onLink} />
         </div>,
       );
     else if (f.kind === "prev")
@@ -88,7 +75,7 @@ export function AiFlowList({ flow, skills, thinking }: { flow: AiFlow[]; skills:
               <span>{f.result.split("\n")[0]}</span>
             </summary>
             <div className="fsay">
-              <Blocks text={f.result} />
+              <Markdown text={f.result} onLink={onLink} />
             </div>
           </details>
         ) : (
@@ -103,7 +90,7 @@ export function AiFlowList({ flow, skills, thinking }: { flow: AiFlow[]; skills:
         <div key={f.id} className="fendw">
           <hr className="fsep" role="separator" />
           <div className="fsay fend">
-            <Blocks text={f.text} />
+            <Markdown text={f.text} onLink={onLink} />
           </div>
         </div>,
       );

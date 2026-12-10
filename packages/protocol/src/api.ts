@@ -1,4 +1,4 @@
-import type { AiHistoryPage, AiHistoryRecord } from "./aiHistory";
+import type { AiConversation, AiConversationPage } from "./aiHistory";
 import type { AiAttachment } from "./aiAttachment";
 import type { AiApproval } from "./ai";
 import type { Guide, GuideCommand, GuideShelf } from "./guide";
@@ -55,13 +55,32 @@ export type CubeSpaceApi = {
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
   // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
-  startAi(slot: Slot, task: string, options?: AiRunOptions, files?: AiAttachment[]): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
-  listAiHistory(slot?: Slot | null, page?: number): Promise<AiHistoryPage>;
-  getAiHistory(id: string): Promise<AiHistoryRecord>;
+  // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절.
+  // conversation = 보낼 때 화면이 보던 대화(null = 새 대화). 주면 큐브가 그사이 다른 대화를 보게 됐을 때 거절한다
+  startAi(
+    slot: Slot,
+    task: string,
+    options?: AiRunOptions,
+    files?: AiAttachment[],
+    conversation?: string | null,
+  ): Promise<void>;
+  listAiConversations(query: string, page: number): Promise<AiConversationPage>;
+  getAiConversation(id: string): Promise<AiConversation>;
+  deleteAiConversation(id: string): Promise<void>; // 진행 중인 작업이 있으면 거절. 보던 큐브는 새 대화로 돌아간다
+  openAiConversation(slot: Slot, id: string | null): Promise<void>; // 큐브가 볼 대화를 정한다. null = 새 대화. 일하는 중이면 그대로 둔다
+  // 일하는 중 보낸 글을 지금 보는 대화에 줄 세운다(5개까지). 첨부 내용은 core가 따로 쥔다. conversation은 startAi와 같다
+  queueAi(slot: Slot, text: string, files?: AiAttachment[], conversation?: string | null): Promise<void>;
+  unqueueAi(slot: Slot, id: string): Promise<AiAttachment[]>; // 줄을 빼고 그 줄의 첨부를 돌려준다(입력칸으로 꺼내기)
+  sendQueuedAi(slot: Slot, id: string): Promise<void>; // 그 줄로 바로 시작하고 성공하면 뺀다. 시작 규칙은 startAi와 같다
   askAi(slot: Slot, runId: string, text: string, files?: AiAttachment[]): Promise<void>;
   setAiProgression(slot: Slot, review: boolean): Promise<void>;
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
   answerAi(slot: Slot, yes: boolean, expected?: AiApproval): Promise<void>; // 화면이 본 질문이 바뀌면 거절
+  // 작업이 건드린 파일. 폴더는 화면이 주지 않고 core가 그 작업 기록의 workDir로 찾아 실경로로 검사한다
+  // 작업 폴더 안 일반 파일의 실경로. 앱 main이 받아 OS 기본 앱으로 열고, reveal이면(Office) 폴더에서 골라 보이기만 한다
+  resolveAiFile(runId: string, path: string): Promise<{ path: string; reveal: boolean }>;
+  readAiFile(runId: string, path: string): Promise<string>; // .md · .markdown만, 1MB까지(미리보기)
+  existingAiFiles(runId: string, paths: string[]): Promise<string[]>; // 앞 50개 가운데 검사를 통과하는 경로만
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
   connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
   disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다

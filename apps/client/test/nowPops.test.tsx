@@ -401,6 +401,8 @@ function renderWithShell(scn: string | Snapshot) {
     openMain: () => Promise.resolve(),
     onGo: () => () => {},
     openAccess: () => Promise.resolve(),
+    openLink: () => Promise.resolve(false),
+    openAiFile: () => Promise.resolve(),
     openAiWindow: vi.fn(() => Promise.resolve()),
   };
   const fake = createFakeApi(typeof scn === "string" ? FIXTURES[scn]! : scn);
