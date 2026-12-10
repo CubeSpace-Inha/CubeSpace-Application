@@ -97,6 +97,24 @@ describe("저장본", () => {
     expect(offline.offer(prior)).toBe(false);
   });
 
+  // when을 모르는 옛 앱이 같은 판 번호로 저장한 파일도 새 앱이 다시 받아 채운다
+  it("판 번호가 같아도 내용이 다르면 받고, 같으면 다시 쓰지 않는다", () => {
+    const incoming = withVersion(clone(), "v2");
+    const old = structuredClone(incoming);
+    for (const s of old.skills) delete s.when;
+    expect(incoming.skills.some((s) => s.when)).toBe(true);
+    save(old);
+    const { lib } = setup();
+    expect(lib.current().skills.some((s) => s.when)).toBe(false);
+    expect(lib.offer(incoming)).toBe(true);
+    expect(lib.current().skills.some((s) => s.when)).toBe(true);
+    const written = readFileSync(file(), "utf8");
+    rmSync(file());
+    expect(lib.offer(incoming)).toBe(false);
+    expect(existsSync(file())).toBe(false);
+    expect(written).toContain("when");
+  });
+
   it("읽을 수 있는 저장본이면 그것을 쓴다", () => {
     const saved = withVersion(clone(), "v2");
     saved.frames[0]!.name = "개발 새 이름";

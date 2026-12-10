@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { TASK_MAX, type Skill } from "@cubespace/protocol";
 import { catalogSkillSource, githubRepository, repositoryStars } from "../../../skillSources";
-import { skillCategory, skillOrigin } from "../../model/skills";
+import { skillCategory, skillOrigin, skillPurpose } from "../../model/skills";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 
 export type SkillPreferences = { option: string; note: string };
@@ -23,7 +23,7 @@ export function SkillDetails({
   const category = skillCategory(skill);
   const source = skill.source === "list" ? catalogSkillSource(skill.url) : undefined;
   const stars = skill.source === "list" ? repositoryStars(githubRepository(skill.url)) : undefined;
-  const purpose = skill.purpose || skill.title || skill.desc;
+  const purpose = skillPurpose(skill);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -55,7 +55,14 @@ export function SkillDetails({
       </header>
       <div className="archiveDetailBody">
         <h2>{skill.name}</h2>
+        <h3 className="archiveDetailLabel">하는 일</h3>
         <p className="archiveDetailPurpose">{purpose || "등록된 설명이 없어요."}</p>
+        {skill.when && (
+          <>
+            <h3 className="archiveDetailLabel">언제 쓰나</h3>
+            <p className="archiveDetailPurpose">{skill.when}</p>
+          </>
+        )}
         {skill.example && (
           <div className="archiveExample">
             <h3>요청 예시</h3>
@@ -108,7 +115,7 @@ export function SkillDetails({
         </dl>
         <details className="archiveMore" open>
           <summary>상세 설명과 출처</summary>
-          {skill.desc && skill.desc !== purpose && <p>{skill.desc}</p>}
+          {skill.source === "pc" && skill.desc && skill.desc !== purpose && <p>{skill.desc}</p>}
           <dl>
             <dt>출처</dt>
             <dd>{skillOrigin(skill)}</dd>

@@ -246,7 +246,12 @@
       "sha256": "f0db779aec0d547d11ab5a815eaa81f41ce18c19e380e970b1fccca7d5784d97",
       "access": "read",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "프로젝트 자동화 찾기",
+      "category": "개발 도구",
+      "purpose": "프로젝트 설정을 읽고 Claude Code로 자동화할 수 있는 반복 작업을 찾아줍니다.",
+      "example": "이 프로젝트에서 반복하는 작업을 찾아 자동화 방법을 추천해 줘.",
+      "when": "프로젝트에 Claude Code를 처음 맞추거나 쓸 만한 기능이 궁금할 때"
     },
     {
       "id": "anthropics-claude-plugins-official-claude-md-management-claude-md-improver",
@@ -264,7 +269,12 @@
       "sha256": "61db7c00bd468a88ae7218f3e96e59898b2b48f91058937e93a2f820ef2debd9",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "CLAUDE.md 지침 개선",
+      "category": "개발 도구",
+      "purpose": "Claude가 참고하는 프로젝트 지침 파일(CLAUDE.md)을 읽고 개선할 내용을 제안합니다.",
+      "example": "CLAUDE.md에서 새 팀원이 헷갈릴 만한 지침을 찾아 정리해 줘.",
+      "when": "CLAUDE.md가 낡았거나 부실한 것 같아 점검하고 싶을 때"
     },
     {
       "id": "anthropics-claude-plugins-official-frontend-design-frontend-design",
@@ -277,7 +287,12 @@
       "sha256": "6b856e35a542765278281018b4fffdd149e6a8a699c0b4511825afc364ab862f",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "웹 화면 디자인",
+      "category": "화면 디자인",
+      "purpose": "원하는 분위기와 기능에 맞춰 웹 화면을 설계하고 코드로 만듭니다.",
+      "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘.",
+      "when": "새 웹 화면을 만들거나 밋밋한 기존 화면의 인상을 바꿀 때"
     },
     {
       "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcp-server",
@@ -300,7 +315,12 @@
       "sha256": "88d0f3326de8ba7c28da6480ec871272ccc051d0cd1ca2d98db5135863a74c13",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "MCP 서버 만들기",
+      "category": "개발 도구",
+      "purpose": "AI가 외부 도구를 쓸 수 있도록 MCP 서버를 설계하고 기본 코드를 만듭니다.",
+      "example": "팀 문서를 검색하는 MCP 서버의 기본 코드를 만들어 줘.",
+      "when": "Claude가 쓸 수 있게 API를 MCP 서버로 감싸야 할 때"
     },
     {
       "id": "anthropics-claude-plugins-official-mcp-server-dev-build-mcpb",
@@ -313,7 +333,12 @@
       "sha256": "58d1d852cae1752c2da76510d4bf9466d488c191402e3534c86c26affb51fc10",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "MCP 서버 패키징",
+      "category": "개발 도구",
+      "purpose": "내 컴퓨터에서 쓰는 MCP 서버를 다른 사람에게 전달할 수 있는 파일로 묶습니다.",
+      "example": "이 MCP 서버를 팀원에게 배포할 수 있게 .mcpb 파일로 묶어 줘.",
+      "when": "내 컴퓨터에서 돌리는 MCP 서버를 다른 사람에게 설치용 파일로 배포해야 할 때"
     },
     {
       "id": "anthropics-claude-plugins-official-plugin-dev-mcp-integration",
@@ -326,7 +351,12 @@
       "sha256": "aad21e476725d9d12b63ad1f543570a66b8431fb848bbb1fb1a8b2852534bcfd",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "플러그인에 MCP 연결",
+      "category": "개발 도구",
+      "purpose": "Claude Code 플러그인에 MCP 서버를 연결할 때 필요한 설정과 인증 방법을 안내합니다.",
+      "example": "내 플러그인에서 이 MCP 서버를 쓰려면 어떤 설정이 필요해?",
+      "when": "플러그인에 .mcp.json으로 외부 서비스 MCP 서버를 붙일 때"
     },
     {
       "id": "anthropics-claude-plugins-official-plugin-dev-skill-development",
@@ -339,7 +369,12 @@
       "sha256": "6532b8c697a59a94592f3aa6356e9293ffa0ee5c9dc9b8f6ae6e71e763a5f4bd",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "플러그인 스킬 작성",
+      "category": "개발 도구",
+      "purpose": "Claude Code 플러그인에 넣을 스킬의 폴더와 작업 지침을 만듭니다.",
+      "example": "회의록을 정리하는 스킬을 만들고 필요한 파일과 지침을 작성해 줘.",
+      "when": "플러그인에 새 스킬을 추가하거나 스킬 설명을 다듬을 때"
     },
     {
       "id": "anthropics-skills-academy-guide",
@@ -352,7 +387,12 @@
       "sha256": "3a435eedc79918ed3a73f588962fcf83283767957b2870442e9220f87e2c66e0",
       "access": "read",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "Claude 학습 강좌 찾기",
+      "category": "학습·검토",
+      "purpose": "배우고 싶은 주제에 맞는 공식 Claude Academy 강좌를 찾아줍니다.",
+      "example": "Claude를 업무에 처음 쓰는 사람이 들을 강좌를 골라 줘.",
+      "when": "Claude 쓰는 법을 배우고 싶거나 팀에 도입할 교육 자료가 필요할 때"
     },
     {
       "id": "anthropics-skills-brand-guidelines",
@@ -365,7 +405,12 @@
       "sha256": "dcb0fa2499aefc5faf5d4794f8a1dbea6bc787463ce1bc2aae00de6623dfbe49",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "브랜드 색상·서체 적용",
+      "category": "브랜드·테마",
+      "purpose": "Anthropic의 브랜드 색상과 서체를 문서에 적용합니다.",
+      "example": "이 소개 자료의 제목과 본문에 Anthropic의 색상과 서체를 적용해 줘.",
+      "when": "만든 문서나 자료를 Anthropic 브랜드 스타일에 맞춰야 할 때"
     },
     {
       "id": "anthropics-skills-discernment-nudge",
@@ -378,7 +423,12 @@
       "sha256": "72a1f0524377a672f156cb2016a8280dce14438d0a722de662a888d114e1c9a9",
       "access": "read",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "AI 답변 점검",
+      "category": "학습·검토",
+      "purpose": "AI 답변에서 사실을 확인하거나 빠진 맥락을 찾을 수 있도록 후속 질문을 제안합니다.",
+      "example": "이 답변의 결론을 믿기 전에 어떤 질문을 더 해 봐야 할까?",
+      "when": "AI가 준 조언이나 초안을 그대로 믿고 쓰기 전에 점검할 때"
     },
     {
       "id": "anthropics-skills-frontend-design",
@@ -391,7 +441,12 @@
       "sha256": "6b856e35a542765278281018b4fffdd149e6a8a699c0b4511825afc364ab862f",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "웹 화면 디자인",
+      "category": "화면 디자인",
+      "purpose": "원하는 분위기와 기능에 맞춰 웹 화면을 설계하고 코드로 만듭니다.",
+      "example": "팀원이 이번 주 일정을 한눈에 볼 수 있는 대시보드를 만들어 줘.",
+      "when": "새 화면을 만들거나 밋밋한 기존 화면의 인상을 바꿔야 할 때"
     },
     {
       "id": "anthropics-skills-internal-comms",
@@ -410,7 +465,12 @@
       "sha256": "331efefb6f7793c26e9b28b4d76fdf0f771fbbeb96c4bb8a09bddbb41d104888",
       "access": "read",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "사내 공지·뉴스레터 작성",
+      "category": "문서·커뮤니케이션",
+      "purpose": "업데이트 내용을 사내 공지, 뉴스레터, FAQ 형식에 맞춰 정리합니다.",
+      "example": "이번 주 팀 업데이트를 전 직원이 읽을 짧은 공지로 써 줘.",
+      "when": "상황 보고, 리더십 업데이트, 사내 뉴스레터, 사고 보고서를 써야 할 때"
     },
     {
       "id": "anthropics-skills-theme-factory",
@@ -435,7 +495,12 @@
       "sha256": "2ce9be6bd27d3ac9b0a7ebc286e85e7f45d946e6a84316b6a6200418230490c6",
       "access": "write",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "슬라이드·문서 테마 적용",
+      "category": "브랜드·테마",
+      "purpose": "슬라이드와 문서에 어울리는 색상과 서체를 골라 하나의 테마로 적용합니다.",
+      "example": "이 발표 자료에 차분한 색상과 읽기 쉬운 서체를 적용해 줘.",
+      "when": "슬라이드나 문서, 랜딩 페이지에 통일된 색과 글꼴을 입혀야 할 때"
     },
     {
       "id": "openai-skills-define-goal",
@@ -448,7 +513,12 @@
       "sha256": "f2cd33b776736d43be4ed60529a5254d0da67ed84defd15816d04793d58e1eaa",
       "access": "read",
       "license": "Apache-2.0",
-      "version": 1
+      "version": 2,
+      "title": "목표와 완료 기준 정의",
+      "category": "학습·검토",
+      "purpose": "모호한 요청을 확인 가능한 목표와 완료 조건으로 정리합니다.",
+      "example": "이 작업의 목표와 완료 기준을 정리해 줘.",
+      "when": "목표가 막연해서 끝났는지 판단할 기준을 정해야 할 때"
     },
     {
       "id": "obsidianmd-obsidian-skills-json-canvas",
@@ -461,7 +531,13 @@
       "sha256": "68ac9e9ca2e90415cf3aef87fe4849a13b72a1ae3cb973771ec4b6bd11838e02",
       "access": "write",
       "license": "MIT",
-      "version": 1
+      "version": 2,
+      "title": "Obsidian 캔버스 편집",
+      "category": "문서·커뮤니케이션",
+      "purpose": "노드와 연결을 만들어 JSON Canvas 문서를 작성하고 편집합니다.",
+      "example": "조사 결과를 연결 관계가 보이는 캔버스로 정리해 줘.",
+      "options": ["새 캔버스 만들기", "기존 캔버스에 노드 추가", "두 노드 연결하기"],
+      "when": "Obsidian의 .canvas 파일로 마인드맵이나 흐름도를 만들 때"
     },
     {
       "id": "phuryn-pm-skills-create-prd",
@@ -474,7 +550,13 @@
       "sha256": "7934c73aab386da45e794743e0605c1ba8c3cb7dc9109f7404fe756a566d1478",
       "access": "write",
       "license": "MIT",
-      "version": 1
+      "version": 2,
+      "title": "제품 요구사항 작성",
+      "category": "문서·커뮤니케이션",
+      "purpose": "사용자와 가치 제안, 목표, 출시 범위를 바탕으로 제품 요구사항 문서를 만듭니다.",
+      "example": "사용자 인터뷰에서 나온 요구를 짧은 PRD로 정리해 줘.",
+      "options": ["짧은 PRD 작성", "상세 PRD 작성"],
+      "when": "PRD를 쓰려는데 사용자, 가치, 출시 범위를 한 문서로 묶어야 할 때"
     }
   ]
 }

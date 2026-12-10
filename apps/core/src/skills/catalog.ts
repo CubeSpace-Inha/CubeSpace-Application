@@ -15,6 +15,7 @@ export function catalogSkill(x: LibSkill, installed: boolean): Skill {
     category: x.category,
     purpose: x.purpose,
     example: x.example,
+    when: x.when,
     options: x.options,
     source: "list",
     url: `https://github.com/${x.repo}/tree/${x.commit}/${x.dir}`,

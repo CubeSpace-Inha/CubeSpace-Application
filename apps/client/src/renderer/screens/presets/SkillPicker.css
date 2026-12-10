@@ -564,8 +564,14 @@
   line-height: 1.2;
   letter-spacing: -0.035em;
 }
+.archiveDetailLabel {
+  margin-top: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
 .archiveDetailPurpose {
-  margin-top: 9px;
+  margin-top: 4px;
   font-size: 16px;
   line-height: 1.6;
   color: var(--ink2);

@@ -174,6 +174,7 @@ export type Skill = {
   category?: string;
   purpose?: string;
   example?: string;
+  when?: string;
   options?: string[];
   source: "list" | "pc";
   url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
