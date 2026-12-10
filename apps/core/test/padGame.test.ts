@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { GAMES, selectCells, type PadGame } from "../src/games";
+import { GAMES, selectCells, startCells, type PadGame } from "../src/games";
 import { breakout as breakoutGame } from "../src/games/breakout";
 import { A, B, rig } from "./rig";
 
@@ -21,7 +21,7 @@ afterEach(() => vi.useRealTimers());
 const frame = () => (r.pad.sent("padFrame").at(-1) as { cells: string }).cells;
 const layouts = () => r.win.sent("applyLayout").length;
 const best = () => r.store.get().settings.prefs.gameBest;
-const led = () => r.pad.sent("led").at(-1) as { glyph: string | string[]; blink: boolean };
+const led = () => r.pad.sent("led").at(-1) as { glyph: string | string[]; blink: boolean; color: string };
 const doubleClick = async () => {
   r.pad.send("padButton", {});
   await vi.advanceTimersByTimeAsync(100);
@@ -76,10 +76,34 @@ describe("패드 게임", () => {
     expect(layouts()).toBe(n);
   });
 
-  it("고르기 화면에서는 큐브를 두드려도 시작하지 않는다", async () => {
+  it("고르기 화면에서 큐브를 한 번 두드리면 게임이 확정돼 시작 화면이 뜬다", async () => {
     await doubleClick();
     r.pad.send("tap1", { id: A });
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(frame()).not.toBe(selectCells(breakoutGame));
+    expect(frame()).toContain("2222.2222"); // 난이도 칸
+  });
+
+  it("시작 화면에서 한 번 두드리면 START를 1초 보인 뒤에 시작하고, 그동안의 두드림은 무시한다", async () => {
+    await ready();
+    r.pad.send("tap1", { id: A });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(frame()).toBe(startCells());
+    r.pad.send("tap1", { id: A });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(frame()).toBe(startCells());
+    await vi.advanceTimersByTimeAsync(500);
+    expect(frame()).not.toBe(startCells());
+    expect(led().color).toBe("#FFFFFF"); // 하는 중: 지금 점수
+  });
+
+  it("START가 떠 있는 동안 옆 버튼을 한 번 누르면 고르기로 돌아가고 시작하지 않는다", async () => {
+    await ready();
+    r.pad.send("tap1", { id: A });
+    await vi.advanceTimersByTimeAsync(100);
+    await press();
+    expect(frame()).toBe(selectCells(breakoutGame));
+    await vi.advanceTimersByTimeAsync(1500);
     expect(frame()).toBe(selectCells(breakoutGame));
   });
 
@@ -87,7 +111,7 @@ describe("패드 게임", () => {
     await ready();
     const held = frame();
     r.pad.send("tap1", { id: A });
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(1100);
     expect(frame()).not.toBe(held);
     r.pad.send("tap3", { id: A });
     await vi.advanceTimersByTimeAsync(100);
@@ -119,12 +143,23 @@ describe("패드 게임", () => {
     expect(frame()).not.toContain("33");
   });
 
-  it("패드 위 큐브를 모두 빼면 게임이 끝나고 창 화면으로 돌아간다", async () => {
+  it("패드 위 큐브를 모두 빼도 게임 모드는 그대로다", async () => {
     await ready();
     r.pad.send("cube", { id: A, xy: null });
     r.pad.send("cube", { id: B, xy: null });
     await vi.advanceTimersByTimeAsync(100);
-    expect(frame()).not.toContain("33");
+    expect(frame()).toContain("33");
+  });
+
+  it("큐브가 없어도 더블클릭으로 게임 모드에 들어가고, 나중에 놓은 큐브가 게임 큐브가 된다", async () => {
+    r.pad.send("cube", { id: A, xy: null });
+    r.pad.send("cube", { id: B, xy: null });
+    await vi.advanceTimersByTimeAsync(100);
+    await doubleClick();
+    expect(frame()).toBe(selectCells(breakoutGame));
+    r.pad.send("cube", { id: A, xy: [100, 60] });
+    await vi.advanceTimersByTimeAsync(100);
+    expect(led().glyph).toBe("1");
   });
 
   it("패드가 끊기면 게임을 멈춘다", async () => {
@@ -318,7 +353,7 @@ describe("패드 게임", () => {
       await turn(1);
       await press();
       r.pad.send("tap1", { id: A });
-      await vi.advanceTimersByTimeAsync(5000);
+      await vi.advanceTimersByTimeAsync(6000);
       await doubleClick();
       expect(best().dodge).toEqual([0, 5, 0]);
       expect(best().breakout).toBeUndefined();

@@ -13,4 +13,7 @@ export function selectCells(game: PadGame): string {
   return titleCells(game.preview, game.title, nav);
 }
 
+// 시작 화면에서 두드린 뒤 1초 동안 패드에 띄우는 "START"(흰 글자, 둘레는 검게)
+export const startCells = () => titleCells(".".repeat(24 * 16), ["START"]);
+
 export type { Face, PadGame, Run } from "./types";
