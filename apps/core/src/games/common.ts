@@ -42,9 +42,17 @@ export function scoreFace(s: { over: boolean; fresh: boolean; score: number }, b
   return { glyph: numberRows(s.score), color: "#FFFFFF", blink: false };
 }
 
-// 시작 화면: 패드 맨 윗줄에 난이도를 칸 묶음(쉬움 1 · 보통 2 · 어려움 3개)으로 보인다
+// 패드 가장자리(아크릴 · LED 판 둘레)가 하얗게 보여서, 게임 화면은 맨 바깥 한 줄(위 · 아래 · 양옆)을 끄고 보낸다
+export function trimEdge(cells: string): string {
+  const out = [...cells];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) if (y === 0 || y === ROWS - 1 || x === 0 || x === COLS - 1) out[y * COLS + x] = ".";
+  return out.join("");
+}
+
+// 시작 화면: 패드 둘째 줄(맨 바깥 줄은 꺼서)에 난이도를 칸 묶음(쉬움 1 · 보통 2 · 어려움 3개)으로 보인다
 export function levelBars(grid: string[][], level: number, color: string) {
-  for (let k = 0; k <= level; k++) for (let c = 0; c < 4; c++) grid[0]![k * 5 + c] = color;
+  for (let k = 0; k <= level; k++) for (let c = 0; c < 4; c++) grid[1]![k * 5 + 1 + c] = color;
 }
 
 // 3 × 5 영문 대문자 글꼴(고르기 화면의 타이틀)
@@ -127,8 +135,8 @@ export function titleCells(background: string, lines: readonly string[], nav?: T
     ARROW_LEFT.forEach((row, r) =>
       [...row].forEach((on, c) => {
         if (on === "#") {
-          grid[mid + r]![c] = nav.prev ? ARROW_ON : ARROW_OFF; // ◀
-          grid[mid + r]![COLS - 1 - c] = nav.next ? ARROW_ON : ARROW_OFF; // ▶: 같은 모양을 좌우로 뒤집어 오른쪽 끝에
+          grid[mid + r]![c + 1] = nav.prev ? ARROW_ON : ARROW_OFF; // ◀
+          grid[mid + r]![COLS - 2 - c] = nav.next ? ARROW_ON : ARROW_OFF; // ▶: 같은 모양을 좌우로 뒤집어 오른쪽 끝에
         }
       }),
     );

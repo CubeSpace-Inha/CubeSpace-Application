@@ -87,10 +87,11 @@ describe("벽돌깨기", () => {
     step(g, p);
     const c = cells(g, p);
     expect(c).toHaveLength(COLS * ROWS);
-    expect(c.slice(COLS, 2 * COLS)).toBe("33".repeat(12));
+    expect(c.slice(COLS + 1, COLS + 10)).toBe("222232222"); // 준비 화면: 난이도 칸이 첫 벽돌 줄 위에
+    expect(c.slice(2 * COLS, 3 * COLS)).toBe("44".repeat(12));
     expect(c.slice(p.row * COLS + p.c - 2, p.row * COLS + p.c + 2)).toBe("2222");
     expect(at(g, p)).toBe("w");
-    expect(cells(g, null).slice(COLS)).not.toMatch(/[2w]/);
+    expect(cells(g, null).slice(2 * COLS)).not.toMatch(/[2w]/);
   });
 
   it("윗면: 준비 화면은 최고 기록, 하는 중은 지금 점수, 끝은 점수(기록을 넘으면 깜빡임)", () => {
@@ -120,13 +121,14 @@ describe("난이도", () => {
     expect(Math.abs(hard!.vy)).toBeGreaterThan(Math.abs(easy!.vy));
   });
 
-  it("모르는 난이도는 보통으로 읽고, 준비 화면 맨 윗줄에 난이도를 칸 묶음으로 보인다", () => {
+  it("모르는 난이도는 보통으로 읽고, 준비 화면 둘째 줄에 난이도를 칸 묶음으로 보인다", () => {
     expect(newGame(9).level).toBe(1);
-    expect(cells(newGame(0), null).slice(0, COLS)).toBe("2222" + ".".repeat(20));
-    expect(cells(newGame(2), null).slice(0, 15)).toBe("2222.2222.2222.");
+    expect(cells(newGame(0), null).slice(COLS + 1, COLS + 5)).toBe("2222");
+    expect(cells(newGame(0), null).slice(COLS + 5, COLS + 6)).toBe("3");
+    expect(cells(newGame(2), null).slice(COLS + 1, COLS + 15)).toBe("2222" + "3" + "2222" + "3" + "2222");
     const g = newGame(1);
     tap(g, () => 0);
-    expect(cells(g, null).slice(0, COLS)).toBe(".".repeat(COLS)); // 쏜 뒤에는 보이지 않는다
+    expect(cells(g, null).slice(COLS, COLS * 2)).toBe("3".repeat(COLS)); // 쏜 뒤에는 난이도 칸이 사라지고 벽돌만 보인다
   });
 
   it("끝난 판을 두드리면 같은 난이도의 준비 화면으로 돌아간다", () => {

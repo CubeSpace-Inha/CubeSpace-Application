@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLS, ROWS, levelBars, numberRows, scoreFace, titleCells } from "../src/games/common";
+import { COLS, ROWS, levelBars, numberRows, scoreFace, titleCells, trimEdge } from "../src/games/common";
 
 const at = (cells: string, r: number, c: number) => cells[r * COLS + c];
 
@@ -62,17 +62,18 @@ describe("numberRows · scoreFace · levelBars", () => {
     expect(scoreFace({ over: true, fresh: false, score: 9 }, 8, true)).toMatchObject({ color: "#FFD23D", blink: true });
   });
 
-  it("난이도 칸 묶음은 맨 윗줄에 쉬움 1 · 보통 2 · 어려움 3개", () => {
+  it("난이도 칸 묶음은 둘째 줄에 쉬움 1 · 보통 2 · 어려움 3개", () => {
     const grid = Array.from({ length: ROWS }, () => Array<string>(COLS).fill("."));
     levelBars(grid, 2, "2");
-    expect(grid[0]!.join("").slice(0, 15)).toBe("2222.2222.2222.");
+    expect(grid[0]!.join("")).toBe(".".repeat(COLS));
+    expect(grid[1]!.join("").slice(0, 16)).toBe(".2222.2222.2222.");
   });
 });
 
 describe("titleCells 화살표", () => {
   const bg = ".".repeat(COLS * ROWS);
   const row = (cells: string, r: number) => cells.slice(r * COLS, (r + 1) * COLS);
-  const edges = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
+  const edges = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(1, 3), row(cells, r).slice(-3, -1)]);
 
   it("양쪽 다 갈 수 있으면 ◀ ▶가 모두 하늘색이다(오른쪽은 같은 모양을 뒤집은 것)", () => {
     expect(edges(titleCells(bg, ["BRICK"], { prev: true, next: true }))).toEqual([
@@ -105,5 +106,15 @@ describe("titleCells 화살표", () => {
     const diff = [...on].filter((x, i) => x !== off[i]);
     expect(diff.every((x) => x === "2" || x === "w" || x === ".")).toBe(true);
     expect(on).toContain("w");
+  });
+});
+
+describe("trimEdge", () => {
+  it("맨 바깥 한 줄(위 · 아래 · 양옆)을 끄고 안쪽은 그대로 둔다", () => {
+    const out = trimEdge("3".repeat(COLS * ROWS));
+    const at = (x: number, y: number) => out[y * COLS + x];
+    expect([at(0, 5), at(COLS - 1, 5), at(5, 0), at(5, ROWS - 1)]).toEqual([".", ".", ".", "."]);
+    expect([at(1, 1), at(COLS - 2, ROWS - 2)]).toEqual(["3", "3"]);
+    expect(out).toHaveLength(COLS * ROWS);
   });
 });

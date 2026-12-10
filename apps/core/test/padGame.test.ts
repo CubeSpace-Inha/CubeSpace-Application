@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GAMES, selectCells, startCells, type PadGame } from "../src/games";
+import { trimEdge } from "../src/games/common";
 import { breakout as breakoutGame } from "../src/games/breakout";
 import { A, B, rig } from "./rig";
 
@@ -48,7 +49,7 @@ const ready = async () => {
 describe("패드 게임", () => {
   it("더블클릭으로 들어가면 고르기 화면이 뜬다: 패드에 게임 그림, 큐브 윗면에 게임 번호", async () => {
     await doubleClick();
-    expect(frame()).toBe(selectCells(breakoutGame));
+    expect(frame()).toBe(trimEdge(selectCells(breakoutGame)));
     expect(led().glyph).toBe("1");
     expect(r.pad.sent("picClear").at(-1)).toEqual({ cubeId: A, scene: 255 });
   });
@@ -56,8 +57,8 @@ describe("패드 게임", () => {
   it("옆 버튼 한 번으로 확정하면 시작 화면이 뜨고, 윗면에는 최고 기록이 뜬다", async () => {
     await doubleClick();
     await press();
-    expect(frame().slice(24, 48)).toBe("33".repeat(12));
-    expect(frame().slice(0, 15)).toBe("2222.2222......"); // 난이도 칸 묶음
+    expect(frame().slice(48, 72)).toBe(`.${"4".repeat(22)}.`); // 벽돌 둘째 줄(양끝 한 칸은 꺼짐)
+    expect(frame().slice(24, 34)).toBe(".222232222"); // 난이도 칸 묶음
     expect(led().glyph).toHaveLength(8);
   });
 
@@ -80,20 +81,20 @@ describe("패드 게임", () => {
     await doubleClick();
     r.pad.send("tap1", { id: A });
     await vi.advanceTimersByTimeAsync(100);
-    expect(frame()).not.toBe(selectCells(breakoutGame));
-    expect(frame()).toContain("2222.2222"); // 난이도 칸
+    expect(frame()).not.toBe(trimEdge(selectCells(breakoutGame)));
+    expect(frame()).toContain("222232222"); // 난이도 칸
   });
 
   it("시작 화면에서 한 번 두드리면 START를 1초 보인 뒤에 시작하고, 그동안의 두드림은 무시한다", async () => {
     await ready();
     r.pad.send("tap1", { id: A });
     await vi.advanceTimersByTimeAsync(100);
-    expect(frame()).toBe(startCells());
+    expect(frame()).toBe(trimEdge(startCells()));
     r.pad.send("tap1", { id: A });
     await vi.advanceTimersByTimeAsync(500);
-    expect(frame()).toBe(startCells());
+    expect(frame()).toBe(trimEdge(startCells()));
     await vi.advanceTimersByTimeAsync(500);
-    expect(frame()).not.toBe(startCells());
+    expect(frame()).not.toBe(trimEdge(startCells()));
     expect(led().color).toBe("#FFFFFF"); // 하는 중: 지금 점수
   });
 
@@ -102,9 +103,9 @@ describe("패드 게임", () => {
     r.pad.send("tap1", { id: A });
     await vi.advanceTimersByTimeAsync(100);
     await press();
-    expect(frame()).toBe(selectCells(breakoutGame));
+    expect(frame()).toBe(trimEdge(selectCells(breakoutGame)));
     await vi.advanceTimersByTimeAsync(1500);
-    expect(frame()).toBe(selectCells(breakoutGame));
+    expect(frame()).toBe(trimEdge(selectCells(breakoutGame)));
   });
 
   it("한 번 두드리면 공이 나가고, 세 번 두드리면 처음부터 다시 시작한다", async () => {
@@ -115,14 +116,14 @@ describe("패드 게임", () => {
     expect(frame()).not.toBe(held);
     r.pad.send("tap3", { id: A });
     await vi.advanceTimersByTimeAsync(100);
-    expect(frame().slice(24, 48)).toBe("33".repeat(12));
-    expect(frame().slice(0, 15)).toBe("2222.2222......");
+    expect(frame().slice(48, 72)).toBe(`.${"4".repeat(22)}.`); // 벽돌 둘째 줄(양끝 한 칸은 꺼짐)
+    expect(frame().slice(24, 34)).toBe(".222232222");
   });
 
   it("옆 버튼 한 번을 다시 누르면 고르기 화면으로 돌아간다", async () => {
     await ready();
     await press();
-    expect(frame()).toBe(selectCells(breakoutGame));
+    expect(frame()).toBe(trimEdge(selectCells(breakoutGame)));
     expect(led().glyph).toBe("1");
   });
 
@@ -156,7 +157,7 @@ describe("패드 게임", () => {
     r.pad.send("cube", { id: B, xy: null });
     await vi.advanceTimersByTimeAsync(100);
     await doubleClick();
-    expect(frame()).toBe(selectCells(breakoutGame));
+    expect(frame()).toBe(trimEdge(selectCells(breakoutGame)));
     r.pad.send("cube", { id: A, xy: [100, 60] });
     await vi.advanceTimersByTimeAsync(100);
     expect(led().glyph).toBe("1");
@@ -172,10 +173,10 @@ describe("패드 게임", () => {
 
   it("시작 화면에서 큐브를 돌리면 난이도가 바뀌고 설정에 저장된다(오른쪽 = 어렵게). 쏜 뒤에는 바뀌지 않는다", async () => {
     await ready();
-    expect(frame().slice(0, 15)).toBe("2222.2222......");
+    expect(frame().slice(24, 34)).toBe(".222232222");
     await turn(1);
     expect(r.store.get().settings.prefs.gameLevel).toBe(2);
-    expect(frame().slice(0, 15)).toBe("2222.2222.2222.");
+    expect(frame().slice(24, 39)).toBe(".22223222232222");
     await turn(-1);
     await turn(-1);
     expect(r.store.get().settings.prefs.gameLevel).toBe(0);
@@ -198,7 +199,7 @@ describe("패드 게임", () => {
     await ready();
     await r.api.setPrefs({ gameLevel: 2 });
     await vi.advanceTimersByTimeAsync(200);
-    expect(frame().slice(0, 15)).toBe("2222.2222.2222.");
+    expect(frame().slice(24, 39)).toBe(".22223222232222");
   });
 
   it("시작 화면의 큐브 윗면에 이 난이도의 최고 기록이 뜬다", async () => {
@@ -290,24 +291,24 @@ describe("패드 게임", () => {
 
     it("돌리면 게임 그림과 번호가 넘어가고, 순서의 끝에서는 멈추며, 확정하면 그 게임의 시작 화면이 뜬다", async () => {
       await doubleClick();
-      expect([frame(), led().glyph]).toEqual([selectCells(breakoutGame), "1"]);
+      expect([frame(), led().glyph]).toEqual([trimEdge(selectCells(breakoutGame)), "1"]);
       await turn(-1); // 첫 게임에서 거꾸로: 멈춘다
-      expect([frame(), led().glyph]).toEqual([selectCells(breakoutGame), "1"]);
+      expect([frame(), led().glyph]).toEqual([trimEdge(selectCells(breakoutGame)), "1"]);
       await turn(1);
-      expect([frame(), led().glyph]).toEqual([selectCells(second), "2"]);
+      expect([frame(), led().glyph]).toEqual([trimEdge(selectCells(second)), "2"]);
       await turn(1); // 마지막 게임에서 앞으로: 처음으로 돌아가지 않고 멈춘다
-      expect([frame(), led().glyph]).toEqual([selectCells(second), "2"]);
+      expect([frame(), led().glyph]).toEqual([trimEdge(selectCells(second)), "2"]);
       await turn(-1);
       expect(led().glyph).toBe("1");
       await turn(1);
       await press();
-      expect(frame()).toBe("6".repeat(24 * 16));
+      expect(frame()).toBe(trimEdge("6".repeat(24 * 16)));
       expect(led().glyph).toBe("9");
     });
 
     it("넘어갈 수 있는 쪽 화살표만 하늘색으로 진하고, 못 가는 쪽은 어두운 보라색이다", () => {
       const row = (cells: string, r: number) => cells.slice(r * 24, (r + 1) * 24);
-      const arrows = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
+      const arrows = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(1, 3), row(cells, r).slice(-3, -1)]);
       expect(arrows(selectCells(breakoutGame))).toEqual([
         [".1", "2."],
         ["11", "22"],
@@ -331,18 +332,18 @@ describe("패드 게임", () => {
   });
 
   describe("2번째 게임은 피하기", () => {
-    // 난수를 고정한다: 매 틱 0열에 불빛이 나와서 큐브(4열 근처)에는 닿지 않는다
-    beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.01));
+    // 난수를 고정한다: 매 틱 1열에 불빛이 나와서 큐브(4열 근처)에는 닿지 않는다
+    beforeEach(() => void vi.spyOn(Math, "random").mockReturnValue(0.05));
     afterEach(() => vi.restoreAllMocks());
 
     it("큐브를 한 번 돌리면 피하기 타이틀과 번호 2, 확정하면 피하기 시작 화면, 두드리면 시작한다", async () => {
       await doubleClick();
       await turn(1);
       const [dodgeGame] = GAMES.filter((g) => g.id === "dodge");
-      expect([frame(), led().glyph]).toEqual([selectCells(dodgeGame!), "2"]);
+      expect([frame(), led().glyph]).toEqual([trimEdge(selectCells(dodgeGame!)), "2"]);
       expect(frame()).toContain("w"); // 타이틀 글자
       await press();
-      expect(frame().slice(0, 15)).toBe("2222.2222......");
+      expect(frame().slice(24, 34)).toBe(".2222.2222");
       r.pad.send("tap1", { id: A });
       await vi.advanceTimersByTimeAsync(1500);
       expect(frame()).toContain("4"); // 떨어지는 불빛
