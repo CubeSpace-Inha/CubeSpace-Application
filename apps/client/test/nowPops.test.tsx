@@ -393,7 +393,7 @@ it("프리셋 선택 중 목록 끝에서 Tab으로 취소에 돌아가고 Esc�
   expect(document.activeElement?.getAttribute("data-cube")).toBe("B");
 });
 
-// #49 AI 창을 닫으면 다시 열 길이 큐브 들기와 트레이뿐이라, 큐브 정보 창에 AI 창 열기를 둔다
+// #49 AI 창을 닫으면 다시 열 길이 큐브 들기와 위젯 메뉴뿐이라, 큐브 정보 창에 AI 창 열기를 둔다
 function renderWithShell(scn: string | Snapshot) {
   const shell: ShellApi = {
     pickFolder: () => Promise.resolve(null),

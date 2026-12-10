@@ -86,7 +86,7 @@ it("값만 저장하는 줄은 setPrefs를 부른다", async () => {
   fireEvent.click(screen.getByRole("switch", { name: "웹에 나가는 도구 쓰기" }));
   group("앱");
   fireEvent.click(screen.getByRole("switch", { name: "PC를 켤 때 함께 시작" }));
-  fireEvent.click(screen.getByRole("switch", { name: "창을 닫아도 트레이에 남기" }));
+  fireEvent.click(screen.getByRole("switch", { name: "창을 닫아도 위젯으로 남기" }));
   fireEvent.click(screen.getByRole("switch", { name: "사용 기록 모으기" }));
   expect(await t.prefs()).toMatchObject({
     dropBind: false,

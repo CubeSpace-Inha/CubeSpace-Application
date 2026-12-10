@@ -1,4 +1,5 @@
-import { BrowserWindow, screen, type BrowserWindowConstructorOptions } from "electron";
+import { BrowserWindow, type BrowserWindowConstructorOptions } from "electron";
+import { workArea } from "./workArea";
 import { join } from "node:path";
 import { isAiCell, type Slot, type Snapshot } from "@cubespace/protocol";
 
@@ -34,15 +35,6 @@ export const aiSlots = (s: Snapshot) =>
     const c = s.cubes.find((c) => c.mac4 === mac4);
     return c && c.mode === "ai" && c.xy ? [{ cube: c, rect: p.rect }] : [];
   });
-
-// 고른 모니터(work = 창 어댑터가 준 물리 픽셀 작업 영역)가 놓인 화면의 작업 영역(DIP). 없으면 주 화면
-export function workArea(s: Snapshot): Area {
-  const work = s.monitor.work;
-  if (!work) return screen.getPrimaryDisplay().workArea;
-  let rect: Area = { x: work[0], y: work[1], width: work[2], height: work[3] };
-  if (process.platform === "win32") rect = screen.screenToDipRect(null, rect);
-  return screen.getDisplayMatching(rect).workArea;
-}
 
 const same = (a: Area, b: Area) => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
@@ -96,7 +88,7 @@ export function createAiWindows(
           drop(slot);
       }
       if (slots.length === 0) return;
-      const area = workArea(s);
+      const area = workArea(s.monitor.work);
       for (const { cube, rect } of slots) {
         const { slot, name, mac4 } = cube;
         const bounds = aiBounds(rect, area);

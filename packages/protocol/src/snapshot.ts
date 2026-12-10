@@ -213,7 +213,7 @@ export type Prefs = {
   askInstall: boolean; // 스킬을 깔기 전에 묻기
   webTools: boolean; // 웹에 나가는 도구 쓰기
   autoStart: boolean; // PC를 켤 때 함께 시작
-  tray: boolean; // 창을 닫아도 트레이에 남기
+  tray: boolean; // 창을 닫아도 위젯으로 남기(이름은 예전 트레이 그대로)
   usageLog: boolean; // 사용 기록 모으기
   padLed: number; // 패드 LED 밝기 5~100
   cubeLed: number; // 큐브 윗면 밝기 5~100(%). 큐브에는 단계 1 ~ 8(cubeBrightStep)로 간다

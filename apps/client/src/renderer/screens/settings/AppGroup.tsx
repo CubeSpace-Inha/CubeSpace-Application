@@ -29,8 +29,8 @@ export function AppGroup({ s, api, fail }: GroupProps) {
       </Row>
       <h3>시작과 종료</h3>
       <Row title="PC를 켤 때 함께 시작">{pref("PC를 켤 때 함께 시작", "autoStart")}</Row>
-      <Row title="창을 닫아도 트레이에 남기" desc="고르기 바와 알림은 계속 떠요">
-        {pref("창을 닫아도 트레이에 남기", "tray")}
+      <Row title="창을 닫아도 위젯으로 남기" desc="고르기 바와 알림은 계속 떠요">
+        {pref("창을 닫아도 위젯으로 남기", "tray")}
       </Row>
       <h3>기록</h3>
       <Row title="사용 기록 모으기" desc="창 제목과 적은 글은 남기지 않아요">

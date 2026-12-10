@@ -1,8 +1,8 @@
 /// <reference types="electron-vite/node" />
 import { app, BrowserWindow, dialog, ipcMain, Menu, screen } from "electron";
 import { join } from "node:path";
-import type { Prefs, Slot } from "@cubespace/protocol";
-import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 · 트레이 아이콘
+import type { Prefs, Slot, Snapshot } from "@cubespace/protocol";
+import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
@@ -12,13 +12,15 @@ import { createAiWindows } from "./aiWindows";
 import { createPickerWindow } from "./pickerWindow";
 import { isCatalogSkillDocument } from "../skillSources";
 import { openLogin, registerShell } from "./shell";
-import { createTray } from "./tray";
+import { deviceStatus, trayStatus } from "./deviceStatus";
+import { createStatusWindow } from "./statusWindow";
+import { createWidgetMenu } from "./widgetMenu";
 
 const devUrl = app.isPackaged ? undefined : process.env["ELECTRON_RENDERER_URL"];
 let win: BrowserWindow | null = null;
 let quitting = false;
-let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 트레이에 남길지 정한다)
-let quit = () => {}; // 트레이 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
+let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 위젯으로 남길지 정한다)
+let quit = () => {}; // 위젯 메뉴 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
 
 function createWindow(): BrowserWindow {
   const { width, height } = screen.getPrimaryDisplay().workArea;
@@ -55,7 +57,7 @@ function createWindow(): BrowserWindow {
     });
   } else void w.loadFile(join(__dirname, "../renderer/index.html"));
 
-  // ✕는 숨기기만 한다(트레이 상주). 트레이에 남기가 꺼져 있으면 트레이 "종료"와 같은 길로 끝낸다
+  // ✕는 숨기기만 한다(위젯 상주). 위젯으로 남기가 꺼져 있으면 위젯 메뉴 "종료"와 같은 길로 끝낸다
   w.on("close", (e) => {
     if (quitting) return;
     e.preventDefault();
@@ -80,7 +82,14 @@ else
       resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
       replaceRunning: app.isPackaged && process.argv.includes(setupArg),
     });
-    relay(core);
+    const widget =
+      process.platform === "win32" || process.platform === "darwin"
+        ? createStatusWindow((w) => {
+            if (devUrl) void w.loadURL(new URL("device-status.html", devUrl).href);
+            else void w.loadFile(join(__dirname, "../renderer/device-status.html"));
+          })
+        : null;
+    relay(core, widget?.win);
     // 고르기 목록 창: 같은 화면 묶음을 ?picker=1로 열어 목록만 그린다
     const picker = createPickerWindow((w) => {
       if (devUrl) void w.loadURL(`${devUrl}?picker=1`);
@@ -111,6 +120,7 @@ else
       event.preventDefault();
       if (quitting) return;
       quitting = true;
+      widget?.destroy();
       picker.destroy();
       aiWindows.clear();
       void core
@@ -121,7 +131,7 @@ else
           app.quit();
         });
     });
-    // 마지막 보조 창이 닫혀도 다음 패드 입력을 받을 트레이는 남긴다.
+    // 마지막 보조 창이 닫혀도 앱은 남아 다음 패드 입력을 받는다.
     app.on("window-all-closed", () => {});
     let guideOpen = false;
     const openGuide = async (firstRun: boolean) => {
@@ -132,7 +142,7 @@ else
       } catch {
         dialog.showErrorBox(
           "브라우저 확장 설치 안내",
-          "설치 안내를 준비하지 못했어요. 트레이 메뉴에서 다시 시도해 주세요.",
+          "설치 안내를 준비하지 못했어요. 상태 위젯을 오른쪽 클릭한 메뉴에서 다시 시도해 주세요.",
         );
       } finally {
         guideOpen = false;
@@ -141,11 +151,17 @@ else
     function getMain() {
       if (win && !win.isDestroyed()) return win;
       const w = createWindow();
+      // 앱 창이 보이면 위젯을 숨기고, 숨기거나 최소화하면 위젯이 대신 상태를 보여 준다.
+      const syncWidget = () => widget?.setHidden(!w.isDestroyed() && w.isVisible() && !w.isMinimized());
+      w.on("show", syncWidget).on("hide", syncWidget).on("minimize", syncWidget).on("restore", syncWidget);
+      w.on("closed", () => widget?.setHidden(false));
+      syncWidget();
       w.once("ready-to-show", () => void openGuide(true));
       return w;
     }
     registerShell(getMain);
-    const { tray, show, updateHidden } = createTray(icon, getMain, quit, () => void openGuide(false));
+    const { show, popup, updateStatus, updateHidden } = createWidgetMenu(getMain, quit, () => void openGuide(false));
+    widget?.win.webContents.ipc.on("device:menu", () => popup(widget.win));
     // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
     const aiWindows = createAiWindows((w, slot) => {
       if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
@@ -157,9 +173,30 @@ else
         throw new Error("열 수 없는 창이에요");
       aiWindows.open(slot as Slot);
     });
-    core.onSnapshot(aiWindows.update);
+    // 종료 중에 다시 만든 AI 창은 닫기를 숨기기로 막아 종료를 멈추게 한다
+    core.onSnapshot((s) => {
+      if (!quitting) aiWindows.update(s);
+    });
     core.onDown(aiWindows.clear);
-    app.once("will-quit", () => tray.destroy());
+    let monitor: Snapshot["monitor"]["work"] = null;
+    const displayStatus = (s: Snapshot | null) => {
+      if (quitting) return;
+      const status = deviceStatus(s);
+      if (s) monitor = s.monitor.work;
+      widget?.update(status, monitor);
+      updateStatus(trayStatus(status));
+    };
+    core.onSnapshot(displayStatus);
+    // 큐브로 창을 새로 배치할 때마다 큐브에 배정되지 않는 앱 창이 앞을 가리지 않게 내린다. 상태는 위젯이 보여 준다.
+    // 처음 받은 스냅샷은 기준으로만 쓴다: 앱을 켜자마자 이미 놓인 배치로 창을 내리지 않는다.
+    let placed: Set<string> | undefined;
+    core.onSnapshot((s) => {
+      const next = new Set(s.layout.map((p) => p.window));
+      const added = placed && [...next].some((id) => !placed!.has(id));
+      if (added && win && !win.isDestroyed() && win.isVisible() && !win.isMinimized()) win.minimize();
+      placed = next;
+    });
+    core.onDown(() => displayStatus(null));
     if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
     app.on("second-instance", (_event, args) => {
       if (app.isPackaged && args.includes(setupArg)) {
@@ -168,6 +205,6 @@ else
       }
       if (!backgroundLaunch(app.isPackaged, args)) show();
     });
-    // Finder에서 이미 트레이에 있는 설치본을 열 때 같은 창을 보여 준다.
+    // Finder에서 이미 백그라운드로 도는 설치본을 열 때 같은 창을 보여 준다.
     app.on("activate", show);
   });

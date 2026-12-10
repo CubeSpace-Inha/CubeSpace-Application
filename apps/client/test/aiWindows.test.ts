@@ -110,7 +110,7 @@ test("창 옵션: 닫기는 허용하고 크기·최소화·최대화·전체 �
   expect(AI_WINDOW_OPTS.focusable).not.toBe(false); // 글을 입력받는다
 });
 
-test("창을 닫으면 다음 스냅샷에서도 숨겨 두고 트레이에서 같은 창을 다시 연다", () => {
+test("창을 닫으면 다음 스냅샷에서도 숨겨 두고 위젯 메뉴에서 같은 창을 다시 연다", () => {
   const hidden = vi.fn();
   const a = createAiWindows(vi.fn(), hidden);
   a.update(OK);
