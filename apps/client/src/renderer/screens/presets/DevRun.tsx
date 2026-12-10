@@ -19,10 +19,10 @@ export function DevRun({
   // 코어는 큐브의 현재 줄(current)의 프리셋을 실행하므로, 이 프리셋을 지금 줄로 둔 큐브만 고른다
   const cube = s.cubes.find((c) => c.settings[c.current]?.usage === usage.id);
   const held = s.cubes.some((c) => c.settings.some((x) => x.usage === usage.id));
-  const { model, effort } = usage.runSettings ?? {};
   const run = () => {
     if (!cube) return;
-    void api.startAi(cube.slot, task, { ...(model && { model }), ...(effort && { effort }) }).then(
+    // 모델 · 세기는 넘기지 않는다: startAi가 프리셋 값을 쓰고, 넘기면 단계 값보다 앞서 버린다
+    void api.startAi(cube.slot, task).then(
       () => setTask(""),
       (e) => toast(errText(e)),
     );

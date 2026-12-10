@@ -1,17 +1,8 @@
 import { useEffect, useState } from "react";
 import { cubeModelEffort, type AiModel, type AiRunOptions as Options, type CubeSpaceApi } from "@cubespace/protocol";
 import type { AiView } from "../../model/aiWindow";
+import { effortName } from "../../model/effort";
 import { errText } from "../../model/errText";
-
-const LABEL: Record<string, string> = {
-  none: "없음",
-  minimal: "최소",
-  low: "낮음",
-  medium: "보통",
-  high: "높음",
-  xhigh: "매우 높음",
-  max: "최대",
-};
 
 export function AiRunOptions({
   api,
@@ -31,7 +22,7 @@ export function AiRunOptions({
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    api.listAiModels().then(
+    api.listAiModels(retry > 0).then(
       (rows) => {
         if (active) {
           setModels(rows);
@@ -46,12 +37,15 @@ export function AiRunOptions({
       active = false;
     };
   }, [api, retry]);
-  const settings = value ?? view.runSettings;
-  const modelId = settings?.model ?? "";
+  // 실제로 돌 값: 이번에 고른 것 → 지금 과정의 값 → 프리셋 값
+  const stage = view.input;
+  const running = view.ai?.phase === "run" || view.ai?.phase === "ask";
+  const picked = value ?? (running ? view.ai?.override : undefined);
+  const modelId = picked?.model ?? stage?.model ?? view.runSettings?.model ?? "";
   const model = models.find((m) => (modelId ? m.model === modelId : m.isDefault));
   const inherited = cubeModelEffort(model, view.effort) ?? model?.defaultEffort;
-  const dialLabel = ["낮음", "보통", "높음"][view.effort];
-  const effort = settings?.effort ?? "";
+  const dialLabel = effortName(["low", "medium", "high"][view.effort]!);
+  const effort = picked?.effort ?? stage?.effort ?? view.runSettings?.effort ?? "";
   const defaultModel = models.find((m) => m.isDefault);
   return (
     <>
@@ -78,15 +72,15 @@ export function AiRunOptions({
         value={effort}
         onChange={(e) => onChange({ model: modelId || undefined, effort: e.target.value || undefined })}
       >
-        <option value="">생각 세기 {inherited ? (LABEL[inherited] ?? inherited) : dialLabel} · 기본</option>
+        <option value="">생각 세기 {inherited ? effortName(inherited) : dialLabel} · 기본</option>
         {effort && !model?.efforts.includes(effort) && (
           <option disabled value={effort}>
-            {LABEL[effort] ?? effort}
+            {effortName(effort)}
           </option>
         )}
         {model?.efforts.map((e) => (
           <option value={e} key={e}>
-            생각 세기 {LABEL[e] ?? e}
+            생각 세기 {effortName(e)}
           </option>
         ))}
       </select>

@@ -97,7 +97,14 @@ export function AiInput({
   }
 
   const setting = view.cube?.settings[view.cube.current];
-  const scope = JSON.stringify([setting?.usage, setting?.stage, view.runSettings?.model, view.runSettings?.effort]);
+  const scope = JSON.stringify([
+    setting?.usage,
+    setting?.stage,
+    view.runSettings?.model,
+    view.runSettings?.effort,
+    view.input?.model,
+    view.input?.effort,
+  ]);
   const [draft, setDraft] = useState<{ scope: string; options: Options }>();
   const options = !running && draft?.scope === scope ? draft.options : undefined;
   const review = !!setting && view.cube?.reviewPreset === setting.usage;

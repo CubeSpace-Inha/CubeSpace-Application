@@ -66,6 +66,7 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
   }
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");
   const runSettings = u.runSettings || options ? { ...u.runSettings } : undefined;
+  let override: ReturnType<typeof stageRunSettings> = {};
   if (options !== undefined) {
     if (!runSettings || !options || typeof options !== "object" || Array.isArray(options))
       throw new Error("실행 옵션을 확인해 주세요");
@@ -80,6 +81,7 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
     if (progression === undefined || Object.keys(modelSettings).length) {
       runSettings.model = modelSettings.model;
       runSettings.effort = modelSettings.effort;
+      override = stageRunSettings(modelSettings);
     }
   }
   checkAiAttachments(files);
@@ -103,6 +105,7 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
     flow: [],
     read: [],
     ...(runSettings && { runSettings }),
+    ...(Object.keys(override).length && { override }),
     workDir: u.runSettings?.workDir ?? s.settings.prefs.workDir,
   };
 }

@@ -29,7 +29,7 @@ it("개발 빌드에서 이 프리셋을 지금 줄로 둔 큐브로 할 일을 
   const start = vi.spyOn(api, "startAi").mockResolvedValue();
   fireEvent.change(screen.getByRole("textbox", { name: "테스트로 시킬 일" }), { target: { value: "표지를 고쳐 줘" } });
   fireEvent.click(screen.getByRole("button", { name: "실행" }));
-  expect(start).toHaveBeenCalledWith(1, "표지를 고쳐 줘", expect.any(Object));
+  expect(start).toHaveBeenCalledWith(1, "표지를 고쳐 줘");
 });
 
 it("담은 큐브가 없으면 실행을 막는다", async () => {

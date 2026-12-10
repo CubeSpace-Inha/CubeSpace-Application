@@ -1051,6 +1051,31 @@ describe("실행기(대역 · 가짜 시계)", () => {
       expect(threads()[1]).toMatchObject({ model: "gpt" });
     });
 
+    it("이번 실행에 고른 모델 · 세기가 단계 값보다 먼저다", async () => {
+      r.store.change((s) => {
+        const st = s.usages.find((x) => x.id === "u1")!.stages.find((x) => x.key === "plan")!;
+        st.model = "stage-model";
+        st.effort = "low";
+      });
+      setting("u1", "plan");
+      await r.api.startAi(0, "일", { model: "chosen", effort: "high" });
+      await flush();
+      expect(threads()[0]).toMatchObject({ model: "chosen" });
+      expect(turnsOf()[0]).toMatchObject({ effort: "high" });
+    });
+
+    it("이번 실행에 고른 값이 없으면 단계 값을 쓴다", async () => {
+      r.store.change((s) => {
+        const st = s.usages.find((x) => x.id === "u1")!.stages.find((x) => x.key === "plan")!;
+        st.model = "stage-model";
+        st.effort = "low";
+      });
+      setting("u1", "plan");
+      await start();
+      expect(threads()[0]).toMatchObject({ model: "stage-model" });
+      expect(turnsOf()[0]).toMatchObject({ effort: "low" });
+    });
+
     it("단계 effort도 프리셋 effort도 없으면 단계 model로 큐브 세기를 계산한다", async () => {
       make = () => Promise.resolve(remember(server({ models: models("medium") })));
       r.store.change((s) => {

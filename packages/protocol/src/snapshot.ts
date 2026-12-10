@@ -65,6 +65,8 @@ export type AiRun = {
   questions?: import("./aiHistory").AiQuestion[];
   attachmentNames?: string[];
   runSettings?: PresetSettings;
+  // 시킬 때 AI 창에서 고른 모델 · 세기. 단계 값보다 먼저 쓴다
+  override?: Pick<PresetSettings, "model" | "effort">;
   phase: AiPhase;
   task: string;
   step: number;
