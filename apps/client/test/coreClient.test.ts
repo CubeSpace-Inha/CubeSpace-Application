@@ -19,17 +19,21 @@ const old = (): Partial<Snapshot> => {
 const sent = vi.fn();
 let receive: ((e: { type: string; payload: unknown }) => void) | undefined;
 let close: (() => void) | undefined;
+let refuse = false; // true면 연결이 거절된다(core가 없을 때)
 vi.mock("@cubespace/protocol/pipe", () => ({
   pipePath: () => "core-test",
   connect: () =>
-    Promise.resolve({
-      send: sent,
-      onMessage: (fn: typeof receive) => (receive = fn),
-      onClose: (fn: typeof close) => (close = fn),
-      request: () => Promise.resolve(old()),
-    }),
+    refuse
+      ? Promise.reject(new Error("ENOENT"))
+      : Promise.resolve({
+          send: sent,
+          onMessage: (fn: typeof receive) => (receive = fn),
+          onClose: (fn: typeof close) => (close = fn),
+          request: () => Promise.resolve(old()),
+        }),
 }));
 beforeEach(() => {
+  refuse = false;
   receive = undefined;
   close = undefined;
   sent.mockClear();
@@ -129,4 +133,13 @@ test("설치 시작은 이전 core에 붙어서 계속 사용하기 전에 종�
   const stopping = client.shutdown();
   close?.();
   await stopping;
+});
+
+test("처음부터 core에 붙지 못하면 끊김을 알려 위젯이 확인 중에 머물지 않는다", async () => {
+  refuse = true;
+  const down = vi.fn();
+  const core = createCoreClient("/app", { dataDir: "/d", devSeed: false }, () => {});
+  core.onDown(down);
+  await vi.waitFor(() => expect(down).toHaveBeenCalled());
+  await core.shutdown();
 });

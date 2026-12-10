@@ -165,6 +165,8 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
   function start() {
     attaching = attach().catch((e: Error) => {
       log(`core 연결 실패: ${e.message}`);
+      // 한 번도 붙지 못해도 끊김으로 알린다. 아니면 위젯이 "장치 확인 중"에 머문다
+      for (const d of downs) d();
       retry();
     });
   }
