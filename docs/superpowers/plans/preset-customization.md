@@ -175,3 +175,5 @@
     - 커밋: `feat: 단계마다 모델과 생각 세기를 고르는 줄 추가`
 
 13. **마무리** — 루트 `pnpm check`(sandbox에서는 `./node_modules/.bin/prettier --check . '!apps/core/.env.example'` 뒤 패키지별 check; pipe 시험 EPERM은 sandbox 탓으로 보고). `preview:web`으로 프리셋 화면을 열어 시안과 비교: 막대를 끌며 모델 이름 x좌표가 그대로인지 재고 스크린샷을 남긴다. Codex 리뷰. 서버 변경(작업 2 · 4)은 배포해야 실제 앱에 나온다.
+
+14. **개발 빌드 전용 테스트 실행** (2026-12-11 추가 요청) — 테스트할 때마다 큐브를 쓰기 번거로워, 개발 빌드(`import.meta.env.DEV`)에서만 프리셋 시트에 "테스트 실행"(할 일 입력 + 실행)을 둔다. 대상은 지금 고른 줄이 이 프리셋인 큐브(`startAi`가 현재 줄을 실행하므로). 하드웨어 철칙의 임시 예외라 `// 임시(테스트): 큐브 없이 프리셋 실행. 하드웨어 철칙 예외라 출시 전 제거` 주석으로 표시한다. 파일: `presets/DevRun.tsx`, 시험 `apps/client/test/devRun.test.tsx`.
