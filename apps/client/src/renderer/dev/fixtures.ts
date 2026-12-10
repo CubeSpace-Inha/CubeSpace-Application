@@ -7,6 +7,7 @@ import {
   stagesOf,
   startAi,
   type AiFlow,
+  type AiHistoryRecord,
   type AppWindow,
   PIC_CODE,
   type Cube,
@@ -251,6 +252,58 @@ const act = (id: string, verb: "list" | "read" | "search" | "run" | "edit", text
   busy,
 });
 
+// 기록 견본: 가짜 API가 첫 줄로 읽어 목록에 보이는 지난 대화. 장면마다 그 장면의 스냅샷 객체에 매달아 둔다
+export const AI_HISTORY = new WeakMap<Snapshot, AiHistoryRecord[]>();
+const HOUR = 3_600_000;
+const startOfToday = new Date().setHours(0, 0, 0, 0);
+// 오늘 줄은 자정을 넘지 않게, 어제 줄은 어제 안에 둔다
+const todayAt = (minutesAgo: number) => Math.max(startOfToday + 60_000, Date.now() - minutesAgo * 60_000);
+const yesterdayAt = (hoursBefore: number) => startOfToday - hoursBefore * HOUR;
+function record(id: string, conversation: string, started: number, task: string, result: string): AiHistoryRecord {
+  return {
+    id,
+    conversation,
+    slot: 1,
+    cube: "B",
+    mac4: "7C:22",
+    started,
+    ended: started + 120_000,
+    name: "버그 고치기",
+    task,
+    at: 0,
+    phase: "done",
+    workDir: "/Users/me/cube-space",
+    stages: [{ title: "구현", result }],
+    attachmentNames: [],
+    questions: [],
+  };
+}
+// 지금 보는 대화(c-main) 말고 기록 목록에 오늘 둘 · 어제 넷이 더 보이게 하는 지난 대화 여섯
+function pastRecords(): AiHistoryRecord[] {
+  const old = [
+    ["h1", todayAt(40), "로그아웃 단추 위치 옮기기"],
+    ["h2", todayAt(90), "회원가입 입력 검사 고치기"],
+    ["h3", yesterdayAt(2), "설정 화면 다크 모드 맞추기"],
+    ["h4", yesterdayAt(5), "알림 목록 빈 화면 문구 넣기"],
+    ["h5", yesterdayAt(8), "프로필 사진 올리기 오류 잡기"],
+    ["h6", yesterdayAt(11), "결제 내역 날짜 형식 맞추기"],
+  ] as const;
+  return old.map(([id, at, task]) => record(id, id, at, task, "끝냈어요."));
+}
+// 지금 보는 대화 c-main의 첫 작업(둘째 작업은 큐브 B의 ai)
+const mainFirst = () =>
+  record("run-1", "c-main", todayAt(30), "로그인 화면 입력칸 높이 맞추기", "입력칸 높이를 44px로 맞췄어요.");
+// 큐브 B가 지금 대화(c-main)의 둘째 작업을 하는 장면의 바탕
+function aiConversation(s: Snapshot) {
+  const b = aiJob(s, { usage: "u3", stage: "implement" });
+  b.id = "run-2";
+  b.conversation = "c-main";
+  b.asked = true;
+  at(s, "B").conversation = "c-main";
+  AI_HISTORY.set(s, [mainFirst(), ...pastRecords()]);
+  return b;
+}
+
 // LED 견본 그림: 켜진 칸 번호 목록으로 한 장을 만든다
 const ledFrame = (on: number[], ms = 400) => ({
   ms,
@@ -340,6 +393,28 @@ export const FIXTURES: Record<string, Snapshot> = {
       ]),
       act("c1", "list", "src/pages"),
     ];
+  }),
+  // 끝난 대화: 작업 둘, 둘째 끝에 추천이 붙었다. 기록은 오늘 · 어제 7개
+  aiConv: scene((s) => {
+    const b = aiConversation(s);
+    b.phase = "done";
+    b.flow = [
+      say("m1", "구현 과정을 다음 순서로 진행할게요.", ["단추를 입력칸 오른쪽 끝에 둔다", "테스트를 더한다"]),
+      act("c1", "read", "Login.tsx"),
+      act("c2", "edit", "src/pages/Login.tsx"),
+      { id: "m2", kind: "end", text: "비밀번호 보기 단추를 넣었어요.\n- Login.tsx 하나만 고쳤어요." },
+    ];
+    b.suggestions = ["테스트 더 쓰기", "바뀐 파일 검토하기"];
+  }),
+  // 일하는 중인 대화: 대기열 한 줄
+  aiQueue: scene((s) => {
+    const b = aiConversation(s);
+    b.flow = [
+      say("m1", "구현 과정을 다음 순서로 진행할게요.", ["단추를 입력칸 오른쪽 끝에 둔다", "테스트를 더한다"]),
+      act("c1", "read", "Login.tsx"),
+      act("c2", "edit", "src/pages/Login.tsx", true),
+    ];
+    at(s, "B").queue = [{ id: "q1", conversation: "c-main", text: "끝나면 테스트도 돌려 줘" }];
   }),
   // 등록한 큐브가 없다
   empty: scene((s) => {

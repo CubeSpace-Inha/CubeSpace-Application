@@ -37,7 +37,7 @@ import {
   type LedPic,
 } from "@cubespace/protocol";
 import type { Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
-import { OK } from "./fixtures";
+import { AI_HISTORY, OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
 function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic: LedPic | null): Record<K, LedPic> {
@@ -62,6 +62,7 @@ export function createFakeApi(
       u.inRotation ??= current.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
   }
   const archive = createRunArchive();
+  for (const r of AI_HISTORY.get(initial) ?? []) archive.restore(structuredClone(r));
   archive.observe(current);
   // core aiFiles.ts와 같은 규칙과 글. 디스크가 없으므로 그 작업이 고친 파일(지우지 않은 것)만 있는 것으로 본다
   // core처럼 기록 · 폴더를 먼저 찾고(없으면 거절), 경로는 그다음에 본다
