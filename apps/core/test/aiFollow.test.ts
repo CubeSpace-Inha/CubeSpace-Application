@@ -209,6 +209,30 @@ describe("다음 할 일 추천", () => {
     expect(x.archive.get(first).suggestions).toBeUndefined();
   });
 
+  it("다른 큐브가 같은 대화를 이어 시작하면 앞 작업의 늦은 추천을 버린다", async () => {
+    let reply!: (v: string[]) => void;
+    const x = await setup(() => new Promise<string[]>((r) => (reply = r)));
+    x.store.change((s) => {
+      const b = s.cubes[1]!;
+      b.mode = "ai";
+      b.settings = [{ usage: "u1", stage: "plan" }];
+      b.current = 0;
+      b.xy = [0.5, 0.5];
+      b.link = "up";
+    });
+    await x.api.startAi(0, "첫 요청");
+    const first = x.a().ai!.id!;
+    await x.finish();
+    expect(x.a().ai!.suggestions).toBe("wait");
+    await x.api.openAiConversation(1, first);
+    await x.api.startAi(1, "다른 큐브의 다음 요청");
+    expect(x.store.get().cubes[1]!.ai!.conversation).toBe(first);
+    reply(["늦은 추천", "더 늦은 추천"]);
+    await flush();
+    expect(x.a().ai!.suggestions).toBeUndefined();
+    expect(x.archive.get(first).suggestions).toBeUndefined();
+  });
+
   it("추천이 실패하면 추천 칸을 지운다", async () => {
     const x = await setup(() => Promise.reject(new Error("형식 오류")));
     await x.api.startAi(0, "첫 요청");

@@ -21,6 +21,9 @@ const firstLine = (t: string) => t.split("\n")[0]!.trim().slice(0, 100);
 
 export function createAiFollow(o: AiFollowOptions) {
   const handled = new Set<string>(); // 이미 처리한 done 작업 id
+  // 대화마다 가장 늦게 시작한 작업 id. 다른 큐브가 이어 시작해도 앞 작업의 늦은 추천을 버리려고 처음 본 순서로 정한다
+  const seen = new Set<string>();
+  const newest = new Map<string, string>();
   const find = (slot: Slot) => o.store.get().cubes.find((c) => c.slot === slot);
   const edit = (slot: Slot, fn: (c: NonNullable<ReturnType<typeof find>>) => void) =>
     o.store.change((s) => {
@@ -54,6 +57,8 @@ export function createAiFollow(o: AiFollowOptions) {
     }
     // 늦게 온 추천은 그 사이 시작된 다음 작업에 붙이지 않는다
     if (find(slot)?.ai?.id !== id) return;
+    // 다른 큐브가 같은 대화를 이어 시작했으면 이 작업은 마지막이 아니다: 추천을 버리고 기다림 표시만 지운다
+    if (newest.get(ai.conversation ?? id) !== id) list = undefined;
     edit(slot, (c) => {
       if (!c.ai) return;
       if (list) c.ai.suggestions = list;
@@ -97,6 +102,10 @@ export function createAiFollow(o: AiFollowOptions) {
   o.store.subscribe((s) => {
     for (const c of s.cubes) {
       const slot = c.slot;
+      if (c.ai?.id && !seen.has(c.ai.id)) {
+        seen.add(c.ai.id);
+        newest.set(c.ai.conversation ?? c.ai.id, c.ai.id);
+      }
       if (c.conversation === undefined)
         queueMicrotask(() => {
           const x = find(slot);
