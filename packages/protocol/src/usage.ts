@@ -1,4 +1,4 @@
-import { validPresetSettings } from "./presetSettings";
+import { stageRunSettings, validPresetSettings } from "./presetSettings";
 import type { UsageDraft } from "./api";
 import type { CubeSetting, FrameId, Prefs, Skill, Snapshot, Usage, UsageStage } from "./snapshot";
 import { stageAccess, stagesMatchFrame, type LibFrame, type FrameLike } from "./library";
@@ -49,13 +49,14 @@ export const settingLabel = (u: Usage, stage: string) =>
     : `${u.stages.find((s) => s.key === stage)?.title ?? stage}만`;
 
 export function buildStages(draft: UsageDraft): UsageStage[] {
-  return draft.stages.map(({ key, title, access, tasks, skills }) => ({
-    key,
-    title,
-    access,
-    tasks,
-    skills,
-    provider: providerOf(access),
+  return draft.stages.map((st) => ({
+    key: st.key,
+    title: st.title,
+    access: st.access,
+    tasks: st.tasks,
+    skills: st.skills,
+    ...stageRunSettings(st),
+    provider: providerOf(st.access),
   }));
 }
 
@@ -235,7 +236,7 @@ function stageListIssues(stages: unknown, skills?: Skill[]): string[] {
       issues.push(`${position}의 형식이 올바르지 않아요.`);
       continue;
     }
-    const { key, title, access, tasks, skills: ids } = value as Record<string, unknown>;
+    const { key, title, access, tasks, skills: ids, model, effort } = value as Record<string, unknown>;
     const label = typeof title === "string" && title.trim() ? `${position} ‘${title}’` : position;
     if (
       typeof key !== "string" ||
@@ -248,6 +249,7 @@ function stageListIssues(stages: unknown, skills?: Skill[]): string[] {
       issues.push(`${label}의 단계 키가 다른 단계와 겹쳐요.`);
     } else keys.add(key);
     if (typeof title !== "string" || !title.trim()) issues.push(`${label}의 이름을 입력해 주세요.`);
+    if (!validPresetSettings({ model, effort })) issues.push(`${label}의 모델 · 생각 세기를 확인해 주세요.`);
     if (access !== "read" && access !== "write") issues.push(`${label}의 권한을 선택해 주세요.`);
     if (!Array.isArray(tasks) || !tasks.length || tasks.some((t) => typeof t !== "string" || !t.trim()))
       issues.push(`${label}의 할 일에 빈 항목이 있어요. 수행할 내용을 적어 주세요.`);

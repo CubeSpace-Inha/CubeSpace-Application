@@ -103,7 +103,15 @@ export type UsageDraft = {
   priorities: string[];
   flags: UsageFlag[];
   led?: LedPic;
-  stages: { key: string; title: string; access: "read" | "write"; tasks: string[]; skills: string[] }[];
+  stages: {
+    key: string;
+    title: string;
+    access: "read" | "write";
+    tasks: string[];
+    skills: string[];
+    model?: string;
+    effort?: string;
+  }[];
   from?: "server" | "sample"; // 초안 출처. 저장하지 않는다
   why?: SampleWhy; // 견본일 때의 까닭
   plan?: DraftPlan; // 서버 초안일 때만

@@ -1,6 +1,6 @@
 import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
 import type { AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
-import { validPresetSettings, type AiRunOptions } from "./presetSettings";
+import { stageRunSettings, validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
 
 // 큐브의 AI 작업 규칙. 스냅샷 초안(store.change 안)의 큐브를 고친다. 화면 가짜 API와 core가 같이 쓴다.
@@ -61,6 +61,7 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
       ...(x.tasks && { tasks: [...x.tasks] }),
       access,
       skills: x.skills.filter((id) => !s.settings.prefs.blockedSkills?.includes(id)),
+      ...stageRunSettings(x),
     });
   }
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");

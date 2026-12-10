@@ -1,4 +1,4 @@
-import { validPresetSettings } from "./presetSettings";
+import { stageRunSettings, validPresetSettings } from "./presetSettings";
 import type {
   CubeSpaceApi,
   PresetMessage,
@@ -48,7 +48,14 @@ export function presetContent(d: UsageDraft): UsageDraft {
     priorities: d.priorities,
     flags: d.flags,
     ...(d.led ? { led: d.led } : {}),
-    stages: d.stages.map(({ key, title, access, tasks, skills }) => ({ key, title, access, tasks, skills })),
+    stages: d.stages.map((st) => ({
+      key: st.key,
+      title: st.title,
+      access: st.access,
+      tasks: st.tasks,
+      skills: st.skills,
+      ...stageRunSettings(st),
+    })),
   };
 }
 
