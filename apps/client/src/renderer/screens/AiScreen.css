@@ -215,6 +215,8 @@ html.aihost #root {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
   margin: 0 var(--gutter) max(14px, env(safe-area-inset-bottom));
   padding: 16px 18px;
   border-radius: 20px;
@@ -281,6 +283,22 @@ html.aihost #root {
 }
 .appr .apprPrev p {
   margin: 0;
+}
+/* 창이 낮아도 카드가 대화 영역 밖으로 밀리지 않고 줄어든 뒤 안에서 스크롤한다(.aiDesk > *의 flex: none을 덮는다) */
+.aiDesk > .appr {
+  flex: 0 1 auto;
+}
+/* 앞 결과는 접으면 3줄, 펼쳐도 카드 안에서만 스크롤한다: 길어도 아래 단추가 창 안에 남는다 */
+.appr .apprText {
+  max-height: min(30cqh, 240px);
+  overflow-y: auto;
+}
+.appr .apprText.clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .appr .apprMore {
   justify-self: start;

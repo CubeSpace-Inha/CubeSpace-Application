@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { stageCheckpoint, type Snapshot } from "@cubespace/protocol";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 import { AiScreen } from "../src/renderer/screens/AiScreen";
@@ -88,6 +88,31 @@ it("단계 확인은 다음 단계 이름으로 시작 단추와 앞 결과 3줄
   expect(within(group).getByText("다섯째 줄")).toBeTruthy();
   fireEvent.click(within(group).getByRole("button", { name: "설계 시작" }));
   expect(answerAi).toHaveBeenCalledWith(1, true, expect.objectContaining({ kind: "stage", at: 1 }));
+});
+
+it("줄바꿈 없는 긴 앞 결과도 3줄로 접어 보이고 더 보기를 준다", async () => {
+  // jsdom은 글을 그리지 않으므로 접힌 글 상자가 넘치는 것만 흉내 낸다(3줄로 자르는 일은 CSS line-clamp가 한다)
+  const tall = (h: number) =>
+    function (this: HTMLElement) {
+      return this.classList.contains("clamp") ? h : 0;
+    };
+  const sh = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(tall(600));
+  const ch = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(tall(60));
+  onTestFinished(() => {
+    sh.mockRestore();
+    ch.mockRestore();
+  });
+  const s = stage();
+  const prev = s.cubes[1]!.ai!.flow.find((f) => f.kind === "prev")!;
+  const long = "확인할 항목 ".repeat(350).trim();
+  if (prev.kind === "prev") prev.result = long;
+  mount(s);
+  const group = await card();
+  expect(within(group).getByText(long).closest(".clamp")).toBeTruthy();
+  fireEvent.click(within(group).getByRole("button", { name: "더 보기" }));
+  expect(within(group).getByText(long).closest(".clamp")).toBeNull();
+  expect(within(group).getByRole("button", { name: "접기" })).toBeTruthy();
+  expect(within(group).getByRole("button", { name: "설계 시작" })).toBeTruthy();
 });
 
 it("답 보내기가 실패하면 카드 안에 이유를 보인다", async () => {

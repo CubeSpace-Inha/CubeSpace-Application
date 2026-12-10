@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { AiApproval, AiRun, CubeSpaceApi, Slot } from "@cubespace/protocol";
 import { errText } from "../../model/errText";
 
@@ -39,6 +39,8 @@ export function AiAsk({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [more, setMore] = useState(false);
+  const [clipped, setClipped] = useState(false); // 접힌 3줄을 넘는다(줄바꿈 없는 긴 문단도)
+  const box = useRef<HTMLParagraphElement>(null);
   const answer = (yes: boolean) => {
     if (pending) return;
     setPending(true);
@@ -51,6 +53,11 @@ export function AiAsk({
   const next = run.stages[run.at];
   const result = stage ? run.flow.findLast((f) => f.kind === "prev")?.result : undefined;
   const lines = result?.split("\n").filter((l) => l.trim()) ?? [];
+  // 줄 수만 세면 긴 문단 하나가 카드를 밀어 단추가 창 밖으로 나간다: 접힌 상자가 넘치는지 재어 더 보기를 준다
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el && !more) setClipped(el.scrollHeight > el.clientHeight + 1);
+  }, [result, more]);
   const scope = [
     folder ? `${folder} 폴더 안에서만` : "작업 폴더 안에서만",
     "이번 작업 동안",
@@ -67,10 +74,15 @@ export function AiAsk({
       </div>
       {lines.length > 0 && (
         <div className="apprPrev">
-          {(more ? lines : lines.slice(0, PREVIEW_LINES)).map((l, i) => (
-            <p key={i}>{l}</p>
-          ))}
-          {lines.length > PREVIEW_LINES && (
+          <p ref={box} className={more ? "apprText" : "apprText clamp"}>
+            {(more ? lines : lines.slice(0, PREVIEW_LINES)).map((l, i) => (
+              <Fragment key={i}>
+                {i > 0 && <br />}
+                <span>{l}</span>
+              </Fragment>
+            ))}
+          </p>
+          {(more || clipped || lines.length > PREVIEW_LINES) && (
             <button type="button" className="apprMore" aria-expanded={more} onClick={() => setMore(!more)}>
               {more ? "접기" : "더 보기"}
             </button>
