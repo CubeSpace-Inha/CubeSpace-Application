@@ -256,8 +256,8 @@ const act = (id: string, verb: "list" | "read" | "search" | "run" | "edit", text
 export const AI_HISTORY = new WeakMap<Snapshot, AiHistoryRecord[]>();
 const HOUR = 3_600_000;
 const startOfToday = new Date().setHours(0, 0, 0, 0);
-// 오늘 줄은 자정을 넘지 않게, 어제 줄은 어제 안에 둔다
-const todayAt = (minutesAgo: number) => Math.max(startOfToday + 60_000, Date.now() - minutesAgo * 60_000);
+// 오늘 줄은 오늘 0시와 지금 사이(자정 바로 뒤에도 앞날로 넘어가거나 지금보다 늦지 않게), 어제 줄은 어제 안에 둔다
+const todayAt = (minutesAgo: number) => Math.min(Date.now(), Math.max(startOfToday, Date.now() - minutesAgo * 60_000));
 const yesterdayAt = (hoursBefore: number) => startOfToday - hoursBefore * HOUR;
 function record(id: string, conversation: string, started: number, task: string, result: string): AiHistoryRecord {
   return {

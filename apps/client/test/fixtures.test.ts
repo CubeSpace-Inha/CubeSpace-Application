@@ -1,5 +1,5 @@
 import { aiCell, isAiCell, stageAccess, type Snapshot } from "@cubespace/protocol";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 
@@ -225,6 +225,31 @@ test("aiConv는 작업 둘로 끝난 대화에 추천이 붙고 기록 7개가 �
   const day = (t: number) =>
     Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86_400_000);
   expect(items.map((x) => day(x.updated))).toEqual([0, 0, 0, 1, 1, 1, 1]);
+});
+
+test("자정 바로 뒤에도 오늘 견본 기록은 지금보다 늦지 않고 오늘 안에 있다", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 0, 2, 0, 0, 30));
+  vi.resetModules();
+  try {
+    const f = await import("../src/renderer/dev/fixtures");
+    const now = Date.now();
+    const start = new Date(now).setHours(0, 0, 0, 0);
+    const today = ["h1", "h2", "run-1"];
+    let seen = 0;
+    for (const s of Object.values(f.FIXTURES))
+      for (const r of f.AI_HISTORY.get(s) ?? []) {
+        expect(r.started, r.id).toBeLessThanOrEqual(now);
+        if (today.includes(r.id)) {
+          expect(r.started, r.id).toBeGreaterThanOrEqual(start);
+          seen++;
+        }
+      }
+    expect(seen).toBeGreaterThan(0);
+  } finally {
+    vi.useRealTimers();
+    vi.resetModules();
+  }
 });
 
 test("aiQueue는 같은 대화가 일하는 중이고 대기열이 한 줄이다", async () => {
