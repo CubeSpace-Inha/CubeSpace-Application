@@ -31,6 +31,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
   const view = aiView(snapshot, slot);
   if (!view.cube) return <main className="aiw" />;
   const { state, ai } = view;
+  const openLink = (href: string) => void shell.openLink(href); // http · https만 main이 연다
   const approval = state === "ask" && ai?.ask ? aiApproval(ai) : null;
 
   const busy =
@@ -72,9 +73,16 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                   {!!ai.attachmentNames?.length && <small>첨부 · {ai.attachmentNames.join(", ")}</small>}
                 </div>
               )}
-              {finished.length > 0 && <AiFlowList flow={finished} skills={snapshot.skills} thinking={false} />}
+              {finished.length > 0 && (
+                <AiFlowList flow={finished} skills={snapshot.skills} thinking={false} onLink={openLink} />
+              )}
               {ai && (latest || thinking(ai)) && (
-                <AiFlowList flow={latest ? [latest] : []} skills={snapshot.skills} thinking={thinking(ai)} />
+                <AiFlowList
+                  flow={latest ? [latest] : []}
+                  skills={snapshot.skills}
+                  thinking={thinking(ai)}
+                  onLink={openLink}
+                />
               )}
               {(state === "done" || state === "halt") && <p className="note">{NOTE[state]}</p>}
               {state === "fail" && (
@@ -90,7 +98,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
               {history.length > 0 && (
                 <details className="aiHistory" key={ai?.task}>
                   <summary>작업 기록</summary>
-                  <AiFlowList flow={history} skills={snapshot.skills} thinking={false} />
+                  <AiFlowList flow={history} skills={snapshot.skills} thinking={false} onLink={openLink} />
                 </details>
               )}
               {(state === "done" || state === "fail") &&
