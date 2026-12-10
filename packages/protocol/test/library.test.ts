@@ -243,6 +243,11 @@ describe("parseLibrary", () => {
   ])("%s는 null이다", (_n, raw) => {
     expect(parseLibrary(raw)).toBeNull();
   });
+  it("스킬 when은 문자열이면 남기고 아니면 null이다", () => {
+    const ok = lib({}, { when: "회의 끝나고 공지를 쓸 때" });
+    expect(parseLibrary(ok)).toEqual(ok);
+    expect(parseLibrary(lib({}, { when: 3 }))).toBeNull();
+  });
 });
 
 describe("compatible", () => {

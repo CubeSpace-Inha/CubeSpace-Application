@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Library, LibSkill } from "@cubespace/protocol";
 import { DEFAULT_LIBRARY } from "../src/library";
+import { catalogSkill } from "../src/skills/catalog";
 import { createSkills, rawUrl, skillHash, VERSIONS_FILE } from "../src/skills";
 import { createStore } from "../src/store";
 
@@ -397,4 +398,9 @@ it("다른 스킬을 다시 받는 중에도 철회는 바로 실행에서 빠�
   await p;
   expect(skills.installedVersion(item.id)).toBe(2);
   expect(versions()).toEqual({ [item.id]: 2 });
+});
+
+it("catalogSkill은 when을 화면 스킬로 넘긴다", () => {
+  expect(catalogSkill({ ...item, when: "회의 끝나고 공지를 쓸 때" }, false).when).toBe("회의 끝나고 공지를 쓸 때");
+  expect(catalogSkill(item, false).when).toBeUndefined();
 });
