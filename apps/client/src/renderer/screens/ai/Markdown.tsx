@@ -30,7 +30,7 @@ export function Markdown({ text, onLink, onPath, paths }: Props) {
       return <Fragment key={i}>{s.v}</Fragment>; // 글은 껍데기 없이 둔다
     });
   return (
-    <>
+    <div className="md">
       {parseMarkdown(text).map((b, i) => {
         switch (b.t) {
           case "h": {
@@ -80,6 +80,6 @@ export function Markdown({ text, onLink, onPath, paths }: Props) {
           }
         }
       })}
-    </>
+    </div>
   );
 }

@@ -53,6 +53,11 @@ it("링크는 http(s)만, 이미지는 대체 글만, HTML은 글자", () => {
   expect(parseMarkdown("<script>x()</script>")).toEqual([{ t: "p", v: [t("<script>x()</script>")] }]);
 });
 
+it("CRLF 줄바꿈도 같은 결과", () => {
+  const lf = "# 제목\n\n- x\n- y\n\n> 인용\n\n| a | b |\n| - | - |\n| 1 | 2 |";
+  expect(parseMarkdown(lf.replaceAll("\n", "\r\n"))).toEqual(parseMarkdown(lf));
+});
+
 it("Markdown: 링크 단추와 경로 코드를 누르면 알린다", () => {
   const onLink = vi.fn();
   const onPath = vi.fn();

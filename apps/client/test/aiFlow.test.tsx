@@ -3,7 +3,7 @@ import type { AiFlow, Snapshot } from "@cubespace/protocol";
 import { afterEach, expect, it } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
-import { actVerb, skillText, textBlocks } from "../src/renderer/model/aiFlow";
+import { actVerb, skillText } from "../src/renderer/model/aiFlow";
 import { thinking } from "../src/renderer/model/aiWindow";
 import { AiScreen } from "../src/renderer/screens/AiScreen";
 import type { ShellApi } from "../src/shell";
@@ -31,7 +31,7 @@ const withFlow = (s: Snapshot, flow: AiFlow[]): Snapshot => {
   return n;
 };
 
-it("동사 글과 스킬 글, 말 글 나누기", () => {
+it("동사 글과 스킬 글", () => {
   expect(["list", "read", "search", "edit", "run"].map((v) => actVerb(v as "list", false))).toEqual([
     "목록",
     "읽음",
@@ -43,11 +43,6 @@ it("동사 글과 스킬 글, 말 글 나누기", () => {
   expect(skillText("self", false)).toBe("스스로 불러 읽음");
   expect(skillText("user", false)).toBe("직접 불러 읽음");
   expect(skillText("self", true)).toBe("읽는 중");
-  expect(textBlocks("a\n1. x\n2. y\n- z")).toEqual([
-    { kind: "p", text: "a" },
-    { kind: "ol", items: ["x", "y"] },
-    { kind: "ul", items: ["z"] },
-  ]);
 });
 
 it("thinking: run이고 하는 중인 줄이 없을 때만 참", () => {

@@ -44,7 +44,7 @@ const UL = /^\s*[-*]\s+(.*)$/;
 const OL = /^\s*\d+\.\s+(.*)$/;
 
 export function parseMarkdown(text: string): MdBlock[] {
-  const lines = text.split("\n");
+  const lines = text.split(/\r?\n/);
   const out: MdBlock[] = [];
   let para: string[] = [];
   const flush = () => {

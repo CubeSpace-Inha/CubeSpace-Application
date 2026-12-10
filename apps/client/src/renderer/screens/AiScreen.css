@@ -924,3 +924,59 @@ button.skr:focus-visible {
     display: none;
   }
 }
+
+/* 마크다운(.md): 답과 미리보기가 같이 쓴다. 크기는 쓰는 곳에서 다듬는다 */
+.md {
+  display: grid;
+  gap: 6px;
+}
+.md code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 5.5%, transparent);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+.md pre {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 5.5%, transparent);
+  overflow-x: auto;
+}
+.md pre code {
+  padding: 0;
+  background: none;
+}
+.md blockquote {
+  margin: 0;
+  color: var(--muted);
+}
+.md table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.md th,
+.md td {
+  padding: 5px 12px 5px 0;
+  border-bottom: 0.5px solid var(--line);
+  text-align: left;
+}
+.md .mdLink,
+.md .mdPath {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.md .mdLink {
+  color: var(--accent-ink);
+}
+.md .mdLink:hover {
+  text-decoration: underline;
+}
+.md .mdPath:hover code {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
