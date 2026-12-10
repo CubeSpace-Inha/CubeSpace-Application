@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import type { AiRunOptions as Options, CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
-import { ATTACHMENT_BYTES, ATTACHMENT_COUNT, ATTACHMENT_LIMIT_MESSAGE } from "@cubespace/protocol";
+import type { AiQueued, AiRunOptions as Options, CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
+import { ATTACHMENT_BYTES, ATTACHMENT_COUNT, ATTACHMENT_LIMIT_MESSAGE, type AiAttachment } from "@cubespace/protocol";
 import { readAttachments } from "../../model/readAttachments";
 import type { ShellApi } from "../../../shell";
 import type { AiView } from "../../model/aiWindow";
@@ -9,9 +9,13 @@ import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../.
 import { errText } from "../../model/errText";
 import { AiFilePicker } from "./AiFilePicker";
 import { AiMissingSkills } from "./AiMissingSkills";
+import { AiQueue } from "./AiQueue";
 import { AiSkillMenu } from "./AiSkillMenu";
-
+import { AiSlashMenu, type SlashCommand } from "./AiSlashMenu";
+import { AiSuggest } from "./AiSuggest";
 import { AiRunOptions } from "./AiRunOptions";
+
+const BTW = /^\/btw\s+(\S[\s\S]*)$/;
 
 // 입력칸과 그 아래 줄(GPT · 생각 세기 · 권한 · 폴더 · 보내기/멈추기). 글은 여기 상태라 새 스냅샷이 와도 남는다
 export function AiInput({
@@ -21,6 +25,11 @@ export function AiInput({
   view,
   catalog,
   askInstall,
+  queue,
+  suggestions,
+  btwRun,
+  history,
+  drawerOpen,
 }: {
   api: CubeSpaceApi;
   shell: ShellApi;
@@ -28,6 +37,11 @@ export function AiInput({
   view: AiView;
   catalog: Skill[];
   askInstall: boolean;
+  queue: AiQueued[]; // 보는 대화에서 기다리는 글
+  suggestions?: string[] | "wait"; // 보는 대화의 끝난 작업이 받은 다음 할 일
+  btwRun?: string; // /btw로 물을 작업(보는 대화의 마지막). 없으면 /btw를 쓸 수 없다
+  history: string[]; // 이 대화의 지난 요청(오래된 것부터)
+  drawerOpen: boolean; // 겹쳐 연 대화 서랍: Esc는 서랍이 먼저 받는다
 }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -36,6 +50,10 @@ export function AiInput({
   const box = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const place = useRef<number | null>(null); // 고른 뒤 캐럿을 둘 자리
+  const more = useRef<HTMLDetailsElement>(null);
+  const [slashOff, setSlashOff] = useState(false); // Esc로 닫은 / 메뉴(글이 바뀌면 다시 열린다)
+  const [slashAt, setSlashAt] = useState(0);
+  const [back, setBack] = useState(-1); // ↑로 거슬러 간 지난 요청의 수(-1 = 안 부름)
   // 받는 중인 스킬 · 받기 확인은 목록이 닫혀도 남도록 목록 위(여기)에서 쥔다
   const inst = useSkillInstall(askInstall, (k, install) => (install ? api.installSkill(k.id) : Promise.resolve()));
   const tok = dollarToken(text, caret);
@@ -85,7 +103,7 @@ export function AiInput({
   const ready = view.state === "ready";
 
   function addFiles(selected: FileList | null) {
-    if (!selected?.length || sendingNow.current || (!question && (running || view.noPreset))) return;
+    if (!selected?.length || sendingNow.current || view.noPreset) return;
     const next = [...files, ...Array.from(selected)];
     if (next.length > ATTACHMENT_COUNT || next.reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES) {
       setError(ATTACHMENT_LIMIT_MESSAGE);
@@ -93,7 +111,6 @@ export function AiInput({
     }
     setError("");
     setFiles(next);
-    setQuestionRun(question);
   }
 
   const setting = view.cube?.settings[view.cube.current];
@@ -101,32 +118,53 @@ export function AiInput({
   const [draft, setDraft] = useState<{ scope: string; options: Options }>();
   const options = !running && draft?.scope === scope ? draft.options : undefined;
   const review = !!setting && view.cube?.reviewPreset === setting.usage;
-  const [questionRun, setQuestionRun] = useState<string>();
-  const question = questionRun ?? (running ? view.ai?.id : undefined);
+  const slashMatch = /^\/\S*$/.test(text);
+  const commands: SlashCommand[] = [
+    {
+      name: "/btw",
+      desc: "작업과 따로 묻기 · 하던 작업은 그대로 계속해요",
+      ...(!btwRun && { off: "물을 작업이 없어요" }),
+    },
+  ].filter((c) => slashMatch && c.name.startsWith(text));
+  const slashOpen = !slashOff && commands.length > 0;
+  const pills = Array.isArray(suggestions) && !queue.length && !running ? suggestions : [];
+  const fill = (value: string) => {
+    place.current = value.length;
+    setText(value);
+    setCaret(value.length);
+    setBack(-1);
+  };
 
+  // 글 하나를 보낸다: /btw는 따로 묻고, 일하는 중이면 대기열에 줄 세우고, 아니면 새 작업을 시작한다
+  const deliver = (request: (selected: AiAttachment[] | undefined) => Promise<void>, sent: string) => {
+    setError("");
+    setSending(true);
+    const selected = files.length ? readAttachments(files) : Promise.resolve(undefined);
+    void selected
+      .then(request)
+      .then(
+        () => {
+          setText((t) => (t === sent ? "" : t));
+          setFiles([]);
+        },
+        (e: unknown) => setError(errText(e)),
+      )
+      .finally(() => setSending(false));
+  };
   const send = () => {
     if (sendingNow.current) return;
-    if (question) {
-      if (!text.trim()) return;
-      const sent = text;
-      setError("");
-      setSending(true);
-      const request = files.length
-        ? readAttachments(files).then((selected) => api.askAi(slot, question, sent, selected))
-        : api.askAi(slot, question, sent);
-      void request
-        .then(
-          () => {
-            setText((t) => (t === sent ? "" : t));
-            setQuestionRun(undefined);
-            setFiles([]);
-          },
-          (e: unknown) => setError(errText(e)),
-        )
-        .finally(() => setSending(false));
-      return;
+    if (/^\/btw(\s|$)/.test(text)) {
+      const m = BTW.exec(text);
+      if (!btwRun) return setError("물을 작업이 없어요");
+      if (!m) return;
+      const q = m[1]!;
+      return deliver((f) => (f ? api.askAi(slot, btwRun, q, f) : api.askAi(slot, btwRun, q)), text);
     }
-    if (running || view.noPreset) return;
+    if (running) {
+      if (!text.trim()) return;
+      return deliver((f) => (f ? api.queueAi(slot, text, f) : api.queueAi(slot, text)), text);
+    }
+    if (view.noPreset) return;
     // 이 작업에 쓸 스킬 중 못 받은 것이 있으면 askInstall이 켜져 있을 때 먼저 묻고, 꺼져 있으면 받고 시작한다
     if (view.missing.length && askInstall) {
       setError("");
@@ -165,11 +203,65 @@ export function AiInput({
       });
   };
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // 한글을 조합하는 중의 Enter는 글자를 확정하는 키라 보내지 않는다
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    // 한글을 조합하는 중의 키는 글자를 확정하는 키라 건드리지 않는다
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+    if (slashOpen) {
+      const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+      if (step) {
+        e.preventDefault();
+        setSlashAt((slashAt + step + commands.length) % commands.length);
+        return;
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setSlashOff(true);
+        return;
+      }
+      if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) {
+        e.preventDefault();
+        chooseCommand(commands[slashAt] ?? commands[0]!);
+        return;
+      }
+    }
+    if (e.key === "Escape") {
+      // 열린 메뉴 · 서랍이 먼저 닫히고, 아무것도 없을 때만 일하는 작업을 멈춘다
+      if (more.current?.open) more.current.open = false;
+      else if (!open && !missingAsk && !drawerOpen && view.state === "run")
+        api.stopAi(slot).catch((err: unknown) => setError(errText(err)));
+      return;
+    }
+    if (e.key === "Tab" && !e.shiftKey && !text && pills[0]) {
+      e.preventDefault();
+      fill(pills[0]);
+      return;
+    }
+    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && history.length && (!text || back >= 0)) {
+      const next = Math.min(Math.max(back + (e.key === "ArrowUp" ? 1 : -1), -1), history.length - 1);
+      if (e.key === "ArrowUp" || back >= 0) e.preventDefault();
+      if (next === back) return;
+      fill(next < 0 ? "" : history[history.length - 1 - next]!);
+      setBack(next);
+      return;
+    }
+    if (e.key !== "Enter" || e.shiftKey) return;
     e.preventDefault();
     send();
   };
+  const chooseCommand = (c: SlashCommand) => {
+    if (c.off) return;
+    fill(`${c.name} `);
+  };
+  // 꺼낸 글은 입력칸으로 돌아온다. 첨부는 보내기 전 파일로 되돌릴 수 없어 글만 옮긴다
+  const takeBack = (id: string) => {
+    const item = queue.find((q) => q.id === id);
+    if (!item) return;
+    api.unqueueAi(slot, id).then(
+      () => fill(text ? `${text}\n${item.text}` : item.text),
+      (e: unknown) => setError(errText(e)),
+    );
+  };
+  const drop = (id: string) => void api.unqueueAi(slot, id).catch((e: unknown) => setError(errText(e)));
+  const sendNow = (id: string) => void api.sendQueuedAi(slot, id).catch((e: unknown) => setError(errText(e)));
   const pick = async () => {
     setError("");
     try {
@@ -181,165 +273,178 @@ export function AiInput({
   };
 
   return (
-    <div
-      className="composer"
-      ref={root}
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
-      }}
-      onDrop={(e) => {
-        if (!e.dataTransfer.files.length) return;
-        e.preventDefault();
-        addFiles(e.dataTransfer.files);
-      }}
-    >
-      {error && (
-        <p className="aierr" role="alert">
-          {error}
-        </p>
-      )}
-      {files.length > 0 && (
-        <ul className="aiAttachments" aria-label="첨부 파일">
-          {files.map((file, i) => (
-            <li key={i}>
-              <span title={file.name}>{file.name}</span>
+    <>
+      {suggestions && !running && !queue.length && <AiSuggest suggestions={suggestions} onPick={fill} />}
+      <AiQueue items={queue} running={running} onTakeBack={takeBack} onRemove={drop} onSendNow={sendNow} />
+      <div
+        className="composer"
+        ref={root}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          addFiles(e.dataTransfer.files);
+        }}
+      >
+        {error && (
+          <p className="aierr" role="alert">
+            {error}
+          </p>
+        )}
+        {files.length > 0 && (
+          <ul className="aiAttachments" aria-label="첨부 파일">
+            {files.map((file, i) => (
+              <li key={i}>
+                <span title={file.name}>{file.name}</span>
+                <button
+                  type="button"
+                  aria-label={`${file.name} 첨부 삭제`}
+                  disabled={sending}
+                  onClick={() => {
+                    setFiles(files.filter((_, index) => i !== index));
+                  }}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <textarea
+          rows={1}
+          maxLength={2000}
+          aria-label={running ? "이어서 시킬 일" : "이번에 할 일"}
+          aria-controls={slashOpen ? "aiSlash" : undefined}
+          readOnly={sending}
+          placeholder={ready ? "이번에 할 일" : "이어서 시킬 일 · /btw 로 따로 묻기"}
+          ref={box}
+          value={text}
+          onChange={(e) => {
+            const c = e.target.selectionStart;
+            setText(e.target.value);
+            setCaret(c);
+            setError("");
+            setSlashOff(false);
+            setSlashAt(0);
+            setBack(-1);
+            if (dollarToken(e.target.value, c)) setMode("dollar");
+            else if (mode === "dollar") setMode(null);
+          }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
+          onKeyDown={onKey}
+        />
+        {slashOpen && <AiSlashMenu commands={commands} index={slashAt} onChoose={chooseCommand} />}
+        {missingAsk && view.missing.length > 0 && !running ? (
+          <AiMissingSkills
+            skills={view.missing}
+            busy={sending}
+            onInstall={() => begin(true)}
+            onSkip={() => begin(false)}
+            onCancel={() => setMissingAsk(false)}
+          />
+        ) : (
+          open && (
+            <AiSkillMenu
+              rows={view.skills}
+              catalog={catalog}
+              inst={inst}
+              query={mode === "dollar" && tok ? tok.query : null}
+              onChoose={choose}
+            />
+          )
+        )}
+        <div className="cbar">
+          <div className="aimeta">
+            <AiFilePicker disabled={sending || view.noPreset} onFiles={addFiles} />
+            {view.canChooseProgression && !running && (
+              <select
+                aria-label="전체 과정 진행 방식"
+                className="tag"
+                disabled={sending}
+                value={review ? "review" : "auto"}
+                title="큐브를 한 번 두드려 진행 방식을 바꿀 수 있어요"
+                onChange={(e) =>
+                  void api
+                    .setAiProgression(slot, e.target.value === "review")
+                    .catch((e: unknown) => setError(errText(e)))
+                }
+              >
+                <option value="auto">끝까지 자동 진행</option>
+                <option value="review">단계마다 확인</option>
+              </select>
+            )}
+            <AiRunOptions
+              api={api}
+              view={view}
+              value={options}
+              disabled={running || sending || view.noPreset}
+              onChange={(options) => setDraft({ scope, options })}
+            />
+            {view.skills.length > 0 && (
               <button
                 type="button"
-                aria-label={`${file.name} 첨부 삭제`}
-                disabled={sending}
-                onClick={() => {
-                  setFiles(files.filter((_, index) => i !== index));
-                  if (files.length === 1 && !text) setQuestionRun(undefined);
-                }}
+                className={`tag skb${view.skills.some((r) => !r.ok) ? " warn" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                onClick={() => setMode(open ? null : "btn")}
               >
-                ×
+                {skillButtonLabel(view.skills)}
+                <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
               </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <textarea
-        rows={1}
-        maxLength={2000}
-        aria-label={question || running ? "작업 중 질문" : "이번에 할 일"}
-        readOnly={sending}
-        placeholder={question || running ? "진행 중인 작업에 질문하기" : ready ? "이번에 할 일" : "이어서 시킬 일"}
-        ref={box}
-        value={text}
-        onChange={(e) => {
-          const c = e.target.selectionStart;
-          setText(e.target.value);
-          setCaret(c);
-          setQuestionRun(e.target.value || files.length ? question : undefined);
-          setError("");
-          if (dollarToken(e.target.value, c)) setMode("dollar");
-          else if (mode === "dollar") setMode(null);
-        }}
-        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-        onKeyDown={onKey}
-      />
-      {missingAsk && view.missing.length > 0 && !running ? (
-        <AiMissingSkills
-          skills={view.missing}
-          busy={sending}
-          onInstall={() => begin(true)}
-          onSkip={() => begin(false)}
-          onCancel={() => setMissingAsk(false)}
-        />
-      ) : (
-        open && (
-          <AiSkillMenu
-            rows={view.skills}
-            catalog={catalog}
-            inst={inst}
-            query={mode === "dollar" && tok ? tok.query : null}
-            onChoose={choose}
-          />
-        )
-      )}
-      <div className="cbar">
-        <div className="aimeta">
-          <AiFilePicker disabled={sending || (!question && (running || view.noPreset))} onFiles={addFiles} />
-          {view.canChooseProgression && !running && !question && (
-            <select
-              aria-label="전체 과정 진행 방식"
-              className="tag"
-              disabled={sending}
-              value={review ? "review" : "auto"}
-              title="큐브를 한 번 두드려 진행 방식을 바꿀 수 있어요"
-              onChange={(e) =>
-                void api.setAiProgression(slot, e.target.value === "review").catch((e: unknown) => setError(errText(e)))
-              }
-            >
-              <option value="auto">끝까지 자동 진행</option>
-              <option value="review">단계마다 확인</option>
-            </select>
-          )}
-          <AiRunOptions
-            api={api}
-            view={view}
-            value={options}
-            disabled={running || sending || view.noPreset}
-            onChange={(options) => setDraft({ scope, options })}
-          />
-          {view.skills.length > 0 && (
+            )}
+            <details className="aiMore" ref={more}>
+              <summary aria-label="추가 작업 설정" title="추가 작업 설정">
+                •••
+              </summary>
+              <div>
+                {" "}
+                <i className="tag">
+                  {view.noPreset
+                    ? "큐브에 담은 프리셋이 없어요"
+                    : view.input?.access === "read"
+                      ? "읽기만 해요"
+                      : "파일을 고쳐요"}
+                </i>
+                <button
+                  type="button"
+                  className="tag"
+                  disabled={!btwRun}
+                  onClick={() => {
+                    fill("/btw ");
+                    if (more.current) more.current.open = false;
+                  }}
+                >
+                  따로 묻기 (/btw)
+                </button>
+                {/* 일하는 동안에는 그 작업의 폴더가 바뀌지 않으니 잠근다 */}
+                <button
+                  type="button"
+                  className="tag fold"
+                  title={view.runSettings?.workDir}
+                  disabled={running || !!view.runSettings?.workDir}
+                  onClick={() => void pick()}
+                >
+                  {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
+                </button>
+              </div>
+            </details>
+          </div>
+          {running ? (
             <button
               type="button"
-              className={`tag skb${view.skills.some((r) => !r.ok) ? " warn" : ""}`}
-              aria-haspopup="menu"
-              aria-expanded={open}
-              onClick={() => setMode(open ? null : "btn")}
+              className="send halt"
+              aria-label="멈추기"
+              onClick={() => api.stopAi(slot).catch((e: unknown) => setError(errText(e)))}
             >
-              {skillButtonLabel(view.skills)}
-              <svg className="chev" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M6 9l6 6 6-6" />
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
               </svg>
             </button>
-          )}
-          <details className="aiMore">
-            <summary aria-label="추가 작업 설정" title="추가 작업 설정">
-              •••
-            </summary>
-            <div>
-              {" "}
-              <i className="tag">
-                {view.noPreset
-                  ? "큐브에 담은 프리셋이 없어요"
-                  : view.input?.access === "read"
-                    ? "읽기만 해요"
-                    : "파일을 고쳐요"}
-              </i>
-              {/* 일하는 동안에는 그 작업의 폴더가 바뀌지 않으니 잠근다 */}
-              <button
-                type="button"
-                className="tag fold"
-                title={view.runSettings?.workDir}
-                disabled={running || !!view.runSettings?.workDir}
-                onClick={() => void pick()}
-              >
-                {view.folder ? `${view.folder} 폴더` : "작업 폴더 고르기"}
-              </button>
-            </div>
-          </details>
-        </div>
-        {question && (
-          <button type="button" className="askSend" disabled={sending || !text.trim()} onClick={send}>
-            질문 보내기
-          </button>
-        )}
-        {running ? (
-          <button
-            type="button"
-            className="send halt"
-            aria-label="멈추기"
-            onClick={() => api.stopAi(slot).catch((e: unknown) => setError(errText(e)))}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-            </svg>
-          </button>
-        ) : (
-          !question && (
+          ) : (
             <button
               type="button"
               className="send"
@@ -351,9 +456,9 @@ export function AiInput({
                 <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
               </svg>
             </button>
-          )
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 }

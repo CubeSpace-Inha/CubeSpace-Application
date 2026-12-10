@@ -877,18 +877,146 @@ button.skr:focus-visible {
   margin: 0;
   scrollbar-width: thin;
 }
-.askSend {
+/* 다음 할 일 알약 줄(시안 .sugBar · .pill) */
+.sugBar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px var(--gutter) 8px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.sugBar .lbl {
   flex: none;
+  align-self: center;
+  margin-right: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
   border: 0;
-  border-radius: 8px;
-  padding: 6px 10px;
-  background: var(--ink);
-  color: var(--on-ink);
+  border-radius: 999px;
+  background: var(--raise);
+  box-shadow:
+    inset 0 0 0 0.5px var(--line2),
+    0 1px 2px rgba(0, 0, 0, 0.05);
   font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    box-shadow 0.2s,
+    color 0.2s;
+}
+.pill:hover {
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.pill .kbd {
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--sunk);
+  font: inherit;
+  font-size: 10.5px;
+}
+.sugWait {
+  margin: 0;
+  padding: 2px var(--gutter) 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+/* / 명령 메뉴(시안 .slash) */
+.composer > .slash {
+  position: absolute;
+  z-index: 12;
+  left: 6px;
+  right: 6px;
+  bottom: calc(100% + 6px);
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--raise);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 16px 36px -16px rgba(0, 0, 0, 0.3);
+}
+.slash button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
   cursor: pointer;
 }
-.askSend:disabled {
+.slash button[aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.slash button.off {
   opacity: 0.5;
+  cursor: default;
+}
+.slash b {
+  font:
+    600 13px ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  color: var(--accent-ink);
+}
+.slash span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* 대기열(시안 .queue · .qi) */
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 var(--gutter) 6px;
+  padding: 0;
+  list-style: none;
+}
+.qi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.qi p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qi small {
+  flex: none;
+  font-size: 11px;
+  color: var(--faint);
+}
+.aiw .qi .ib {
+  width: 24px;
+  height: 24px;
 }
 @container aiw (max-height: 460px) {
   .aiMain > .aip {

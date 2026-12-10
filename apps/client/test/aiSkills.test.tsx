@@ -45,7 +45,7 @@ function mount(s: Snapshot) {
   return { ...fake, install };
 }
 const box = () =>
-  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
+  screen.findByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ }) as Promise<HTMLTextAreaElement>;
 const type = (t: HTMLTextAreaElement, value: string) => {
   t.focus();
   t.setSelectionRange(value.length, value.length);

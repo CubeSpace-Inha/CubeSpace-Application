@@ -44,7 +44,7 @@ const itemName = (title: string) => ({ name: new RegExp(`^${title}\\s*큐브`) }
 const item = (title: string) => within(drawer()).findByRole("button", itemName(title));
 const turn = (name: string) => screen.findByRole("heading", { name });
 const box = () =>
-  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
+  screen.findByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ }) as Promise<HTMLTextAreaElement>;
 
 it("끝난 뒤 이어서 시키면 앞 요청과 답이 화면에 남는다", async () => {
   const fake = fresh();

@@ -196,6 +196,11 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                     view={view}
                     catalog={snapshot.skills}
                     askInstall={snapshot.settings.prefs.askInstall}
+                    queue={(view.cube.queue ?? []).filter((q) => q.conversation === viewed)}
+                    {...(live?.phase === "done" && live.suggestions && { suggestions: live.suggestions })}
+                    {...(last && { btwRun: last.id })}
+                    history={list.map((t) => t.task)}
+                    drawerOpen={overlay}
                   />
                 )}
               </div>

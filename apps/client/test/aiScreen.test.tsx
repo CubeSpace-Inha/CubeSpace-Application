@@ -32,7 +32,7 @@ function mount(s: Snapshot = OK, shell = shellMock()) {
   return { ...fake, shell, spies };
 }
 const box = () =>
-  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
+  screen.findByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ }) as Promise<HTMLTextAreaElement>;
 
 it("진행 중 AI 창 닫기는 작업을 멈추지 않는다", async () => {
   const { spies, shell } = mount(FIXTURES.aiRun!);
@@ -407,12 +407,12 @@ it("질문의 첨부는 실행이 끝나도 해당 질문에 보내고 접수 �
   const ended = structuredClone(s);
   ended.cubes[1]!.ai!.phase = "done";
   act(() => push(ended));
-  fireEvent.change(t, { target: { value: "이 자료는?" } });
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.change(t, { target: { value: "/btw 이 자료는?" } });
+  fireEvent.keyDown(t, { key: "Enter" });
   expect((await screen.findByRole("alert")).textContent).toBe("첨부를 준비하지 못했어요.");
-  expect(t.value).toBe("이 자료는?");
+  expect(t.value).toBe("/btw 이 자료는?");
   expect(screen.getByRole("button", { name: "도면.txt 첨부 삭제" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.keyDown(t, { key: "Enter" });
   await waitFor(() => expect(t.value).toBe(""));
   expect(ask).toHaveBeenLastCalledWith(1, s.cubes[1]!.ai!.id, "이 자료는?", [{ name: "도면.txt", base64: "b25l" }]);
   expect(await screen.findByText("질문 첨부 · 도면.txt")).toBeTruthy();
@@ -423,11 +423,12 @@ it("진행 중에 적은 질문은 단계가 끝난 직후 보내도 같은 기�
   const s = structuredClone(FIXTURES.aiRun!);
   const { api, spies, push } = mount(s);
   const ask = vi.spyOn(api, "askAi");
-  fireEvent.change(await box(), { target: { value: "어떤 자료를 봤어?" } });
+  const t = await box();
+  fireEvent.change(t, { target: { value: "/btw 어떤 자료를 봤어?" } });
   const ended = structuredClone(s);
   ended.cubes[1]!.ai!.phase = "done";
   act(() => push(ended));
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.keyDown(t, { key: "Enter" });
   await waitFor(() => expect(ask).toHaveBeenCalledWith(1, s.cubes[1]!.ai!.id, "어떤 자료를 봤어?"));
   expect(spies.startAi).not.toHaveBeenCalled();
   expect(await screen.findByText("어떤 자료를 봤어?")).toBeTruthy();
