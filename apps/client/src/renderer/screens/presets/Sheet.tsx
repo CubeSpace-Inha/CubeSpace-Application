@@ -31,6 +31,7 @@ import { LedIcon } from "../../parts/LedIcon";
 import { PresetWorkSettings } from "./PresetWorkSettings";
 import { Seg } from "../../parts/Seg";
 import { AddInput } from "./AddInput";
+import { DevRun } from "./DevRun";
 import { LoadCubes } from "./LoadCubes";
 import { PresetLed } from "./PresetLed";
 import { StageEditor } from "./StageEditor";
@@ -467,6 +468,8 @@ export function Sheet({
           </div>
         )}
       </div>
+      {/* 임시(테스트): 큐브 없이 프리셋 실행. 하드웨어 철칙 예외라 출시 전 제거 */}
+      {import.meta.env.DEV && !draft && preset && <DevRun s={s} api={api} usage={preset} toast={toast} />}
       {draft?.review && (
         <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
           <div className="reviewHead">

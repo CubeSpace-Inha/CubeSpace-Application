@@ -594,6 +594,20 @@
   font-weight: 600;
   color: var(--muted);
 }
+/* 임시(테스트): 큐브 없이 프리셋 실행. 하드웨어 철칙 예외라 출시 전 제거 */
+.devRunHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.devRunRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.devRunRow .tin {
+  flex: 1;
+  min-width: 0;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
