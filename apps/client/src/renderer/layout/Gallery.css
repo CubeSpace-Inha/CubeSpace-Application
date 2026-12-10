@@ -353,6 +353,7 @@
 .current-nav .verdict {
   min-width: 0;
   margin-inline-end: auto;
+  translate: 0 8px; /* 풀이 줄이 붙은 판정 글이 오른쪽 단추보다 위로 떠 보여 조금 내린다. 레이아웃은 그대로 */
 }
 .status-gif {
   display: inline-block;
