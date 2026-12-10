@@ -32,7 +32,8 @@ export const packageHash = (files: PackageFile[]): string =>
     .update(files.map((f) => `${f.path}\0${f.text}`).join("\0"))
     .digest("hex");
 
-const LICENSE_FILE = /^(LICENSE|LICENCE|COPYING)/i;
+// license_check.py 같은 파일이 라이선스로 잡히지 않게 파일 이름 전체를 맞춘다
+const LICENSE_FILE = /^(LICEN[CS]E|COPYING)([-_.](MIT|APACHE|BSD|GPL))?(\.(md|txt|rst))?$/i;
 
 function spdx(text: string): string | null {
   const t = text.replace(/\s+/g, " ");

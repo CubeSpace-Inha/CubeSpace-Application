@@ -87,6 +87,14 @@ describe("packageSpec", () => {
     writeFileSync(join(r, "s/LICENSE.txt"), "custom terms");
     expect(detectLicense(r, "s")).toBe("LicenseRef-s/LICENSE.txt");
   });
+  it("license_check.py 같은 파일은 라이선스로 보지 않고 위의 LICENSE를 찾는다", () => {
+    const r = tmp();
+    mkdirSync(join(r, "skills/a"), { recursive: true });
+    writeFileSync(join(r, "skills/a/license_check.py"), "print(1)");
+    writeFileSync(join(r, "skills/a/LICENSE-THIRD-PARTY"), "notes");
+    writeFileSync(join(r, "LICENSE"), "Permission is hereby granted, free of charge, to any person");
+    expect(detectLicense(r, "skills/a")).toBe("MIT");
+  });
   it("심볼릭 링크 · 바이너리 · 빈 파일이면 error", () => {
     const r = tmp();
     mkdirSync(join(r, "l"));
