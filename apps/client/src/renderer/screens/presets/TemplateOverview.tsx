@@ -9,7 +9,7 @@ import { StagePipe } from "./StagePipe";
 
 export function TemplateOverview({ template }: { template: AiTemplate }) {
   const { api, snapshot } = useOutletContext<LayoutContext>();
-  const models = useAiModels(api);
+  const { models } = useAiModels(api);
   const [index, setIndex] = useState(0);
   const stages = useRef<HTMLOListElement>(null);
   return (

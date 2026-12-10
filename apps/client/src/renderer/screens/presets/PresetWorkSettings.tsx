@@ -16,7 +16,7 @@ export function PresetWorkSettings({
   onChange?: (patch: Partial<PresetSettings>) => void;
 }) {
   const { api, shell, snapshot } = useOutletContext<LayoutContext>();
-  const models = useAiModels(api);
+  const { models, error: loadError, reload } = useAiModels(api);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const editable = !!onChange;
@@ -94,7 +94,19 @@ export function PresetWorkSettings({
             </select>
           </label>
           <small>모델과 생각 세기는 실제 작업 실행에만 쓰여요.</small>
-          {error && <div role="alert">{error}</div>}
+          {(error || loadError) && (
+            <div role="alert">
+              {error || loadError}
+              {!error && (
+                <>
+                  {" "}
+                  <button type="button" className="btn sm" onClick={reload}>
+                    다시 시도
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <div className="workFolder">
             <label>
               작업 폴더

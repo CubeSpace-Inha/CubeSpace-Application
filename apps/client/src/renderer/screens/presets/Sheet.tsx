@@ -123,7 +123,7 @@ export function Sheet({
   onDeleted: () => void;
   onEditPreset: (u: Usage, edit?: (d: Draft) => Draft, stageKey?: string) => void;
 }) {
-  const models = useAiModels(api);
+  const { models } = useAiModels(api);
   const [armed, setArmed] = useState(false);
   const root = useRef<HTMLElement>(null);
   const latest = useRef(preset); // 받는 동안 판이 바뀌었을 수 있어 저장 때는 가장 새 것을 쓴다
