@@ -47,7 +47,14 @@ export type AiPhase = "run" | "ask" | "done" | "halt" | "fail"; // 실행 · 묻
 // 일하는 모습 한 줄. id는 Codex 항목의 id(접힌 앞 과정은 core가 지은 것)
 export type AiFlow =
   | { id: string; kind: "say"; text: string } // 중간 말
-  | { id: string; kind: "act"; verb: "list" | "read" | "search" | "run" | "edit"; text: string; busy: boolean } // 한 일
+  | {
+      id: string;
+      kind: "act";
+      verb: "list" | "read" | "search" | "run" | "edit";
+      text: string;
+      busy: boolean;
+      changes?: import("./aiHistory").AiFileChange[];
+    } // 한 일
   | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
   | { id: string; kind: "end"; text: string } // 마지막 답
   | { id: string; kind: "prev"; text: string; result?: string }; // 끝난 앞 과정의 이름
@@ -75,6 +82,10 @@ export type AiRun = {
   workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
   read: { id: string; version: number }[]; // 읽은 목록 스킬과 읽은 사본의 판(평가 대상)
   rated?: true; // 평가를 보냈다. 한 작업에 한 번
+  conversation?: string; // 묶인 대화 번호. 없으면 이 작업 id가 대화 번호다
+  context?: string; // 첫 단계 입력 앞에 붙일 같은 대화의 앞 내용
+  suggestions?: string[] | "wait"; // 끝난 뒤 받은 다음 할 일. "wait" = 받는 중
+  files?: import("./aiHistory").AiFileChange[];
 };
 
 export type Cube = {
