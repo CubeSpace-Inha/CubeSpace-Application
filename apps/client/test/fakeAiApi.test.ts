@@ -279,9 +279,13 @@ it("가짜도 실행 파일 · 바로가기를 거절하고, 폴더 없는 기�
   await t.api.startAi(1, "문서 고치기");
   const s = await t.api.getSnapshot();
   const ai = s.cubes[1]!.ai!;
-  ai.files = [{ path: "run.LNK", kind: "add" }];
+  ai.files = ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY"].map((path) => ({
+    path,
+    kind: "add" as const,
+  }));
   t.push(s);
-  await expect(t.api.resolveAiFile(ai.id!, "run.LNK")).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  for (const p of ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY"])
+    await expect(t.api.resolveAiFile(ai.id!, p), p).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
   // 폴더 없는 기록: core처럼 세 메서드 모두 같은 이유로 거절(빈 목록이나 확장자 이유가 아님)
   const s2 = await t.api.getSnapshot();
   s2.cubes[1]!.ai = { ...s2.cubes[1]!.ai!, id: "nodir", workDir: "" };

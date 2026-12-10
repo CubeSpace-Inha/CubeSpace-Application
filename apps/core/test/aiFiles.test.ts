@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
+import { aiFileBlocked, createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
 import { openableAiFile, resolveAiFile } from "../src/aiFiles";
 import { setup } from "./rig";
 
@@ -151,4 +151,18 @@ test.skipIf(process.platform === "win32")("실행 권한이 있는 파일은 확
   expect(() => openableAiFile(work, "tool")).toThrow("실행 파일이나 바로가기는 열 수 없어요");
   chmodSync(join(work, "tool"), 0o644);
   expect(openableAiFile(work, "tool")).toBe(join(work, "tool"));
+});
+
+test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 거절 목록으로 잡는다", () => {
+  for (const p of [
+    "evil.cmd.",
+    "run.lnk ",
+    "docs/evil.cmd. . ",
+    "a.cmd::$DATA",
+    "a.txt:x",
+    "x.PY",
+    "s.settingcontent-ms",
+  ])
+    expect(aiFileBlocked(p), p).toBe(true);
+  for (const p of ["a.md", "notes.txt", "work/a.md", "pyproject.toml"]) expect(aiFileBlocked(p), p).toBe(false);
 });

@@ -49,13 +49,16 @@ export function resolveAiFile(workDir: string, path: string): string {
 export function openableAiFile(workDir: string, path: string): string {
   const real = resolveAiFile(workDir, path);
   let mode: number;
+  let native: string;
   try {
     mode = statSync(real).mode;
+    // JS realpath는 입력의 끝 점 · 공백을 남기므로 OS가 정한 실제 이름도 본다
+    native = realpathSync.native(real);
   } catch {
     throw new Error(MISSING);
   }
   const executable = process.platform !== "win32" && (mode & 0o111) !== 0;
-  if (executable || aiFileBlocked(path) || aiFileBlocked(real))
+  if (executable || aiFileBlocked(path) || aiFileBlocked(real) || aiFileBlocked(native))
     throw new Error("실행 파일이나 바로가기는 열 수 없어요");
   return real;
 }
@@ -69,8 +72,10 @@ export function readAiFile(workDir: string, path: string): string {
   try {
     // 검사 뒤 FIFO 등으로 바뀌어도 열기에서 멈추지 않게 막지 않고 연다(Windows에는 O_NONBLOCK이 없다)
     fd = openSync(real, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
-  } catch {
-    throw new Error(MISSING);
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    // 날 오류 글에는 절대 경로가 들어 있어 화면에 넘기지 않는다
+    throw new Error(code === "ENOENT" || code === "ENOTDIR" ? MISSING : "파일을 읽지 못했어요", { cause: e });
   }
   try {
     const stat = fstatSync(fd);

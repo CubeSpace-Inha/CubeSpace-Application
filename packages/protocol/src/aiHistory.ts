@@ -60,10 +60,33 @@ export const AI_FILE_BLOCKED_EXT: readonly string[] = [
   ".app",
   ".sh",
   ".desktop",
+  ".py",
+  ".pyw",
+  ".pyz",
+  ".msc",
+  ".settingcontent-ms",
+  ".library-ms",
+  ".searchconnector-ms",
+  ".chm",
+  ".inf",
+  ".ws",
+  ".wsc",
+  ".sct",
+  ".xll",
+  ".gadget",
+  ".ps1xml",
+  ".workflow",
+  ".pkg",
 ];
+// 어느 OS에서든 같게 본다. Windows는 이름 끝 점 · 공백을 지우고 `a.cmd::$DATA`(대체 스트림)도 받아
+// `evil.cmd.`가 evil.cmd로 실행되므로, 끝 점 · 공백을 떼고 보고 `:`가 든 이름은 통째로 거절한다
 export const aiFileBlocked = (path: string) => {
-  const name = path.split(/[\\/]/).pop()!.toLowerCase();
-  return AI_FILE_BLOCKED_EXT.some((ext) => name.endsWith(ext));
+  const name = path
+    .split(/[\\/]/)
+    .pop()!
+    .toLowerCase()
+    .replace(/[. ]+$/, "");
+  return name.includes(":") || AI_FILE_BLOCKED_EXT.some((ext) => name.endsWith(ext));
 };
 export type AiHistoryRecord = AiHistoryItem & {
   conversation: string; // 대화 번호(첫 작업 id). 옛 기록은 읽을 때 자기 id로 채운다
