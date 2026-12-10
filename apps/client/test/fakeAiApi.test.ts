@@ -173,3 +173,29 @@ it("새 대화에서 시키면 작업 id가 대화 번호가 된다", async () =
   expect(b.conversation).toBe(b.ai!.id);
   expect(b.ai!.context).toBeUndefined();
 });
+
+it("대기열은 5개까지 받고 꺼내기는 그 줄을 뺀다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청");
+  const first = (await cubeB(t)).ai!.id!;
+  await expect(t.api.queueAi(1, "  ")).rejects.toThrow("할 일을 적어 주세요");
+  for (let i = 1; i <= 5; i++) await t.api.queueAi(1, `요청 ${i}`);
+  await expect(t.api.queueAi(1, "여섯째")).rejects.toThrow("기다리는 요청은 5개까지예요");
+  const queue = (await cubeB(t)).queue!;
+  expect(queue.map((q) => q.text)).toEqual(["요청 1", "요청 2", "요청 3", "요청 4", "요청 5"]);
+  expect(queue.every((q) => q.conversation === first)).toBe(true);
+  await t.api.unqueueAi(1, queue[1]!.id);
+  expect((await cubeB(t)).queue!.map((q) => q.text)).toEqual(["요청 1", "요청 3", "요청 4", "요청 5"]);
+  await expect(t.api.unqueueAi(1, queue[1]!.id)).rejects.toThrow("찾을 수 없어요");
+  // 일하는 중에는 지금 보내기도 시작 규칙대로 거절하고 줄을 남긴다
+  await expect(t.api.sendQueuedAi(1, queue[0]!.id)).rejects.toThrow("이미 일하는 중이에요");
+  expect((await cubeB(t)).queue).toHaveLength(4);
+  // 끝난 뒤에 보내면 그 줄의 대화로 시작하고 줄을 뺀다
+  const s = structuredClone(await t.api.getSnapshot());
+  s.cubes[1]!.ai!.phase = "done";
+  t.push(s);
+  await t.api.sendQueuedAi(1, queue[0]!.id);
+  const after = await cubeB(t);
+  expect(after.ai).toMatchObject({ task: "요청 1", conversation: first });
+  expect(after.queue!.map((q) => q.text)).toEqual(["요청 3", "요청 4", "요청 5"]);
+});

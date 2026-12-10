@@ -1,6 +1,6 @@
 import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
 import type { RunArchive } from "./aiHistory";
-import type { AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
+import type { AiQueued, AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
 import { validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
 
@@ -141,11 +141,17 @@ export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchiv
   const busy = s.cubes.find((x) => running(x) && conversationOf(x) === id);
   if (busy) throw new Error("진행 중인 작업이 있는 대화는 지울 수 없어요");
   archive.removeConversation(id);
-  for (const x of s.cubes)
+  for (const x of s.cubes) {
+    // 지운 대화에 묶인 대기열 줄도 함께 버린다(보낼 곳이 없다)
+    if (x.queue) {
+      x.queue = x.queue.filter((q) => q.conversation !== id);
+      if (!x.queue.length) delete x.queue;
+    }
     if (x.conversation === id || conversationOf(x) === id) {
       x.conversation = null;
       delete x.ai;
     }
+  }
 }
 
 // 일하는 큐브는 보는 대화를 그대로 둔다(화면이 읽기 전용으로 연다)
@@ -153,6 +159,32 @@ export function openAiConversation(c: Cube, id: string | null): void {
   if (running(c)) return;
   if (id !== c.conversation && c.ai) delete c.ai;
   c.conversation = id;
+}
+
+export const AI_QUEUE_MAX = 5;
+
+// 일하는 중에 보낸 글을 지금 보는 대화에 묶어 줄 세운다
+export function queueAi(c: Cube, text: string, files: AiAttachment[] = []): void {
+  if (!text.trim()) throw new Error("할 일을 적어 주세요");
+  const conversation = c.conversation ?? c.ai?.conversation ?? c.ai?.id;
+  if (!conversation) throw new Error("이어 갈 대화가 없어요");
+  if ((c.queue?.length ?? 0) >= AI_QUEUE_MAX) throw new Error("기다리는 요청은 5개까지예요");
+  checkAiAttachments(files);
+  (c.queue ??= []).push({
+    id: crypto.randomUUID(),
+    conversation,
+    text,
+    ...(files.length && { files }),
+  });
+}
+
+// 그 줄을 빼서 돌려준다
+export function unqueueAi(c: Cube, id: string): AiQueued {
+  const i = c.queue?.findIndex((q) => q.id === id) ?? -1;
+  if (i < 0) throw new Error("기다리는 요청을 찾을 수 없어요");
+  const [item] = c.queue!.splice(i, 1);
+  if (!c.queue!.length) delete c.queue;
+  return item!;
 }
 
 export function stageCheckpoint(a: AiRun): NonNullable<AiRun["ask"]> {

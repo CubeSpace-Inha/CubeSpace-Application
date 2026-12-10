@@ -21,6 +21,8 @@ import {
   answerAi,
   deleteAiConversation,
   openAiConversation,
+  queueAi,
+  unqueueAi,
   setAiProgression,
   selectCubePreset,
   pickable,
@@ -87,6 +89,24 @@ export function createFakeApi(
     }
     push(s);
     return Promise.resolve();
+  }
+
+  // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
+  function begin(
+    s: Snapshot,
+    c: Cube,
+    task: string,
+    options: Parameters<CubeSpaceApi["startAi"]>[2],
+    files: Parameters<CubeSpaceApi["startAi"]>[3],
+  ) {
+    if (!task.trim()) throw new Error("할 일을 적어 주세요");
+    if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+    if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+    if (!(
+      s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
+    ))
+      throw new Error("작업 폴더를 골라 주세요");
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive));
   }
 
   const previewGuides = previewGuideLibrary(guides);
@@ -347,16 +367,16 @@ export function createFakeApi(
       return Promise.resolve();
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
-    startAi: (slot, task, options, files) =>
+    startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, task, options, files)),
+    queueAi: (slot, text, files) => change(slot, (_, c) => queueAi(c, text, files)),
+    unqueueAi: (slot, id) => change(slot, (_, c) => void unqueueAi(c, id)),
+    sendQueuedAi: (slot, id) =>
       change(slot, (s, c) => {
-        if (!task.trim()) throw new Error("할 일을 적어 주세요");
-        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
-        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        if (!(
-          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
-        ))
-          throw new Error("작업 폴더를 골라 주세요");
-        startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive));
+        const item = c.queue?.find((q) => q.id === id);
+        if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
+        c.conversation = item.conversation;
+        begin(s, c, item.text, undefined, item.files);
+        unqueueAi(c, id);
       }),
     listAiHistory: async (slot, page) => {
       if (slot == null) return archive.list(undefined, page);

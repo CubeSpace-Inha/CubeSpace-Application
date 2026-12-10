@@ -31,6 +31,8 @@ import {
   answerAi,
   deleteAiConversation,
   openAiConversation,
+  queueAi,
+  unqueueAi,
   setAiProgression,
   startAi,
   presetWorkflow,
@@ -134,6 +136,25 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
     }
     return Promise.resolve();
+  }
+  // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중이에요"로 거절된다
+  function begin(
+    s: Snapshot,
+    c: Cube,
+    slot: Slot,
+    task: string,
+    options: Parameters<CubeSpaceApi["startAi"]>[2],
+    files: Parameters<CubeSpaceApi["startAi"]>[3],
+  ) {
+    if (!task.trim()) throw new Error("할 일을 적어 주세요");
+    if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+    if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+    const dir =
+      s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
+    if (!dir) throw new Error("작업 폴더를 골라 주세요");
+    if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive()));
+    if (files?.length) side.prepareAttachments?.(slot, files, dir);
   }
   const done = (fn: () => void) => {
     fn();
@@ -392,17 +413,17 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
-    startAi: (slot, task, options, files) =>
+    startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, slot, task, options, files)),
+    queueAi: (slot, text, files) => change(slot, (_, c) => queueAi(c, text, files)),
+    unqueueAi: (slot, id) => change(slot, (_, c) => void unqueueAi(c, id)),
+    // 줄의 대화로 시작한다: 시작이 거절되면 줄은 그대로 남는다
+    sendQueuedAi: (slot, id) =>
       change(slot, (s, c) => {
-        if (!task.trim()) throw new Error("할 일을 적어 주세요");
-        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
-        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        const dir =
-          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
-        if (!dir) throw new Error("작업 폴더를 골라 주세요");
-        if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-        startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive()));
-        if (files?.length) side.prepareAttachments?.(slot, files, dir);
+        const item = c.queue?.find((q) => q.id === id);
+        if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
+        c.conversation = item.conversation;
+        begin(s, c, slot, item.text, undefined, item.files);
+        unqueueAi(c, id);
       }),
     listAiHistory: async (slot, page) => {
       if (slot == null) return archive().list(undefined, page);

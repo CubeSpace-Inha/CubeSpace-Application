@@ -62,6 +62,9 @@ export type CubeSpaceApi = {
   getAiConversation(id: string): Promise<AiConversation>;
   deleteAiConversation(id: string): Promise<void>; // 진행 중인 작업이 있으면 거절. 보던 큐브는 새 대화로 돌아간다
   openAiConversation(slot: Slot, id: string | null): Promise<void>; // 큐브가 볼 대화를 정한다. null = 새 대화. 일하는 중이면 그대로 둔다
+  queueAi(slot: Slot, text: string, files?: AiAttachment[]): Promise<void>; // 일하는 중 보낸 글을 지금 보는 대화에 줄 세운다(5개까지)
+  unqueueAi(slot: Slot, id: string): Promise<void>;
+  sendQueuedAi(slot: Slot, id: string): Promise<void>; // 그 줄로 바로 시작하고 성공하면 뺀다. 시작 규칙은 startAi와 같다
   askAi(slot: Slot, runId: string, text: string, files?: AiAttachment[]): Promise<void>;
   setAiProgression(slot: Slot, review: boolean): Promise<void>;
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
