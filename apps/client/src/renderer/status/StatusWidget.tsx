@@ -86,6 +86,12 @@ export function StatusWidget({
           press.current = null;
           drag("end");
         }}
+        // 창이 포인터를 뺏기는 등 끌기가 취소되면 끝낸다. 아니면 버튼을 뗀 뒤에도 위젯이 포인터를 따라온다
+        onPointerCancel={() => {
+          if (!drag || !press.current) return;
+          press.current = null;
+          drag("end");
+        }}
         aria-label={expanded ? "장치 상태 접기" : "장치 상태 보기"}
         aria-expanded={expanded}
         aria-controls="details"

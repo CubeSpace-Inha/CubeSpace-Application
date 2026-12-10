@@ -3,7 +3,7 @@ import type { Skill } from "@cubespace/protocol";
 import { ArchiveBrandMark } from "./ArchiveBrandMark";
 import { catalogSkillSource, githubRepository, repositoryStars } from "../../../skillSources";
 import { SkillDetails, type SkillPreferences } from "./SkillDetails";
-import { skillCategory, skillOrigin } from "../../model/skills";
+import { skillCategory, skillOrigin, skillPurpose } from "../../model/skills";
 import { LedIcon } from "../../parts/LedIcon";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 
@@ -52,9 +52,7 @@ export function SkillArchiveRow({
               <b className="skillResultTitle">{skill.name}</b>
             </span>
           </span>
-          <span className="skillDesc">
-            {skill.purpose || skill.title || skill.desc || "등록된 용도 설명이 없어요."}
-          </span>
+          <span className="skillDesc">{skillPurpose(skill) || "등록된 용도 설명이 없어요."}</span>
           {(linked || sameName) && (
             <small className="skillMeta">{[sameName && origin, linked && "연결됨"].filter(Boolean).join(" · ")}</small>
           )}

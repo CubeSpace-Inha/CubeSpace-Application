@@ -1,6 +1,11 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
+  GAME_LEVELS,
   LETTER_ROWS,
+  gameBestOf,
+  gameLevelOf,
+  withGameBest,
+  type Xy,
   cubeBrightStep,
   PAD_CHECK,
   PAD_H,
@@ -26,11 +31,15 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
+import { GAMES, selectCells, startCells, type Run } from "./games";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
 const RETURN_MS = 15_000; // 패드가 다시 붙은 뒤 끊기기 전 큐브가 다시 식별되기를 기다리는 시간(6개 약 4 s + 무선 다시 붙기)
 const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아오면 끊긴 동안 옮겨진 것
+const DOUBLE_MS = 400; // 패드 옆 버튼을 이 안에 두 번 누르면 더블클릭(게임 모드 켜고 끄기)
+const START_MS = 1000; // 시작 화면에서 큐브를 두드린 뒤 "START"를 보이고 판이 시작하기까지
+const GAME_TICK_MS = 100; // 게임 한 판 그리기 간격(물리는 이 안에서 두 번 돈다)
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 import type { DiagStore } from "./diag";
@@ -73,6 +82,23 @@ export function createPadLink(
   // 살짝 뜬 큐브(mac4)의 앞 상태. 다시 닿거나 사라지거나 패드가 끊기면 돌려준다
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
+  // 패드 게임. 켜 있는 동안 큐브 자리는 게임에만 쓰고 창 배치는 건드리지 않는다(끝낼 때 한 번 맞춘다)
+  // 흐름: 더블클릭으로 들어가(큐브가 없어도 된다) 고르기 화면(run = null) → 큐브를 돌려 게임을 넘기고 → 큐브를 한 번 두드려 확정
+  // (run이 생김, 시작 화면) → 한 번 더 두드리면 "START"를 1초 보인 뒤 시작. 옆 버튼 한 번은 확정(고르기) · 고르기로 돌아가기(시작 화면 이후),
+  // 더블클릭은 어느 화면에서든 게임 모드를 끝낸다.
+  // index = GAMES 번호, recorded = 이 판의 점수를 최고 기록에 견줬다, dial = 마지막 돌리기 단계
+  let game: {
+    index: number;
+    run: Run | null;
+    cubeId: string | null;
+    timer: ReturnType<typeof setInterval>;
+    recorded: boolean;
+    newBest: boolean;
+    dial: number;
+    starting: ReturnType<typeof setTimeout> | null; // 시작 화면에서 두드린 뒤 "START"를 보이는 1초
+  } | null = null;
+  let lastGame = 0; // 마지막으로 고른 게임: 다시 들어오면 그 게임에서 시작한다
+  let pressTimer: ReturnType<typeof setTimeout> | undefined; // 첫 번째 버튼 누름 뒤 더블클릭을 기다린다
   // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
   const levels = new Map<string, DialLevel>();
   let quiet: ReturnType<typeof setTimeout> | undefined;
@@ -118,6 +144,7 @@ export function createPadLink(
     if (!padConn) return;
     pics.reconcile(); // 실패 표시를 지우면 store가 바뀌어 redraw가 한 번 더 돈다(같은 것은 다시 보내지 않는다)
     const s = store.get();
+    gamePaddle(); // 게임 큐브를 지금 패드 위 큐브로 맞춘다(고르기 화면에서도 윗면에 게임 번호를 띄우려고)
     for (const c of s.cubes) {
       const on = c.ai?.phase === "fail";
       if ((sentError.get(c.mac4) ?? false) !== on) {
@@ -125,29 +152,39 @@ export function createPadLink(
         padConn.send("error", { cubeId: c.mac4, on });
       }
       const led =
-        test.led === "cubes" ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false } : cubeLed(s, c);
+        game && c.mac4 === game.cubeId
+          ? { cubeId: c.mac4, ...(game.run ? game.run.face(bestNow(), game.newBest) : selectFace(game.index)) }
+          : test.led === "cubes"
+            ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false }
+            : cubeLed(s, c);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
       sentLed.set(c.mac4, key);
       padConn.send("led", led);
     }
     const geo = side.geometry();
-    const cells =
-      testCells(test.led, Date.now()) ??
-      padCells(
-        s,
-        [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
-      );
+    const cells = game
+      ? game.starting
+        ? startCells()
+        : game.run
+          ? game.run.cells(gamePaddle()?.xy ?? null)
+          : selectCells(GAMES[game.index]!)
+      : (testCells(test.led, Date.now()) ??
+        padCells(
+          s,
+          [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+        ));
     if (cells !== sentFrame) {
       sentFrame = cells;
       padConn.send("padFrame", { cells });
       if (test.led === "off") side.diag?.frameSent();
       // 현재 상태 알림이 끝난 뒤 최신 그림만 공개한다. 창 위치만 바뀐 경우에도 화면이 갱신된다.
-      queueMicrotask(() => {
-        const latest = store.get();
-        if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
-          store.set({ ...latest, pad: { ...latest.pad, cells } });
-      });
+      if (!game)
+        queueMicrotask(() => {
+          const latest = store.get();
+          if (sentFrame === cells && latest.pad.session === "up" && latest.pad.cells !== cells)
+            store.set({ ...latest, pad: { ...latest.pad, cells } });
+        });
     }
     const pct = s.settings.prefs.padLed;
     if (pct !== sentBright) {
@@ -160,10 +197,142 @@ export function createPadLink(
       padConn.send("cubeBright", { step });
     }
     // 그림은 led 뒤에: 장면 0을 지우면 pad-usb가 마지막 led 줄로 돌아간다. sent가 store를 바꾸므로 맨 끝에 둔다
+    if (game) return; // 게임 중에는 큐브 윗면 그림을 보내지 않는다
     const msgs = pics.plan(s);
     for (const m of msgs) padConn.send(m.type, m.payload);
     pics.sent(msgs);
   }
+
+  // 고르기 화면의 큐브 윗면: 게임 번호(1부터)
+  const selectFace = (index: number) => ({ glyph: String(Math.min(index + 1, 9)), color: "#FFFFFF", blink: false });
+
+  // 게임을 하는 큐브: 패드 위에 놓인(뜨지 않은) 큐브 중 쓰던 것, 없으면 처음 것
+  function gamePaddle(): { id: string; xy: Xy } | null {
+    if (!game) return null;
+    const here = [...known.values()].filter((p) => online(p) && p.xy && !p.lifted);
+    const cur = here.find((p) => p.id === game!.cubeId) ?? here[0];
+    if (!cur) return null;
+    if (game.cubeId !== cur.id) {
+      game.cubeId = cur.id;
+      padConn?.send("picClear", { cubeId: cur.id, scene: 255 }); // 나중에 놓인 큐브의 앞 그림을 지운다
+    }
+    return { id: cur.id, xy: cur.xy! };
+  }
+
+  const levelNow = () => gameLevelOf(store.get().settings.prefs.gameLevel);
+  // 지금 게임 · 난이도의 최고 기록(이 PC에 저장한 값)
+  const bestNow = () =>
+    game?.run ? gameBestOf(store.get().settings.prefs.gameBest, GAMES[game.index]!.id, game.run.level) : 0;
+
+  // 이 판의 점수를 최고 기록에 견주고 넘으면 저장한다(판마다 한 번). 시작도 안 한 판이나 0점은 남기지 않는다
+  function finish() {
+    if (!game?.run || game.recorded || game.run.fresh() || game.run.score() <= 0) return;
+    const id = GAMES[game.index]!.id;
+    const level = game.run.level;
+    const score = game.run.score();
+    game.recorded = true;
+    game.newBest = score > bestNow();
+    if (game.newBest)
+      store.change((s) => {
+        s.settings.prefs.gameBest = withGameBest(s.settings.prefs.gameBest, id, level, score);
+      });
+  }
+
+  // 시작 화면에서 한 번 두드림: "START"를 1초 보인 뒤 판을 시작(첫 두드림과 같은 효과)한다
+  function countdown() {
+    if (!game?.run || !game.run.fresh() || game.starting) return;
+    game.starting = setTimeout(() => {
+      if (!game) return;
+      game.starting = null;
+      if (game.run?.fresh()) game.run.tap(1);
+      redraw();
+    }, START_MS);
+    redraw();
+  }
+
+  const cancelStart = () => {
+    if (game?.starting) clearTimeout(game.starting);
+    if (game) game.starting = null;
+  };
+
+  function startRun(index: number) {
+    if (!game) return;
+    game.index = index;
+    game.run = GAMES[index]!.start(levelNow());
+    game.recorded = false;
+    game.newBest = false;
+  }
+
+  function startGame() {
+    if (game || !padConn || store.get().pad.session !== "up") return;
+    const first = [...known.values()].find((p) => online(p) && p.xy && !p.lifted);
+    game = {
+      index: lastGame,
+      run: null,
+      cubeId: first?.id ?? null, // 큐브 없이도 들어간다. 나중에 놓인 큐브를 gamePaddle이 잡는다
+      timer: setInterval(tickGame, GAME_TICK_MS),
+      recorded: false,
+      newBest: false,
+      dial: 0,
+      starting: null,
+    };
+    store.change((s) => {
+      s.picker = null;
+    });
+    if (first) padConn.send("picClear", { cubeId: first.id, scene: 255 });
+    pics.reset();
+    redraw();
+  }
+
+  // 옆 버튼 한 번: 고르기 화면에서는 지금 게임을 확정해 시작 화면으로, 시작 화면 · 하는 중에는 고르기 화면으로 돌아간다
+  function pressInGame() {
+    if (!game) return;
+    cancelStart();
+    if (!game.run) startRun(game.index);
+    else {
+      finish();
+      game.run = null;
+      game.recorded = false;
+      game.newBest = false;
+    }
+    redraw();
+  }
+
+  // 게임을 끝내고 창 모드 화면으로 돌아간다. 게임 중에 옮기거나 뺀 큐브는 이때 한 번 반영한다
+  function endGame() {
+    if (!game) return;
+    finish();
+    cancelStart();
+    lastGame = game.index;
+    clearInterval(game.timer);
+    game = null;
+    sentFrame = "";
+    sentLed.clear();
+    pics.reset();
+    if (!padConn) return;
+    reflect(
+      store
+        .get()
+        .cubes.filter((c) => c.xy && !known.get(c.mac4)?.xy)
+        .map((c) => c.mac4),
+    );
+    redraw();
+  }
+
+  function tickGame() {
+    if (!game?.run) return; // 고르기 화면에는 움직이는 것이 없다
+    // 준비 화면에서는 설정에서 바뀐 난이도를 따라간다
+    if (game.run.fresh() && !game.starting && game.run.level !== levelNow()) startRun(game.index);
+    game.run.step(gamePaddle()?.xy ?? null);
+    if (game.run.over()) finish();
+    else if (game.run.fresh()) game.recorded = game.newBest = false; // 끝난 판 뒤 새 판
+    redraw();
+  }
+
+  const nextMonitor = () =>
+    store.change((s) => {
+      if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
+    });
 
   // 넘기는 중(0이 아님)에 그 큐브의 다이얼 소식이 2.5 s 없으면 0이 빠진 것으로 보고 확정 없이 닫는다(되풀이는 1 s마다)
   function watchDial() {
@@ -307,6 +476,11 @@ export function createPadLink(
     const p = known.get(id) ?? { id, xy: null, link: "up", battPct: null, positionOnly: true as const };
     const next = { ...p, ...patch };
     known.set(id, next);
+    if (game) {
+      redraw(); // 게임 중에는 큐브가 없어도(모두 뺐어도) 게임 모드를 유지한다. 새로 놓은 큐브의 윗면은 바로 채운다
+      return;
+    }
+
     reflect(p.xy && !next.xy ? [id] : [], placed);
   }
 
@@ -390,6 +564,38 @@ export function createPadLink(
     conn.onMessage((raw) => {
       if (conn !== padConn) return;
       const e = raw as PadToCore;
+      // 게임 중. 고르기 화면: 큐브를 돌리면 게임이 넘어간다(오른쪽 = 다음, 끝에서는 멈춤). 시작 화면에서 돌리면 난이도(오른쪽 = 어렵게).
+      // 한 번 두드림 = 시작 · 발사(끝났으면 새 판), 세 번 = 처음부터. 두 번 두드림은 쓰지 않는다
+      if (game && (e.type === "tap" || e.type === "tap1" || e.type === "tap3" || e.type === "dial")) {
+        if (e.type === "dial") {
+          const lv = e.payload.level;
+          if (lv !== 0 && lv !== game.dial) {
+            if (!game.run) {
+              game.index = Math.max(0, Math.min(GAMES.length - 1, game.index + (lv > 0 ? 1 : -1))); // 순서의 끝에서는 멈춘다
+              lastGame = game.index;
+            } else if (game.run.fresh() && !game.starting) {
+              const next = Math.max(0, Math.min(GAME_LEVELS.length - 1, levelNow() + (lv > 0 ? 1 : -1)));
+              store.change((s) => {
+                s.settings.prefs.gameLevel = next;
+              });
+              startRun(game.index);
+            }
+          }
+          game.dial = lv;
+        } else if (!game.run) {
+          // 고르기 화면에서 한 번 두드림 = 지금 게임 확정(시작 화면으로)
+          if (e.type === "tap1") startRun(game.index);
+        } else if (game.starting) {
+          // "START"가 떠 있는 1초 동안은 두드림을 받지 않는다
+        } else if (game.run.fresh() && e.type === "tap1") {
+          countdown(); // 확정한 게임을 한 번 더 두드림 = "START"를 보이고 1초 뒤 시작
+        } else if (e.type === "tap1" || e.type === "tap3") {
+          if (e.type === "tap3") finish();
+          game.run.tap(e.type === "tap1" ? 1 : 3);
+        }
+        redraw();
+        return;
+      }
       switch (e.type) {
         case "hello":
           store.change((s) => {
@@ -409,6 +615,10 @@ export function createPadLink(
           const before = [...known.values()].filter((p) => p.xy).map((p) => p.id);
           known.clear();
           for (const p of e.payload.cubes) known.set(p.id, p);
+          if (game) {
+            redraw();
+            break;
+          }
           reflect(before.filter((id) => !known.get(id)?.xy));
           tryPair();
           break;
@@ -417,7 +627,7 @@ export function createPadLink(
           side.diag?.moved(); // 반응 시간(react)은 여기서부터 창 배치를 보낼 때까지
           // 빛의 자리만 바꾼다. 연결 · 저전압 · 잠듦은 sync · diag만 바꾼다(끊긴 채 밀리거나 꺼지기 직전인 큐브의 빛도 온다)
           update(e.payload.id, { xy: e.payload.xy, lifted: e.payload.lifted ?? false }, e.payload.id);
-          tryPair();
+          if (!game) tryPair();
           break;
         case "diag": {
           const off = e.payload.lowVolt || e.payload.asleep;
@@ -500,10 +710,20 @@ export function createPadLink(
           if (test.sensors) side.diag?.setSensors(e.payload.mv);
           break;
         case "padButton":
-          // 패드 옆 버튼: 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로). 모니터를 모르면 그대로
-          store.change((s) => {
-            if (s.monitor.count) s.monitor.no = (s.monitor.no % s.monitor.count) + 1;
-          });
+          // 패드 옆 버튼. 두 번 빠르게 누르면(더블클릭) 게임 모드를 켜고, 게임 중이면 끈다.
+          // 한 번이면 DOUBLE_MS 뒤에: 게임 중에는 확정 · 고르기로 돌아가기(pressInGame), 아니면 큐브로 다루는 모니터를 다음 것으로
+          // (끝에서 처음으로, 모니터를 모르면 그대로)
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = undefined;
+            if (game) endGame();
+            else startGame();
+          } else
+            pressTimer = setTimeout(() => {
+              pressTimer = undefined;
+              if (game) pressInGame();
+              else nextMonitor();
+            }, DOUBLE_MS);
           break;
       }
     });
@@ -513,6 +733,13 @@ export function createPadLink(
   function detach(conn: Conn) {
     if (conn !== padConn) return;
     padConn = null;
+    clearTimeout(pressTimer);
+    pressTimer = undefined;
+    if (game) {
+      finish();
+      clearInterval(game.timer);
+      game = null;
+    }
     sentLed.clear();
     sentError.clear();
     sentFrame = "";

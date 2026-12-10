@@ -176,7 +176,6 @@ Chrome·Edge에서는 확장을 설치한 프로필의 활성 탭을 따라간�
 | 문서                                                                       | 내용                                                               |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [app-screens.html](docs/app-screens.html)                                  | 지금 · 프리셋 · 설정 화면 시안                                     |
-| [pad-home.html](docs/pad-home.html)                                        | 고르기 바(큐브를 돌릴 때 뜨는 목록 창) 시안                        |
 | [CubeSpace-Firmware](https://github.com/CubeSpace-Inha/CubeSpace-Firmware) | 큐브 · 패드 펌웨어, BLE · USB 줄 규격(`libraries/CubeSpaceProto/`) |
 
 ## 🤝 함께 작업하기

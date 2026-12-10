@@ -15,6 +15,10 @@ export async function prepareSkill(api: CubeSpaceApi, id: string): Promise<strin
   }
 }
 
+// 목록 스킬의 desc는 내부 보안 판정문이라 용도로 쓰지 않는다
+export const skillPurpose = (skill: Skill): string | undefined =>
+  skill.purpose || skill.title || (skill.source === "pc" ? skill.desc : undefined) || undefined;
+
 export const skillCategory = (skill: Skill) => skill.category?.trim() || "미분류";
 export function skillOrigin(skill: Skill): string {
   if (skill.source === "pc") return "내 PC";

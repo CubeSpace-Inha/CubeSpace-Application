@@ -3,6 +3,7 @@ import appIconsV1 from "../../../packages/protocol/src/app-icons-v1.json";
 import appIconsV2 from "../../../packages/protocol/src/app-icons-v2.json";
 import appIconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
 import cubeLedsV1 from "@cubespace/protocol/cube-led-v1.json";
+import selection from "../../../docs/skill-archive-selection.json";
 import { pgGuides } from "./guideRepo";
 import type { Repo } from "./repo";
 
@@ -102,6 +103,23 @@ create table feedback (id text primary key, install_id text not null references 
   storeAppIconRelease(3, appIconsV3),
 ];
 
+// 표를 이 저장소 밖에서 만들기 때문에 번호 이전에 넣지 않는다. 한 번만 적히면 나중에 만든 표가 비게 된다
+export async function storeSkillWhen(db: PoolClient): Promise<void> {
+  if (!(await db.query("select to_regclass('skill_archive') as t")).rows[0]?.t) return;
+  const skills = selection.skills.filter((s) => typeof s.when === "string");
+  try {
+    await db.query(
+      `update skill_archive a set metadata = coalesce(a.metadata, '{}'::jsonb) || jsonb_build_object('when', w.line)
+       from unnest($1::text[], $2::text[]) as w(id, line)
+       where a.id = w.id and a.metadata->>'when' is distinct from w.line`,
+      [skills.map((s) => s.id), skills.map((s) => s.when)],
+    );
+  } catch (e) {
+    // 표의 열 종류나 권한을 알 수 없으니, 쓰기에 실패해도 서버 시작은 막지 않는다
+    console.error(`[server] 스킬 언제 쓰나 반영 실패: ${(e as Error).message}`);
+  }
+}
+
 export async function migrate(pool: Pool): Promise<void> {
   const db = await pool.connect();
   try {
@@ -122,6 +140,7 @@ export async function migrate(pool: Pool): Promise<void> {
         throw e;
       }
     }
+    await storeSkillWhen(db);
   } finally {
     await db.query("select pg_advisory_unlock(7351001)").catch(() => undefined);
     db.release();

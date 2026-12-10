@@ -362,6 +362,7 @@ export type LibSkill = {
   category?: string;
   purpose?: string;
   example?: string;
+  when?: string;
   options?: string[];
   id: string;
   name: string;
@@ -437,7 +438,7 @@ function parseSkill(x: unknown): LibSkill | null {
     license: x.license,
     version: x.version,
   };
-  for (const field of ["title", "category", "purpose", "example"] as const) {
+  for (const field of ["title", "category", "purpose", "example", "when"] as const) {
     if (x[field] !== undefined) {
       if (!isStr(x[field])) return null;
       s[field] = x[field];

@@ -1,0 +1,119 @@
+import type { Face } from "./types";
+
+// 게임들이 함께 쓰는 것: 패드 칸 수 · 큐브 윗면 숫자 · 시작 화면의 난이도 표시 · 고르기 화면의 타이틀 글자
+
+export const COLS = 24;
+export const ROWS = 16;
+export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+// 3 × 5 숫자 글꼴
+const DIGIT: Record<string, string> = {
+  "0": "###/#.#/#.#/#.#/###",
+  "1": ".#./##./.#./.#./###",
+  "2": "###/..#/###/#../###",
+  "3": "###/..#/###/..#/###",
+  "4": "#.#/#.#/###/..#/..#",
+  "5": "###/#../###/..#/###",
+  "6": "###/#../###/#.#/###",
+  "7": "###/..#/.#./.#./.#.",
+  "8": "###/#.#/###/#.#/###",
+  "9": "###/#.#/###/..#/###",
+};
+
+// 큐브 윗면(8 × 8)에 두 자리까지 숫자를 쓴다. 99를 넘으면 99
+export function numberRows(n: number): string[] {
+  const s = String(clamp(Math.floor(n), 0, 99));
+  const x0 = s.length === 1 ? 2 : 0;
+  const rows = Array.from({ length: 8 }, () => Array<string>(8).fill("."));
+  [...s].forEach((d, k) =>
+    DIGIT[d]!.split("/").forEach((line, r) =>
+      [...line].forEach((ch, c) => {
+        if (ch === "#") rows[r + 1]![x0 + k * 4 + c] = "#";
+      }),
+    ),
+  );
+  return rows.map((row) => row.join(""));
+}
+
+// 큐브 윗면 공통: 시작 화면 = 최고 기록(노랑), 하는 중 = 지금 점수(흰색), 끝 = 점수(노랑, 기록을 넘으면 깜빡임)
+export function scoreFace(s: { over: boolean; fresh: boolean; score: number }, best: number, newBest: boolean): Face {
+  if (s.over) return { glyph: numberRows(s.score), color: "#FFD23D", blink: newBest };
+  if (s.fresh) return { glyph: numberRows(best), color: "#FFD23D", blink: false };
+  return { glyph: numberRows(s.score), color: "#FFFFFF", blink: false };
+}
+
+// 시작 화면: 패드 맨 윗줄에 난이도를 칸 묶음(쉬움 1 · 보통 2 · 어려움 3개)으로 보인다
+export function levelBars(grid: string[][], level: number, color: string) {
+  for (let k = 0; k <= level; k++) for (let c = 0; c < 4; c++) grid[0]![k * 5 + c] = color;
+}
+
+// 3 × 5 영문 대문자 글꼴(고르기 화면의 타이틀)
+const LETTER: Record<string, string> = {
+  A: ".#./#.#/###/#.#/#.#",
+  B: "##./#.#/##./#.#/##.",
+  C: ".##/#../#../#../.##",
+  D: "##./#.#/#.#/#.#/##.",
+  E: "###/#../##./#../###",
+  F: "###/#../##./#../#..",
+  G: ".##/#../#.#/#.#/.##",
+  H: "#.#/#.#/###/#.#/#.#",
+  I: "###/.#./.#./.#./###",
+  J: "..#/..#/..#/#.#/.#.",
+  K: "#.#/#.#/##./#.#/#.#",
+  L: "#../#../#../#../###",
+  M: "#.#/###/###/#.#/#.#",
+  N: "##./#.#/#.#/#.#/#.#",
+  O: ".#./#.#/#.#/#.#/.#.",
+  P: "##./#.#/##./#../#..",
+  Q: ".#./#.#/#.#/##./.##",
+  R: "##./#.#/##./#.#/#.#",
+  S: ".##/#../.#./..#/##.",
+  T: "###/.#./.#./.#./.#.",
+  U: "#.#/#.#/#.#/#.#/###",
+  V: "#.#/#.#/#.#/#.#/.#.",
+  W: "#.#/#.#/###/###/#.#",
+  X: "#.#/#.#/.#./#.#/#.#",
+  Y: "#.#/#.#/.#./.#./.#.",
+  Z: "###/..#/.#./#../###",
+  " ": ".../.../.../.../...",
+};
+const GLYPH_W = 3;
+const GLYPH_H = 5;
+const LINE_GAP = 4; // 줄 사이 빈 줄(위아래 줄의 검은 테두리가 겹쳐도 글자는 가리지 않게)
+
+// 고르기 화면 한 장: 배경(게임 그림) 위에 타이틀을 흰색으로 얹고, 글자 둘레 두 칸(비스듬한 칸까지)은 꺼서 검은 테두리를 딴다
+// (한 칸이면 그림에 묻혀 잘 안 보였다). lines = 줄마다 영문 대문자(줄 하나는 최대 5글자, 24칸 안에 든다). 글자는 가운데 맞춤
+const OUTLINE = 2;
+export function titleCells(background: string, lines: readonly string[]): string {
+  const grid = Array.from({ length: ROWS }, (_, r) => [...background.slice(r * COLS, (r + 1) * COLS)]);
+  const ink = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
+  const height = lines.length * GLYPH_H + (lines.length - 1) * LINE_GAP;
+  const top = Math.max(0, Math.floor((ROWS - height) / 2));
+  lines.forEach((text, i) => {
+    const chars = [...text.toUpperCase()];
+    const width = chars.length * (GLYPH_W + 1) - 1;
+    const left = Math.max(0, Math.floor((COLS - width) / 2));
+    chars.forEach((ch, k) =>
+      (LETTER[ch] ?? LETTER[" "]!).split("/").forEach((row, r) =>
+        [...row].forEach((on, c) => {
+          if (on !== "#") return;
+          const y = top + i * (GLYPH_H + LINE_GAP) + r;
+          const x = left + k * (GLYPH_W + 1) + c;
+          if (y >= 0 && y < ROWS && x >= 0 && x < COLS) ink[y]![x] = true;
+        }),
+      ),
+    );
+  });
+  // 테두리(검정 = 꺼짐)를 먼저 따고 그 위에 글자를 얹는다
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++)
+      if (ink[y]![x])
+        for (let dy = -OUTLINE; dy <= OUTLINE; dy++)
+          for (let dx = -OUTLINE; dx <= OUTLINE; dx++) {
+            const yy = y + dy;
+            const xx = x + dx;
+            if (yy >= 0 && yy < ROWS && xx >= 0 && xx < COLS) grid[yy]![xx] = ".";
+          }
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (ink[y]![x]) grid[y]![x] = "w";
+  return grid.map((row) => row.join("")).join("");
+}

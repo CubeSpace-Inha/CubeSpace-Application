@@ -132,7 +132,7 @@ describe("POST /feedback", () => {
       body({ frameVersion: 0 }),
       body({ frameVersion: FRAME.version + 1 }),
       body({ items: [{ skill: S0, version: 0, kind: "good" }] }),
-      body({ items: [{ skill: S0, version: 2, kind: "good" }] }),
+      body({ items: [{ skill: S0, version: raw.skills[0]!.version + 1, kind: "good" }] }),
       body({ items: [{ skill: S0, version: 1.5, kind: "good" }] }),
     ])
       expect((await s.send(b)).status).toBe(400);

@@ -559,3 +559,35 @@ describe("대화", () => {
     }
   });
 });
+
+it("답을 기록하다 실패해도 처리되지 않은 거부로 core를 죽이지 않는다", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ai-archive-"));
+  dirs.push(dir);
+  const archive = openAiArchive(dir);
+  const broken = {
+    ...archive,
+    question: (id: string, q: Parameters<typeof archive.question>[1]) => {
+      if (q.answer) throw new Error("작업 기록을 찾을 수 없어요");
+      archive.question(id, q);
+    },
+  };
+  const unhandled = vi.fn();
+  process.on("unhandledRejection", unhandled);
+  try {
+    const r = await rig({}, { archive: broken, question: async () => "답" });
+    r.store.change((s) => {
+      s.cubes[0]!.mode = "ai";
+      s.cubes[0]!.settings = [{ usage: "u1", stage: "plan" }];
+    });
+    await r.api.startAi(0, "질문 기록 실패");
+    const id = r.store.get().cubes[0]!.ai!.id!;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await r.api.askAi(0, id, "질문");
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(unhandled).not.toHaveBeenCalled();
+    await r.api.stopAi(0);
+  } finally {
+    process.off("unhandledRejection", unhandled);
+  }
+});

@@ -5,7 +5,7 @@ import { canInstallSkill, toggleSkillSelection, useSkillBatch } from "../../hook
 import type { SkillPreferences } from "./SkillDetails";
 import { SkillBatchReview } from "./SkillBatchReview";
 import { errText } from "../../model/errText";
-import { skillCategory, skillOrigin } from "../../model/skills";
+import { skillCategory, skillOrigin, skillPurpose } from "../../model/skills";
 import { githubRepository, officialSkillSource, repositoryStars } from "../../../skillSources";
 import { ArchiveBrandMark } from "./ArchiveBrandMark";
 import { ArchiveFilter } from "./ArchiveFilter";
@@ -156,7 +156,17 @@ export function SkillPicker({
     if (onlyFavorites && !favorites.has(k.id)) continue;
     if (access && k.access !== access) continue;
     if (filter !== "all" && k.installed !== (filter === "installed")) continue;
-    const searchable = [k.title, k.name, k.purpose, k.desc, group, origin, publisher ? `${publisher} 공식 저장소` : ""]
+    // 목록 스킬의 desc는 화면에 안 보이는 판정문이라 검색에서도 뺀다
+    const searchable = [
+      k.title,
+      k.name,
+      skillPurpose(k),
+      k.when,
+      k.source === "pc" ? k.desc : "",
+      group,
+      origin,
+      publisher ? `${publisher} 공식 저장소` : "",
+    ]
       .join(" ")
       .toLowerCase();
     if (!terms.every((word) => searchable.includes(word))) continue;

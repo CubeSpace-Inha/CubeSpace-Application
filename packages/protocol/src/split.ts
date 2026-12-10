@@ -1,6 +1,6 @@
 import type { Placement, Rules, SplitLine } from "./snapshot";
 
-// 화면 나누기(시안 pad-home.html의 calc). 화면(PC 창 그림)과 core(실제 창 배치)가 같이 쓴다.
+// 화면 나누기. 화면(PC 창 그림)과 core(실제 창 배치)가 같이 쓴다.
 
 export const PAD_W = 200; // 패드 조작 영역(mm)
 export const PAD_H = 400 / 3;

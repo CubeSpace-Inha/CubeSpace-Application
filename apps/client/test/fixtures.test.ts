@@ -6,7 +6,7 @@ import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
 const scn = (name: string) => FIXTURES[name]!;
 const cube = (s: Snapshot, name: string) => s.cubes.find((c) => c.name === name)!;
 
-test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · three · picker · 계정 셋이고 good이 OK다", () => {
+test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · pair · three · picker · 계정 셋이고 good이 OK다", () => {
   expect(Object.keys(FIXTURES)).toEqual([
     "good",
     "lift",
@@ -20,6 +20,7 @@ test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · 
     "aiConv",
     "aiQueue",
     "empty",
+    "pair",
     "three",
     "picker",
     "noAccount",
@@ -131,6 +132,8 @@ test("상황 견본은 good에서 그 상황만 다르다", () => {
   ]);
   expect(scn("empty").cubes).toEqual([]);
   expect(scn("three").cubes.map((c) => c.name)).toEqual(["A", "B", "C"]);
+  expect(scn("pair").cubes.map((c) => c.name)).toEqual(["A", "B", "C", "D"]);
+  expect(scn("pair").discovered).toHaveLength(2);
   for (const name of [
     "lift",
     "lost",

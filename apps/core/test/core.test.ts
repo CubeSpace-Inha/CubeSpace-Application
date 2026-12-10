@@ -49,6 +49,8 @@ describe("core", () => {
       padLed: 25,
       cubeLed: 100,
       workDir: "",
+      gameLevel: 1,
+      gameBest: {},
     });
     expect(s.skills).toEqual([]);
     expect(s.account).toEqual({ state: "off", plan: null });

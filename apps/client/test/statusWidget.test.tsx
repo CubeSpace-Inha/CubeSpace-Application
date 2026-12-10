@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { StatusWidget } from "../src/renderer/status/StatusWidget";
 import { deviceStatus, type DeviceStatus } from "../src/main/deviceStatus";
@@ -95,4 +95,24 @@ it("위젯을 오른쪽 클릭하면 앱 메뉴를 연다", () => {
   );
   fireEvent.contextMenu(within(container).getByRole("button", { name: "장치 상태 보기" }));
   expect(menu).toHaveBeenCalledOnce();
+});
+
+it("끌기가 취소되면 끝내고, 그 뒤 포인터를 움직여도 위젯이 따라오지 않는다", () => {
+  cleanup();
+  const drag = vi.fn();
+  render(
+    <StatusWidget
+      revision={0}
+      compact={vi.fn()}
+      status={deviceStatus(OK)}
+      expanded={false}
+      toggle={vi.fn()}
+      drag={drag}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "장치 상태 보기" });
+  fireEvent.pointerDown(button, { button: 0, screenX: 10, screenY: 10 });
+  fireEvent.pointerCancel(button);
+  fireEvent.pointerMove(button, { screenX: 60, screenY: 10, buttons: 0 });
+  expect(drag.mock.calls.map(([phase]) => phase)).toEqual(["start", "end"]);
 });

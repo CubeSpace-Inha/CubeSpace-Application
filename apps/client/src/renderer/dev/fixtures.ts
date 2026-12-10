@@ -422,6 +422,12 @@ export const FIXTURES: Record<string, Snapshot> = {
     s.layout = [];
     for (const w of s.windows) w.owner = null;
   }),
+  // 등록 4 · 미등록 2(큐브 자리 여섯 안에서 장치 추가 시안)
+  pair: scene((s) => {
+    s.discovered = s.cubes.slice(4).map((c) => c.mac4);
+    s.cubes = s.cubes.slice(0, 4);
+    for (const w of s.windows) if (w.owner && !s.cubes.some((c) => c.name === w.owner)) w.owner = null;
+  }),
   // 큐브 A~C만 등록했다
   three: scene((s) => {
     s.discovered = s.cubes.slice(3).map((c) => c.mac4);

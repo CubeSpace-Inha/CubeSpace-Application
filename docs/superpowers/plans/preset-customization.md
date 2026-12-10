@@ -38,3 +38,61 @@
 4. HTML 시안에서 개인 지침과 가져온 사본으로 기본 설정을 바꾸고, 앱의 전체 검사와 클라이언트·서버 빌드를 실행한다.
 5. 공개 지침을 전체 교체하거나 선택한 문단을 추가하는 결과를 앱과 서버가 같은 함수로 계산한다. 미리보기와 저장 결과, 재시도, 동시 수정, 가져오기 중복 집계를 검사한다.
 6. 프리셋 왼쪽 메뉴의 세 버튼과 템플릿 대화상자를 라이트·다크 및 좁은 폭에서 확인한다. 새 프리셋과 주요 적용 버튼의 보라색 계열 대비를 검증한다.
+
+### 스킬 요약: 하는 일과 언제 쓰나
+
+> 실행: superpowers:subagent-driven-development 또는 superpowers:executing-plans. 명세는 [스킬 요약](../specs/preset-customization.md#스킬-요약-하는-일과-언제-쓰나).
+
+목표: 아카이브 스킬마다 '하는 일'(`purpose`)과 '언제 쓰나'(`when`)를 상세 창에 보여 주고, DB 대표 205개에도 `when`을 넣는다.
+
+공통 제약
+
+- `when`은 한국어 한 줄(줄바꿈 없음), 50자 이내, 받침 뒤 공백 + "때"로 끝난다("회의를 마치고 공지를 쓸 때"). 형식 검사는 두 데이터셋에 같은 함수 `checkWhen(s: string): boolean`(`apps/server/test/helpers.ts`)으로 한다: 줄바꿈 없음, 1~50자, 한글 포함, `/[가-힣] 때$/`, "때"가 끝 한 번만. 각 스킬의 고정 커밋 `SKILL.md` 원문을 읽고 쓴다(205개 원문 주소는 `docs/skill-archive-selection.json`의 `source.url`). 원문에 없는 기능을 지어내지 않는다.
+- 18개와 205개가 겹치는 11개는 두 곳의 `when`이 같다.
+- 보안 판정문(`desc`)은 목록 스킬 상세에 보이지 않는다. 내 PC 스킬은 지금처럼 `desc`를 보인다.
+- 운영 DB에 쓰는 명령은 실행하지 않는다. `migrate`는 배포 때 창업자가 실행한다.
+
+빠지기 쉬운 경우(각 테스트를 해당 작업에 둔다)
+
+- `when`이 없는 옛 서버 라이브러리를 받은 앱: 상세 창에 '언제 쓰나' 칸이 비지 않고 아예 빠진다(작업 3).
+- `when`이 문자열이 아닌 서버 응답: `parseLibrary`가 `null`(작업 1).
+- 서버 번들 판 올림 뒤 이미 설치된 스킬: 판이 올라 다시 받지만 파일 해시는 같아 설치가 깨지지 않는다(작업 2, `published.json` 기록 시험).
+- `skill_archive` 표가 없는 DB에서 `migrate`: 실패하지 않고 건너뛰며, 나중에 표를 만든 뒤 `migrate`를 다시 부르면 그때 채운다(작업 5).
+- 205개 중 id가 DB에 없는 항목: 건너뛰고 나머지는 반영한다(작업 5).
+
+1. **프로토콜·core에 `when` 추가** (sonnet)
+   - 파일: `packages/protocol/src/library.ts`(`LibSkill`에 `when?: string`, `parseLibrary`의 문자열 항목 목록 `["title", "category", "purpose", "example", "when"]`), `packages/protocol/src/snapshot.ts`(`Skill`에 `when?: string`), `apps/core/src/skills/catalog.ts`(`catalogSkill`이 `when: x.when` 전달), `apps/client/test/fakeApi.ts`는 스냅샷만 쓰면 손대지 않는다.
+   - 시험: `packages/protocol/test/library.test.ts`에 "스킬 when은 문자열이면 남기고 아니면 null" — `when: "회의 끝나고 공지를 쓸 때"`는 그대로, `when: 3`은 `parseLibrary(...) === null`. `apps/core/test/skills.test.ts`에 `catalogSkill`이 `when`을 넘기는지.
+   - 확인: `pnpm --filter @cubespace/protocol exec vitest run test/library.test.ts` · `pnpm --filter @cubespace/core exec vitest run test/skills.test.ts`
+   - 커밋: `feat: 스킬 언제 쓰나 항목 추가`
+
+2. **앱 목록 18개의 `when` 작성과 서버 번들 보강** (sonnet, 원문 18개 읽기)
+   - 파일: `apps/core/src/skills/list.json` 16개와 `apps/server/library/archive-releases.json` 2개에 `when`. `apps/server/library/library.json` 16개에 `list.json`의 `title` · `category` · `purpose` · `example` · `options` · `when`을 복사하고 `version`을 2로, `published.json`의 각 `history`에 `{ version: 2, hash: itemHash(...) }` 줄을 더한다.
+   - 시험: `apps/server/test/library.test.ts`에 "앱 목록과 서버 번들 스킬은 purpose · when이 비지 않고 서로 같다" — 18개 모두 `purpose`가 비어 있지 않고 `checkWhen(when)`이 참, `library.json`과 `list.json`의 같은 id는 위 여섯 항목과 `files` · `sha256`이 같다(설치 파일은 그대로라 판이 올라도 다시 받은 파일이 v1과 같다). 기존 "history 마지막 줄 = 지금 판 · 해시" 시험이 통과해야 한다.
+   - 시험: 서버 `GET /library` 응답 본문(기존 핸들러 시험 방식, `apps/server/test/` 안의 library 응답 시험)에서 18개 모두 `purpose` · `when`이 있다.
+   - 확인: `pnpm --filter @cubespace/server exec vitest run test/library.test.ts`
+   - 커밋: `feat: 아카이브 스킬 18개에 언제 쓰나 작성`
+
+3. **상세 창을 하는 일 · 언제 쓰나 · 요청 예시로 정리** (sonnet)
+   - 파일: `apps/client/src/renderer/screens/presets/SkillDetails.tsx`. 제목 아래에 `<h3>하는 일</h3>`+`purpose`, `skill.when`이 있을 때만 `<h3>언제 쓰나</h3>`+`when`, 그다음 기존 요청 예시. "상세 설명과 출처"의 `desc` 문단은 `skill.source === "pc"`일 때만. 필요하면 `SkillPicker.css`에 기존 `archiveExample` 모양을 따른다.
+   - 시험: `apps/client/test/skillDetails.test.tsx`(새 파일)
+     - "목록 스킬 상세는 하는 일과 언제 쓰나를 보이고 판정문을 숨긴다": `getByRole("heading", { name: "언제 쓰나" })`, `when` 문장이 보이고, `desc` 문장은 `queryByText`가 `null`.
+     - "when이 없으면 언제 쓰나 칸이 없다": `queryByRole("heading", { name: "언제 쓰나" })`가 `null`.
+     - "내 PC 스킬은 desc를 보인다".
+   - 확인: `pnpm --filter @cubespace/client exec vitest run test/skillDetails.test.tsx`
+   - 커밋: `feat: 스킬 상세에 하는 일과 언제 쓰나 표시`
+
+4. **대표 205개의 `when` 작성** (sonnet 서브에이전트 4개가 약 50개씩 나눠 쓰기, 읽기 전용 + 할당 파일만 쓰기)
+   - 파일: `docs/skill-archive-selection.json`의 `skills[*]`에 `when`. 원문은 `source.url`의 고정 커밋 파일(raw.githubusercontent.com)을 읽는다. 겹치는 11개는 작업 2의 값을 그대로 쓴다.
+   - 시험: `apps/server/test/skillWhen.test.ts`(새 파일) "대표 205개 모두 when이 있다" — 205개 모두 `checkWhen(when)`이 참, 겹치는 id는 `list.json` · `archive-releases.json`과 같다.
+   - 검수: 무작위 20개를 원문과 대조해 표로 남기고 창업자에게 보인다.
+   - 확인: `pnpm --filter @cubespace/server exec vitest run test/skillWhen.test.ts`
+   - 커밋: `docs: 대표 스킬 205개에 언제 쓰나 작성`
+
+5. **`migrate`로 DB에 `when` 반영** (sonnet)
+   - 파일: `apps/server/src/pgRepo.ts`. `export async function storeSkillWhen(db: PoolClient): Promise<void>`를 만든다. 번호 매긴 `MIGRATIONS`에 넣지 않고(한 번만 기록되면 나중에 만든 표가 비게 된다) `migrate()`가 번호 이전을 끝낸 뒤 같은 잠금 안에서 매번 부른다. 같은 값을 다시 써도 결과가 같다. `to_regclass('skill_archive')`가 `null`이면 바로 끝. 아니면 `docs/skill-archive-selection.json`을 import해 id마다 `update skill_archive set metadata = metadata || jsonb_build_object('when', $2::text) where id = $1`.
+   - 시험: `apps/server/test/pgRepo.test.ts`(Postgres 있을 때만 도는 묶음) "storeSkillWhen은 표가 없으면 건너뛰고, 있으면 아는 id에만 when을 넣는다" — 트랜잭션 안에서 표 없이 한 번 부르고, 임시 표를 만든 뒤 다시 불러 채워지는지. 없는 id 행은 그대로, 있는 id는 `metadata->>'when'`이 데이터셋 값. 이전 횟수 시험(`migrate`를 두 번 불러도 한 번만)이 통과해야 한다.
+   - 확인: `CUBESPACE_PG_URL=<로컬 시험 DB> pnpm --filter @cubespace/server exec vitest run test/pgRepo.test.ts`. 시험 DB가 없으면 건너뛴 사실을 보고한다.
+   - 커밋: `feat: 대표 스킬 언제 쓰나를 DB에 반영`
+
+6. **마무리**: 루트 `pnpm check`, `pnpm dev`로 아카이브 상세 창을 열어 라이트 · 다크에서 세 칸을 확인하고 스크린샷을 남긴다. `/codex review`.

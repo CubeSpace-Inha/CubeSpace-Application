@@ -87,7 +87,8 @@ export function createLibrary(o: {
     current: () => cur,
     offer(raw) {
       const next = parseLibrary(raw);
-      if (!next || next.version === cur.version) return false;
+      // 판 번호가 같아도 내용이 다르면 받는다: when을 모르던 옛 앱이 같은 판으로 저장했을 수 있다
+      if (!next || (next.version === cur.version && JSON.stringify(next) === JSON.stringify(cur))) return false;
       if (!compatibleWithCurrent(cur, next)) {
         o.log("[core] 라이브러리 버림: 맞지 않음");
         return false;

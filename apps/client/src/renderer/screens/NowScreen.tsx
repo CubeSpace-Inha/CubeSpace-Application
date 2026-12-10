@@ -237,7 +237,7 @@ export function NowScreen() {
           </div>
         )}
         <div className={desk ? "desk-sidebar" : `gallery-layout ${presetsCollapsed ? "is-collapsed" : ""}`}>
-          {!desk && <DeviceGallery s={s} onAdd={() => void navigate("/settings?group=device")} />}
+          {!desk && <DeviceGallery s={s} api={api} toast={toast} />}
           <div className={desk ? undefined : "preset-shell"}>
             {!desk && (
               <button

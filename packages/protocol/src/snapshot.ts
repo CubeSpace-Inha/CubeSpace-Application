@@ -197,6 +197,7 @@ export type Skill = {
   category?: string;
   purpose?: string;
   example?: string;
+  when?: string;
   options?: string[];
   source: "list" | "pc";
   url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
@@ -241,6 +242,8 @@ export type Prefs = {
   padLed: number; // 패드 LED 밝기 5~100
   cubeLed: number; // 큐브 윗면 밝기 5~100(%). 큐브에는 단계 1 ~ 8(cubeBrightStep)로 간다
   workDir: string; // AI가 일할 작업 폴더. 빈 글 = 정하지 않음
+  gameLevel: number; // 패드 게임 난이도(GAME_LEVELS 번호): 0 쉬움 · 1 보통 · 2 어려움
+  gameBest: Record<string, number[]>; // 게임 id → 난이도별 최고 기록(길이 3). 이 PC에 저장한다
 };
 
 export type Settings = {

@@ -614,3 +614,82 @@
 .desk-sidebar #home-presets {
   display: contents;
 }
+
+/* 장치 추가: 찾은 미등록 큐브는 장치 사이에 흐리게 선다. 등록하는 동안 단추는 "등록 끝내기"로 바뀐다 */
+.gallery-device.unreg .device-model {
+  opacity: 0.4;
+}
+.gallery-device.unreg .device-name {
+  color: var(--muted);
+}
+.gallery-device.unreg {
+  animation: unreg-in 420ms var(--eo) both;
+}
+@keyframes unreg-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+.gallery-add.stop {
+  background: var(--sunk);
+  color: var(--ink);
+}
+/* 등록하는 동안: 미등록 큐브가 보라색으로 숨 쉬고, 안내가 보라색 굵은 글로 바뀌고, 단추 옆에 진행이 뜬다 */
+.gallery-device.unreg.placing .device-model {
+  opacity: 0.85;
+  animation: pair-pulse 1.6s ease-in-out infinite;
+}
+.gallery-device.unreg.placing .device-state {
+  color: var(--violet-ink);
+  font-weight: 650;
+}
+.gallery-device.unreg.placing .device-state::before {
+  background: var(--violet);
+}
+@keyframes pair-pulse {
+  50% {
+    filter: drop-shadow(0 0 2px var(--violet)) drop-shadow(0 0 10px var(--violet));
+  }
+}
+.pair-live {
+  place-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 var(--page-inset) var(--pane-inset);
+}
+.pair-live .gallery-add {
+  margin: 0;
+}
+.pair-live [role="status"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--violet-ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.pair-live [role="status"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--violet);
+  animation: pair-blink 1.2s ease-in-out infinite;
+}
+@keyframes pair-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery-device.unreg.placing .device-model {
+    filter: drop-shadow(0 0 2px var(--violet));
+  }
+  .pair-live [role="status"]::before,
+  .gallery-device.unreg.placing .device-model,
+  .gallery-device.unreg {
+    animation: none;
+  }
+}

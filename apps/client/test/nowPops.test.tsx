@@ -456,3 +456,61 @@ it("정보 창에서 창 줄을 고르면 AI 창을 열지 않는다", async () 
   );
   expect(shell.openAiWindow).not.toHaveBeenCalled();
 });
+
+it("장치 추가는 따로 창을 띄우지 않고 단추 하나로 등록을 켜고 끄며, 안내는 미등록 큐브 아래에 보인다", async () => {
+  const fake = createFakeApi(FIXTURES.pair!);
+  const stop = vi.spyOn(fake.api, "stopPairing");
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={fake.api} />
+      <Where />
+    </MemoryRouter>,
+  );
+  const devices = await screen.findByRole("group", { name: "장치" });
+  const unreg = () => within(devices).getAllByRole("group", { name: /미등록$/ });
+  expect(unreg()).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: "장치 추가" }));
+  expect(screen.getByLabelText("경로").textContent).toBe("/home");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.queryByRole("region", { name: "장치 추가" })).toBeNull();
+  expect(await within(unreg()[0]!).findByText("패드 가운데에 올려 주세요")).toBeTruthy();
+  expect(screen.getByText("등록 중 1/2")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "등록 끝내기" }));
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(await screen.findByRole("button", { name: "장치 추가" })).toBeTruthy();
+  expect(within(unreg()[0]!).getByText("미등록")).toBeTruthy();
+});
+
+it("자리가 다 찼으면 장치 추가는 등록을 시작하지 않고 알리기만 한다", async () => {
+  const fake = createFakeApi(FIXTURES.good!);
+  const start = vi.spyOn(fake.api, "startPairing");
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={fake.api} />
+    </MemoryRouter>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "장치 추가" }));
+  expect(start).not.toHaveBeenCalled();
+  expect(screen.getByRole("status").textContent).toBe(
+    "큐브 자리 여섯이 모두 차 있어요. 하나를 등록 해제하면 더할 수 있어요",
+  );
+});
+
+it("미등록 큐브는 등록된 큐브와 합쳐 여섯 자리까지만 보인다", async () => {
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi(FIXTURES.pair!).api} />
+    </MemoryRouter>,
+  );
+  const devices = await screen.findByRole("group", { name: "장치" });
+  expect(within(devices).getAllByRole("group", { name: /미등록$/ })).toHaveLength(2);
+  cleanup();
+
+  render(
+    <MemoryRouter initialEntries={["/home"]}>
+      <App api={createFakeApi({ ...FIXTURES.good!, discovered: ["7C:1E"] }).api} />
+    </MemoryRouter>,
+  );
+  const full = await screen.findByRole("group", { name: "장치" });
+  expect(within(full).queryAllByRole("group", { name: /미등록$/ })).toHaveLength(0);
+});

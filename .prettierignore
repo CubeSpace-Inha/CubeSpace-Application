@@ -2,7 +2,6 @@ pnpm-lock.yaml
 **/dist
 **/out
 drivers
-docs/pad-home.html
 docs/app-screens.html
 docs/current-app.html
 docs/LED아이콘_8x8_RGB.json
