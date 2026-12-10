@@ -34,14 +34,14 @@ const rowValue = async (title: string) => (await row(title)).querySelector(".val
 const group = (name: string) =>
   fireEvent.click(within(screen.getByRole("navigation", { name: "설정 묶음" })).getByRole("button", { name }));
 
-it("묶음이 다섯이고 처음에는 큐브 동작이 열려 있다", async () => {
+it("묶음이 여섯이고 처음에는 큐브 동작이 열려 있다", async () => {
   renderSettings("good");
   const nav = await screen.findByRole("navigation", { name: "설정 묶음" });
   expect(
     within(nav)
       .getAllByRole("button")
       .map((b) => b.textContent),
-  ).toEqual(["큐브 동작", "장치", "AI", "앱", "테스트"]);
+  ).toEqual(["큐브 동작", "장치", "AI", "앱", "게임", "테스트"]);
   expect(within(nav).getByRole("button", { name: "큐브 동작" }).getAttribute("aria-current")).toBe("true");
   expect(screen.getByRole("heading", { level: 2, name: "큐브 동작" })).toBeTruthy();
   group("앱");
@@ -463,4 +463,26 @@ it("테스트 묶음은 지연 시간을 보이고, LED · 센서 테스트를 �
   await waitFor(() => expect(grid.querySelectorAll("span")).toHaveLength(77));
   group("앱");
   expect(setTest).toHaveBeenLastCalledWith({ led: "off", sensors: false });
+});
+
+it("게임 묶음: 난이도를 고르면 setPrefs로 저장되고, 최고 기록을 난이도별로 보이며, 기록 지우기는 한 번 더 눌러야 한다", async () => {
+  const t = renderSettings("good", "/settings?group=game");
+  expect(await screen.findByRole("heading", { level: 2, name: "게임" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "보통" }).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "어려움" }));
+  await waitFor(async () => expect((await t.prefs()).gameLevel).toBe(2));
+  expect(screen.getByRole("button", { name: "어려움" }).getAttribute("aria-pressed")).toBe("true");
+  // 기록이 없으면 안내만, 지우기는 막혀 있다
+  expect(within(screen.getByRole("region", { name: "벽돌깨기 최고 기록" })).getAllByText("기록 없음")).toHaveLength(3);
+  expect((screen.getByRole("button", { name: "기록 지우기" }) as HTMLButtonElement).disabled).toBe(true);
+  await t.api.setPrefs({ gameBest: { breakout: [3, 12, 0], dodge: [0, 0, 41] } });
+  expect(await screen.findByText("12점")).toBeTruthy();
+  expect(screen.getByText("3점")).toBeTruthy();
+  expect(screen.getByText("41초")).toBeTruthy(); // 피하기는 초 단위
+  fireEvent.click(screen.getByRole("button", { name: "기록 지우기" }));
+  expect((await t.prefs()).gameBest).toEqual({ breakout: [3, 12, 0], dodge: [0, 0, 41] }); // 첫 번째 누름은 준비만
+  fireEvent.click(screen.getByRole("button", { name: "지우기 확인" }));
+  await waitFor(async () => expect((await t.prefs()).gameBest).toEqual({}));
+  expect(within(screen.getByRole("region", { name: "벽돌깨기 최고 기록" })).getAllByText("기록 없음")).toHaveLength(3);
+  expect(within(screen.getByRole("region", { name: "피하기 최고 기록" })).getAllByText("기록 없음")).toHaveLength(3);
 });

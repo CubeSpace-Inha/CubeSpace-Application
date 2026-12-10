@@ -204,6 +204,8 @@ export const DEFAULT_PREFS: Prefs = {
   padLed: 25, // 패드 펌웨어 기본 밝기의 25%. 창 칸 3 · 테두리 4 · 적외선 9 (255 중)
   cubeLed: 100, // 단계 8 = 큐브 원래 밝기
   workDir: "",
+  gameLevel: 1,
+  gameBest: {},
 };
 
 // 큐브의 전환 목록에서 keep이 거짓인 줄을 뺀다. 지금(current) 줄이 남으면 그 줄을 따라가고,

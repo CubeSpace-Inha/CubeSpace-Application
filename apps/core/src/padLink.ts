@@ -1,6 +1,11 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
+  GAME_LEVELS,
   LETTER_ROWS,
+  gameBestOf,
+  gameLevelOf,
+  withGameBest,
+  type Xy,
   cubeBrightStep,
   PAD_CHECK,
   PAD_H,
@@ -26,15 +31,7 @@ import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
-import {
-  cells as gameCells,
-  newGame,
-  paddleAt,
-  step as gameStep,
-  tap as gameTap,
-  topFace,
-  type Breakout,
-} from "./game";
+import { GAMES, selectCells, type Run } from "./games";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
@@ -85,7 +82,19 @@ export function createPadLink(
   const held = new Map<string, CubeRunState>();
   let padConn: Conn | null = null;
   // 패드 게임. 켜 있는 동안 큐브 자리는 게임에만 쓰고 창 배치는 건드리지 않는다(끝낼 때 한 번 맞춘다)
-  let game: { g: Breakout; cubeId: string | null; timer: ReturnType<typeof setInterval> } | null = null;
+  // 흐름: 더블클릭으로 들어가 고르기 화면(run = null) → 큐브를 돌려 게임을 넘기고 → 옆 버튼 한 번으로 확정(run이 생김,
+  // 시작 화면) → 큐브 한 번 두드림으로 시작. 옆 버튼 한 번을 다시 누르면 고르기로, 더블클릭은 어느 화면에서든 게임 모드를 끝낸다.
+  // index = GAMES 번호, recorded = 이 판의 점수를 최고 기록에 견줬다, dial = 마지막 돌리기 단계
+  let game: {
+    index: number;
+    run: Run | null;
+    cubeId: string | null;
+    timer: ReturnType<typeof setInterval>;
+    recorded: boolean;
+    newBest: boolean;
+    dial: number;
+  } | null = null;
+  let lastGame = 0; // 마지막으로 고른 게임: 다시 들어오면 그 게임에서 시작한다
   let pressTimer: ReturnType<typeof setTimeout> | undefined; // 첫 번째 버튼 누름 뒤 더블클릭을 기다린다
   // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
   const levels = new Map<string, DialLevel>();
@@ -140,7 +149,7 @@ export function createPadLink(
       }
       const led =
         game && c.mac4 === game.cubeId
-          ? { cubeId: c.mac4, ...topFace(game.g), blink: false }
+          ? { cubeId: c.mac4, ...(game.run ? game.run.face(bestNow(), game.newBest) : selectFace(game.index)) }
           : test.led === "cubes"
             ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false }
             : cubeLed(s, c);
@@ -151,7 +160,9 @@ export function createPadLink(
     }
     const geo = side.geometry();
     const cells = game
-      ? gameCells(game.g, gamePaddle()?.p ?? null)
+      ? game.run
+        ? game.run.cells(gamePaddle()?.xy ?? null)
+        : selectCells(GAMES[game.index]!)
       : (testCells(test.led, Date.now()) ??
         padCells(
           s,
@@ -186,21 +197,59 @@ export function createPadLink(
     pics.sent(msgs);
   }
 
-  // 게임의 패들이 되는 큐브: 패드 위에 놓인(뜨지 않은) 큐브 중 쓰던 것, 없으면 처음 것
-  function gamePaddle() {
+  // 고르기 화면의 큐브 윗면: 게임 번호(1부터)
+  const selectFace = (index: number) => ({ glyph: String(Math.min(index + 1, 9)), color: "#FFFFFF", blink: false });
+
+  // 게임을 하는 큐브: 패드 위에 놓인(뜨지 않은) 큐브 중 쓰던 것, 없으면 처음 것
+  function gamePaddle(): { id: string; xy: Xy } | null {
     if (!game) return null;
     const here = [...known.values()].filter((p) => online(p) && p.xy && !p.lifted);
     const cur = here.find((p) => p.id === game!.cubeId) ?? here[0];
     if (!cur) return null;
     game.cubeId = cur.id;
-    return { id: cur.id, p: paddleAt(cur.xy!) };
+    return { id: cur.id, xy: cur.xy! };
+  }
+
+  const levelNow = () => gameLevelOf(store.get().settings.prefs.gameLevel);
+  // 지금 게임 · 난이도의 최고 기록(이 PC에 저장한 값)
+  const bestNow = () =>
+    game?.run ? gameBestOf(store.get().settings.prefs.gameBest, GAMES[game.index]!.id, game.run.level) : 0;
+
+  // 이 판의 점수를 최고 기록에 견주고 넘으면 저장한다(판마다 한 번). 시작도 안 한 판이나 0점은 남기지 않는다
+  function finish() {
+    if (!game?.run || game.recorded || game.run.fresh() || game.run.score() <= 0) return;
+    const id = GAMES[game.index]!.id;
+    const level = game.run.level;
+    const score = game.run.score();
+    game.recorded = true;
+    game.newBest = score > bestNow();
+    if (game.newBest)
+      store.change((s) => {
+        s.settings.prefs.gameBest = withGameBest(s.settings.prefs.gameBest, id, level, score);
+      });
+  }
+
+  function startRun(index: number) {
+    if (!game) return;
+    game.index = index;
+    game.run = GAMES[index]!.start(levelNow());
+    game.recorded = false;
+    game.newBest = false;
   }
 
   function startGame() {
     if (game || !padConn || store.get().pad.session !== "up") return;
     const first = [...known.values()].find((p) => online(p) && p.xy && !p.lifted);
     if (!first) return; // 패드 위에 큐브가 없으면 시작하지 않는다
-    game = { g: newGame(), cubeId: first.id, timer: setInterval(tickGame, GAME_TICK_MS) };
+    game = {
+      index: lastGame,
+      run: null,
+      cubeId: first.id,
+      timer: setInterval(tickGame, GAME_TICK_MS),
+      recorded: false,
+      newBest: false,
+      dial: 0,
+    };
     store.change((s) => {
       s.picker = null;
     });
@@ -209,9 +258,24 @@ export function createPadLink(
     redraw();
   }
 
+  // 옆 버튼 한 번: 고르기 화면에서는 지금 게임을 확정해 시작 화면으로, 시작 화면 · 하는 중에는 고르기 화면으로 돌아간다
+  function pressInGame() {
+    if (!game) return;
+    if (!game.run) startRun(game.index);
+    else {
+      finish();
+      game.run = null;
+      game.recorded = false;
+      game.newBest = false;
+    }
+    redraw();
+  }
+
   // 게임을 끝내고 창 모드 화면으로 돌아간다. 게임 중에 옮기거나 뺀 큐브는 이때 한 번 반영한다
   function endGame() {
     if (!game) return;
+    finish();
+    lastGame = game.index;
     clearInterval(game.timer);
     game = null;
     sentFrame = "";
@@ -228,11 +292,12 @@ export function createPadLink(
   }
 
   function tickGame() {
-    const pd = gamePaddle();
-    if (game && pd) {
-      gameStep(game.g, pd.p);
-      gameStep(game.g, pd.p);
-    }
+    if (!game?.run) return; // 고르기 화면에는 움직이는 것이 없다
+    // 준비 화면에서는 설정에서 바뀐 난이도를 따라간다
+    if (game.run.fresh() && game.run.level !== levelNow()) startRun(game.index);
+    game.run.step(gamePaddle()?.xy ?? null);
+    if (game.run.over()) finish();
+    else if (game.run.fresh()) game.recorded = game.newBest = false; // 끝난 판 뒤 새 판
     redraw();
   }
 
@@ -470,10 +535,28 @@ export function createPadLink(
     conn.onMessage((raw) => {
       if (conn !== padConn) return;
       const e = raw as PadToCore;
-      // 게임 중: 한 번 두드림 = 발사(끝났으면 새 판), 세 번 = 처음부터. 두 번 두드림 · 돌리기는 쓰지 않는다
+      // 게임 중. 고르기 화면: 큐브를 돌리면 게임이 넘어간다(오른쪽 = 다음, 끝에서 처음으로). 시작 화면에서 돌리면 난이도(오른쪽 = 어렵게).
+      // 한 번 두드림 = 시작 · 발사(끝났으면 새 판), 세 번 = 처음부터. 두 번 두드림은 쓰지 않는다
       if (game && (e.type === "tap" || e.type === "tap1" || e.type === "tap3" || e.type === "dial")) {
-        if (e.type === "tap1") game.g = gameTap(game.g, Math.random);
-        else if (e.type === "tap3") game.g = newGame();
+        if (e.type === "dial") {
+          const lv = e.payload.level;
+          if (lv !== 0 && lv !== game.dial) {
+            if (!game.run) {
+              game.index = (game.index + (lv > 0 ? 1 : -1) + GAMES.length) % GAMES.length;
+              lastGame = game.index;
+            } else if (game.run.fresh()) {
+              const next = Math.max(0, Math.min(GAME_LEVELS.length - 1, levelNow() + (lv > 0 ? 1 : -1)));
+              store.change((s) => {
+                s.settings.prefs.gameLevel = next;
+              });
+              startRun(game.index);
+            }
+          }
+          game.dial = lv;
+        } else if (game.run && (e.type === "tap1" || e.type === "tap3")) {
+          if (e.type === "tap3") finish();
+          game.run.tap(e.type === "tap1" ? 1 : 3);
+        }
         redraw();
         return;
       }
@@ -591,8 +674,9 @@ export function createPadLink(
           if (test.sensors) side.diag?.setSensors(e.payload.mv);
           break;
         case "padButton":
-          // 패드 옆 버튼. 두 번 빠르게 누르면(더블클릭) 게임 모드를 켜고 끈다.
-          // 한 번이면 DOUBLE_MS 뒤에 큐브로 다루는 모니터를 다음 것으로(끝에서 처음으로, 모니터를 모르면 그대로). 게임 중에는 무시한다
+          // 패드 옆 버튼. 두 번 빠르게 누르면(더블클릭) 게임 모드를 켜고, 게임 중이면 끈다.
+          // 한 번이면 DOUBLE_MS 뒤에: 게임 중에는 확정 · 고르기로 돌아가기(pressInGame), 아니면 큐브로 다루는 모니터를 다음 것으로
+          // (끝에서 처음으로, 모니터를 모르면 그대로)
           if (pressTimer) {
             clearTimeout(pressTimer);
             pressTimer = undefined;
@@ -601,7 +685,8 @@ export function createPadLink(
           } else
             pressTimer = setTimeout(() => {
               pressTimer = undefined;
-              if (!game) nextMonitor();
+              if (game) pressInGame();
+              else nextMonitor();
             }, DOUBLE_MS);
           break;
       }
@@ -615,6 +700,7 @@ export function createPadLink(
     clearTimeout(pressTimer);
     pressTimer = undefined;
     if (game) {
+      finish();
       clearInterval(game.timer);
       game = null;
     }
