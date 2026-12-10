@@ -248,7 +248,7 @@ it("다시 연 기록의 답은 잘린 과정 글이 아니라 저장된 마지�
     else Reflect.deleteProperty(navigator, "clipboard");
   });
   const full = `${"가".repeat(4000)}끝 여섯 글자`;
-  const base = {
+  const base: Omit<AiHistoryRecord, "id" | "task" | "at" | "phase" | "stages"> = {
     conversation: "r1",
     slot: 1,
     cube: "B",
@@ -257,7 +257,7 @@ it("다시 연 기록의 답은 잘린 과정 글이 아니라 저장된 마지�
     name: "프리셋",
     attachmentNames: [],
     questions: [],
-  } as const;
+  };
   const long = {
     ...base,
     id: "r1",
