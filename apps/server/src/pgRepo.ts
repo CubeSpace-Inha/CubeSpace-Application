@@ -107,11 +107,17 @@ create table feedback (id text primary key, install_id text not null references 
 export async function storeSkillWhen(db: PoolClient): Promise<void> {
   if (!(await db.query("select to_regclass('skill_archive') as t")).rows[0]?.t) return;
   const skills = selection.skills.filter((s) => typeof s.when === "string");
-  await db.query(
-    `update skill_archive a set metadata = a.metadata || jsonb_build_object('when', w.line)
-     from unnest($1::text[], $2::text[]) as w(id, line) where a.id = w.id`,
-    [skills.map((s) => s.id), skills.map((s) => s.when)],
-  );
+  try {
+    await db.query(
+      `update skill_archive a set metadata = a.metadata || jsonb_build_object('when', w.line)
+       from unnest($1::text[], $2::text[]) as w(id, line)
+       where a.id = w.id and a.metadata->>'when' is distinct from w.line`,
+      [skills.map((s) => s.id), skills.map((s) => s.when)],
+    );
+  } catch (e) {
+    // 표의 열 종류나 권한을 알 수 없으니, 쓰기에 실패해도 서버 시작은 막지 않는다
+    console.error(`[server] 스킬 언제 쓰나 반영 실패: ${(e as Error).message}`);
+  }
 }
 
 export async function migrate(pool: Pool): Promise<void> {

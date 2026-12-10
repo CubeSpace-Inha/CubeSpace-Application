@@ -8,7 +8,7 @@ import cubeLeds from "@cubespace/protocol/cube-led-v1.json";
 import iconsV1 from "../../../packages/protocol/src/app-icons-v1.json";
 import iconsV2 from "../../../packages/protocol/src/app-icons-v2.json";
 import iconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import selection from "../../../docs/skill-archive-selection.json";
 import { migrate, MIGRATIONS, pgRepo, storeSkillWhen } from "../src/pgRepo";
 import type { FeedbackRow } from "../src/repo";
@@ -71,6 +71,19 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
     } finally {
       await client.query("rollback");
       client.release();
+    }
+  });
+
+  it("when 반영이 실패해도 migrate는 끝난다", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await pool.query("create table skill_archive(id text, metadata json)");
+      await pool.query("insert into skill_archive values ($1, '{}')", [selection.skills[0]!.id]);
+      await expect(migrate(pool)).resolves.toBeUndefined();
+      expect(spy).toHaveBeenCalledWith(expect.stringContaining("스킬 언제 쓰나 반영 실패"));
+    } finally {
+      spy.mockRestore();
+      await pool.query("drop table if exists skill_archive");
     }
   });
 
