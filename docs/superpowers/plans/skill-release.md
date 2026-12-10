@@ -155,6 +155,11 @@
 
 - [ ] 시험(Postgres 있을 때만): 표 없음 → 건너뜀, 메타데이터 갱신, 선정 교체, 두 번 실행해도 같음, 실패해도 `migrate`가 끝남. 그리고 동기화 뒤 `loadSelectedLibrary`가 단일 파일 · 여러 파일 공개 항목을 숨김 없이 내놓는지. `library.test.ts`의 공개 이력 시험이 새 항목으로 통과.
 - [ ] 실패 확인 → 구현 → 통과: `pnpm --filter @cubespace/server check`, Postgres 시험은 `bash <scratchpad>/scripts/pgtest.sh`를 창업자가 `!`로 실행.
+- [ ] **운영 DB 확인(사람 작업, 배포 전):** 내보내기는 개발 Mac의 `cubespace` DB에서 했다(원문 1,335 · 선정 205 · 공식 순위 81). 운영 EC2 DB가 같은지 모르므로, 창업자가 EC2 Session Manager에서 읽기 전용으로 개수와 선정 id 해시를 확인한다.
+  ```sh
+  sudo -u postgres psql -d cubespace -At -c "select json_build_object('archive', (select count(*) from skill_archive), 'selection', (select count(*) from skill_archive_selection), 'official', (select count(*) from skill_archive_official_representatives), 'selectionIds', (select md5(string_agg(skill_id, ',' order by skill_id)) from skill_archive_selection), 'sourceHashes', (select md5(string_agg(id || ':' || coalesce(metadata->>'sourceSha256',''), ',' order by id)) from skill_archive))"
+  ```
+  컨트롤러가 같은 식을 Mac 내보내기 파일로 계산해 비교한다. 다르면 공개를 멈추고 창업자와 어느 DB를 기준으로 할지 정한다(EC2에 표가 없으면 `storeSkillRelease`는 건너뛰고 서버는 번들만 공개하므로, 그 경우 표를 EC2에 옮기는 작업이 먼저 필요하다).
 - [ ] `pnpm --filter @cubespace/server skills:publish` 실행. 확인: 보고의 "공개" 개수 = `archive-releases.json`에 늘어난 항목 수.
 - [ ] `apps/server/test/skillWhen.test.ts`를 고친다: 겹침 11개 · 선정표 205개 고정값을 "공개 전 기준"에서 바꿔, 선정표 크기 = 205 − 대체 후보가 없어 비운 자리 수(보고값), 선정표와 공개 목록이 겹치는 모든 id의 `when`이 같음, 공개 목록의 모든 새 id가 선정표에 있음을 검사한다. 확인: `pnpm --filter @cubespace/server exec vitest run test/skillWhen.test.ts`
 - [ ] 커밋 두 개: `feat: 공개 스킬을 DB 선정표와 맞추는 migrate 추가`, `feat: 검토를 통과한 대표 스킬 공개`
