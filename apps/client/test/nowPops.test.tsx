@@ -432,3 +432,25 @@ it("창 모드 큐브나 패드 밖의 AI 큐브에는 AI 창 열기가 없다",
   fireEvent.click(await cubeButton("B"));
   expect(within(dialog()).queryByRole("button", { name: "AI 창 열기" })).toBeNull();
 });
+
+it("정보 창에서 AI 줄을 고르면 AI 창이 보이고, 이미 AI 모드여도 닫아 둔 창이 다시 열린다", async () => {
+  const shell = renderWithShell("good");
+  // 창 모드 큐브 A를 AI로 바꾼다
+  fireEvent.click(await cubeButton("A"));
+  fireEvent.click(within(dialog()).getByRole("radio", { name: /^AI/ }));
+  await waitFor(() => expect(shell.openAiWindow).toHaveBeenCalledWith(0));
+  // 이미 AI 모드인 큐브 B의 AI 줄을 다시 누른다(창을 X로 닫아 둔 경우)
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("radio", { name: /^AI/ }));
+  await waitFor(() => expect(shell.openAiWindow).toHaveBeenCalledWith(1));
+});
+
+it("정보 창에서 창 줄을 고르면 AI 창을 열지 않는다", async () => {
+  const shell = renderWithShell("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("radio", { name: /^창/ }));
+  await waitFor(() =>
+    expect(within(dialog()).getByRole("radio", { name: /^창/ }).getAttribute("aria-checked")).toBe("true"),
+  );
+  expect(shell.openAiWindow).not.toHaveBeenCalled();
+});

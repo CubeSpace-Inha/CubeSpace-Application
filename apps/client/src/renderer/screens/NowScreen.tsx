@@ -190,7 +190,13 @@ export function NowScreen() {
     Array.from(root.current?.querySelectorAll<HTMLElement>("button[data-dev]") ?? [])
       .find((el) => el.dataset.dev === name)
       ?.focus();
-  const setMode = (c: Cube, mode: CubeMode) => api.setMode(c.slot, mode).catch((e: unknown) => toast(errText(e)));
+  // AI 줄을 고르면 바뀐 모드만이 아니라 AI 창도 바로 보인다. 이미 AI 모드라 창을 X로 닫아 둔 경우도 다시 연다.
+  // 창이 아직 없으면(방금 AI 모드로 바뀌어 곧 만들어지는 중) main이 아무 일도 하지 않고, 만들어질 때 저절로 뜬다
+  const setMode = (c: Cube, mode: CubeMode) =>
+    api
+      .setMode(c.slot, mode)
+      .then(() => (mode === "ai" && c.xy ? shell?.openAiWindow(c.slot) : undefined))
+      .catch((e: unknown) => toast(errText(e)));
 
   const popCube = pop && s.cubes.find((c) => c.name === pop);
   const sideTabs = (
