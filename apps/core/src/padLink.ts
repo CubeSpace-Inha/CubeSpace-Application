@@ -535,14 +535,14 @@ export function createPadLink(
     conn.onMessage((raw) => {
       if (conn !== padConn) return;
       const e = raw as PadToCore;
-      // 게임 중. 고르기 화면: 큐브를 돌리면 게임이 넘어간다(오른쪽 = 다음, 끝에서 처음으로). 시작 화면에서 돌리면 난이도(오른쪽 = 어렵게).
+      // 게임 중. 고르기 화면: 큐브를 돌리면 게임이 넘어간다(오른쪽 = 다음, 끝에서는 멈춤). 시작 화면에서 돌리면 난이도(오른쪽 = 어렵게).
       // 한 번 두드림 = 시작 · 발사(끝났으면 새 판), 세 번 = 처음부터. 두 번 두드림은 쓰지 않는다
       if (game && (e.type === "tap" || e.type === "tap1" || e.type === "tap3" || e.type === "dial")) {
         if (e.type === "dial") {
           const lv = e.payload.level;
           if (lv !== 0 && lv !== game.dial) {
             if (!game.run) {
-              game.index = (game.index + (lv > 0 ? 1 : -1) + GAMES.length) % GAMES.length;
+              game.index = Math.max(0, Math.min(GAMES.length - 1, game.index + (lv > 0 ? 1 : -1))); // 순서의 끝에서는 멈춘다
               lastGame = game.index;
             } else if (game.run.fresh()) {
               const next = Math.max(0, Math.min(GAME_LEVELS.length - 1, levelNow() + (lv > 0 ? 1 : -1)));

@@ -72,18 +72,36 @@ describe("numberRows · scoreFace · levelBars", () => {
 describe("titleCells 화살표", () => {
   const bg = ".".repeat(COLS * ROWS);
   const row = (cells: string, r: number) => cells.slice(r * COLS, (r + 1) * COLS);
+  const edges = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
 
-  it("arrows를 켜면 세로 가운데 양 끝에 하늘색 ◀ ▶가 서고, 끄면 없다", () => {
-    const on = titleCells(bg, ["BRICK"], true);
-    // ◀: 6줄 ".#", 7줄 "##", 8줄 ".#" / ▶는 오른쪽 끝에 뒤집어서 "#.", "##", "#."
-    expect([6, 7, 8].map((r) => row(on, r).slice(0, 2))).toEqual([".2", "22", ".2"]);
-    expect([6, 7, 8].map((r) => row(on, r).slice(-2))).toEqual(["2.", "22", "2."]);
-    expect(titleCells(bg, ["BRICK"])).not.toContain("2");
+  it("양쪽 다 갈 수 있으면 ◀ ▶가 모두 하늘색이다(오른쪽은 같은 모양을 뒤집은 것)", () => {
+    expect(edges(titleCells(bg, ["BRICK"], { prev: true, next: true }))).toEqual([
+      [".2", "2."],
+      ["22", "22"],
+      [".2", "2."],
+    ]);
+  });
+
+  it("못 가는 쪽 화살표는 어두운 보라색(1)이다", () => {
+    expect(edges(titleCells(bg, ["BRICK"], { prev: false, next: true }))).toEqual([
+      [".1", "2."],
+      ["11", "22"],
+      [".1", "2."],
+    ]);
+    expect(edges(titleCells(bg, ["BRICK"], { prev: true, next: false }))).toEqual([
+      [".2", "1."],
+      ["22", "11"],
+      [".2", "1."],
+    ]);
+  });
+
+  it("nav가 없으면 화살표를 그리지 않는다", () => {
+    expect(titleCells(bg, ["BRICK"])).not.toMatch(/[12]/);
   });
 
   it("한 글자 줄(DODGE)에서도 화살표가 글자 모양을 지우지 않는다", () => {
     const off = titleCells(bg, ["DODGE"]);
-    const on = titleCells(bg, ["DODGE"], true);
+    const on = titleCells(bg, ["DODGE"], { prev: true, next: true });
     const diff = [...on].filter((x, i) => x !== off[i]);
     expect(diff.every((x) => x === "2" || x === "w" || x === ".")).toBe(true);
     expect(on).toContain("w");

@@ -253,18 +253,36 @@ describe("패드 게임", () => {
     beforeEach(() => GAMES.splice(0, GAMES.length, breakoutGame, second));
     afterEach(restoreGames);
 
-    it("돌리면 게임 그림과 번호가 넘어가고(끝에서 처음으로), 확정하면 그 게임의 시작 화면이 뜬다", async () => {
+    it("돌리면 게임 그림과 번호가 넘어가고, 순서의 끝에서는 멈추며, 확정하면 그 게임의 시작 화면이 뜬다", async () => {
       await doubleClick();
+      expect([frame(), led().glyph]).toEqual([selectCells(breakoutGame), "1"]);
+      await turn(-1); // 첫 게임에서 거꾸로: 멈춘다
       expect([frame(), led().glyph]).toEqual([selectCells(breakoutGame), "1"]);
       await turn(1);
       expect([frame(), led().glyph]).toEqual([selectCells(second), "2"]);
-      await turn(1); // 끝에서 처음으로
-      expect([frame(), led().glyph]).toEqual([selectCells(breakoutGame), "1"]);
-      await turn(-1); // 거꾸로
-      expect(led().glyph).toBe("2");
+      await turn(1); // 마지막 게임에서 앞으로: 처음으로 돌아가지 않고 멈춘다
+      expect([frame(), led().glyph]).toEqual([selectCells(second), "2"]);
+      await turn(-1);
+      expect(led().glyph).toBe("1");
+      await turn(1);
       await press();
       expect(frame()).toBe("6".repeat(24 * 16));
       expect(led().glyph).toBe("9");
+    });
+
+    it("넘어갈 수 있는 쪽 화살표만 하늘색으로 진하고, 못 가는 쪽은 어두운 보라색이다", () => {
+      const row = (cells: string, r: number) => cells.slice(r * 24, (r + 1) * 24);
+      const arrows = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
+      expect(arrows(selectCells(breakoutGame))).toEqual([
+        [".1", "2."],
+        ["11", "22"],
+        [".1", "2."],
+      ]); // 첫 게임: ◀ 못 감(보라), ▶ 감(하늘)
+      expect(arrows(selectCells(second))).toEqual([
+        ["52", "15"],
+        ["22", "11"],
+        ["52", "15"],
+      ]); // 마지막 게임: ◀ 감(하늘), ▶ 못 감(보라). 5는 이 가짜 게임의 배경색
     });
 
     it("더블클릭은 게임을 넘기지 않고 나가기만 한다. 다시 들어오면 마지막에 고른 게임에서 시작한다", async () => {
