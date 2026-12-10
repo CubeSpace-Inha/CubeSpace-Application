@@ -1014,6 +1014,21 @@ button.skr:focus-visible {
   font-size: 11px;
   color: var(--faint);
 }
+.qi .qf {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.qi .qf svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
 .aiw .qi .ib {
   width: 24px;
   height: 24px;

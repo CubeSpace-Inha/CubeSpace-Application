@@ -128,6 +128,18 @@ export function AiInput({
   ].filter((c) => slashMatch && c.name.startsWith(text));
   const slashOpen = !slashOff && commands.length > 0;
   const pills = Array.isArray(suggestions) && !queue.length && !running ? suggestions : [];
+  // Esc = 멈추기. 초점이 어디 있든(보내기 단추가 멈추기로 바뀌면 body로 빠진다) 받도록 창 단계에서 듣는다.
+  // 열린 메뉴 · 목록 · 서랍이 먼저 닫히고, 아무것도 없을 때만 멈춘다
+  const stoppable = view.state === "run" && !open && !missingAsk && !drawerOpen && !slashOpen;
+  useEffect(() => {
+    const esc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      if (more.current?.open) more.current.open = false;
+      else if (stoppable) api.stopAi(slot).catch((err: unknown) => setError(errText(err)));
+    };
+    document.addEventListener("keydown", esc);
+    return () => document.removeEventListener("keydown", esc);
+  }, [api, slot, stoppable]);
   const fill = (value: string) => {
     place.current = value.length;
     setText(value);
@@ -223,13 +235,6 @@ export function AiInput({
         return;
       }
     }
-    if (e.key === "Escape") {
-      // 열린 메뉴 · 서랍이 먼저 닫히고, 아무것도 없을 때만 일하는 작업을 멈춘다
-      if (more.current?.open) more.current.open = false;
-      else if (!open && !missingAsk && !drawerOpen && view.state === "run")
-        api.stopAi(slot).catch((err: unknown) => setError(errText(err)));
-      return;
-    }
     if (e.key === "Tab" && !e.shiftKey && !text && pills[0]) {
       e.preventDefault();
       fill(pills[0]);
@@ -251,12 +256,21 @@ export function AiInput({
     if (c.off) return;
     fill(`${c.name} `);
   };
-  // 꺼낸 글은 입력칸으로 돌아온다. 첨부는 보내기 전 파일로 되돌릴 수 없어 글만 옮긴다
+  // 꺼낸 글과 첨부는 입력칸으로 돌아온다. 첨부가 한도에 안 맞으면 줄을 그대로 두고 알린다
   const takeBack = (id: string) => {
     const item = queue.find((q) => q.id === id);
     if (!item) return;
+    const back = (item.files ?? []).map(
+      (f) => new File([Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))], f.name),
+    );
+    const next = [...files, ...back];
+    if (next.length > ATTACHMENT_COUNT || next.reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES)
+      return setError(ATTACHMENT_LIMIT_MESSAGE);
     api.unqueueAi(slot, id).then(
-      () => fill(text ? `${text}\n${item.text}` : item.text),
+      () => {
+        setFiles(next);
+        fill(text ? `${text}\n${item.text}` : item.text);
+      },
       (e: unknown) => setError(errText(e)),
     );
   };

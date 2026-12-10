@@ -22,6 +22,14 @@ export function AiQueue({
         return (
           <li key={q.id} className="qi">
             <p title={q.text}>{q.text}</p>
+            {!!q.files?.length && (
+              <span className="qf" role="img" aria-label={`첨부 ${q.files.length}개`}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m9 13 6.4-6.4a2.1 2.1 0 0 1 3 3l-8.5 8.5a4.2 4.2 0 0 1-6-6l9-9a6 6 0 0 1 8.5 8.5l-8.8 8.8" />
+                </svg>
+                {q.files.length}
+              </span>
+            )}
             {state && <small>{state}</small>}
             {!running && (
               <button type="button" className="btn sm" onClick={() => onSendNow(q.id)}>

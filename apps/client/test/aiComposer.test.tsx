@@ -172,6 +172,55 @@ it("일하는 중 Esc는 작업을 멈춘다", async () => {
   expect(spies.stopAi).toHaveBeenCalledWith(1);
 });
 
+it("초점이 body에 있어도 일하는 중 Esc는 작업을 멈춘다", async () => {
+  const { spies } = mount(FIXTURES.aiRun!);
+  const t = await box();
+  t.blur();
+  expect(document.activeElement).toBe(document.body);
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(spies.stopAi).toHaveBeenCalledWith(1);
+});
+
+it("Esc는 열린 $ 스킬 목록부터 닫고 멈추지 않는다", async () => {
+  const s = structuredClone(FIXTURES.aiRun!);
+  const run = s.cubes[1]!.ai!;
+  run.stages[run.at]!.skills = ["anthropics-skills-frontend-design"];
+  const { spies } = mount(s);
+  await box();
+  fireEvent.click(document.querySelector(".skb")!);
+  expect(screen.getByRole("menu", { name: "이 과정의 스킬" })).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(screen.queryByRole("menu", { name: "이 과정의 스킬" })).toBeNull();
+  expect(spies.stopAi).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(spies.stopAi).toHaveBeenCalledWith(1);
+});
+
+it("Esc는 열린 대화 서랍부터 닫고 멈추지 않는다", async () => {
+  const { spies } = mount(FIXTURES.aiRun!);
+  await box();
+  fireEvent.click(screen.getByRole("button", { name: "대화 목록 열기" }));
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(spies.stopAi).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(spies.stopAi).toHaveBeenCalledOnce();
+});
+
+it("꺼내기는 대기열 줄의 첨부도 입력칸에 되돌린다", async () => {
+  const s = structuredClone(FIXTURES.aiRun!);
+  const id = s.cubes[1]!.ai!.id!;
+  s.cubes[1]!.queue = [
+    { id: "q0", conversation: id, text: "이 도면 봐", files: [{ name: "도면.txt", base64: "b25l" }] },
+  ];
+  mount(s);
+  const t = await box();
+  expect(screen.getByLabelText("첨부 1개")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "입력칸으로 꺼내기" }));
+  await waitFor(() => expect(t.value).toBe("이 도면 봐"));
+  expect(screen.getByRole("button", { name: "도면.txt 첨부 삭제" })).toBeTruthy();
+  expect(screen.queryByLabelText("첨부 1개")).toBeNull();
+});
+
 it("끝난 작업에서는 Esc가 아무것도 하지 않는다", async () => {
   const { spies } = mount(done(undefined));
   const t = await box();
