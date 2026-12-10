@@ -46,7 +46,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-41af3b1755fc79bfa9771da09f4f8eb8"
   },
   {
     "id": "anthropics-skills-skills-docx",
@@ -621,7 +622,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/speech.png"
+    "blocked": "UTF-8이 아닌 파일: assets/speech.png",
+    "replacedBy": "catalog-6fc9ab505fb2281f57113d3b34c839ed"
   },
   {
     "id": "catalog-0e9e82a732074d3e3ab90e75261c7621",
@@ -928,6 +930,29 @@
     "model": null
   },
   {
+    "id": "catalog-1fc053f5687362674f7deb08b98dec47",
+    "kind": "official",
+    "repo": "google/skills",
+    "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+    "dir": "skills/analytics/google-analytics-data-api-basics",
+    "files": [
+      "SKILL.md",
+      "references/dotnet.md",
+      "references/go.md",
+      "references/java.md",
+      "references/nodejs.md",
+      "references/php.md",
+      "references/python.md",
+      "references/ruby.md"
+    ],
+    "sha256": "7fb382f1f33501e6bf51a0b3d25cdac85a0d643163bdf5d25b8ceff8661583e6",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "openai-skills-skills-.curated-jupyter-notebook"
+  },
+  {
     "id": "catalog-254fcfeb29c439f4cb00d3317ab883ed",
     "kind": "community",
     "repo": "sickn33/agentic-awesome-skills",
@@ -1010,6 +1035,20 @@
       "summary": "브랜드 템플릿을 TSX(hyper-elements)로 만들고 검사/렌더링하는 스킬입니다. npm 패키지를 버전 고정으로 설치하고 npx로 CLI를 실행하며, 템플릿 TSX는 렌더링 시 코드로 실행되므로(스킬 자체가 critical로 분류) 타인 템플릿은 먼저 읽어야 합니다. 렌더링 때 폰트/이미지 URL을 내려받을 수 있고 자격 증명은 쓰지 않습니다.",
       "access": "write"
     }
+  },
+  {
+    "id": "catalog-2a95f3730ae244234a6def6dbd795393",
+    "kind": "official",
+    "repo": "expo/skills",
+    "commit": "73052129b6d06f19b5687235cda582ab8d085cf3",
+    "dir": "plugins/expo/skills/expo-animation",
+    "files": ["LICENSE", "RECIPES.md", "SKILL.md", "agents/openai.yaml"],
+    "sha256": "ecf9e3617fb6b54f752b30af6e4b7d42679259381e9f33c1643779fa36f12cf5",
+    "license": "MIT",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-7b2477b6bfb39e1b1b6ed412ad215c96"
   },
   {
     "id": "catalog-2ccc0ef331defb3c37291e834881a4f1",
@@ -1127,7 +1166,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-a9eaba0a8aad8f37b5d22b6a690e19c8"
   },
   {
     "id": "catalog-381f4ad6f017b5c15df0758664e64f5d",
@@ -1161,7 +1201,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-ffd3750ea995c5705c46b88030b0a06c"
   },
   {
     "id": "catalog-3af944a804bb1540dfc98328c176762c",
@@ -1272,7 +1313,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-c0fb5bc899057b239035bae48f55b70e"
   },
   {
     "id": "catalog-3e570c6e9cdd4f037623b4e670b4a91a",
@@ -1539,7 +1581,8 @@
         "rule": "credential"
       }
     ],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-a2a39e28e29c49633404deaae37bfc52"
   },
   {
     "id": "catalog-3e5b0e29d5010962aa089d55f9f5a23e",
@@ -1646,7 +1689,468 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/remotion-icon.png"
+    "blocked": "UTF-8이 아닌 파일: assets/remotion-icon.png",
+    "replacedBy": "catalog-dca4afe33a695dc5c7ab700d81d6fe40"
+  },
+  {
+    "id": "catalog-41af3b1755fc79bfa9771da09f4f8eb8",
+    "kind": "official",
+    "repo": "anthropics/skills",
+    "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "dir": "skills/claude-api",
+    "files": [
+      "LICENSE.txt",
+      "SKILL.md",
+      "csharp/claude-api/README.md",
+      "csharp/claude-api/batches.md",
+      "csharp/claude-api/content-and-headers.md",
+      "csharp/claude-api/files-api.md",
+      "csharp/claude-api/opentelemetry.md",
+      "csharp/claude-api/streaming.md",
+      "csharp/claude-api/tool-use.md",
+      "curl/examples.md",
+      "curl/managed-agents.md",
+      "go/claude-api/README.md",
+      "go/claude-api/batches.md",
+      "go/claude-api/files-api.md",
+      "go/claude-api/opentelemetry.md",
+      "go/claude-api/streaming.md",
+      "go/claude-api/tool-use.md",
+      "go/managed-agents/README.md",
+      "java/claude-api/README.md",
+      "java/claude-api/batches.md",
+      "java/claude-api/files-api.md",
+      "java/claude-api/opentelemetry.md",
+      "java/claude-api/streaming.md",
+      "java/claude-api/tool-use.md",
+      "java/managed-agents/README.md",
+      "php/claude-api/README.md",
+      "php/claude-api/batches.md",
+      "php/claude-api/client-options.md",
+      "php/claude-api/files-api.md",
+      "php/claude-api/opentelemetry.md",
+      "php/claude-api/streaming.md",
+      "php/claude-api/tool-use.md",
+      "php/managed-agents/README.md",
+      "python/claude-api/README.md",
+      "python/claude-api/batches.md",
+      "python/claude-api/files-api.md",
+      "python/claude-api/opentelemetry.md",
+      "python/claude-api/sdk-upgrade.md",
+      "python/claude-api/streaming.md",
+      "python/claude-api/tool-use.md",
+      "python/managed-agents/README.md",
+      "ruby/claude-api/README.md",
+      "ruby/claude-api/opentelemetry.md",
+      "ruby/claude-api/streaming.md",
+      "ruby/claude-api/tool-use.md",
+      "ruby/managed-agents/README.md",
+      "shared/admin-api.md",
+      "shared/agent-design.md",
+      "shared/anthropic-cli.md",
+      "shared/api-version-migration.md",
+      "shared/claude-platform-on-aws.md",
+      "shared/cost-optimization.md",
+      "shared/error-codes.md",
+      "shared/evals/build-eval.md",
+      "shared/evals/cost-hillclimb.md",
+      "shared/evals/eval-audit.md",
+      "shared/evals/eval-hillclimb.md",
+      "shared/evals/report/SCHEMA.md",
+      "shared/evals/report/build-report-lite.mjs",
+      "shared/evals/report/runner-scaffold.mjs",
+      "shared/google-cloud-anthropic-managed.md",
+      "shared/harness-audit.md",
+      "shared/latency-optimization.md",
+      "shared/latency-optimization/latency_probe.py",
+      "shared/latency-optimization/levers.md",
+      "shared/latency-optimization/measuring.md",
+      "shared/latency-optimization/search.md",
+      "shared/live-sources.md",
+      "shared/managed-agents-api-reference.md",
+      "shared/managed-agents-client-patterns.md",
+      "shared/managed-agents-core.md",
+      "shared/managed-agents-environments.md",
+      "shared/managed-agents-events.md",
+      "shared/managed-agents-memory.md",
+      "shared/managed-agents-multiagent.md",
+      "shared/managed-agents-onboarding-from-quickstart.md",
+      "shared/managed-agents-onboarding-from-url.md",
+      "shared/managed-agents-onboarding.md",
+      "shared/managed-agents-outcomes.md",
+      "shared/managed-agents-overview.md",
+      "shared/managed-agents-quickstarts/bug-hunter.md",
+      "shared/managed-agents-quickstarts/contract-tracker.md",
+      "shared/managed-agents-quickstarts/data-analyst.md",
+      "shared/managed-agents-quickstarts/deep-researcher.md",
+      "shared/managed-agents-quickstarts/field-monitor.md",
+      "shared/managed-agents-quickstarts/incident-commander.md",
+      "shared/managed-agents-quickstarts/sprint-retro-facilitator.md",
+      "shared/managed-agents-quickstarts/stock-watchlist-scanner.md",
+      "shared/managed-agents-quickstarts/structured-extractor.md",
+      "shared/managed-agents-quickstarts/support-agent.md",
+      "shared/managed-agents-quickstarts/support-to-eng-escalator.md",
+      "shared/managed-agents-quickstarts/video-explainer-maker.md",
+      "shared/managed-agents-scheduled-deployments.md",
+      "shared/managed-agents-self-hosted-sandboxes.md",
+      "shared/managed-agents-tools.md",
+      "shared/managed-agents-webhooks.md",
+      "shared/message-threads.md",
+      "shared/model-migration.md",
+      "shared/models.md",
+      "shared/opentelemetry.md",
+      "shared/platform-availability.md",
+      "shared/preserved-thinking-migration.md",
+      "shared/preserved-thinking-migration/causes.md",
+      "shared/preserved-thinking-migration/drop_block_probe.py",
+      "shared/preserved-thinking-migration/prefix_diff.py",
+      "shared/prompt-audit.md",
+      "shared/prompt-caching.md",
+      "shared/token-counting.md",
+      "shared/tool-use-concepts.md",
+      "shared/vision-coordinates.md",
+      "typescript/claude-api/README.md",
+      "typescript/claude-api/batches.md",
+      "typescript/claude-api/files-api.md",
+      "typescript/claude-api/opentelemetry.md",
+      "typescript/claude-api/streaming.md",
+      "typescript/claude-api/tool-use.md",
+      "typescript/managed-agents/README.md"
+    ],
+    "sha256": "246a0dbc7f2341997910f98fb7479486a88daa6b901954eb3730cac2418ad48f",
+    "license": "Apache-2.0",
+    "executables": [
+      "shared/evals/report/build-report-lite.mjs",
+      "shared/evals/report/runner-scaffold.mjs",
+      "shared/latency-optimization/latency_probe.py",
+      "shared/preserved-thinking-migration/drop_block_probe.py",
+      "shared/preserved-thinking-migration/prefix_diff.py"
+    ],
+    "hits": [
+      {
+        "file": "SKILL.md",
+        "line": 551,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 16,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 37,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 63,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 102,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 127,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 165,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 192,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/examples.md",
+        "line": 217,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 24,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 38,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 66,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 85,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 99,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 130,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 153,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 166,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 171,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 183,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 200,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 225,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 229,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 240,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 260,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 278,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 294,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 303,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 312,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 321,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 335,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 341,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 352,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 362,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 384,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "curl/managed-agents.md",
+        "line": 400,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "php/managed-agents/README.md",
+        "line": 248,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "python/claude-api/sdk-upgrade.md",
+        "line": 18,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/admin-api.md",
+        "line": 239,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/anthropic-cli.md",
+        "line": 23,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/anthropic-cli.md",
+        "line": 59,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/cost-optimization.md",
+        "line": 26,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/evals/build-eval.md",
+        "line": 213,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/evals/eval-hillclimb.md",
+        "line": 33,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/evals/eval-hillclimb.md",
+        "line": 78,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/evals/report/build-report-lite.mjs",
+        "line": 28,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/evals/report/runner-scaffold.mjs",
+        "line": 112,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/harness-audit.md",
+        "line": 18,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/harness-audit.md",
+        "line": 48,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/harness-audit.md",
+        "line": 199,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/latency-optimization.md",
+        "line": 159,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/latency-optimization/levers.md",
+        "line": 80,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/latency-optimization/measuring.md",
+        "line": 28,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/live-sources.md",
+        "line": 91,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/managed-agents-onboarding-from-url.md",
+        "line": 32,
+        "rule": "remote-exec"
+      },
+      {
+        "file": "shared/managed-agents-scheduled-deployments.md",
+        "line": 16,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/models.md",
+        "line": 35,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "shared/prompt-audit.md",
+        "line": 22,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/prompt-audit.md",
+        "line": 28,
+        "rule": "credential"
+      },
+      {
+        "file": "shared/prompt-audit.md",
+        "line": 45,
+        "rule": "credential"
+      }
+    ],
+    "model": null,
+    "replaces": "anthropics-skills-skills-doc-coauthoring"
+  },
+  {
+    "id": "catalog-434f2481b05bdec83d493210ffacced0",
+    "kind": "official",
+    "repo": "google/skills",
+    "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+    "dir": "skills/cloud/google-cicd-pipeline-design",
+    "files": [
+      "SKILL.md",
+      "references/attribution.md",
+      "references/how_to_build_cloudbuild_yaml.md",
+      "references/how_to_create_cloudbuild_trigger.md",
+      "references/how_to_load_deployment_config.md",
+      "references/how_to_write_dockerfile.md",
+      "references/pattern_git_tag_triggered_release.txt",
+      "references/pattern_trunk_based_ci_tag_based_cd.txt",
+      "references/pattern_trunk_based_push_to_deploy.txt",
+      "references/programming_language_specific_project_setup.md",
+      "references/sample-deployment-config.json"
+    ],
+    "sha256": "0237f1593ea3dd4ac0ae69eca974ecb38e00e9c8ed9aa24b13e74f0faa01a68c",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "openai-skills-skills-.curated-gh-fix-ci"
   },
   {
     "id": "catalog-463ab1d97a688520f2772c6a5ee1d096",
@@ -1772,7 +2276,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-aa2312594aa0cb5279b0edd7370cce82"
   },
   {
     "id": "catalog-547566efcab3d6d96d5a437515fbd94f",
@@ -2183,7 +2688,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/figma.png"
+    "blocked": "UTF-8이 아닌 파일: assets/figma.png",
+    "replacedBy": "catalog-94b62cac36f26b94c34a310a40809495"
   },
   {
     "id": "catalog-5fd2c915a039bb5acc69b7e23ee7628d",
@@ -2421,6 +2927,34 @@
     }
   },
   {
+    "id": "catalog-6fc9ab505fb2281f57113d3b34c839ed",
+    "kind": "official",
+    "repo": "microsoft/skills",
+    "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+    "dir": ".github/plugins/azure-sdk-python/skills/azure-ai-transcription-py",
+    "files": ["SKILL.md", "references/capabilities.md", "references/non-hero-scenarios.md"],
+    "sha256": "5138628f6248b7101b2ea5f3921ba228d3c2c792f2b19d3743f7cfc7f787da69",
+    "license": "MIT",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-0a88e52a203459d311254304c135e84d"
+  },
+  {
+    "id": "catalog-7017c28d30e9cbffbe00c73c195daa2e",
+    "kind": "official",
+    "repo": "google/elephant-goldfish-model",
+    "commit": "ca1b27a90d5a55d5d1f4091833b7919f3789c8f7",
+    "dir": "openai/skills/egm-in-chat",
+    "files": ["SKILL.md", "TEST.md", "agents/openai.yaml", "assets/icon.svg", "test_scenarios.yaml"],
+    "sha256": "547a542a11482877a1e1c669351b9473af1537068965dc0aedb2ee8e1f1d1f04",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-ac528e52e88df3b9cefd94f1639d895f"
+  },
+  {
     "id": "catalog-70f4b8c084ef82fe1fc818a2bb57cbb7",
     "kind": "community",
     "repo": "sickn33/agentic-awesome-skills",
@@ -2608,6 +3142,20 @@
     }
   },
   {
+    "id": "catalog-7a060321eb0462deca753b6d5fb0d5ec",
+    "kind": "official",
+    "repo": "google-labs-code/stitch-skills",
+    "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+    "dir": "plugins/stitch-utilities/skills/design-md",
+    "files": ["README.md", "SKILL.md", "examples/DESIGN.md"],
+    "sha256": "d6bae30a6f139ce679b07af77992fa8fd3ca450ab0e715b7eb3c753f50e22d22",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-a8acbec5372b312218dfab059af13d94"
+  },
+  {
     "id": "catalog-7b2477b6bfb39e1b1b6ed412ad215c96",
     "kind": "official",
     "repo": "vercel-labs/agent-skills",
@@ -2628,7 +3176,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-2a95f3730ae244234a6def6dbd795393"
   },
   {
     "id": "catalog-7be99d73c8a2be70fb0374210cc72cc1",
@@ -2753,6 +3302,20 @@
       "summary": "GA4, GTM, UTM 등 분석 추적 계획과 이벤트 이름 규칙을 안내하는 문서형 스킬이다. 제품 마케팅 컨텍스트 파일을 읽을 뿐 스크립트와 외부 호출은 없고, 코드 예시는 참고용이다.",
       "access": "read"
     }
+  },
+  {
+    "id": "catalog-81ac586c3a8833503a478fd80192d074",
+    "kind": "official",
+    "repo": "microsoft/skills",
+    "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+    "dir": ".github/plugins/azure-sdk-typescript/skills/azure-microsoft-playwright-testing-ts",
+    "files": ["SKILL.md"],
+    "sha256": "81d3f308b099d0ae11d3199c83a7dbe0e6e360eadd4444b239115f3177446adf",
+    "license": "MIT",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-de21d35456324ce57e8e291a6bb3dc8c"
   },
   {
     "id": "catalog-81c8b32cd6038b6bd3548277706063cd",
@@ -2963,6 +3526,20 @@
     }
   },
   {
+    "id": "catalog-94b62cac36f26b94c34a310a40809495",
+    "kind": "official",
+    "repo": "google-labs-code/stitch-skills",
+    "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+    "dir": "plugins/stitch-utilities/skills/taste-design",
+    "files": ["SKILL.md", "resources/DESIGN.md"],
+    "sha256": "a20b271c7cc6cc72316dfd40908ca0d76ea8ae05274574652e3042605df4a83f",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-5e55ba13d50a53a2bacebbe26b21cadf"
+  },
+  {
     "id": "catalog-956cd01df2402be5e9d42d259adc4c87",
     "kind": "official",
     "repo": "openai/skills",
@@ -3143,6 +3720,30 @@
     }
   },
   {
+    "id": "catalog-a06be406b4515db09cc2d007f21f9e0d",
+    "kind": "official",
+    "repo": "google-labs-code/stitch-skills",
+    "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+    "dir": "plugins/stitch-design/skills/extract-design-md",
+    "files": [
+      "SKILL.md",
+      "examples/DESIGN.md",
+      "references/angular.md",
+      "references/plain-css.md",
+      "references/react-tailwind.md",
+      "references/svelte.md",
+      "references/vue.md",
+      "scripts/extract-live-url.mjs",
+      "tests/extract-live-url.test.mjs"
+    ],
+    "sha256": "6f1e93f7bd53c70ba1ee1997ac9606388a472429210517b59504291009d238cf",
+    "license": "Apache-2.0",
+    "executables": ["scripts/extract-live-url.mjs", "tests/extract-live-url.test.mjs"],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-cbd21553154e481aa47aae74551ee7e9"
+  },
+  {
     "id": "catalog-a1c6ae20a58b3399cd9feccc725dbfe4",
     "kind": "community",
     "repo": "github/awesome-copilot",
@@ -3162,6 +3763,20 @@
       "summary": "회의 내용을 정해진 서식의 회의록(결정 사항, 담당자와 기한이 있는 할 일)으로 만드는 문서형 스킬이다. 스크립트나 외부 호출은 없고 사용자가 준 메모나 녹취록만 다룬다.",
       "access": "read"
     }
+  },
+  {
+    "id": "catalog-a2a39e28e29c49633404deaae37bfc52",
+    "kind": "official",
+    "repo": "cloudflare/skills",
+    "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+    "dir": "skills/web-perf",
+    "files": ["SKILL.md", "references/skill-feedback.md"],
+    "sha256": "d9b5d4eeb6241a3c6f6c3c5340d77398a888395a682430a6423200904f2c8224",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-3e570c6e9cdd4f037623b4e670b4a91a"
   },
   {
     "id": "catalog-a4993fc08296a75e8884d0bb49caa998",
@@ -3231,7 +3846,48 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-7a060321eb0462deca753b6d5fb0d5ec"
+  },
+  {
+    "id": "catalog-a9eaba0a8aad8f37b5d22b6a690e19c8",
+    "kind": "official",
+    "repo": "google/skills",
+    "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+    "dir": "skills/cloud/api-gateway-openapi-spec-authoring",
+    "files": [
+      "SKILL.md",
+      "references/api-config-errors.md",
+      "references/attribution.md",
+      "references/openapi-2-to-3-migration.md",
+      "references/openapi-3-extensions-and-limits.md",
+      "scripts/validate_apigw_openapi.py"
+    ],
+    "sha256": "a272f41bcb902fbeb922302b6233d83ba41619736c9fef461902589e1637c357",
+    "license": "Apache-2.0",
+    "executables": ["scripts/validate_apigw_openapi.py"],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-377e046d971c01ad90a30ef070e30471"
+  },
+  {
+    "id": "catalog-aa2312594aa0cb5279b0edd7370cce82",
+    "kind": "official",
+    "repo": "microsoft/skills",
+    "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+    "dir": ".github/plugins/azure-skills/skills/azure-resource-visualizer",
+    "files": [
+      "SKILL.md",
+      "assets/example-diagram.md",
+      "assets/template-architecture.md",
+      "references/azure-resource-graph.md"
+    ],
+    "sha256": "10713991110fe66b5374a07052091aebe4358674020f27171bd096f89943aaa6",
+    "license": "MIT",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-542b4c3b861b9afbee20f8afe1d4b2b1"
   },
   {
     "id": "catalog-ab663195f3914098db5309632c7c91b5",
@@ -3273,7 +3929,22 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/notion.png"
+    "blocked": "UTF-8이 아닌 파일: assets/notion.png",
+    "replacedBy": "catalog-7017c28d30e9cbffbe00c73c195daa2e"
+  },
+  {
+    "id": "catalog-aeb37d9327248b839c2234c8992be484",
+    "kind": "official",
+    "repo": "openai/plugins",
+    "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+    "dir": "plugins/test-android-apps/skills/android-emulator-qa",
+    "files": ["LICENSE.txt", "SKILL.md", "agents/openai.yaml", "scripts/ui_pick.py", "scripts/ui_tree_summarize.py"],
+    "sha256": "05184e1d8e1548b3993aa1542dc93c22c1ddb68c863172de53a327e8bd2c2136",
+    "license": "Apache-2.0",
+    "executables": ["scripts/ui_pick.py", "scripts/ui_tree_summarize.py"],
+    "hits": [],
+    "model": null,
+    "replaces": "openai-skills-skills-.curated-playwright"
   },
   {
     "id": "catalog-afe5a9d37c28388ba31c37316634ca3d",
@@ -3428,6 +4099,20 @@
     }
   },
   {
+    "id": "catalog-b643a84bc1511ae05b085be82d64a955",
+    "kind": "official",
+    "repo": "cloudflare/skills",
+    "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+    "dir": "skills/workers-profiling",
+    "files": ["SKILL.md", "references/skill-feedback.md"],
+    "sha256": "28eee64c52976b37c24d4223674739d4189b124ed3d1131e534102823fe0f9dd",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-e9711666d8cbf013cb1308fb4cbb288f"
+  },
+  {
     "id": "catalog-b74a2d94a62d8fd6f8087cb9809503ad",
     "kind": "community",
     "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
@@ -3561,6 +4246,20 @@
     }
   },
   {
+    "id": "catalog-c0fb5bc899057b239035bae48f55b70e",
+    "kind": "official",
+    "repo": "google/skills",
+    "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+    "dir": "skills/cloud/google-cloud-waf-performance-optimization",
+    "files": ["SKILL.md", "references/attribution.md"],
+    "sha256": "fd0176f42c46ae92de400465fc24eb845c0a7ae6164976c6720c2a7b23bfdafd",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-3d62301f57e5f04d45f8c211d9bd0ecd"
+  },
+  {
     "id": "catalog-c1138f03aae156f3df6b0183c758b59e",
     "kind": "community",
     "repo": "sickn33/agentic-awesome-skills",
@@ -3676,7 +4375,119 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/figma.png"
+    "blocked": "UTF-8이 아닌 파일: assets/figma.png",
+    "replacedBy": "catalog-a06be406b4515db09cc2d007f21f9e0d"
+  },
+  {
+    "id": "catalog-cd385f96ca3fdb6c09c36661d913cfb3",
+    "kind": "official",
+    "repo": "google/skills",
+    "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+    "dir": "plugins/cloud/google-cloud-developer/skills/retrieving-developer-knowledge",
+    "files": [
+      "SKILL.md",
+      "references/api-fallback.md",
+      "references/attribution.md",
+      "references/mcp-usage.md",
+      "references/supported-domains.md"
+    ],
+    "sha256": "ba3f2353bf0101eef525d477cab2e308136b1fcae9f0dca76df6da7b282048ad",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [
+      {
+        "file": "SKILL.md",
+        "line": 29,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 48,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 56,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 81,
+        "rule": "credential"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 81,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 88,
+        "rule": "credential"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 88,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 92,
+        "rule": "credential"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 92,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "SKILL.md",
+        "line": 97,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 51,
+        "rule": "credential"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 51,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 71,
+        "rule": "credential"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 71,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 84,
+        "rule": "credential"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 84,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/api-fallback.md",
+        "line": 111,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/attribution.md",
+        "line": 20,
+        "rule": "exfiltration"
+      }
+    ],
+    "model": null,
+    "replaces": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960"
   },
   {
     "id": "catalog-cdb3e112d47c06c1eb8db4701f861a4b",
@@ -4039,6 +4850,20 @@
     }
   },
   {
+    "id": "catalog-dca4afe33a695dc5c7ab700d81d6fe40",
+    "kind": "official",
+    "repo": "microsoft/skills",
+    "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+    "dir": ".github/skills/podcast-generation",
+    "files": ["SKILL.md", "references/architecture.md", "references/code-examples.md", "scripts/pcm_to_wav.py"],
+    "sha256": "0aac6322b0430c870a8cfaf7a49194cf970746b2bfa39825d6f158e797ed86ef",
+    "license": "MIT",
+    "executables": ["scripts/pcm_to_wav.py"],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-417fd30955fa1387b4954c48a73dbfd1"
+  },
+  {
     "id": "catalog-dda5e57a08d7870b683cd111501fd166",
     "kind": "community",
     "repo": "sickn33/agentic-awesome-skills",
@@ -4071,7 +4896,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/playwright.png"
+    "blocked": "UTF-8이 아닌 파일: assets/playwright.png",
+    "replacedBy": "catalog-81ac586c3a8833503a478fd80192d074"
   },
   {
     "id": "catalog-decc52716b39ddebd39e0291bb3151ce",
@@ -4154,6 +4980,20 @@
       "summary": "편지지·명함·사원증 등 인쇄물의 규격(재단·도련·색상·용지)을 정리하고 요청 시 CSV·SQL·JSON 스키마 등 등록부 파일을 만들어 주는 문서형 스킬입니다. 실행 파일이나 외부 전송은 없고 파일 생성만 안내합니다.",
       "access": "write"
     }
+  },
+  {
+    "id": "catalog-e673dd6da39c7698b643be9a97f2e2ab",
+    "kind": "official",
+    "repo": "microsoft/skills",
+    "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+    "dir": ".github/plugins/azure-sdk-typescript/skills/azure-ai-translation-ts",
+    "files": ["SKILL.md"],
+    "sha256": "4e84337f09f9a05fe79af73624e0481c619475a1e8a68bfa94c1ff7f508f8746",
+    "license": "MIT",
+    "executables": [],
+    "hits": [],
+    "model": null,
+    "replaces": "catalog-e8c83f8bbf17d27a89f50a8435795812"
   },
   {
     "id": "catalog-e698898090bc6d02d52e185601d59de8",
@@ -4265,7 +5105,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-e673dd6da39c7698b643be9a97f2e2ab"
   },
   {
     "id": "catalog-e9711666d8cbf013cb1308fb4cbb288f",
@@ -4278,7 +5119,8 @@
     "license": null,
     "executables": [],
     "hits": [],
-    "model": null
+    "model": null,
+    "replacedBy": "catalog-b643a84bc1511ae05b085be82d64a955"
   },
   {
     "id": "catalog-e9f21590265daaaf211f29f71b8aa1ab",
@@ -4355,7 +5197,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/openai.png"
+    "blocked": "UTF-8이 아닌 파일: assets/openai.png",
+    "replacedBy": "catalog-cd385f96ca3fdb6c09c36661d913cfb3"
   },
   {
     "id": "catalog-f6c6c854c50ccc1343e4c85d50e117b0",
@@ -4578,6 +5421,59 @@
       "summary": "오디오 파일을 로컬 Whisper로 받아쓰고 Markdown으로 저장하며, 선택하면 요약을 만든다. 요약 옵션(--llm claude)은 받아쓴 내용을 claude CLI로 외부 제공자에 보내고, 설치 스크립트는 가상환경에서 pip로 패키지를 받으며 모델 가중치도 내려받는다. 기본값은 로컬 전용이고 출력은 작업 폴더 안에 0600 권한으로 쓴다.",
       "access": "write"
     }
+  },
+  {
+    "id": "catalog-ffd3750ea995c5705c46b88030b0a06c",
+    "kind": "official",
+    "repo": "cloudflare/skills",
+    "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+    "dir": "skills/cloudflare-email-service",
+    "files": [
+      "SKILL.md",
+      "references/cli-and-mcp.md",
+      "references/deliverability.md",
+      "references/rest-api.md",
+      "references/routing.md",
+      "references/sending.md",
+      "references/skill-feedback.md"
+    ],
+    "sha256": "2d36411bd2da9bd8bec22459e9e0343f1858b0c94161c56a297854f85d23b0cd",
+    "license": "Apache-2.0",
+    "executables": [],
+    "hits": [
+      {
+        "file": "references/cli-and-mcp.md",
+        "line": 116,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/deliverability.md",
+        "line": 79,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/deliverability.md",
+        "line": 100,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/deliverability.md",
+        "line": 128,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/deliverability.md",
+        "line": 139,
+        "rule": "exfiltration"
+      },
+      {
+        "file": "references/deliverability.md",
+        "line": 264,
+        "rule": "exfiltration"
+      }
+    ],
+    "model": null,
+    "replaces": "catalog-39a41254154d52b1aea47ffdc1186ae8"
   },
   {
     "id": "cathrynlavery-diagram-design-skills-diagram-design",
@@ -5334,7 +6230,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/github.png"
+    "blocked": "UTF-8이 아닌 파일: assets/github.png",
+    "replacedBy": "catalog-434f2481b05bdec83d493210ffacced0"
   },
   {
     "id": "openai-skills-skills-.curated-jupyter-notebook",
@@ -5348,7 +6245,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/jupyter.png"
+    "blocked": "UTF-8이 아닌 파일: assets/jupyter.png",
+    "replacedBy": "catalog-1fc053f5687362674f7deb08b98dec47"
   },
   {
     "id": "openai-skills-skills-.curated-notion-meeting-intelligence",
@@ -5376,7 +6274,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: assets/playwright.png"
+    "blocked": "UTF-8이 아닌 파일: assets/playwright.png",
+    "replacedBy": "catalog-aeb37d9327248b839c2234c8992be484"
   },
   {
     "id": "openai-skills-skills-.curated-transcribe",
