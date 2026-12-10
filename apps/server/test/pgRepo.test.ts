@@ -61,12 +61,17 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
       await client.query("begin");
       await storeSkillWhen(client);
       await client.query("create temporary table skill_archive(id text, metadata jsonb, source_markdown text)");
-      await client.query(`insert into skill_archive values ($1, '{"a":1}'), ('없는-id', '{"a":2}')`, [known.id]);
+      const bare = selection.skills[1]!;
+      await client.query(`insert into skill_archive values ($1, '{"a":1}'), ($2, null), ('없는-id', '{"a":2}')`, [
+        known.id,
+        bare.id,
+      ]);
       await storeSkillWhen(client);
       await storeSkillWhen(client);
       const r = await client.query("select id, metadata from skill_archive order by id");
       const byId = Object.fromEntries(r.rows.map((x) => [x.id, x.metadata]));
       expect(byId[known.id]).toEqual({ a: 1, when: known.when });
+      expect(byId[bare.id]).toEqual({ when: bare.when });
       expect(byId["없는-id"]).toEqual({ a: 2 });
     } finally {
       await client.query("rollback");

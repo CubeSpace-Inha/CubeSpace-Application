@@ -85,6 +85,19 @@ it("스킬이 없으면 단추가 없다, 하나만 받았으면 2개 중 1개, 
   expect(await screen.findByRole("button", { name: "스킬 2개" })).toBeTruthy();
 });
 
+it("스킬 목록 줄에는 내부 판정문(desc) 대신 하는 일을 보인다", async () => {
+  const s = scene([FD, TF]);
+  const tf = s.skills.find((k) => k.id === TF)!;
+  tf.purpose = "문서에 테마를 입힌다";
+  tf.desc = "자동 검사 판정문";
+  s.skills.find((k) => k.id === FD)!.desc = "자동 검사 판정문";
+  mount(s);
+  fireEvent.click(await screen.findByRole("button", { name: "스킬 2개 중 1개" }));
+  const menu = screen.getByRole("menu", { name: "이 과정의 스킬" });
+  expect(within(menu).getByText("문서에 테마를 입힌다")).toBeTruthy();
+  expect(within(menu).queryByText("자동 검사 판정문")).toBeNull();
+});
+
 it("단추로 목록을 열고 받은 스킬을 누르면 글 끝에 $이름 이 들어가고 초점이 입력칸으로 간다", async () => {
   mount(scene([FD, TF]));
   const t = await box();

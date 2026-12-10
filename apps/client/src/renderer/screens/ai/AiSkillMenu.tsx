@@ -1,6 +1,7 @@
 import type { Skill } from "@cubespace/protocol";
 import type { useSkillInstall } from "../../hooks/useSkillInstall";
 import { filterSkills } from "../../model/aiSkillToken";
+import { skillPurpose } from "../../model/skills";
 import type { AiSkillRow } from "../../model/aiWindow";
 import { SkillInstallAsk } from "../../parts/SkillInstallAsk";
 
@@ -45,7 +46,7 @@ export function AiSkillMenu({
         const body = (
           <span>
             <b>{r.name}</b>
-            <small>{sk?.desc ?? ""}</small>
+            <small>{(sk && skillPurpose(sk)) ?? ""}</small>
           </span>
         );
         return r.ok ? (

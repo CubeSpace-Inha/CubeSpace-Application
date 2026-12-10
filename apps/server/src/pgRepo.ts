@@ -109,7 +109,7 @@ export async function storeSkillWhen(db: PoolClient): Promise<void> {
   const skills = selection.skills.filter((s) => typeof s.when === "string");
   try {
     await db.query(
-      `update skill_archive a set metadata = a.metadata || jsonb_build_object('when', w.line)
+      `update skill_archive a set metadata = coalesce(a.metadata, '{}'::jsonb) || jsonb_build_object('when', w.line)
        from unnest($1::text[], $2::text[]) as w(id, line)
        where a.id = w.id and a.metadata->>'when' is distinct from w.line`,
       [skills.map((s) => s.id), skills.map((s) => s.when)],

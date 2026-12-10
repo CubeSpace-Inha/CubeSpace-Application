@@ -1015,7 +1015,7 @@ it("단계의 스킬 선택 창에서 많은 후보를 설명과 상태로 좁�
       ...original,
       id: `report-${i}`,
       name: `리포트 ${i}`,
-      desc: i === 99 ? "CSV 표 만들기" : "문서 요약",
+      purpose: i === 99 ? "CSV 표 만들기" : "문서 요약",
     })),
   );
   await renderPresets(s, "/presets?open=u4");
