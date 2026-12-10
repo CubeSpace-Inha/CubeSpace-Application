@@ -178,7 +178,7 @@ it("CubeTile은 색을 주면 밑줄 색 변수를 단다", () => {
 
 it("갤러리에서 큐브 정보를 열고 프리셋 목록을 접었다 펼친다", async () => {
   renderSnapshot(FIXTURES.good!, "/home");
-  const devices = await screen.findByRole("group", { name: "등록된 장치" });
+  const devices = await screen.findByRole("group", { name: "장치" });
   expect(within(devices).getAllByRole("button")).toHaveLength(7);
   const cube = within(devices).getByRole("button", { name: /^큐브 A,/ });
   const preset = screen.getByRole("button", { name: /^버그 고치기 프리셋/ });
