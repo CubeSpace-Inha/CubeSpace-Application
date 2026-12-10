@@ -14,7 +14,7 @@ export async function showBrowserIconGuide(win: BrowserWindow, dataDir: string, 
     type: "info",
     message: "큐브에 현재 탭의 사이트 아이콘을 표시할까요?",
     detail:
-      "Chrome·Edge 확장을 추가하면 탭을 바꿀 때마다 큐브의 아이콘도 바뀝니다. 나중에 설치하려면 CubeSpace 트레이 메뉴에서 ‘브라우저 확장 설치 안내’를 여세요.",
+      "Chrome·Edge 확장을 추가하면 탭을 바꿀 때마다 큐브의 아이콘도 바뀝니다. 나중에 설치하려면 화면 위 CubeSpace 상태 위젯을 오른쪽 클릭한 메뉴에서 ‘브라우저 확장 설치 안내’를 여세요.",
     buttons: ["확장 폴더 열기", "나중에"],
     defaultId: 0,
     cancelId: 1,

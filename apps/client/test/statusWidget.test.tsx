@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { StatusWidget } from "../src/renderer/status/StatusWidget";
 import { deviceStatus, type DeviceStatus } from "../src/main/deviceStatus";
@@ -79,4 +79,20 @@ it.each([
     <StatusWidget revision={0} compact={vi.fn()} status={status} expanded toggle={vi.fn()} />,
   );
   expect(container.querySelector<HTMLElement>(".widget-mark")?.dataset.state).toBe(kind);
+});
+
+it("위젯을 오른쪽 클릭하면 앱 메뉴를 연다", () => {
+  const menu = vi.fn();
+  const { container } = render(
+    <StatusWidget
+      revision={0}
+      compact={vi.fn()}
+      status={deviceStatus(OK)}
+      expanded={false}
+      toggle={vi.fn()}
+      menu={menu}
+    />,
+  );
+  fireEvent.contextMenu(within(container).getByRole("button", { name: "장치 상태 보기" }));
+  expect(menu).toHaveBeenCalledOnce();
 });

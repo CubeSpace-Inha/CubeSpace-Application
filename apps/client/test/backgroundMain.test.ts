@@ -16,7 +16,7 @@ const app = Object.assign(new EventEmitter(), {
 let mainWindows = 0;
 const shutdown = vi.fn(() => Promise.resolve());
 const downs: (() => void)[] = [];
-const widget = { update: vi.fn(), destroy: vi.fn(), setHidden: vi.fn() };
+const widget = { update: vi.fn(), destroy: vi.fn(), setHidden: vi.fn(), win: { webContents: { ipc: { on() {} } } } };
 const windows: { minimize: () => void; hide(): void; restore(): void }[] = [];
 const aiUpdate = vi.fn();
 const snapshots: ((s: typeof OK) => void)[] = [];
@@ -24,12 +24,6 @@ vi.mock("electron", () => ({
   app,
   nativeImage: { createFromPath: () => ({ resize: () => ({}) }) },
   Menu: { setApplicationMenu() {}, buildFromTemplate: () => [] },
-  Tray: class extends EventEmitter {
-    setContextMenu() {}
-    setToolTip() {}
-    setTitle() {}
-    destroy() {}
-  },
   BrowserWindow: class extends EventEmitter {
     constructor() {
       super();

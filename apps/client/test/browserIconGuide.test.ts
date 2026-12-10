@@ -18,7 +18,7 @@ beforeEach(async () => {
 });
 afterEach(() => rm(dir, { recursive: true, force: true }));
 
-test("첫 실행에 안내하고 건너뛰면 재실행 때 숨긴다. 트레이에서는 같은 안내로 설치할 수 있다", async () => {
+test("첫 실행에 안내하고 건너뛰면 재실행 때 숨긴다. 위젯 메뉴에서는 같은 안내로 설치할 수 있다", async () => {
   ask.mockResolvedValueOnce({ response: 1 });
   await showBrowserIconGuide(win, dir, true);
   await showBrowserIconGuide(win, dir, true);

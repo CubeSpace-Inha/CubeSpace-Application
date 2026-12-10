@@ -2,7 +2,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, screen } from "electron";
 import { join } from "node:path";
 import type { Prefs, Slot, Snapshot } from "@cubespace/protocol";
-import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 · 트레이 아이콘
+import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
@@ -14,13 +14,13 @@ import { isCatalogSkillDocument } from "../skillSources";
 import { openLogin, registerShell } from "./shell";
 import { deviceStatus, trayStatus } from "./deviceStatus";
 import { createStatusWindow } from "./statusWindow";
-import { createTray } from "./tray";
+import { createWidgetMenu } from "./widgetMenu";
 
 const devUrl = app.isPackaged ? undefined : process.env["ELECTRON_RENDERER_URL"];
 let win: BrowserWindow | null = null;
 let quitting = false;
-let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 트레이에 남길지 정한다)
-let quit = () => {}; // 트레이 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
+let prefs: Prefs | null = null; // 마지막으로 받은 설정(창을 닫을 때 위젯으로 남길지 정한다)
+let quit = () => {}; // 위젯 메뉴 "종료"와 같은 길. 앱이 뜬 뒤에 정해진다
 
 function createWindow(): BrowserWindow {
   const { width, height } = screen.getPrimaryDisplay().workArea;
@@ -57,7 +57,7 @@ function createWindow(): BrowserWindow {
     });
   } else void w.loadFile(join(__dirname, "../renderer/index.html"));
 
-  // ✕는 숨기기만 한다(트레이 상주). 트레이에 남기가 꺼져 있으면 트레이 "종료"와 같은 길로 끝낸다
+  // ✕는 숨기기만 한다(위젯 상주). 위젯으로 남기가 꺼져 있으면 위젯 메뉴 "종료"와 같은 길로 끝낸다
   w.on("close", (e) => {
     if (quitting) return;
     e.preventDefault();
@@ -131,7 +131,7 @@ else
           app.quit();
         });
     });
-    // 마지막 보조 창이 닫혀도 다음 패드 입력을 받을 트레이는 남긴다.
+    // 마지막 보조 창이 닫혀도 앱은 남아 다음 패드 입력을 받는다.
     app.on("window-all-closed", () => {});
     let guideOpen = false;
     const openGuide = async (firstRun: boolean) => {
@@ -142,7 +142,7 @@ else
       } catch {
         dialog.showErrorBox(
           "브라우저 확장 설치 안내",
-          "설치 안내를 준비하지 못했어요. 트레이 메뉴에서 다시 시도해 주세요.",
+          "설치 안내를 준비하지 못했어요. 상태 위젯을 오른쪽 클릭한 메뉴에서 다시 시도해 주세요.",
         );
       } finally {
         guideOpen = false;
@@ -160,7 +160,8 @@ else
       return w;
     }
     registerShell(getMain);
-    const { tray, show, updateStatus, updateHidden } = createTray(icon, getMain, quit, () => void openGuide(false));
+    const { show, popup, updateStatus, updateHidden } = createWidgetMenu(getMain, quit, () => void openGuide(false));
+    widget?.win.webContents.ipc.on("device:menu", () => popup(widget.win));
     // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
     const aiWindows = createAiWindows((w, slot) => {
       if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
@@ -196,7 +197,6 @@ else
       placed = next;
     });
     core.onDown(() => displayStatus(null));
-    app.once("will-quit", () => tray.destroy());
     if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
     app.on("second-instance", (_event, args) => {
       if (app.isPackaged && args.includes(setupArg)) {
@@ -205,6 +205,6 @@ else
       }
       if (!backgroundLaunch(app.isPackaged, args)) show();
     });
-    // Finder에서 이미 트레이에 있는 설치본을 열 때 같은 창을 보여 준다.
+    // Finder에서 이미 백그라운드로 도는 설치본을 열 때 같은 창을 보여 준다.
     app.on("activate", show);
   });

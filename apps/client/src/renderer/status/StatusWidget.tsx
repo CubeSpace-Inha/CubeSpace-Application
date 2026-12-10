@@ -20,6 +20,7 @@ export function StatusWidget({
   compact,
   toggle,
   drag,
+  menu,
 }: {
   status: DeviceStatus;
   expanded: boolean;
@@ -27,6 +28,7 @@ export function StatusWidget({
   compact(revision: number): void;
   toggle(): void;
   drag?(phase: "start" | "move" | "end"): void;
+  menu?(): void;
 }) {
   useTheme();
   const capsule = useRef<HTMLElement>(null);
@@ -52,6 +54,10 @@ export function StatusWidget({
       ref={capsule}
       className={["status-widget", expanded && "open", rows === 2 && "rows-2"].filter(Boolean).join(" ")}
       style={{ "--cols": cols } as CSSProperties}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        menu?.();
+      }}
     >
       <button
         className={drag ? "widget-toggle movable" : "widget-toggle"}

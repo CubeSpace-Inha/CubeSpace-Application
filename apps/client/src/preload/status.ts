@@ -12,6 +12,7 @@ const bridge = {
   movable: process.platform !== "darwin",
   drag: (phase: "start" | "move" | "end") => ipcRenderer.send("device:drag", phase),
   toggle: () => ipcRenderer.send("device:toggle"),
+  menu: () => ipcRenderer.send("device:menu"),
   compact: (revision: number) => ipcRenderer.send("device:compact", revision),
   onStatus(listener: (status: DeviceStatus, expanded: boolean, revision: number) => void) {
     ipcRenderer.on("device:status", (_event, status: DeviceStatus, expanded: boolean, revision: number) =>

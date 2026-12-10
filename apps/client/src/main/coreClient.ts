@@ -186,7 +186,7 @@ export function createCoreClient(appPath: string, opts: CoreOpts, log: (m: strin
       downs.add(fn);
       return () => void downs.delete(fn);
     },
-    // 트레이 "종료": core가 하위 프로그램까지 끈다
+    // 위젯 메뉴 "종료": core가 하위 프로그램까지 끈다
     async shutdown() {
       quitting = true;
       clearTimeout(retryTimer);
