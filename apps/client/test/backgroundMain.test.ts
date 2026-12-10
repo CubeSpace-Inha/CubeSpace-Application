@@ -41,6 +41,7 @@ vi.mock("electron", () => ({
     focus() {}
   },
   screen: { getPrimaryDisplay: () => ({ workArea: { width: 1024, height: 768 } }) },
+  ipcMain: { handle() {} },
 }));
 vi.mock("../src/main/coreClient", () => ({
   createCoreClient: () => ({
