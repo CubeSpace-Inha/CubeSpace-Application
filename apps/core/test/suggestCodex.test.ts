@@ -72,3 +72,18 @@ it("형식이 틀리거나 20초가 지나면 던진다", async () => {
   await caught;
   expect(silent.closed).toBe(true);
 });
+
+it("Codex 띄우기가 늦어도 20초 안에 던지고, 늦게 뜬 Codex는 닫는다", async () => {
+  vi.useFakeTimers();
+  const late = replying('["하나", "둘"]');
+  let ready!: () => void;
+  const opened = new Promise<void>((r) => (ready = r));
+  const result = suggestCodex(() => opened.then(() => late), ai(), []);
+  const caught = expect(result).rejects.toThrow("시간이 지났어요");
+  await vi.advanceTimersByTimeAsync(20_000);
+  await caught;
+  ready();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(late.closed).toBe(true);
+  expect(late.calls).toEqual([]);
+});

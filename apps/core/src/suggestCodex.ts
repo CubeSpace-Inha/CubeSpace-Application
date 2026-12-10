@@ -20,18 +20,21 @@ function parse(text: string): string[] {
   return ok.slice(0, 3);
 }
 
-// 끝난 작업의 다음 할 일을 읽기 전용 별도 대화로 묻는다. 시간이 지나면 던진다
+// 끝난 작업의 다음 할 일을 읽기 전용 별도 대화로 묻는다. Codex 띄우기까지 시간 안에 넣고, 지나면 던진다
 export async function suggestCodex(
   open: () => Promise<Codex>,
   ai: AiRun,
   earlier: string[],
   timeoutMs = SUGGEST_MS,
 ): Promise<string[]> {
-  const codex = await open();
+  const opening = open();
   let off: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let over = false; // 시간이 지나 끝난 뒤 늦게 뜬 Codex로는 아무것도 묻지 않는다
   try {
     const run = (async () => {
+      const codex = await opening;
+      if (over) throw new Error("추천 시간이 지났어요.");
       const t = await codex.call<{ thread: { id: string } }>("thread/start", {
         cwd: ai.workDir,
         sandbox: "read-only",
@@ -86,8 +89,13 @@ export async function suggestCodex(
     });
     return await Promise.race([run, limit]);
   } finally {
+    over = true;
     clearTimeout(timer);
     off?.();
-    codex.close();
+    // 시간이 지난 뒤에 뜬 Codex도 닫는다
+    void opening.then(
+      (codex) => codex.close(),
+      () => {},
+    );
   }
 }
