@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell, type WebContents } from "electron";
+import type { CubeSpaceApi } from "@cubespace/protocol";
 import type { CoreClient } from "./coreClient";
 
 // 계정 로그인 주소를 시스템 브라우저로 연다. https만 연다(file: · javascript: 같은 주소로 PC의 것을 열지 않게).
@@ -33,9 +34,13 @@ const MAIN_PATHS: readonly string[] = ["/home", "/presets", "/settings?group=ai"
 // getMain은 떠 있는 본 창이나 새로 만든 창을 준다. core는 작업 파일 경로 검사를 맡긴다
 export function registerShell(getMain: () => BrowserWindow, core: Pick<CoreClient, "call">) {
   ipcMain.handle("shell:openLink", (_, url: unknown) => openLink(url));
-  // 화면이 준 경로는 열지 않고, core가 기록의 작업 폴더로 검사해 돌려준 실경로만 연다
+  // 화면이 준 경로는 열지 않고, core가 기록의 작업 폴더로 검사해 돌려준 실경로만 연다.
+  // Office(reveal)는 실행하지 않고 파일 탐색기에서 그 파일을 골라 보이기만 한다
   ipcMain.handle("shell:openAiFile", async (_, runId: unknown, path: unknown) => {
-    const real = (await core.call("resolveAiFile", [runId, path])) as string;
+    const { path: real, reveal } = (await core.call("resolveAiFile", [runId, path])) as Awaited<
+      ReturnType<CubeSpaceApi["resolveAiFile"]>
+    >;
+    if (reveal) return shell.showItemInFolder(real);
     if (await shell.openPath(real)) throw new Error("파일을 열지 못했어요");
   });
   ipcMain.handle("shell:pickFolder", async (e): Promise<string | null> => {

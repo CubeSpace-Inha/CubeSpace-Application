@@ -3,6 +3,7 @@ import { applyText } from "../model/draft";
 import {
   addAiTemplate,
   aiFileOpenable,
+  aiFileRevealed,
   createRunArchive,
   makeAiQuestion,
   guideApi,
@@ -459,7 +460,7 @@ export function createFakeApi(
       const { dir, rel } = fakeAiFile(fakeWorkDir(runId), path);
       // core의 POSIX 실행 권한 검사는 하지 않는다(가짜에는 파일 권한이 없다)
       if (!aiFileOpenable(rel)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
-      return `${dir}/${rel}`;
+      return { path: `${dir}/${rel}`, reveal: aiFileRevealed(rel) };
     },
     readAiFile: async (runId, path) => {
       const record = fakeWorkDir(runId);

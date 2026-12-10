@@ -74,15 +74,20 @@ export const AI_FILE_OPEN_EXT: readonly string[] = [
 ];
 // 어느 OS에서든 같게 본다. Windows는 이름 끝 점 · 공백을 지우고 `a.cmd::$DATA`(대체 스트림)도 받아
 // `evil.cmd.`가 evil.cmd로 실행되므로, 끝 점 · 공백을 떼고 보고 `:`가 든 이름은 통째로 거절한다
-export const aiFileOpenable = (path: string) => {
+const aiFileExt = (path: string) => {
   const name = path
     .split(/[\\/]/)
     .pop()!
     .toLowerCase()
     .replace(/[. ]+$/, "");
   const dot = name.lastIndexOf(".");
-  return !name.includes(":") && dot > 0 && AI_FILE_OPEN_EXT.includes(name.slice(dot));
+  return !name.includes(":") && dot > 0 ? name.slice(dot) : null;
 };
+export const aiFileOpenable = (path: string) => AI_FILE_OPEN_EXT.includes(aiFileExt(path)!);
+// 열지 않고 파일 탐색기에서 골라 보이기만 하는 Office 형식. 매크로 · 외부 연결을 품을 수 있는데
+// AI가 쓴 파일에는 인터넷 표시가 없어 Office의 제한된 보기가 걸리지 않는다
+export const AI_FILE_REVEAL_EXT: readonly string[] = [".docx", ".xlsx", ".pptx"];
+export const aiFileRevealed = (path: string) => AI_FILE_REVEAL_EXT.includes(aiFileExt(path)!);
 export type AiHistoryRecord = AiHistoryItem & {
   conversation: string; // 대화 번호(첫 작업 id). 옛 기록은 읽을 때 자기 id로 채운다
   workDir?: string;

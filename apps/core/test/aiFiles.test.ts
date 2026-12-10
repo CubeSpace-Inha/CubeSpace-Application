@@ -105,8 +105,8 @@ test("기록에 폴더가 없으면 거절한다", async () => {
 
 test("다른 작업 폴더의 같은 이름 파일을 열지 않는다", async () => {
   const api = apiWith([rec("r1", work), rec("r2", work2)]);
-  expect(await api.resolveAiFile("r1", "a.md")).toBe(join(work, "a.md"));
-  expect(await api.resolveAiFile("r2", "a.md")).toBe(join(work2, "a.md"));
+  expect(await api.resolveAiFile("r1", "a.md")).toEqual({ path: join(work, "a.md"), reveal: false });
+  expect(await api.resolveAiFile("r2", "a.md")).toEqual({ path: join(work2, "a.md"), reveal: false });
   expect(await api.readAiFile("r2", "a.md")).toBe("# 다른 작업");
   // 경로로 옆 작업 폴더를 주장해도 그 작업의 기록 폴더로만 검사한다
   await expect(api.resolveAiFile("r1", "../work2/a.md")).rejects.toThrow(OUTSIDE);
@@ -130,7 +130,7 @@ test("허용 목록에 없는 형식은 요청 경로와 실경로 모두 보고
     expect(() => openableAiFile(work, p), p).toThrow("이 파일 형식은 여기서 열 수 없어요");
   for (const name of ["plain.txt", "a.ts", "Shot.PNG"]) {
     writeFileSync(join(work, name), "");
-    expect(openableAiFile(work, name)).toBe(join(work, name));
+    expect(openableAiFile(work, name)).toEqual({ path: join(work, name), reveal: false });
   }
   const api = apiWith([rec("r1", work)]);
   await expect(api.resolveAiFile("r1", "run.lnk")).rejects.toThrow("이 파일 형식은 여기서 열 수 없어요");
@@ -153,7 +153,7 @@ test.skipIf(process.platform === "win32")("실행 권한이 있는 파일은 확
   chmodSync(join(work, "tool.txt"), 0o755);
   expect(() => openableAiFile(work, "tool.txt")).toThrow("실행 파일이나 바로가기는 열 수 없어요");
   chmodSync(join(work, "tool.txt"), 0o644);
-  expect(openableAiFile(work, "tool.txt")).toBe(join(work, "tool.txt"));
+  expect(openableAiFile(work, "tool.txt")).toEqual({ path: join(work, "tool.txt"), reveal: false });
 });
 
 test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 허용 목록으로 가른다", () => {
@@ -173,4 +173,15 @@ test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 허�
     expect(aiFileOpenable(p), p).toBe(false);
   for (const p of ["a.md", "notes.txt", "work/a.md", "pyproject.toml", "a.md. ", "src\\App.TSX", "x.pdf"])
     expect(aiFileOpenable(p), p).toBe(true);
+});
+
+test("Office 파일은 열지 않고 폴더에서 보이게 한다(대소문자 · 끝 점도 같게)", async () => {
+  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX."]) writeFileSync(join(work, name), "");
+  const api = apiWith([rec("r1", work)]);
+  for (const name of ["r.docx", "t.XLSX", "s.pptx", "x.DOCX."])
+    expect(await api.resolveAiFile("r1", name), name).toEqual({ path: join(work, name), reveal: true });
+  expect(await api.resolveAiFile("r1", "docs/b.ts")).toEqual({ path: join(work, "docs", "b.ts"), reveal: false });
+  // 링크 이름이 글이어도 대상이 Office면 폴더에서 보인다
+  symlinkSync(join(work, "r.docx"), join(work, "r.txt"));
+  expect(await api.resolveAiFile("r1", "r.txt")).toEqual({ path: join(work, "r.docx"), reveal: true });
 });

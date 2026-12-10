@@ -335,7 +335,10 @@ it("작업 파일은 core처럼 기록의 폴더 안, 그 작업이 고친 파�
     { path: "gone.md", kind: "delete" },
   ];
   t.push(s);
-  expect(await t.api.resolveAiFile(ai.id!, "docs/./a.md")).toBe("/Users/me/cube-space/docs/a.md");
+  expect(await t.api.resolveAiFile(ai.id!, "docs/./a.md")).toEqual({
+    path: "/Users/me/cube-space/docs/a.md",
+    reveal: false,
+  });
   for (const p of ["../a.md", "docs/../../a.md", "/Users/me/cube-space/docs/a.md", "C:/x.md", ""])
     await expect(t.api.resolveAiFile(ai.id!, p)).rejects.toThrow("작업 폴더 밖의 파일은 열 수 없어요");
   await expect(t.api.resolveAiFile(ai.id!, "gone.md")).rejects.toThrow("파일을 찾을 수 없어요");
@@ -350,11 +353,15 @@ it("가짜도 허용 목록에 없는 형식을 거절하고, 폴더 없는 기�
   const s = await t.api.getSnapshot();
   const ai = s.cubes[1]!.ai!;
   const refused = ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY", "a.js"];
-  ai.files = [...refused, "a.ts"].map((path) => ({ path, kind: "add" as const }));
+  const office = ["r.docx", "t.XLSX", "x.DOCX.", "s.pptx"];
+  ai.files = [...refused, ...office, "a.ts"].map((path) => ({ path, kind: "add" as const }));
   t.push(s);
   for (const p of refused)
     await expect(t.api.resolveAiFile(ai.id!, p), p).rejects.toThrow("이 파일 형식은 여기서 열 수 없어요");
-  expect(await t.api.resolveAiFile(ai.id!, "a.ts")).toBe("/Users/me/cube-space/a.ts");
+  expect(await t.api.resolveAiFile(ai.id!, "a.ts")).toEqual({ path: "/Users/me/cube-space/a.ts", reveal: false });
+  // Office는 core처럼 폴더에서 보이게 한다
+  for (const p of office)
+    expect(await t.api.resolveAiFile(ai.id!, p), p).toEqual({ path: `/Users/me/cube-space/${p}`, reveal: true });
   // 폴더 없는 기록: core처럼 세 메서드 모두 같은 이유로 거절(빈 목록이나 확장자 이유가 아님)
   const s2 = await t.api.getSnapshot();
   s2.cubes[1]!.ai = { ...s2.cubes[1]!.ai!, id: "nodir", workDir: "" };

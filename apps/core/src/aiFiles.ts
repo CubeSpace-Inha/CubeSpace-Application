@@ -1,4 +1,4 @@
-import { aiFileOpenable } from "@cubespace/protocol";
+import { aiFileOpenable, aiFileRevealed } from "@cubespace/protocol";
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, sep, win32 } from "node:path";
 
@@ -45,8 +45,9 @@ export function resolveAiFile(workDir: string, path: string): string {
 }
 
 // OS 기본 앱으로 열 경로. 요청 경로 · 실경로(링크 대상) · OS가 정한 이름 모두 열어도 되는 형식이어야 한다.
-// POSIX에서는 실행 권한이 있으면 기본 앱(Terminal 등)이 돌릴 수 있으므로 형식과 상관없이 거절한다
-export function openableAiFile(workDir: string, path: string): string {
+// POSIX에서는 실행 권한이 있으면 기본 앱(Terminal 등)이 돌릴 수 있으므로 형식과 상관없이 거절한다.
+// 셋 가운데 하나라도 Office면 reveal(열지 않고 폴더에서 보이기)
+export function openableAiFile(workDir: string, path: string): { path: string; reveal: boolean } {
   const real = resolveAiFile(workDir, path);
   let mode: number;
   let native: string;
@@ -59,8 +60,9 @@ export function openableAiFile(workDir: string, path: string): string {
   }
   const executable = process.platform !== "win32" && (mode & 0o111) !== 0;
   if (executable) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
-  if (![path, real, native].every(aiFileOpenable)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
-  return real;
+  const names = [path, real, native];
+  if (!names.every(aiFileOpenable)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
+  return { path: real, reveal: names.some(aiFileRevealed) };
 }
 
 // 미리보기 글. 크기를 먼저 보고 1MB를 넘게는 읽지 않는다

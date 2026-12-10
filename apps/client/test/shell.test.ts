@@ -6,6 +6,7 @@ import type { CoreClient } from "../src/main/coreClient";
 // 시스템 브라우저 열기와 ipc 등록을 적어 두는 가짜 electron
 const opened: string[] = [];
 const openedPaths: string[] = [];
+const shownPaths: string[] = [];
 let openPathError = "";
 let failOpen = false;
 const handlers: Record<string, (e: unknown, ...a: never[]) => unknown> = {};
@@ -23,6 +24,7 @@ vi.mock("electron", () => ({
       openedPaths.push(path);
       return Promise.resolve(openPathError);
     },
+    showItemInFolder: (path: string) => void shownPaths.push(path),
   },
   ipcMain: { handle: (channel: string, fn: (typeof handlers)[string]) => (handlers[channel] = fn) },
   BrowserWindow: { getAllWindows: () => [], fromWebContents: (wc: unknown) => (wc ? { asker: true } : null) },
@@ -58,6 +60,7 @@ function relayTo(answer: string) {
 beforeEach(() => {
   opened.length = 0;
   openedPaths.length = 0;
+  shownPaths.length = 0;
   openPathError = "";
   failOpen = false;
 });
@@ -245,7 +248,7 @@ test("http · https만 연다", async () => {
 test("작업 파일은 core가 준 경로로만 연다", async () => {
   const core = fakeCore((runId, path) =>
     runId === "r1" && path === "a.md"
-      ? Promise.resolve("/real/work/a.md")
+      ? Promise.resolve({ path: "/real/work/a.md", reveal: false })
       : Promise.reject(new Error("작업 폴더 밖의 파일은 열 수 없어요")),
   );
   registerShell(() => fakeMain().w as never, core);
@@ -258,4 +261,15 @@ test("작업 파일은 core가 준 경로로만 연다", async () => {
   // OS가 열지 못하면 거절한다
   openPathError = "no app";
   await expect(invoke("shell:openAiFile", "r1", "a.md")).rejects.toThrow("파일을 열지 못했어요");
+  expect(shownPaths).toEqual([]);
+});
+
+test("core가 reveal을 주면 열지 않고 폴더에서 그 파일을 보인다", async () => {
+  registerShell(
+    () => fakeMain().w as never,
+    fakeCore(() => Promise.resolve({ path: "/real/work/r.docx", reveal: true })),
+  );
+  await invoke("shell:openAiFile", "r1", "r.docx");
+  expect(shownPaths).toEqual(["/real/work/r.docx"]);
+  expect(openedPaths).toEqual([]);
 });
