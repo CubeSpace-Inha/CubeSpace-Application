@@ -438,6 +438,7 @@ export function createFakeApi(
     getAiConversation: async (id) => archive.conversation(id),
     resolveAiFile: async (runId, path) => {
       const { dir, rel } = fakeAiFile(fakeWorkDir(runId), path);
+      // core의 POSIX 실행 권한 검사는 하지 않는다(가짜에는 파일 권한이 없다)
       if (aiFileBlocked(rel)) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
       return `${dir}/${rel}`;
     },

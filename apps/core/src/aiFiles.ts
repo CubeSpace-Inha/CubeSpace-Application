@@ -44,10 +44,19 @@ export function resolveAiFile(workDir: string, path: string): string {
   return real;
 }
 
-// OS 기본 앱으로 열 경로. 요청 경로와 실경로(링크 대상) 둘 다 실행 파일 · 바로가기가 아니어야 한다
+// OS 기본 앱으로 열 경로. 요청 경로와 실경로(링크 대상) 둘 다 실행 파일 · 바로가기가 아니어야 한다.
+// POSIX에서는 확장자 없는 스크립트도 실행 권한이 있으면 기본 앱(Terminal 등)이 돌리므로 거절한다
 export function openableAiFile(workDir: string, path: string): string {
   const real = resolveAiFile(workDir, path);
-  if (aiFileBlocked(path) || aiFileBlocked(real)) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
+  let mode: number;
+  try {
+    mode = statSync(real).mode;
+  } catch {
+    throw new Error(MISSING);
+  }
+  const executable = process.platform !== "win32" && (mode & 0o111) !== 0;
+  if (executable || aiFileBlocked(path) || aiFileBlocked(real))
+    throw new Error("실행 파일이나 바로가기는 열 수 없어요");
   return real;
 }
 

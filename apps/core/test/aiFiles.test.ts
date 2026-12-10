@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -143,4 +143,12 @@ test("미리보기는 일반 파일이 아닌 것(FIFO 등)을 열지 않는다"
   await expect(api.readAiFile("r1", "docs")).rejects.toThrow("마크다운 파일만 미리 볼 수 있어요");
   mkdirSync(join(work, "dir.md"));
   await expect(api.readAiFile("r1", "dir.md")).rejects.toThrow("파일만 열 수 있어요");
+});
+
+test.skipIf(process.platform === "win32")("실행 권한이 있는 파일은 확장자가 없어도 열지 않는다", () => {
+  writeFileSync(join(work, "tool"), "#!/bin/sh\necho hi\n");
+  chmodSync(join(work, "tool"), 0o755);
+  expect(() => openableAiFile(work, "tool")).toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  chmodSync(join(work, "tool"), 0o644);
+  expect(openableAiFile(work, "tool")).toBe(join(work, "tool"));
 });
