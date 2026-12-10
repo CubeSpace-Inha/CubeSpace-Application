@@ -295,6 +295,16 @@ describe("설치 키", () => {
     expect(body).toEqual(REQ);
   });
 
+  it("models는 목록이 있을 때만 요청 본문에 싣는다", async () => {
+    const { cloud, calls } = setup();
+    const models = [{ model: "gpt-fast", efforts: ["low", "medium"] }];
+    await cloud.draft({ ...REQ, customStages: true, models }, soon());
+    await cloud.draft({ ...REQ, customStages: true, models: [] }, soon());
+    const bodies = calls.filter((c) => c.route === "drafts").map((c) => c.body as Record<string, unknown>);
+    expect(bodies[0]).toMatchObject({ models });
+    expect(bodies[1]).not.toHaveProperty("models");
+  });
+
   it("저장된 키가 401이면 새 키로 한 번만 다시 한다", async () => {
     writeJson(INSTALL_FILE, { url: URL0, key: "old-key", share: true });
     const { cloud, calls } = setup({ replies: { drafts: [{ status: 401, body: { code: "auth" } }] } });

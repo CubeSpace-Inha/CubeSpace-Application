@@ -454,6 +454,7 @@ export function createCloud(o: {
         consent: req.consent,
         defaultGuide: req.defaultGuide,
         ...(req.customStages === true && { customStages: true }),
+        ...(req.models?.length && { models: req.models }),
       };
       const res = await authed("drafts", body, () => end);
       if (!res.ok) throw new CloudFail(whyOf(res.status));
