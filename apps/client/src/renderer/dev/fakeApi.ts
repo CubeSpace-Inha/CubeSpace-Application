@@ -64,7 +64,36 @@ export function createFakeApi(
   archive.observe(current);
   const listeners = new Set<(s: Snapshot) => void>();
 
-  function push(next: Snapshot) {
+  // core의 createAiFollow와 같은 규칙: 새로 done이 된 작업은 같은 대화의 대기열 첫 줄을 시작하고(거절되면 줄에 이유를 남김),
+  // 줄이 없으면 추천 견본을 붙인다. halt · fail은 아무것도 하지 않는다
+  const handled = new Set<string>();
+  function follow(next: Snapshot): Snapshot {
+    const fresh = next.cubes.filter((c) => c.ai?.phase === "done" && c.ai.id && !handled.has(c.ai.id));
+    if (!fresh.length) return next;
+    const out = structuredClone(next);
+    for (const { slot } of fresh) {
+      const c = out.cubes.find((x) => x.slot === slot)!;
+      handled.add(c.ai!.id!);
+      const item = c.queue?.find((q) => q.conversation === (c.ai!.conversation ?? c.ai!.id));
+      if (!item) {
+        c.ai!.suggestions = ["테스트 더 쓰기", "바뀐 파일 검토하기"];
+        continue;
+      }
+      const viewing = c.conversation;
+      try {
+        c.conversation = item.conversation;
+        begin(out, c, item.text, undefined, item.files);
+        unqueueAi(c, item.id);
+      } catch (e) {
+        c.conversation = viewing;
+        item.note = e instanceof Error ? e.message : String(e);
+      }
+    }
+    return out;
+  }
+
+  function push(raw: Snapshot) {
+    const next = follow(raw);
     archive.observe(next);
     current = next;
     for (const l of listeners) l(next);
