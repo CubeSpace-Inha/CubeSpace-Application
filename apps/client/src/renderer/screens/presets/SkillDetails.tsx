@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { TASK_MAX, type Skill } from "@cubespace/protocol";
 import { catalogSkillSource, githubRepository, repositoryStars } from "../../../skillSources";
-import { skillCategory, skillOrigin } from "../../model/skills";
+import { skillCategory, skillOrigin, skillPurpose } from "../../model/skills";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 
 export type SkillPreferences = { option: string; note: string };
@@ -23,7 +23,7 @@ export function SkillDetails({
   const category = skillCategory(skill);
   const source = skill.source === "list" ? catalogSkillSource(skill.url) : undefined;
   const stars = skill.source === "list" ? repositoryStars(githubRepository(skill.url)) : undefined;
-  const purpose = skill.purpose || skill.title || skill.desc;
+  const purpose = skillPurpose(skill);
 
   useLayoutEffect(() => {
     const el = dialog.current!;
