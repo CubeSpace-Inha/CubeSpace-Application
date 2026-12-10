@@ -117,6 +117,10 @@ const CONTEXT_RECENT = 3;
 const firstLine = (text: string) => text.split("\n", 1)[0]!;
 
 const working = (phase: AiHistoryItem["phase"]) => phase === "run" || phase === "ask";
+
+// 작업에 담긴 과정으로 만든 범위 글(settingLabel과 같은 모양: "전체 과정" · "기획만"). 기록 메타와 AI 창 머리가 같이 쓴다
+export const aiRunScope = (a: Pick<AiRun, "stage" | "stages">): string =>
+  a.stage === "all" ? (a.stages.length === 1 ? a.stages[0]!.title : "전체 과정") : `${a.stages[0]?.title ?? a.stage}만`;
 const historyItem = ({ id, slot, cube, mac4, started, name, task, at, phase }: AiHistoryRecord): AiHistoryItem => ({
   id,
   slot,
@@ -215,6 +219,7 @@ export function createRunArchive(disk?: {
           id,
           conversation: ai.conversation ?? id,
           workDir: ai.workDir,
+          range: aiRunScope(ai),
           started: Date.now(),
           slot: c.slot,
           mac4: c.mac4,

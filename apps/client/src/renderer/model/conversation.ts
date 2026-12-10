@@ -1,12 +1,13 @@
-import type {
-  AiConversation,
-  AiConversationItem,
-  AiFileChange,
-  AiFlow,
-  AiHistoryItem,
-  AiHistoryRecord,
-  AiQuestion,
-  AiRun,
+import {
+  aiRunScope,
+  type AiConversation,
+  type AiConversationItem,
+  type AiFileChange,
+  type AiFlow,
+  type AiHistoryItem,
+  type AiHistoryRecord,
+  type AiQuestion,
+  type AiRun,
 } from "@cubespace/protocol";
 
 // 대화 화면의 한 차례(요청 · 과정 · 답). 기록의 작업과 지금 도는 작업을 같은 모양으로 맞춘다
@@ -86,7 +87,7 @@ export function turns(conv: AiConversation | null, ai: AiRun | undefined, cube =
     task: ai.task,
     meta: {
       preset: ai.name,
-      ...(old?.meta.range && { range: old.meta.range }),
+      range: aiRunScope(ai), // 기록이 오기 전에도 작업에 담긴 과정으로 안다
       at: old?.meta.at ?? Date.now(),
       cube: old?.meta.cube ?? cube,
     },

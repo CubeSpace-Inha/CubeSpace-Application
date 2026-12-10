@@ -239,6 +239,26 @@ it("지금 작업이 기록의 같은 작업보다 앞선다", () => {
   expect(turns(null, ai, "B")).toHaveLength(1);
 });
 
+it("차례 메타에 프리셋 · 범위 · 시각을 보인다(지금 작업은 기록이 오기 전에도)", async () => {
+  const fake = fresh();
+  const id = await done(fake, "범위를 볼 요청", "답");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.openAiConversation(1, id); // 지금 작업 없이 기록만으로 연다
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("범위를 볼 요청");
+  expect(document.querySelector(".turn .meta")!.textContent).toMatch(/^웹 앱 개발 · 기획만 · /);
+  const ai = {
+    id: "n1",
+    phase: "run",
+    task: "막 시킨 요청",
+    name: "프리셋",
+    stage: "plan",
+    stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
+    flow: [],
+  } as unknown as AiRun;
+  expect(turns(null, ai, "B")[0]!.meta.range).toBe("기획만");
+});
+
 it("다른 큐브 · 프리셋 · 작업 폴더로 이어서 시키면 안내 줄 글을 만든다", () => {
   const last = turns(
     {

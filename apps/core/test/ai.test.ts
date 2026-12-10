@@ -396,6 +396,13 @@ describe("대화 이어 시작과 대화 API", () => {
     expect((await x.api.getAiConversation(first)).runs[0]!.task).toBe("첫 요청");
   });
 
+  it("작업 기록에 시킬 때의 범위 이름을 남긴다", async () => {
+    const x = await twoCubes();
+    await x.api.startAi(0, "기획만 시킨 요청");
+    const id = x.store.get().cubes[0]!.ai!.id!;
+    expect(x.archive.get(id).range).toBe("기획만");
+  });
+
   it("앞 기록을 읽지 못해도 앞 내용 없이 시작한다", async () => {
     const x = await twoCubes();
     await x.api.startAi(0, "첫 요청");
