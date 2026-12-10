@@ -50,7 +50,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
 
   useEffect(() => {
     if (!overlay) return;
-    const close = (e: KeyboardEvent) => e.key === "Escape" && setOverlay(false);
+    const close = (e: KeyboardEvent) => e.key === "Escape" && !e.defaultPrevented && setOverlay(false);
     document.addEventListener("keydown", close);
     return () => document.removeEventListener("keydown", close);
   }, [overlay]);

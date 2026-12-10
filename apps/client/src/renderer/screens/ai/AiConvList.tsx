@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { AiConversationItem, CubeSpaceApi } from "@cubespace/protocol";
 import { groupConversations, listStamp } from "../../model/conversation";
 import { errText } from "../../model/errText";
@@ -126,6 +126,33 @@ export function AiConvList({
     };
   }, [menu]);
 
+  // 삭제 확인이 떠 있으면 Esc는 확인만 닫는다(멈추기 · 겹침 서랍까지 넘기지 않는다)
+  useEffect(() => {
+    if (confirm === null) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setConfirm(null);
+    };
+    document.addEventListener("keydown", key, true);
+    return () => document.removeEventListener("keydown", key, true);
+  }, [confirm]);
+
+  // 목록 안에 초점이 있을 때의 Esc는 목록이 받는다: 검색어가 있으면 지우고, 없으면 초점을 뺀다.
+  // 겹친 서랍이면 검색어 지우기 말고는 서랍 닫기(AiScreen)에 넘긴다
+  const onKey = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key !== "Escape" || e.defaultPrevented || e.nativeEvent.isComposing) return;
+    if (e.target instanceof HTMLInputElement && e.target.type === "search" && typed) {
+      e.preventDefault();
+      setTyped("");
+      return;
+    }
+    if (overlay) return;
+    e.preventDefault();
+    if (e.target instanceof HTMLElement) e.target.blur();
+  };
+
   const remove = (id: string) =>
     api.deleteAiConversation(id).then(
       () => {
@@ -140,7 +167,7 @@ export function AiConvList({
 
   const groups = groupConversations(items ?? []);
   return (
-    <nav className="drw" aria-label="대화 목록" data-overlay={overlay ? "true" : undefined}>
+    <nav className="drw" aria-label="대화 목록" data-overlay={overlay ? "true" : undefined} onKeyDown={onKey}>
       <div className="drwHead">
         <h2>대화</h2>
         <button

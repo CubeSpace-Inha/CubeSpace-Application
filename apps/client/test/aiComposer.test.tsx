@@ -206,6 +206,34 @@ it("Esc는 열린 대화 서랍부터 닫고 멈추지 않는다", async () => {
   expect(spies.stopAi).toHaveBeenCalledOnce();
 });
 
+it("대화 검색칸의 Esc는 검색어를 지우고 초점을 빼며 멈추지 않는다", async () => {
+  const { spies } = mount(FIXTURES.aiRun!);
+  await box();
+  const nav = screen.getByRole("navigation", { name: "대화 목록" });
+  const search = within(nav).getByRole("searchbox", { name: "대화 검색" }) as HTMLInputElement;
+  search.focus();
+  fireEvent.change(search, { target: { value: "로그인" } });
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(search.value).toBe("");
+  expect(spies.stopAi).not.toHaveBeenCalled();
+  fireEvent.keyDown(search, { key: "Escape" });
+  expect(document.activeElement).not.toBe(search);
+  expect(spies.stopAi).not.toHaveBeenCalled();
+});
+
+it("삭제 확인이 떠 있으면 Esc는 확인만 닫고 멈추지 않는다", async () => {
+  const { spies } = mount(FIXTURES.aiRun!);
+  await box();
+  const nav = screen.getByRole("navigation", { name: "대화 목록" });
+  const menus = await within(nav).findAllByRole("button", { name: / 메뉴$/ });
+  fireEvent.click(menus.at(-1)!);
+  fireEvent.click(within(nav).getByRole("menuitem", { name: "삭제" }));
+  expect(within(nav).getByText("삭제할까요? 되돌릴 수 없어요")).toBeTruthy();
+  fireEvent.keyDown(document.body, { key: "Escape" });
+  expect(within(nav).queryByText("삭제할까요? 되돌릴 수 없어요")).toBeNull();
+  expect(spies.stopAi).not.toHaveBeenCalled();
+});
+
 it("꺼내기는 대기열 줄의 첨부도 입력칸에 되돌린다", async () => {
   const { api } = mount(FIXTURES.aiRun!);
   const t = await box();
