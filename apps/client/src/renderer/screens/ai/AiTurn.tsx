@@ -1,5 +1,5 @@
 import type { Skill } from "@cubespace/protocol";
-import { processCount, stamp, type Turn } from "../../model/conversation";
+import { duration, processCount, stamp, type Turn } from "../../model/conversation";
 import { AiFlowList } from "./AiFlowList";
 import { Markdown } from "./Markdown";
 
@@ -38,7 +38,9 @@ export function AiTurn({
       ) : (
         n > 0 && (
           <details className="proc">
-            <summary>과정 {n}개</summary>
+            <summary>
+              과정 {n}개{turn.elapsedMs !== undefined && ` · ${duration(turn.elapsedMs)}`}
+            </summary>
             <AiFlowList flow={turn.flow} skills={skills} thinking={false} onLink={onLink} />
           </details>
         )

@@ -100,6 +100,7 @@ export type AiHistoryRecord = AiHistoryItem & {
   flow?: AiFlow[]; // 단계 전환 때 화면에서 접힌 줄까지 쌓은 과정
   files?: AiFileChange[];
   suggestions?: string[];
+  ended?: number; // 처음 일이 끝난(done · halt · fail · 중단) 때. 한 번 정하면 바꾸지 않는다
 };
 export type AiConversationItem = {
   id: string;
@@ -232,6 +233,7 @@ export function createRunArchive(disk?: {
           questions: [],
         };
     record.phase = ai.phase;
+    if (!working(ai.phase) && record.ended === undefined) record.ended = Date.now();
     record.at = ai.at;
     const current = record.stages[ai.at];
     if (current && current.result === undefined && latest?.text) {
@@ -284,6 +286,7 @@ export function createRunArchive(disk?: {
         if (!next.has(id) && working(index.get(id)!.phase)) {
           const record = get(id);
           record.phase = "interrupted";
+          record.ended ??= Date.now();
           save(record);
         }
       active = next;

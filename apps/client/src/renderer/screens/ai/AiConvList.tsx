@@ -107,6 +107,25 @@ export function AiConvList({
     };
   }, [api, query, pages, refresh]);
 
+  // 열린 항목 메뉴는 Esc나 바깥 누름으로 닫는다. Esc는 메뉴가 먼저 받고 겹침 서랍 · 멈추기까지 넘기지 않는다
+  useEffect(() => {
+    if (menu === null) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setMenu(null);
+    };
+    const press = (e: MouseEvent) => {
+      if (!(e.target instanceof Element && e.target.closest(".cvPop, .cvMenu"))) setMenu(null);
+    };
+    document.addEventListener("keydown", key, true); // 캡처: 겹침 서랍의 Esc보다 먼저 받는다
+    document.addEventListener("mousedown", press);
+    return () => {
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("mousedown", press);
+    };
+  }, [menu]);
+
   const remove = (id: string) =>
     api.deleteAiConversation(id).then(
       () => {

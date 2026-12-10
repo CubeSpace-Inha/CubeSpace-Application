@@ -21,6 +21,7 @@ export type Turn = {
   files: AiFileChange[];
   questions: AiQuestion[];
   attachments: string[];
+  elapsedMs?: number; // 끝난 작업만(기록의 ended - started)
   phase: AiHistoryItem["phase"];
   error?: string;
   unsaved?: true;
@@ -67,6 +68,7 @@ function fromRecord(r: AiHistoryRecord): Turn {
     files: r.files ?? [],
     questions: r.questions,
     attachments: r.attachmentNames,
+    ...(r.ended !== undefined && { elapsedMs: Math.max(0, r.ended - r.started) }),
     phase: r.phase,
     ...(r.error && { error: r.error }),
     ...(r.unsaved && { unsaved: true as const }),
@@ -95,6 +97,7 @@ export function turns(conv: AiConversation | null, ai: AiRun | undefined, cube =
     files: ai.files ?? [],
     questions: ai.questions ?? old?.questions ?? [],
     attachments: ai.attachmentNames ?? [],
+    ...(old?.elapsedMs !== undefined && !working(ai.phase) && { elapsedMs: old.elapsedMs }),
     phase: ai.phase,
     ...(ai.error && { error: ai.error }),
     ...(old?.unsaved && { unsaved: true as const }),
@@ -105,6 +108,12 @@ export function turns(conv: AiConversation | null, ai: AiRun | undefined, cube =
 // 과정 접기에 적는 개수: 결과 없는 앞 과정 표시줄은 세지 않는다
 export const processCount = (turn: Turn): number =>
   turn.flow.filter((f) => f.kind !== "prev" || f.result !== undefined).length;
+
+// 걸린 시간: 60초 미만은 "48초", 그 이상은 "2분 14초"
+export function duration(ms: number): string {
+  const s = Math.round(ms / 1000);
+  return s < 60 ? `${s}초` : `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ""}`;
+}
 
 const DAY = 86_400_000;
 const startOfDay = (at: number) => new Date(at).setHours(0, 0, 0, 0);

@@ -34,23 +34,19 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
   useFollowEnd(aim);
   const [folded, setFolded] = useState(() => localStorage.getItem(foldKey(slot)) === "1");
   const [overlay, setOverlay] = useState(false); // 좁은 창에서 겹쳐 연 서랍
-  const [peek, setPeek] = useState<string | null>(null); // 일하는 중에 읽기만 하려고 연 다른 대화
+  const [peekAt, setPeekAt] = useState<{ id: string; run?: string } | null>(null); // 일하는 중에 읽기만 하려고 연 다른 대화
 
   const cube = snapshot?.cubes.find((c) => c.slot === slot);
   const run = cube?.ai;
   const running = run?.phase === "run" || run?.phase === "ask";
   // 큐브가 보는 대화(core가 정한다). 값이 없는 옛 스냅샷은 작업의 대화를 따른다
   const own = cube?.conversation !== undefined ? cube.conversation : run ? (run.conversation ?? run.id ?? null) : null;
+  // 일이 끝나면(또는 다른 작업이 되면) 읽던 대화는 저절로 놓는다: 끝난 작업을 지우지 않고 큐브의 대화로 돌아온다
+  const peek = running && peekAt?.run === run?.id ? peekAt!.id : null;
   const viewed = peek ?? own;
   const readOnly = peek !== null && peek !== own && running;
   const conv = useAiConversation(api, viewed, `${run?.id}:${run?.phase}:${run?.at}:${run?.questions?.length}`);
 
-  // 일이 끝나면 읽던 대화가 이 큐브가 보는 대화가 된다
-  useEffect(() => {
-    if (peek === null || running) return;
-    const clear = () => setPeek(null);
-    void api.openAiConversation(slot, peek).then(clear, clear);
-  }, [api, slot, peek, running]);
   useEffect(() => {
     if (!overlay) return;
     const close = (e: KeyboardEvent) => e.key === "Escape" && setOverlay(false);
@@ -88,8 +84,8 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
 
   const pick = (id: string) => {
     setOverlay(false);
-    if (id === own) return setPeek(null);
-    if (running) return setPeek(id);
+    if (id === own) return setPeekAt(null);
+    if (running) return setPeekAt({ id, run: run?.id });
     void api.openAiConversation(slot, id);
   };
   const fold = (on: boolean) => {
@@ -99,7 +95,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
     setOverlay(false);
   };
   const create = () => {
-    setPeek(null);
+    setPeekAt(null);
     setOverlay(false);
     void api.openAiConversation(slot, null);
   };
@@ -188,7 +184,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                 </div>
                 {readOnly ? (
                   <div className="aiBack">
-                    <button type="button" className="btn pri" onClick={() => setPeek(null)}>
+                    <button type="button" className="btn pri" onClick={() => setPeekAt(null)}>
                       진행 중인 대화로 돌아가기
                     </button>
                   </div>

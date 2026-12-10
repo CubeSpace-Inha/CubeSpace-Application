@@ -65,6 +65,7 @@ function tidy(r: AiHistoryRecord) {
   if (!optionalText(raw.range)) delete r.range;
   if (raw.flow !== undefined && !(Array.isArray(raw.flow) && raw.flow.every(validRow))) delete r.flow;
   if (raw.files !== undefined && !validFiles(raw.files)) delete r.files;
+  if (raw.ended !== undefined && !(typeof raw.ended === "number" && Number.isFinite(raw.ended))) delete r.ended;
   if (raw.suggestions !== undefined && !(Array.isArray(raw.suggestions) && raw.suggestions.every(text)))
     delete r.suggestions;
 }

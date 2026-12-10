@@ -530,4 +530,22 @@ describe("대화", () => {
     archive.suggest("r1", ["테스트 추가", "문서 정리"]);
     expect(archive.get("r1").suggestions).toEqual(["테스트 추가", "문서 정리"]);
   });
+
+  it("끝난 시각은 처음 끝난 때 한 번만 남는다", () => {
+    const { archive } = fake([]);
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(1000);
+      archive.observe(snap(cube(run("r1", { phase: "run" }))));
+      expect(archive.get("r1").ended).toBeUndefined();
+      vi.setSystemTime(5000);
+      archive.observe(snap(cube(run("r1", { phase: "done" }))));
+      expect(archive.get("r1")).toMatchObject({ started: 1000, ended: 5000 });
+      vi.setSystemTime(9000);
+      archive.observe(snap(cube(run("r1", { phase: "fail" }))));
+      expect(archive.get("r1").ended).toBe(5000);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
