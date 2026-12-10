@@ -1,7 +1,7 @@
 import { BrowserWindow, screen, type BrowserWindowConstructorOptions } from "electron";
 import { join } from "node:path";
 import type { Snapshot } from "@cubespace/protocol";
-import { workArea } from "./aiWindows";
+import { workArea } from "./workArea";
 
 // 큐브를 돌릴 때 뜨는 고르기 목록 창. 지금 가리키는 창의 한가운데에 뜨고(자리를 모르면 주 화면 가운데),
 // 초점을 가져가지 않고 입력도 받지 않는다.
@@ -86,7 +86,11 @@ export function createPickerWindow(load: (w: BrowserWindow) => void): { update(s
       const w = ensure();
       // 지금 가리키는 창의 한가운데로. 자리 없는 줄(최소화 · 묶지 않음)이면 열려 있던 자리에 그대로 둔다
       const item = s.picker?.kind === "window" ? s.picker.items[s.picker.index] : undefined;
-      const bounds = item?.rect ? pickerBounds(item.rect, workArea(s)) : !s.picker || !open ? centerBounds() : null;
+      const bounds = item?.rect
+        ? pickerBounds(item.rect, workArea(s.monitor.work))
+        : !s.picker || !open
+          ? centerBounds()
+          : null;
       open = !!s.picker;
       if (bounds && JSON.stringify(bounds) !== placed) {
         placed = JSON.stringify(bounds);
