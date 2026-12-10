@@ -281,6 +281,38 @@ it("새 앱은 서버에서 문장형 사용자 지정 단계를 받고 예전 �
   expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(502);
 });
 
+describe("POST /reviews?v=2", () => {
+  const draft = {
+    name: "편집",
+    purpose: PURPOSE,
+    frame: "dev",
+    priorities: [],
+    stages: [{ key: "a", title: "조사", tasks: ["조사"], skills: [], access: "read" }],
+  };
+  const items = {
+    errors: [{ text: "조사 단계가 비어 있다", kind: "apply", question: "" }],
+    suggestions: [{ text: "검증 단계 추가", kind: "ask", question: "어떤 기준으로 검증할까요?" }],
+  };
+  it("?v=2면 review-v2 항목 객체를 돌려준다", async () => {
+    const s = setup({ value: items });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/reviews?v=2", { body: { draft, skills: [] }, key });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ promptVersion: "review-v2", ...items });
+  });
+  it("?v=2에서 글자 배열 답은 버린다", async () => {
+    const s = setup({ value: { errors: [], suggestions: ["글자"] } });
+    const key = await withKey(s);
+    expect((await call(s.handler, "POST", "/reviews?v=2", { body: { draft, skills: [] }, key })).status).toBe(502);
+  });
+  it("?v=2가 없으면 지금처럼 review-v1 글자 배열을 쓴다", async () => {
+    const s = setup({ value: { errors: [], suggestions: ["글자"] } });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/reviews", { body: { draft, skills: [] }, key });
+    expect(res.body).toEqual({ promptVersion: "review-v1", errors: [], suggestions: ["글자"] });
+  });
+});
+
 describe.each(["revisions", "reviews"])("POST /%s", (route) => {
   const draft = {
     name: "편집",
