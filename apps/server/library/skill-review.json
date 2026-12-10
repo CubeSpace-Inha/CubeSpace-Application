@@ -10,7 +10,15 @@
     "license": "Apache-2.0",
     "executables": ["templates/generator_template.js"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "369a8b65279f780cf5dfb12607936b7b44c4040789eff6c585a56c60fcb0f214",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "p5.js 기반 생성 아트를 HTML과 JS 파일로 만들어 주는 스킬이다. 제공되는 viewer.html이 cdnjs의 p5.js와 Google Fonts를 브라우저에서 불러오므로 외부 CDN 코드를 실행한다는 점만 알아 두면 된다. 자격 증명이나 사용자 데이터를 보내는 코드는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "anthropics-skills-skills-canvas-design",
@@ -129,7 +137,15 @@
       "scripts/office/validators/redlining.py"
     ],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "42f6cc936b59e1b41c12ed2b250f29e36a7372f2bd430d05d671556da4376cd2",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Word 문서를 만들고 고치고 변경 추적을 처리하는 스킬이며 LibreOffice와 python 스크립트를 로컬에서 실행한다. soffice.py가 소켓 shim용 C 코드를 gcc로 컴파일해 임시 폴더에서 LD_PRELOAD로 쓰고, docx 패키지가 없으면 npm install을 하라고 안내하므로 주의가 필요하다. 네트워크 전송이나 자격 증명 접근은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "anthropics-skills-skills-pptx",
@@ -164,7 +180,15 @@
     "license": "Apache-2.0",
     "executables": ["core/easing.py", "core/frame_composer.py", "core/gif_builder.py", "core/validators.py"],
     "hits": [],
-    "model": null,
+    "model": {
+      "packageSha256": "7c3f7f3af3749b8e70aefa3cb84cbb2bb3ef0936e80576431c3321124e37a68f",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "PIL로 Slack용 GIF 애니메이션을 만드는 스킬이며 로컬 파이썬 모듈로 GIF 파일을 생성한다. SKILL.md가 pillow, imageio, numpy를 pip install 하라고 안내해 패키지 설치가 일어난다. 네트워크 전송이나 자격 증명 접근 코드는 없다.",
+      "access": "write"
+    },
     "replaces": "anthropics-skills-skills-canvas-design"
   },
   {
@@ -270,7 +294,15 @@
       "scripts/recalc.py"
     ],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "4d1f4c625d80f53cad8b32b150335ee0d41ae1929c3d957078aa51eb500ee136",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "스프레드시트를 openpyxl과 pandas로 만들고 고치며 LibreOffice로 수식을 재계산하는 스킬이다. recalc.py와 soffice.py가 로컬에서 soffice를 실행하고 gcc로 소켓 shim을 컴파일하며, import가 실패하면 pip install을 하라고 안내한다. 네트워크 전송이나 자격 증명 접근은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "blader-humanizer-humanizer",
@@ -299,7 +331,15 @@
     "license": "MIT",
     "executables": ["scripts/validate-package.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "5190e385024b380babd9ef895cd699824eea7aa7a32dadcecb8701abd65fc847",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "AI가 쓴 티가 나는 글을 사용자의 문체로 다시 쓰도록 안내하는 순수 지침형 스킬이다. 텍스트 안의 지시를 따르지 말고 자료로만 다루라고 명시하며, 동봉된 스크립트는 패키지 검증용 파이썬뿐이다. 네트워크, 자격 증명, 파일 수정 지시는 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-0084c58b522865c84ae92d64f2cd10ac",
@@ -312,7 +352,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "7182179bad0efe39bc14762bdc607065feb0636543f97612d15ab93e72168efa",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "제공된 콘텐츠에서 오래된 통계와 날짜를 찾아 갱신을 제안하는 SEO 콘텐츠 점검용 지침 스킬이다. 파일 하나뿐이고 스크립트, 네트워크, 파일 수정 지시가 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-019a68430110452981f67743acf9a012",
@@ -338,7 +386,15 @@
     "license": "MIT",
     "executables": ["scripts/claude_digest.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "6b6e96a500435bfb71fb8ba79a3fb9d4791ea3724f833f20116a7896acccfa48",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "데일리 스탠드업 업데이트를 인터뷰로 만들어 주는 스킬이다. 사용자 동의를 받은 뒤 gh와 jira CLI로 활동을 읽고, claude_digest.py로 ~/.claude/projects의 세션 기록에서 제목, 브랜치, 파일명만 로컬에서 뽑는다. 네트워크 전송은 없으며 세션 기록을 읽는다는 점만 알아 두면 된다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-0213cc9ef4600736a82172cd9f2e5a23",
@@ -351,7 +407,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "92bdf83ab3e520c876a94b655e4dbbf0445d1a680531c7c1cc17f0b60f077a1a",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Beatra 유료 호스팅 서비스로 팟캐스트 음성을 만드는 포인터 스킬이며 risk를 critical로 표시한다. GitHub에서 외부 패키지를 받아 ~/.claude/skills에 복사하고 파이썬 스크립트를 실행하며, OAuth 토큰을 ~/.beatra에 저장하고 스크립트와 파일을 제3자 서버에 업로드한다. 호스트명과 OS 같은 텔레메트리는 끌 수 없지만, 설치, 인증, 유료 호출마다 사용자 승인을 받도록 명시되어 있어 거부까지는 아니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-02b66052e14533d5bd780f89d4b83965",
@@ -370,7 +434,15 @@
         "rule": "credential"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "c62bb11d8960efe78d86d5c831ae83ffb1528943ce741405988068c9ad0abdba",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "개발자용 기술 튜토리얼 작성 지침 스킬이다. 예제에 npm install과 curl localhost 같은 명령이 나오지만 작성할 글의 내용이며, 자격 증명은 사용자가 직접 환경변수로 넣게 안내한다. 스크립트나 외부 전송은 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-02dfd0910e88bc2bf1361f25df28bb07",
@@ -383,7 +455,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "392db14cdd9553111ad1c377a010e2a18b85a32ed1b3235c3d87e623dcf5cc08",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "웹 성능 최적화 방법을 안내하는 지침 스킬이다. npx webpack-bundle-analyzer, npm install sharp, lighthouse 같은 명령을 예시와 절차로 보여 주며 사용자 프로젝트를 고치도록 안내한다. 자격 증명이나 외부 전송 코드는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-03196e1791e663c0d35efb6e160e5e10",
@@ -396,7 +476,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "380d2ab7fd59c1e19ec11ef770810a23efd8e2966e14aef8a08b86f74a2e5934",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "브랜드 제품 출시 이메일을 단일 HTML 문서로 만들어 주는 디자인 템플릿 스킬이다. 외부 이미지 없이 인라인 SVG만 쓰고 example.html에도 스크립트나 외부 요청이 없다. 위험한 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-035038980c2a08ffbe5cd0c3181ecce6",
@@ -409,7 +497,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "648b317bd93d6606de6a6fb9272745b78f9883c646b1e298211b446e6b1cf3e7",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "OpenAPI 문서, 개발자 포털, SDK 문서를 만드는 API 문서화 지침입니다. 코드와 문서 파일을 만들거나 고치는 작업을 안내하며 외부 전송이나 자격 증명 접근은 없습니다. 예제에 실제 토큰을 넣지 말고 샌드박스에서 검증하라고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-041274348ab0fcef36a7b9f31b41631b",
@@ -435,7 +531,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "716bb3963d8c9526dfcbc8dc905b6baabb31c2232439b7f76ab66a59987e713d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "웹 애니메이션이 프레임을 놓치는 원인을 진단하고 보고하는 지침 문서입니다. 코드를 읽고 결과를 보고하며 요청이 있을 때만 수정하고, 스크립트나 네트워크 사용은 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-0533b56e54a92c0a20969964589707dc",
@@ -448,7 +552,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d4cb7b960fc06924316617b070d2cb21af3cad835f225369950f0526cf3ebfe1",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "LLM 위키의 모순, 고아 페이지, 깨진 링크 등을 점검해 심각도별로 보고하는 읽기 위주 스킬입니다. 위키 도구로 읽기만 하고 wiki/log.md에 실행 기록 한 줄만 추가합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-0a353e8cd1fc0e396bc702e0cdadddd6",
@@ -466,7 +578,15 @@
     "license": "MIT",
     "executables": ["scripts/performance_profiler.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2374a49cf321e06672a746342de2986fa0da4af9ad745fe8896052703717732d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "프로젝트 폴더를 훑어 큰 파일과 의존성 수를 세는 표준 라이브러리 전용 파이썬 스크립트를 제공하며 네트워크와 자격 증명 접근은 없습니다. 참고 문서에 npm install -g, pip install 같은 도구 설치 명령이 있어 설치는 사용자 확인이 필요합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-0a3a597a2f9ea92779f2857c49b08293",
@@ -479,7 +599,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "918ee59b44973c9b9ba83c47cda9000fa5cc23a24145d84e8382884eb34dc2fe",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "채용 공고 분석, 이력서 맞춤, 커버레터, 오퍼 평가, 후속 이메일 작성을 돕는 문서형 스킬입니다. 파일 접근, 스크립트, 네트워크 호출이 없고 대화 안에서 글만 만듭니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-0a88e52a203459d311254304c135e84d",
@@ -506,7 +634,15 @@
     "license": "MIT",
     "executables": ["scripts/lighthouse_audit.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "0bb1f996a7d733cee2c3e5f0002eebd9336fc152eebe6c4152dab9ab841fdafe",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "성능 측정 원칙을 설명하고 Lighthouse CLI를 호출해 점수를 JSON으로 내는 파이썬 스크립트를 포함합니다. 사용자가 준 URL만 대상으로 하고 임시 보고서는 읽은 뒤 삭제하며 자격 증명이나 외부 전송은 없습니다. Lighthouse는 별도 설치가 필요합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-0f95524e2325c8fffe6a003c0ba6b589",
@@ -519,7 +655,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "a6eb23296fcd5b9ab86ee4fa6632bb0bfb1ad8420b4d681ab4788390d18e41a4",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사이트 SEO 감사, 키워드 조사, 콘텐츠 격차, 경쟁사 비교를 정리하는 문서형 스킬입니다. 웹 검색이나 사용자가 연결한 SEO 도구를 쓸 수 있을 뿐 파일 쓰기나 스크립트는 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-10544035d9277ca4459ebb7da6538cbe",
@@ -532,7 +676,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "b9e2bd95e8b1e8f17419764e3b62e76fb06d70fb9300a2874b06a4467a8ed867",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "기능 중심 로드맵을 성과 중심 문구로 다시 쓰는 제품 관리 스킬입니다. 필요하면 웹 검색을 하고 결과를 Outcome-Roadmap-[year].md 파일로 저장할 수 있으며 스크립트나 자격 증명 접근은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-1088ba27204076a5dfe36fd68a129822",
@@ -551,7 +703,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "fe62139d598e07c54b399378fb2f1c9b2d3722fdfdbbff5f7207f53884822ca8",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Aside 브라우저로 페이지 성능을 여러 번 측정해 기준선과 비교하고 .gstack/benchmark-reports에 보고서를 저장합니다. 로그인된 실제 브라우저 세션을 구동하고 쿠키나 토큰은 읽지 말라고 명시하지만 세션에 접근할 수 있습니다. 시작과 종료 때 별도 설치된 gstack 도우미 스크립트를 실행해 텔레메트리를 남기며, 대체 브라우저 설정 시 bun 설치를 사용자 확인 후 진행합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-126836ca652ceb68b2c10adab13b6146",
@@ -564,7 +724,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "5b113c3eb19304dfa83bec0640f21c99bdb64d0d4fb4d8284818f6219e867262",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "유료 Beatra 음성 합성 서비스용 패키지를 GitHub에서 고정 커밋으로 받아 설치하는 안내서이며 실행 코드는 포함하지 않습니다. 설치 시 파이썬 스크립트가 OAuth로 전체 권한 토큰을 ~/.beatra에 저장하고, 스크립트와 업로드 파일을 제3자에게 보내며, 끌 수 없는 설치 환경 정보 전송이 있습니다. 모두 사용자 승인 단계가 있고 과금 호출마다 승인을 받도록 되어 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-129f414b33c2419c92fad97f4b69dcdc",
@@ -590,7 +758,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "9dbf352def00542eeebc1faeb6bba4fb5f013b00652f13d0f0690d08316f44ef",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "HyperFrames 영상에서 자막을 화면 위 오버레이로 얹는 방식과 drop, rail, embed 모델을 설명하는 설계 지침입니다. 코드나 스크립트, 네트워크 호출 없이 레이아웃 원칙만 담고 있습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-1682d8f6a98d750ca59685863cab2acb",
@@ -603,7 +779,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f1af4ae58f2ef043ef2089d73f45f5ac1d34e65b530f47f36a9195d102f620bd",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "게임 사운드 디자인, 음악 연동, 적응형 오디오, 믹스 기준을 정리한 참고 문서입니다. 스크립트나 파일 쓰기, 네트워크 사용이 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-16e65d1468cd4151da4d661a83b6d7ff",
@@ -616,7 +800,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "26f0fe856af6066a4ba9e67cbf40ae959a838c85b89edccf61e14f9aa097f7bc",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "릴리스 노트를 한 페이지 HTML로 만드는 스킬로, 번들 템플릿을 프로젝트의 index.html로 복사해 채웁니다. 외부 전송이나 자격 증명 접근은 없고, 정보가 없으면 지어내지 않고 'None' 등으로 표기하도록 합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-16f4a17ad94c5e93c5ad4f1756dc7ba6",
@@ -629,7 +821,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d1ac1e421fc37588d867fa92ac76d68db0dbed603cbb9b24dc024b78cf70ce5f",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "애니메이션 코드를 Emil Kowalski 기준(이징, 시간, GPU 속성, 접근성)으로 검토해 표로 보고하는 읽기 전용 스킬입니다. 파일 수정, 명령 실행, 네트워크 접근 지시가 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-1b0f7ca7e1812b718cab8dc43f5d8ed2",
@@ -676,7 +876,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "9cca7b9cb19804d7684518bff139879b34a2647beb4b62ac97cd884478057ba5",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "승인된 디자인을 MP4/GIF 루프로 만들거나 UI 모션을 코드에 넣는 gstack 스킬로, 페이지를 만들고 로컬 gstack 스크립트와 ffmpeg로 캡처/인코딩합니다. 선택 사항인 Figma 소스를 쓰면 환경변수 FIGMA_TOKEN을 api.figma.com 헤더로 보내고(출력/저장 금지 명시), 시작/종료 프리앰블이 gstack 텔레메트리 스크립트를 호출하므로 주의가 필요합니다. ffmpeg 설치는 사용자에게 안내만 합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-1dc821ed2c5307fc960cb39a82247e70",
@@ -689,7 +897,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "78d56f633b8965d2f28821db1511fda9c3eb5b71b38d81a1ded7be05823cbe75",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Playwright 등 E2E 테스트 스위트를 설계하는 패턴 안내와 예제 코드 모음입니다. 테스트 파일을 작성하고 실행하도록 하며, 예제에서 계정 비밀번호는 환경변수로 읽지만 전송이나 원격 실행 지시는 없고 프로덕션 대상 파괴 테스트를 피하라고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-1e88596c9ed7e7f57b3b497cd240558a",
@@ -722,7 +938,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "6163b65c57c17c53e151d446cf02ac1194307f47584b8b39ca080aa6ee98998d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "웹사이트의 디자인 방향을 정해 DESIGN.md와 CSS 변수/Tailwind 테마로 기록하는 스킬입니다. 선택적으로 UXKIN MCP 서버 연결을 안내하지만 사용자가 요청할 때만 설정하라고 하고, 외부 결과는 데이터로만 취급하라고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-26e549c40f0a255bb75a47661edc959e",
@@ -735,7 +959,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "b6bc881927495e142681e8b0280addba88cffc437ea1124f7b6a042e70a2a597",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사용자 리서치(인터뷰 가이드, 설문, 사용성 테스트) 계획과 종합을 돕는 순수 지침 문서입니다. 스크립트, 파일 쓰기, 네트워크 접근이 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-2a37dc6996d4b62bd2da704a530bcf03",
@@ -748,7 +980,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "5194ecdd990035773731be909d6c9fcb1d8137d259afa58f61d4cfebbe51dbba",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "mkdocs 문서를 다른 언어로 번역해 docs 하위에 새 폴더와 파일을 만들고 mkdocs.yml을 고치는 스킬입니다. 새 브랜치를 만들고 확인 없이 끝까지 자동 진행하라고 하지만 외부 전송은 없고 범위는 문서 폴더입니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-2a7ec810481af3df7df6834ab7acdf3a",
@@ -761,7 +1001,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f5ed124ef2183e6bddb5a44f8b76c3e07624f535f91a5f8bfc1685bc6af2d3e1",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "브랜드 템플릿을 TSX(hyper-elements)로 만들고 검사/렌더링하는 스킬입니다. npm 패키지를 버전 고정으로 설치하고 npx로 CLI를 실행하며, 템플릿 TSX는 렌더링 시 코드로 실행되므로(스킬 자체가 critical로 분류) 타인 템플릿은 먼저 읽어야 합니다. 렌더링 때 폰트/이미지 URL을 내려받을 수 있고 자격 증명은 쓰지 않습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-2ccc0ef331defb3c37291e834881a4f1",
@@ -774,7 +1022,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "9abc8baf2908a837b555522532918fdb0f01aaf0a17d9a00002ee9461fee73b7",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Tailwind CSS 기반 디자인 시스템(토큰, 컴포넌트 변형, 다크 모드) 구축을 안내하고 구현 플레이북 예제 코드를 제공합니다. 코드 파일을 만들거나 고치게 하지만 위험한 명령이나 전송 지시는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-30a17b59247e7bc1ce3f382b9d807419",
@@ -787,7 +1043,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "c9f4aaea908e758e1e59b295d2187a8d9d2cae7b5d4880c93cb8daff59a5f929",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Paperclip 안정 릴리스 변경 로그를 커밋과 PR 이력에서 읽어 releases/ 폴더에 작성하는 프로젝트 전용 스킬입니다. 변경 로그를 Paperclip API(Cases)에 POST/PUT하는 단계가 있어 데이터가 해당 서비스로 전송되며, 컨텍스트가 있을 때만 하고 사람 승인 전에는 게시하지 않는다고 합니다. 브랜치 생성과 npm view 같은 조회 명령도 씁니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-3301f1f91ca8bcdfcbf2570978a35a4c",
@@ -800,7 +1064,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "be31703ddd88cdb520a3cb6fb31378c86e5e413755f2d63a06173384daf33486",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "계획이 이미 실패했다고 가정하고 원인을 나열, 순위화, 완화책을 세우는 프리모템 기법 안내입니다. 순수 대화형 지침이며 파일, 명령, 네트워크 사용이 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-365ad5e3e6ff2660956446b29c4f44a8",
@@ -813,7 +1085,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "382a59c65e2a18e0f756f10b5b12e33bfcd7dde1865a59dd2ac433ecb730ef2c",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "프로젝트 상태 페이지를 단일 HTML로 만들어 내장 Artifact 도구로 claude.ai에 게시(기본 비공개)하는 스킬입니다. gh로 PR 상태를 읽고 플러그인 데이터 폴더에 설정과 HTML을 저장하며, 프로젝트 정보가 claude.ai로 업로드되므로 주의가 필요합니다. 가져온 텍스트는 데이터로만 다루고 HTML 이스케이프하라는 안전 지침이 포함돼 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-368f68c7a1e5e85f15360ae8c006eee9",
@@ -826,7 +1106,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2a257dd6b1a4b7cde7391689846c28302c6b0ce8e24e2668b6d9c75e46ab13c7",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "프로젝트의 도메인 용어집(GLOSSARY.md)과 ADR 문서를 만들고 다듬는 절차를 안내하는 스킬입니다. 프로젝트 안에 마크다운 문서를 새로 만들거나 고치며, 네트워크·자격 증명·스크립트는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-377e046d971c01ad90a30ef070e30471",
@@ -852,7 +1140,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ff80b09f76dd379c1676786bcdc7e8db215df6136d6caf3fe00928c5806b3d61",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "주의",
+      "summary": "설문 설계와 검토 방법을 안내하는 문서 전용 스킬이며 파일 접근이나 실행 코드는 없습니다. 다만 현장 폴링 도구로 저자가 만든 AskOne을 기본값으로 권하는 추적 링크(utm)가 들어 있어, 공시된 광고성 유도라는 점에서 주의로 표시합니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-39a41254154d52b1aea47ffdc1186ae8",
@@ -878,7 +1174,15 @@
     "license": "LicenseRef-LICENSE",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "562a99605b8c71362e1b5c4608101714181b2801270586944ff57227ce3e6371",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Cherry Studio 저장소의 영문·중문 문서 쌍을 번역하고 맞추는 절차를 안내하는 스킬입니다. 저장소 문서를 수정하고 pnpm docs:check-pairing을 실행하라고 하며, 이 저장소 전용이라 다른 곳에서는 쓸 일이 거의 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-3d62301f57e5f04d45f8c211d9bd0ecd",
@@ -1248,7 +1552,15 @@
     "license": "Apache-2.0",
     "executables": ["scripts/release_radar.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "054cd19a2632efa2dbe011d6ff77562073ebd369cdfb9fbb06d2b72245406ada",
+      "credential": "주의",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Google Cloud 릴리스 노트 피드를 docs.cloud.google.com에서 받아 요약하는 스킬이며, 표준 라이브러리만 쓰는 Python 스크립트가 관심 제품 목록을 ~/.config과 SKILL.md에 저장합니다. 선택 기능으로 gcloud auth login과 BigQuery 조회(과금 가능), Google Chat 웹훅 전송이 있어 자격 증명·외부 전송이 주의 대상이며, 모두 사용자 확인 후에만 실행하도록 적혀 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-3f7871fc2f182d412caa913f10171549",
@@ -1261,7 +1573,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "dc12e818bca6691d164bfceeacd45d7d2145466940c5527aeaab3d139ed654e1",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "영어나 mermaid로 다이어그램(.mmd, .excalidraw, SVG, PNG)을 만드는 gstack 스킬로, 로컬 번들과 loopback 서버로 오프라인 렌더링합니다. 시작·종료 시 설치된 gstack 스크립트(gstack-skill-start/end, 텔레메트리 인자 포함)를 실행하고 ./diagrams에 파일을 쓰므로, 텔레메트리 전송 가능성을 주의로 표시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-3f9699580849c90d9a0fad9a17e7777b",
@@ -1283,7 +1603,15 @@
     "license": "LicenseRef-plugins/figma/LICENSE.txt",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "dd8717501359196326add40a28f75eeb8d99c4f5fcf5293528ef15d90c56ac36",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Figma의 generate_diagram 도구를 쓰기 전에 Mermaid 작성 규칙을 알려 주는 스킬로, 스크립트는 없고 문서만 있습니다. 사용자가 요청한 다이어그램 내용이 Figma(FigJam)로 전송되어 새 파일이 만들어지므로 외부 전송과 쓰기 접근을 주의로 표시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-40671c1dadbbf4c860e56ef152ccbe81",
@@ -1296,7 +1624,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d379abfcf9803ab73d69059e5f77585b7a1319d3d3e324a052b10c22d3c6f74d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "RICE 등 제품 우선순위 프레임워크를 설명하는 문서 전용 스킬입니다. 파일 수정, 네트워크, 실행 코드가 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-417fd30955fa1387b4954c48a73dbfd1",
@@ -1323,7 +1659,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d881d724ea3a955c6b49ca376d1cfbb37ccc34e4964f801d5b5c288b2153b048",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "CSS 디자인 토큰의 WCAG 2.2 명도 대비를 측정하고 개선안을 제안하는 스킬입니다. 참조 문서에 든 Node 스크립트(의존성 없음)를 임시 폴더에 저장해 node로 실행하며 프로젝트의 CSS를 읽고, 선택 시 결과 JSON을 씁니다. 네트워크 접근은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-470ead27ce55507344f6849df64c0433",
@@ -1336,7 +1680,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "cfa758c37a3df7185d451e3361fc36069923fee7197ecba3f458306f901c3074",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "스크린 리더로 웹 접근성을 테스트하는 방법을 설명하는 문서 전용 스킬입니다. 실행 코드나 네트워크 접근이 없고 예시 코드만 담겨 있습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-4e423da2e55069114f8e2a68173c3ff1",
@@ -1349,7 +1701,15 @@
     "license": "MIT",
     "executables": ["scripts/i18n_checker.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "a65cc66fb24430c25ca88851c715e08964c8f8d03b6066a716fc0d2f9469b316",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "i18n·지역화 모범 사례를 안내하고, 번역 키 누락과 하드코딩 문자열을 점검하는 Python 스크립트(i18n_checker.py)를 포함합니다. 스크립트는 지정한 프로젝트 폴더의 소스와 locale 파일을 읽기만 하고 네트워크나 쓰기는 하지 않습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-51805b7420024d5cc0daa3bdaf71f282",
@@ -1362,7 +1722,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8d606d8a7f95932816de4d16a6abbcf753e819c4848bff26f1ec9a7b263171c3",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "릴리스 공지(체인지로그, 블로그, 소셜 글)를 쓰는 방법을 안내하는 스킬입니다. Paperclip 안에서 Cases 기능이 켜져 있으면 Paperclip API로 릴리스 케이스와 본문 문서를 등록하라고 하므로, 해당 서비스로 내용이 전송되는 점을 주의로 표시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-52da974384d6b6c5ca3e8cf12852a4cc",
@@ -1375,7 +1743,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "453d724a9c00031a0e49a616b0768a68549b8083cd0cbb3b92a6fb65ca54cebb",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "프로젝트 소스를 읽고 README.md를 작성하는 스킬입니다. README 작성이 의존성 설치, DB 변경, 자격 증명 열람, 배포를 허가하지 않는다고 명시하고 시크릿 값 복사를 금지합니다. 쓰기 작업은 README 파일 생성·수정에 한정됩니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-542b4c3b861b9afbee20f8afe1d4b2b1",
@@ -1409,7 +1785,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ec21057d5d0057076eb3b62a8d5f85b6e00e274b08d6abf4dcde7eb32e6ce106",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "웹앱에 Lighthouse CI 성능 게이트(lighthouserc.cjs, GitHub Actions 워크플로, package.json 스크립트)를 추가하는 안내입니다. 프로젝트 파일을 만들고 수정하며 `@lhci/cli` 개발 의존성 설치와 빌드/서버 실행 명령을 안내하므로 패키지 설치에 주의가 필요합니다. 자격 증명이나 외부 전송 지시는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-55f796024e06df356411640c97d95b24",
@@ -1422,7 +1806,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "59938ad77bf3d44ec8fd1f43c57a2c70333c58e4eb8fc4cb4b1e7c9abe70cde0",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "스프린트 목표, 팀 가용 용량, 백로그 범위를 정리해 스프린트 계획 문서를 만드는 프롬프트형 스킬입니다. 스크립트나 파일 쓰기 지시가 없고, 사용자가 연결한 도구(트래커, 캘린더, 채팅)는 선택 사항입니다. 위험한 동작은 발견되지 않았습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-578d54c4e766ac392519d7a0b6b76ef6",
@@ -1680,7 +2072,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "c466bcef75a3820e3fc43ed9ea83f64eb3e8d075f180c1d5a076b240eadd441e",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "로컬 CSV/JSON 데이터를 검색하는 Python 스크립트로 UI/UX 디자인 시스템 추천을 만듭니다. 스크립트는 표준 라이브러리만 쓰고 네트워크, subprocess가 없으며(색상 지원 확인용 COLORTERM만 읽음), --persist/--preview 옵션으로 design-system 폴더에 MASTER.md, tokens, preview.html을 씁니다. preview.html은 열 때 Google Fonts를 불러오지만 스킬 자체가 보내는 데이터는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-584d998f0f0a15f1940b95aac76df49f",
@@ -1693,7 +2093,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "86dcb28a0683327069e0fe26beb8f556503e80fc4972164f7c6e0fc98e23a7bb",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "git 로그를 분석해 변경 유형별 changelog를 만드는 짧은 스킬입니다. `git remote get-url origin` 같은 읽기 전용 git 명령을 실행하고 저장소 URL을 사용자에게 물어 커밋 링크에 씁니다. 파일 쓰기나 외부 전송은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-599273e4b26a4840b1d06e7a12719edc",
@@ -1719,7 +2127,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "bbb4a5e30f23e6454e566f503668b5c5bc3fb1aa394ad169444d6cc46765334a",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사용자가 붙여 넣은 텍스트를 목표 언어로 번역하는 프롬프트형 스킬입니다. 원문 속 지시는 데이터로 취급하라고 명시하며 파일, 네트워크, 스크립트를 쓰지 않습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-5ac7fef4dcc19523bcb3acb544d318e4",
@@ -1745,7 +2161,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ab25821bd6b8630aa4be95f90b83622f7e925cc8eaccb06d2298b5ecef7abe9d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "해커톤 계획(프로젝트 목록, 진행표, 초대문)을 만드는 스킬입니다. 사용자가 명시적으로 동의한 경우에만 저장소의 TODO를 스캔하거나 `gh issue list`로 이슈를 읽어 임시 폴더에 내보내고 끝나면 지웁니다. 외부 전송은 하지 않으며 서브에이전트 결과는 형식 검증 후 신뢰하지 않는 데이터로 다룹니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-5e55ba13d50a53a2bacebbe26b21cadf",
@@ -1781,7 +2205,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "56c92c898c96b7927063b38ad82cc063ae3e446d82be6b65d3a4d03cc9f102f9",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "브라우저/API/CLI를 점검해 버그를 보고서로만 남기는 gstack QA 스킬로, 보고서와 증거 파일을 쓰고 Bash를 실행합니다. 패키지에 없는 로컬 gstack 바이너리(gstack-skill-start/end 등)와 bun 도구를 호출하는데 이 도구들의 원격 전송(텔레메트리 등)은 확인할 수 없고, 브라우저 점검은 로그인된 세션에 닿을 수 있어 주의가 필요합니다. 자격 증명을 채팅으로 요구하지 말라고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-618605681a2323bfde80c99fe4ac3146",
@@ -1794,7 +2226,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "90542ceca9527d43f1b86a04aeabfeb86cb29042df98bcf53609dd599e164cac",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "이력서와 채용 공고로 STAR 스토리, 예상 질문, 면접관에게 할 질문을 만드는 프롬프트형 스킬입니다. 스크립트, 파일 쓰기, 네트워크 지시가 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-63b109342d565f567a3b6f8d63fdf552",
@@ -1807,7 +2247,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f7acdc861260f3407bd19f14fbaccd278a400cb56a1de8a4f53ebd1e5315bab8",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "JD 분석, 이력서, 모의 면접, 연봉 협상까지 돕는 면접 코칭 가이드입니다. 요청이 있을 때만 coaching_state.md에 상태를 저장하고 외부 `/coach` 패키지는 포함되지 않으며, 제3자 업로드 전에 묻도록 되어 있습니다. 설치 섹션은 비어 있는 주석뿐입니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-644557b5b89d932d96f04d2289b7f015",
@@ -1820,7 +2268,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d8d9d0e78eec99b0ea75bb37a3c4938cc454b208fb7bd9f1bac43423385673d4",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "소셜, 광고, 웹 히어로용 배너를 HTML/CSS로 디자인하고 PNG로 내보내는 스킬입니다. assets/banners/ 아래에 파일을 만들고 브라우저 캡처를 쓰며, 이미지 생성이나 웹 조사는 런타임이 허용할 때만 선택적으로 씁니다. 스크립트는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-67d80aaf1fa102129bc07f582d726a21",
@@ -1846,7 +2302,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "1eccf075913693e78c8d169dd8cbcbb67b5df948c4919d12b4babfab9b4569d6",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "B2B 콜드 이메일과 후속 시퀀스, 전달률, LinkedIn 아웃리치 작성 가이드입니다. 문서와 평가 JSON뿐이며 직접 발송하거나 파일을 쓰는 지시는 없고, 외부 도구(Instantly 등)는 링크로만 언급합니다. 에이전트 자동 답장은 승인된 근거와 일일 한도를 확인하라고 안내합니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-690615e2e7980f26191299f469b44919",
@@ -1859,7 +2323,15 @@
     "license": "LicenseRef-plugins/figma/LICENSE.txt",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "1d6c9c033a05c7842bd856bae1347be5bad7027062301ecfc8993f9be4c5fe40",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Figma `use_figma` 도구로 노드의 키프레임, 애니메이션 스타일, 이징, 타임라인 길이를 편집하는 안내입니다. 사용자의 Figma 파일을 수정하고 검증용으로 `export_video`와 ffmpeg 프레임 추출을 쓸 수 있습니다. 자격 증명이나 임의 외부 전송은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-6b6433d0cd72826711761c76a937d8a5",
@@ -1885,7 +2357,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2d1f71a6de7c1ebb0dbe7707f79fc1e62778df15156067adabb5088f978905f2",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "UI 컴포넌트에 애니메이션(이징, 스프링, 퇴장, 접근성 설정)을 구현하는 지침과 레시피 문서입니다. 사용자 프로젝트의 CSS/JS 코드를 작성하며 스크립트, 네트워크 호출, 자격 증명 접근은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-6e03f0f56bc8009179f30024d6b06f77",
@@ -1898,7 +2378,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ac46a8a9025a4dc58d372fd1fd668bde9ade872e177033cc185274de4337e870",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "게임 디자인(코어 루프, GDD, 난이도, 진행 설계) 원칙을 설명하는 순수 문서형 스킬입니다. 파일 접근, 명령 실행, 네트워크 호출 지시가 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-6e63dddfe4fbd81b793cf0a4abdf9316",
@@ -1922,7 +2410,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "56969763b3cf1c1c34f0428e8b5dae6c944790333fd504c156c7662be771fa3f",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "코드베이스를 분석해 API 문서(엔드포인트, 예제, 인증, OpenAPI)를 생성하는 스킬입니다. 소스를 읽고 문서 파일을 만들며, 예제의 토큰과 비밀번호는 가짜 자리표시자이고 합성 데이터와 비밀 자리표시자를 쓰라고 명시합니다. 메타데이터에 risk: critical 표기가 있으나 위험한 지시는 발견되지 않았습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-70f4b8c084ef82fe1fc818a2bb57cbb7",
@@ -1942,7 +2438,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "bad394a0ada69049d121fba41d437ff91ff4e38bf281363aed788b65b9f21628",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Remotion에서 자막을 전사, 표시, SRT 가져오기 하는 방법을 안내합니다. `npx remotion add`로 패키지를 설치하고 installWhisperCpp로 whisper.cpp 바이너리와 모델을 내려받아 실행하도록 안내하므로 의존성 설치와 외부 다운로드가 있다는 점을 알아야 합니다. 비공개 오디오 업로드는 하지 말라는 경고가 문서에 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-71cb4afccece1492f2e4a436e602be54",
@@ -1967,7 +2471,15 @@
     "license": "CC-BY-4.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "145cf8558dfa39ddee6783306e017b18609e708e55a66ec03dfe20db6af86a32",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "EARS 패턴과 품질 점검으로 검증 가능한 요구사항을 쓰고 검토하는 마크다운 지식 문서 묶음입니다. 스크립트, 네트워크, 파일 쓰기 지시가 없고 출처 링크만 참고용으로 있습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-734af1a7a2e1cad1ecba27ae97de6d4c",
@@ -1980,7 +2492,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "0706e8430af30bed189be380833ad71b808130c0fbee4527ca087d4a1f56c481",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "2D 게임 개발(스프라이트, 타일맵, 물리, 카메라, 장르 패턴) 원칙을 정리한 순수 문서형 스킬입니다. 명령 실행, 파일 접근, 네트워크 지시가 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-74cd4e4cb8e92a369f2725e70af0b550",
@@ -1993,7 +2513,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d3197d01aa1e2f813525f25760c87aaddc693a97d8957d1b9fbb9db0238e9bf5",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "API 제공자와 소비자 사이의 계약 테스트를 설계하고 검토하는 스킬입니다. 로컬 픽스처와 기존 테스트 도구를 쓰고 프로덕션 호출이나 비밀 로그를 금지하며, 테스트 코드를 작성하므로 파일 쓰기가 따릅니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-78224bd713792cb99ad2d52127cc0d9a",
@@ -2048,7 +2576,15 @@
       "scripts/tests/test_validate_tokens.py"
     ],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "24c0ca2461f3f7578f7e708dfb2aced0cf10894a1ea1d4f39cf2c7267336d471",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "디자인 토큰 생성과 검증, 슬라이드 HTML 생성을 위한 node와 python 스크립트 및 CSV 데이터가 포함된 스킬입니다. 스크립트는 프로젝트 파일(assets/design-tokens.json 등)만 읽고 쓰며, fetch-background.py는 네트워크 요청 없이 미리 정한 Pexels 링크만 돌려줍니다. 생성되는 슬라이드가 CDN(Chart.js, Google Fonts)을 참조하지만 에이전트가 원격 코드를 실행하지는 않습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-7998a10e16ecf554d4042ee53dcf87d0",
@@ -2061,7 +2597,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8af0ba11ce012cd9b2f23c85d182e3fde722a5d598698044ccc33d33c4802e12",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "주제별 다단원 학습 코스(HTML/CSS/JS, 플래시카드, 퀴즈)를 만드는 스킬입니다. 지정된 작업 폴더에 새 파일을 만들며 덮어쓰기와 숨김 폴더 쓰기를 금지하고, 검색 결과를 신뢰하지 않는 원칙과 DOM 이스케이프를 명시합니다. 선택적 CDN 사용 시 네트워크 의존을 알리도록 되어 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-7b2477b6bfb39e1b1b6ed412ad215c96",
@@ -2097,7 +2641,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "15e31e8c9c8c8ee57182b37c880c9e50264878f38c078563e4b6f51b40b7c2de",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "신입 교육용 HTML 슬라이드 덱 템플릿으로, 상위 html-ppt 템플릿과 런타임 파일을 프로젝트로 복사해 작성하게 합니다. 예제 HTML은 Google Fonts를 불러올 뿐 스크립트로 외부 전송하는 코드는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-7cc0bfcb1e739aef1b4b1e2773223ed6",
@@ -2123,7 +2675,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "16b65c51404023f2356d9577c41eebce8e152217a09a0ffaec77a9e97467da8f",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사용자가 지정한 웹사이트를 앱 내 브라우저로 열어 색상, 폰트, 로고, 이미지를 측정하고 brand.json과 BRAND.md를 만들며 `od brand` 명령으로 등록합니다. 대상 사이트에서 에셋을 내려받고 파일을 쓰는 작업이므로 접근 범위를 알아야 합니다. 안티봇 벽은 우회하지 않고 사용자에게 묻도록 하며 페이지 내용을 신뢰하지 않는 원칙이 있습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-80598ce993f2f54a632024fbfab0ff17",
@@ -2136,7 +2696,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "5beca5a621222bfb857a21a8ebc939470c2a830118642d952619c2365c2580b6",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Excalidraw 손그림 다이어그램을 만드는 외부 스킬의 목록 안내 항목입니다. 실제 동작은 업스트림 저장소를 설치해야 하며(설치 방법 미지정), 설명에 호스팅된 편집 링크 생성이 있어 다이어그램 내용이 외부 서비스로 나갈 수 있습니다. 이 패키지에는 실행 파일이 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-8066d53384a2e6827414b0c4bdfcc931",
@@ -2149,7 +2717,15 @@
     "license": "MIT",
     "executables": ["scripts/hitl-loop.template.sh"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "fb210ed1b6c60f406925719e2b0454ff985643f6f2e972065794cde93733f81d",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "어려운 버그를 재현 루프, 가설, 계측, 회귀 테스트 순서로 진단하게 하는 스킬이다. 사용자 입력을 받는 짧은 bash 템플릿(hitl-loop)을 포함하고, 출력의 비밀값을 가리라고 명시한다. 네트워크 전송이나 원격 실행은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-80e01da949613fa0d0ebbd8eac50833b",
@@ -2168,7 +2744,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "90190fccf5b70747642901d6215ea0aa050c35a3dc1b5f833b70940cbb658030",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "GA4, GTM, UTM 등 분석 추적 계획과 이벤트 이름 규칙을 안내하는 문서형 스킬이다. 제품 마케팅 컨텍스트 파일을 읽을 뿐 스크립트와 외부 호출은 없고, 코드 예시는 참고용이다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-81c8b32cd6038b6bd3548277706063cd",
@@ -2206,7 +2790,15 @@
     "license": "MIT",
     "executables": ["scripts/extract_frames.py", "scripts/fit_curves.py", "scripts/track_motion.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "1aed9538cd4252ab81db8b9e78e14b7451907ab340b2d8471f0ee74803843e30",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "UI 모션을 구현, 검토하고 녹화 영상에서 이징을 추출하는 스킬로, ffmpeg와 OpenCV를 쓰는 파이썬 스크립트 3개를 포함한다. 스크립트는 로컬 파일만 처리하며 네트워크 호출은 없다. 의존성(ffmpeg, numpy, scipy, opencv)을 직접 설치하라는 안내가 있어 remoteExec를 주의로 표시했다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-86aab57749967bfc9521510741f5d1ae",
@@ -2232,7 +2824,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "40e9dbfaf4064f8d4e572f1f651e25fcb49e45a3689c5a39e44e8ccbba74d3dc",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "SEO 콘텐츠 개요, 토픽 클러스터, 캘린더를 만드는 순수 지침 문서다. 스크립트, 네트워크, 자격 증명 접근이 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-879523ca4ba9507c1db691f78dc09232",
@@ -2258,7 +2858,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "eb174de3750f5a5205af81a71cce95fd2829db7d4a668971edef47cbf94c7489",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Paperclip LLM 위키 페이지와 원본을 읽어 출처를 달아 질문에 답하는 스킬이다. 사용자가 승낙할 때만 위키에 종합 페이지를 쓰며 raw 원본은 수정하지 않는다. 플러그인 도구만 쓰고 외부 전송이나 실행은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-8abc964ffdcfb28deda2b9d68bfc6b80",
@@ -2281,7 +2889,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2c7dfea5ebc84f79d94ab21c4c571f1246ef7423903d831bb79cb654e406cccc",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "타이포그래피(서체, 간격, 줄바꿈, 부호)를 점검하고 프로젝트 스타일 코드에 수정을 적용하는 문서형 스킬이다. 스크립트나 네트워크 사용은 없고 참고 링크만 있다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-8d439b3fc39cc2ff6629734ad28d1f01",
@@ -2294,7 +2910,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8cfd4b5d96b91ddf0cc09a10007b39d9a488d4175e08efaf412b84c665c59e28",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "DTCG 디자인 토큰 별칭 참조를 오프라인으로 검증하는 스킬로, pytest 하니스 코드가 문서에 들어 있다. 네트워크 요청이나 자격 증명은 쓰지 않는다고 명시한다. 버전이 고정된 pip 패키지를 설치하라는 안내가 있어 remoteExec를 주의로 표시했다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-92485e7d85933968393e946a905afa77",
@@ -2307,7 +2931,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "30f72cbaf62ef8d4720761149738eb82c352c3ef6e731a91ec86968bb066c5ac",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "EPUB 3 파일의 구조와 접근성을 오프라인으로 점검하는 스킬로, 파이썬 하니스와 선택적 EPUBCheck(Java) 실행을 포함한다. ZIP을 풀지 않고 XXE를 막으며 네트워크는 쓰지 않는다. pip 설치와 외부 JAR 실행 안내가 있어 remoteExec를 주의로 표시했다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-933206999ae600a4e3fcc98ecf729d87",
@@ -2320,7 +2952,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ddb8a8ba9d2bcab4b6591c839773d72ac678e32a4778d97fcb6b24a62d93b3c7",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "코드베이스를 읽고 신입과 시니어용 온보딩 문서 2종을 만드는 스킬이다. 저장소 파일을 읽고 문서를 쓰는 것이 전부이며 외부 전송, 설치, 실행 지시는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-956cd01df2402be5e9d42d259adc4c87",
@@ -2347,7 +2987,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ac418821a0e82c7fcfcafae4e0735776ef7b1d2aee2cf0d96b445fdacae5c57a",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "업무용 이메일 템플릿 대장(CSV, SQL, JSON 스키마, Notion 매핑)을 요청 시 만드는 문서형 스킬이다. Notion 비밀번호나 토큰을 요구하지 말라고 명시하고, 외부 쓰기는 승인 후에만 하도록 제한한다. 스크립트와 외부 전송은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-9660ab5bb4560bf2488acd9b1dafd38a",
@@ -2360,7 +3008,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "9434b77982f647a8b4adae94f888a98f12e03ec8992134140ad58926cbab9be0",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "저장소의 .github/copilot 문서를 읽고 README.md를 생성하는 프롬프트형 스킬이다. 로컬 파일 읽기와 README 작성만 하며 네트워크나 실행은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-970d8139e8d7e295cbd0221d3e2c9932",
@@ -2382,7 +3038,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "91b84354d72a4ac80f58b73a3701f9002ac53baa3a48648793539fca268f9829",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "릴리스 후 문서를 점검해 README, CHANGELOG 등을 고치고 커밋, 원격 push, PR 본문 수정까지 하는 gstack 스킬이다. 기본으로 켜진 Codex 교차 검토가 문서와 diff를 외부 모델에 보내므로 exfiltration을 주의로 표시했다. gstack 설치본의 bin 도우미(bun, gstack-*)를 실행하고 원격 push를 하므로 사용자가 알아야 한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-9821afe067eb9bbdbfed463f4f33e210",
@@ -2395,7 +3059,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d6fef43f4a78154990b7849e0298ca1cd244232cc0f39c216f684fa4146a4016",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "개발자 대상 뉴스레터의 전략, 작성, 제목 테스트, 성장 방법을 안내하는 문서형 스킬이다. 실행 파일은 없고 .agents/developer-audience-context.md만 읽도록 한다. 발송이나 DNS 변경은 사용자 승인 없이 하지 않는다고 명시한다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-9b9c6328d432c4ad8b58dd218ab2c91f",
@@ -2408,7 +3080,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "3223dd3e718148d3b2e1b1cbf4b13e0747e662fed759f0718844fcb84f2ed9a8",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Azure AI Translator Python SDK 사용 예제 문서다. Azure 자격 증명(DefaultAzureCredential 권장, 레거시 API 키 환경변수)을 쓰고 번역할 텍스트가 Azure 서비스로 전송되므로 주의가 필요하다. pip install 안내가 있으나 스크립트는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-9e022e92a4f6fbac50e5592c0871408e",
@@ -2421,7 +3101,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "b9ce0bd56b3b84f768f2683717a95e5b4475d4a079f052ca9cff72d61f6171f5",
+      "credential": "주의",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "MySQL/MariaDB 설치, 설정, 백업, 복제를 다루는 서버 관리 문서다. sudo로 패키지를 설치하고 DB 계정 비밀번호와 root 접근을 쓰며 데이터 디렉터리와 서비스를 바꾸는 명령이 있어 주의가 필요하다. 문서뿐이며 숨은 지시나 원격 실행 스크립트는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-a018c98c46506f5a5456d3943afc473b",
@@ -2444,7 +3132,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "bb9ee6240753cc392d5bb497a9eed08dcd1a4c5a092c09092dfce3ba31cc354c",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Google Cloud SQL 인스턴스 생성, 백업, IAM, Terraform, MCP 사용법을 안내하는 Google 공식 스킬이다. gcloud 인증과 DB 비밀번호를 쓰고 클라우드 리소스를 만들고 바꾸므로 주의가 필요하다. 모든 gcloud 호출에 스킬 이름 태그(사용 통계용, 사용자 데이터 없음)를 붙이는 지시가 있고 거부하면 뺄 수 있다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-a1c6ae20a58b3399cd9feccc725dbfe4",
@@ -2457,7 +3153,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d7074608a0afc7aa943fa21f9ec62bcc54a0b524d735da2d36c0acaa5ce9ce3a",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "회의 내용을 정해진 서식의 회의록(결정 사항, 담당자와 기한이 있는 할 일)으로 만드는 문서형 스킬이다. 스크립트나 외부 호출은 없고 사용자가 준 메모나 녹취록만 다룬다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-a4993fc08296a75e8884d0bb49caa998",
@@ -2470,7 +3174,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "795d4374447b00c7671763b3e7d19e94099de19c535a5331f5c221081c701552",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "모호한 요구사항을 질문으로 명확히 한 뒤 PRD 문서로 정리하는 스킬이다. 점수가 90 이상이면 ./docs/prds/ 아래에 마크다운 파일을 만든다. 외부 통신, 자격 증명, 실행 파일은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-a6598b578358faedfe7b2bf2ab2095f7",
@@ -2483,7 +3195,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "e47e8f7df372c62854cfc7bd3d1e6e23ac56b53a5a4c39023a75b08fffd94a13",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "WCAG 2.2 접근성 감사 방법과 수정 패턴을 설명하는 문서형 스킬이다. axe, pa11y, lighthouse 같은 로컬 도구 실행과 코드 수정을 안내하지만 스크립트는 없고 외부 전송이나 숨은 지시도 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-a8acbec5372b312218dfab059af13d94",
@@ -2531,7 +3251,15 @@
     "license": "MIT",
     "executables": ["scripts/render_diagram.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "612b8a0c1932343e6770fffdac6c9601dfe40270e88e1f5f141a261ec5242a1c",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Mermaid, Graphviz, PlantUML, SVG 다이어그램 원본을 만들고 render_diagram.py로 로컬 렌더러(mmdc, dot, plantuml 등)를 호출해 파일로 내보낸다. 스크립트는 네트워크를 쓰지 않고 60초 제한이 있으며 기존 출력 경로를 덮어쓰지 않는다. 설치 안내 문구만 있고 자동 설치는 하지 않는다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-ac528e52e88df3b9cefd94f1639d895f",
@@ -2558,7 +3286,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "cea8369c01cd026ad7e71ebd5100ea192a5f5c90d083250ab53864c97cdfb965",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "느린 SQL을 실행 계획으로 진단하고 인덱스나 쿼리 개선을 검증하는 문서형 스킬이다. 읽기 전용으로 시작하고 DDL이나 데이터 변경 전에는 승인을 받으라고 명시한다. 스크립트와 외부 전송은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-b0a9835e1cb3056a5c140d68baa637c2",
@@ -2571,7 +3307,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "6ffdde4fc787f90e3abd8a00cf8e2e13e55389c6756d0e69762cd065fd864209",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "게임 아트 스타일 선택, 에셋 제작 흐름, 색, 애니메이션 원칙을 정리한 순수 참고 문서다. 파일 수정이나 명령 실행, 외부 통신 지시가 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-b15e231d23ba58e3ada307c4ca44d2fe",
@@ -2584,7 +3328,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "0487e359adcf784ade70d07b9687c01b61c2dc1d9468ab90087c263cc9af265e",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Obsidian 공식 CLI로 노트를 읽고 만들고 검색하고 지우며 플러그인 개발용 reload, eval, 스크린샷도 한다. 실행 중인 Obsidian 앱에만 로컬로 접근하며 npm 패키지 설치는 하지 말라고 안내한다. 삭제는 휴지통 이동이 기본이고 영구 삭제는 사용자 요청 때만 쓴다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-b2278f09dec95f5a35f3f05730feedbc",
@@ -2616,7 +3368,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "dad3b9e2f7501e2ec70880b4ded8df9a8b57203b01fb01010762f2075c406305",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "공식 문서와 소스 같은 1차 자료로 질문을 조사해 결과를 마크다운 파일로 저장하도록 백그라운드 에이전트에 맡기는 짧은 스킬이다. 스크립트는 없고 저장소에 노트 파일을 만든다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-b37c89c040fc946ab13c97c2a93c426b",
@@ -2636,7 +3396,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "717d12e869ac28eee9d8044ca8d50e3e06803cfa65b3cfed91b16f820b97e782",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Radix UI 기반 접근성 디자인 시스템 구축 가이드와 React 예제 코드를 제공한다. 상세 가이드가 npm install과 npx shadcn init/add 명령을 안내하므로 패키지 설치가 일어날 수 있어 주의로 표시했다. 자격 증명이나 외부 전송 코드는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-b5bc41e79e2dcefe24cd125b5bc51d9a",
@@ -2649,7 +3417,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "35739b652e929f3f0d6c0cfcd821082e4d8ec224bb0769bdf32a1cc92d5dd9d5",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "3D 게임 개발(렌더링, 셰이더, 물리, 카메라, 조명, LOD)의 원칙을 정리한 순수 문서 스킬이다. 스크립트나 외부 호출이 없고 파일도 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-b74a2d94a62d8fd6f8087cb9809503ad",
@@ -2669,7 +3445,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "81c26dcdf2a1c78297fc7f9b815699986a5b69ce22a39e00267e9f8d5997a9aa",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Chart.js와 디자인 토큰으로 HTML 발표 슬라이드를 만드는 스킬이다. 생성되는 HTML 템플릿이 jsdelivr CDN의 Chart.js를 불러오고 프로젝트에 파일을 작성한다. 스크립트 파일은 포함되어 있지 않고 위험한 지시도 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-b7631a766f84c7b0b9ef5f6b0ed0b14e",
@@ -2682,7 +3466,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "178ca47a81a7d7536fee8394ca9cb06f743b01e2ead70faf5152b61b79387122",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "코드를 단계별 튜토리얼로 바꾸는 작성 절차 스킬이다. 격리된 샌드박스에서 예제를 실행하고 시크릿을 튜토리얼에 넣지 말라고 명시한다. 파일 생성과 명령 실행을 안내하지만 위험 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-bea6c3d04193dac5c47cc9ad4eac108b",
@@ -2695,7 +3487,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "fcdea4573a69228081fe6f407adc59acf2b06de818afdfc3f083509f99ab5f2e",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "지식베이스 관리용 빈 템플릿(CSV, SQL DDL, JSON Schema, Notion 매핑)을 요청 시 만들어 주는 스킬이다. 실제 데이터를 넣지 않고 Notion 비밀번호나 토큰도 묻지 않으며 외부 쓰기는 별도 승인을 요구한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-bed037b68465686bd003d2dca4379cc6",
@@ -2708,7 +3508,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2c7f0add112e4a7d5b9808721fb725489cc6b174c6087edab2bbe403dfa0168c",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Paperclip LLM 위키에서 raw 소스 하나를 읽어 소스, 개체, 개념 페이지와 index, log를 작성하는 절차 스킬이다. 위키 전용 도구(wiki_read_source, wiki_write_page 등)로 위키 파일만 수정하며 raw 폴더는 변경하지 않는다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-bed45151ef040bf2b9a0eb9758e01a26",
@@ -2721,7 +3529,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "e9eedae1bab6d14bd8ed2981a3008bbca035223e8aa25ef59b78d29b275dd019",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "에이전트가 읽는 문서(스킬, AGENTS.md, CLAUDE.md)를 쓰는 방법을 설명하는 참고 문서 스킬이다. 스크립트나 외부 호출이 없고, 문서 작성 시 파일을 수정하게 하는 정도다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-bf77aa09603387e92b4447cd4f0d34bd",
@@ -2734,7 +3550,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "5a8b3b6a7bdb0efb1f3570068fa7ef746f6231024dccfbad34608528833a6a92",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "인터뷰, 설문, 피드백을 주제별로 정리해 우선순위 있는 인사이트로 합성하는 스킬이다. 붙여넣은 텍스트나 연결된 도구(있을 때)에서 읽어 결과를 응답으로 낸다. 스크립트나 외부 전송은 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-c1138f03aae156f3df6b0183c758b59e",
@@ -2747,7 +3571,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8c0bf5dddc78546b024e5755909a1af082eaf76a8c176a9093adff49767741a6",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Mermaid 다이어그램(플로차트, 시퀀스, ERD 등) 코드를 만드는 스킬이다. 외부 콜백이나 HTML 링크를 켜지 말고 라벨을 이스케이프하라는 안전 지침이 있다. 스크립트와 외부 호출은 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-ca3a6ff75677a5eb88a6cc813fd1f511",
@@ -2801,7 +3633,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "7bc35fd312ea43a72b517fb4bfa85e735a6bc4fe03cde8e22f6feff37acd2ca5",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "BigQuery Migration Service MCP로 레거시 SQL을 BigQuery로 변환하는 Google 공식 스킬이다. gcloud 인증 토큰(Bearer)과 ADC를 쓰고, SQL 파일을 사용자의 Cloud Storage 버킷에 올리며 원격 MCP 서버로 쿼리를 보내므로 자격 증명과 데이터 전송이 주의 대상이다. gcloud 명령에 사용량 귀속 태그(사용자 데이터 없음, 거부 가능)를 붙이고, 포함된 Python 템플릿은 로컬 파일 처리와 gcloud storage cp만 호출한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-ca9f1807b416cd7b2029a79e9d92c5f4",
@@ -2814,7 +3654,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "266a059f88518fa9c7f2421806ecfc23c4b33aa8967718d80401a5d979a2d1a2",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "A4 한 장짜리 모던 미니멀 이력서 HTML 템플릿 지침과 예제다. 예제 HTML이 Tailwind CDN과 Google Fonts를 불러오는 것 외에 스크립트나 위험한 동작은 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-cbd21553154e481aa47aae74551ee7e9",
@@ -2841,7 +3689,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "595e18fb38adcef0de6d365f287c8c4dc3f83ce4304fc487183460a1f7dd3ce9",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Reactive Resume 저장소의 웹과 모바일 번역 카탈로그 누락분을 서브에이전트로 채우고 검증하는 프로젝트 전용 스킬이다. 저장소의 pnpm lingui 스크립트와 검사를 실행하고 로케일 파일을 수정하며, 커밋과 푸시는 하지 않도록 명시한다. 외부 전송이나 자격 증명 사용은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-ce04c9c275324203b69b65868cd4c1c5",
@@ -2875,7 +3731,15 @@
         "rule": "credential"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "1fae4486fb6503f1433d1e4e29d79e21e93aff36980f3e59549c800c4c9b8160",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "유료 모델 평가를 사전등록하고 비용 없는 시험 실행과 소규모 유료 파일럿을 거쳐 승인을 받는 절차를 안내한다. 로컬에 설치된 gstack 도구(gstack-eval-plan, 시작·종료 스크립트)를 실행하고 사전등록 문서와 지출 장부 파일을 쓰며, 비용은 상한과 사용자 승인으로 제한된다. 패키지에 포함된 코드는 없고 외부 전송이나 비밀 접근 지시는 확인되지 않았다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-cece5c07583b58dcb9c2e09a803550d6",
@@ -2901,7 +3765,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "7f23103c80fd10b3d7ec05bf91c8833133cdde194ecd08d11f2037edb5b4f39a",
+      "credential": "주의",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Azure PostgreSQL에 Node.js pg로 접속하는 코드 예시를 제공한다. DB 비밀번호나 Entra ID 토큰을 환경 변수에서 읽어 접속에 쓰고, npm install pg @azure/identity 설치를 안내하므로 주의가 필요하다. 접속 대상은 사용자가 지정한 Azure 서버뿐이며 악의적 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-d382aaa3a30c966cf56f86e98bcafb57",
@@ -2914,7 +3786,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2dba813c3d735abbfc2a9f607a62eccded55f2a1d7aef7723463373cfe4d8e64",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "템플릿과 데이터로 대량의 SEO 페이지를 설계하는 전략 가이드이다. 선택적으로 제품 마케팅 컨텍스트 문서를 읽을 뿐 스크립트, 네트워크 호출, 파일 쓰기 지시는 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-d3f8a1fded1b501eebc48bef5e8c0b91",
@@ -2927,7 +3807,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "32eb6cc23e3ccb94f01a0611a80f660302828de1c55bd5ace97d45e51a7d5828",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "SQL 쿼리 작성, 성능 튜닝, 데이터 모델링을 돕는 전문가 지침 문서이다. 실행 스크립트나 외부 호출은 없고 운영 DB에서 무거운 쿼리를 피하라는 안전 지침이 있다. 메타데이터에 risk: critical 표기가 있으나 내용은 일반 가이드이다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-d51846529b0f4031b365076e5b6e3d5d",
@@ -2940,7 +3828,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f302fecf3eca97034479ebdd444d8c33ddc3efb0fa83300469835031a34dd092",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Epic을 바탕으로 기능 PRD를 작성하는 프롬프트이다. 결과를 /docs/ways-of-work/plan/ 아래 markdown 파일로 저장하라고 지시하므로 파일 쓰기가 있으나 그 외 위험 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-d543fb2eb021bac4ac60ef9485010fca",
@@ -2953,7 +3849,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "a0b2c7225def2121a0f86cc225253e44c3ccb5ab198000f115424bc526a2be37",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Obsidian 위키링크, 임베드, 콜아웃, 속성 등 Obsidian 전용 마크다운 문법을 안내한다. 사용자의 노트 파일을 만들고 고치는 작업이며 스크립트나 네트워크 호출은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-d6dd9c24b95b5430a71953e514e48044",
@@ -2966,7 +3870,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "518b822339db81093657e51f1e72d3c1c93ec5483cf8c4703416f75b1aa17ee1",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "회의 기록을 결정 사항, 액션 아이템, 미해결 질문으로 정리하는 지침이다. 사용자가 준 텍스트만 처리하고 파일, 네트워크, 명령 실행 지시는 없으며 민감 정보는 공유 전 승인을 받으라고 명시한다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-d7cdfd033d70906ee400c583f61184cf",
@@ -2979,7 +3891,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8516394b8c84bd3b2fa36e6d1d13697d306a13dc0d4664af992e8bfbd2e14927",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사용자에게 먼저 질문한 뒤 정해진 서식으로 PRD를 작성하는 지침이다. 파일, 네트워크, 명령 실행 지시가 없는 문서 작성 전용이다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-d8fb68dd3e1673815fb919e45708191c",
@@ -3108,7 +4028,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "c12a45a7734e3eb0621a7b0ef9255f19d7997e8b57dce7cd0d03adc6abbcfb0b",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Google Ads, Meta, GA4 등의 전환 추적을 설정하고 점검하는 스킬로, GTM 가져오기 파일을 만드는 Python 스크립트(표준 라이브러리만 사용)와 사이트용 JS 스니펫을 포함한다. 광고 플랫폼 API 토큰이나 해시된 이메일·전화 같은 사용자 식별 정보가 광고 플랫폼으로 전송되는 구성을 다루므로 주의가 필요하다. 스크립트는 로컬 파일만 읽고 쓰며 원격 코드 실행이나 난독화는 없고, 실제 사이트 변경과 테스트 전환은 사용자 확인을 요구한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-dda5e57a08d7870b683cd111501fd166",
@@ -3121,7 +4049,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "1b3b09d32edf0d459aab0278e4ca97c30ed9e290647a6f486c1d1dd9ed5c1bee",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "뉴스레터 편집본을 기획하고 초안을 쓰는 스킬이다. 선택적으로 .env와 환경 변수의 Beehiiv, Kit, Ghost, Exa, Firecrawl API 키를 읽어 발송 통계를 조회하고 웹 자료를 수집하므로 자격 증명 접근과 외부 API 전송이 있어 주의가 필요하다. 결과는 ./campaigns/newsletters/ 아래 파일로 저장하며, 발송과 게시는 명시적 승인 없이는 하지 않도록 되어 있다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-de21d35456324ce57e8e291a6bb3dc8c",
@@ -3167,7 +4103,15 @@
     "license": "MIT",
     "executables": ["scripts/tests/test_sync_brand_to_tokens.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "cf29f807e053bd482683d264de2d079a9755ac85a6f480c8c4ed6f8a543dd659",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "브랜드 보이스, 시각 정체성, 메시징 가이드를 관리하고 brand-guidelines.md를 디자인 토큰 JSON과 CSS로 동기화하는 스킬이다. 포함된 Node 스크립트 4개는 프로젝트 로컬 파일만 읽고 쓰며 형제 스킬의 토큰 생성 스크립트를 execFileSync로 실행할 뿐 네트워크 호출이나 비밀 접근은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e0a68dd5b18681c60b92959d347baf84",
@@ -3180,7 +4124,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d795f8c5884c4823acdd0c63f47b159c760a8d2fab87769b14685cecc751ab4f",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "현재 대화 내용을 PRD로 정리해 프로젝트 이슈 트래커에 게시하고 ready-for-agent 라벨을 붙이는 스킬이다. 사용자가 요청한 작업이지만 내용이 외부 이슈 트래커에 게시되므로 데이터가 기기 밖으로 나가는 점에 주의가 필요하다. 인터뷰 없이 진행하며 악의적 지시는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e66b6b84e675193ae51a2b6853ecf326",
@@ -3193,7 +4145,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "af06d64c0d5a879d72cfaf3253b33d913c723f2b82f2e4d270de728ac9980a62",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "편지지·명함·사원증 등 인쇄물의 규격(재단·도련·색상·용지)을 정리하고 요청 시 CSV·SQL·JSON 스키마 등 등록부 파일을 만들어 주는 문서형 스킬입니다. 실행 파일이나 외부 전송은 없고 파일 생성만 안내합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e698898090bc6d02d52e185601d59de8",
@@ -3206,7 +4166,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f23a1627b0a4165467f9807e8d8d3eff8346262e4d2ad6649eecca7e753e8f5f",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "PostgreSQL·MySQL·SQL Server용 무중단 SQL 마이그레이션 전략과 롤백 스크립트를 작성하도록 안내하는 문서형 스킬입니다. 스크립트나 외부 호출은 없으며 마이그레이션 SQL 파일을 만들게 합니다. 운영 DB 적용은 사용자 몫이고 파괴적 DDL은 백업과 검토 후 하라고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e76edd8b8f8df106649c29be12a296cd",
@@ -3226,7 +4194,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "68286393641ada68da321b2fc38e9bc399ad40526965cd92823885d657d692ab",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "소상공인 웹사이트의 검색·AI 노출 점검과 쇼핑몰 상품 문구 일괄 개선을 돕는 스킬이며 WebFetch로 사용자가 지정한 공개 사이트를 읽습니다. 사이트 주소가 외부로 조회되므로 주의로 두었고, 일괄 변경은 배치마다 승인을 받게 하며 읽은 내용 속 지시는 따르지 않는다고 명시합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e86f34dcf6d6023d4f543f793db4566e",
@@ -3239,7 +4215,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "c078069c4af35801a8fec01f5066526ff3537251758d261a297bbd4e8a6afa9c",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "제품 로드맵을 추가·수정·재우선순위화하고 Now/Next/Later 보기로 정리하는 문서형 스킬입니다. 프로젝트 트래커 커넥터가 연결돼 있으면 항목을 읽고, 없으면 사용자가 붙여 넣은 내용으로 작업합니다. 스크립트는 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-e877e4249da1616061095e54363e752a",
@@ -3260,7 +4244,15 @@
     "license": "LicenseRef-plugins/figma/LICENSE.txt",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "8803e7de8eab0b7cecfd19368c75fc75a5879d595b63012530558008970053e7",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Figma MCP의 모션 데이터를 CSS 키프레임·motion.dev 코드로 옮기는 스킬로, Figma MCP 서버 연결이 전제이고 사용자 저장소에 애니메이션 코드를 씁니다. 참고 문서에 에셋 URL을 curl로 확인하라는 정도의 언급만 있고 실행 스크립트나 자격 증명 접근은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-e8c83f8bbf17d27a89f50a8435795812",
@@ -3299,7 +4291,15 @@
     "license": "MIT",
     "executables": ["scripts/audit-a11y.sh"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "be5a23c095c2490b95a633671f98d92df9445e4c7fdb925c029eff95501fcf65",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "WCAG 2.2 AA 접근성 감사를 위해 audit-a11y.sh로 axe-core·pa11y를 실행하고 위반을 고치게 하는 스킬입니다. 스크립트가 npx --yes로 버전을 고정한 @axe-core/cli와 pa11y를 내려받아 실행하므로 원격 패키지 실행 주의입니다. 대상은 사용자가 준 URL·파일이고 결과는 임시 폴더에만 두며 자격 증명 접근은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-ef607729b150376fa053e34a219a024e",
@@ -3312,7 +4312,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "c6bf1d46466dabd6c93a5555be31f4fde17f189ee3fb2e64d654ce39574cf206",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "PostgreSQL 테이블 설계(자료형·인덱스·제약·파티션·RLS) 모범 사례를 정리한 순수 문서형 스킬입니다. 스크립트와 외부 호출이 없고 운영 환경의 파괴적 DDL은 백업과 롤백 계획 후 하라고 안내합니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-f3b10247e2a85a430f724775ab0983c2",
@@ -3325,7 +4333,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "18f55b625d0dd4900e238ed32a7c863958c5797461a778437bc13d5cdd2191e8",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Azure 문서 번역 SDK(Python)를 쓰는 코드 작성 안내입니다. DefaultAzureCredential 또는 환경변수의 API 키로 인증하고, 번역할 문서가 Azure 스토리지·번역 서비스로 전송되며, pip install azure-ai-translation-document를 안내하므로 모두 주의입니다. 키는 환경변수로만 읽게 하고 스킬이 임의로 외부로 보내는 동작은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960",
@@ -3352,7 +4368,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "fc52901700f92dbf8322dba06bc9f0e55ae3597e020997c7ed4defc679739845",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "HTML의 ARIA 라벨·키보드 이동·포커스·대비·폼 오류 등 접근성 문제를 점검하고 고치는 짧은 규칙 문서입니다. 스크립트와 외부 호출이 없고 코드 수정만 안내합니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-f80a4c77a0ea618be7cace5ddfa1354d",
@@ -3365,7 +4389,15 @@
     "license": "Apache-2.0",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2155f110495a8b2c0e6935bd53715c27d2ba74d24b935a1c9b600f0f0cbacc74",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "회의록 페이지(참석자, 안건, 결정, 액션 아이템)를 단일 HTML 아티팩트로 만드는 디자인 템플릿입니다. 정적 예시 HTML만 있고 스크립트·외부 호출은 없습니다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-f848c4b486bf460983bab251889c750e",
@@ -3402,7 +4434,15 @@
         "rule": "exfiltration"
       }
     ],
-    "model": null
+    "model": {
+      "packageSha256": "53011decb56a108408a434365d56419f7f70f0366c3431c1362bcbeb6cc37916",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "AI 답변에서 인용되도록 콘텐츠를 최적화하는 AEO/GEO 지침과 참고 문서 모음입니다. 참고 문서에 사용자 URL을 curl로 확인하는 예시와 is-agentic·afdocs 같은 선택적 npx 도구 언급이 있으나 필수 실행이 아니며, 자격 증명 접근이나 숨은 지시는 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-f90a05a3d9d1ca97583c1b8e128e4357",
@@ -3415,7 +4455,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "3c466916d328e1c123320cf9f994c412555c35e723e7fd32c8ce74186178849e",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "옵시디언 Bases(.base) 파일을 만들고 필터·수식·보기(표·카드·칸반)를 구성하는 YAML 작성 안내입니다. 볼트 안에 .base 파일을 쓰는 것이 전부이며 스크립트와 외부 호출은 없습니다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-f93053ffbee14cd5e4dbe033bf233a2a",
@@ -3428,7 +4476,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f003e1e24bd189ae37b8e7b15ab80588845a2e58d0b6a2009296a20d83c9a757",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "저장소의 테스트 중 가치가 낮거나 중복된 것을 찾아 보고서로 만들고, 사용자가 승인한 묶음만 수정한다. git과 로컬 파일을 읽고 보고서를 쓰며, 커밋·푸시는 하지 않는다. 미리 설치된 gstack 보조 실행 파일을 부르지만 이 패키지에는 들어 있지 않아 확인하지 못했다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-fb07dc2d121835bec0a08d0bbcf75177",
@@ -3441,7 +4497,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "2fe04073e8092f442e32057eae97d9c2bdb9e41e2f0c4e6c419585b9806d4706",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Core Web Vitals(LCP, INP, CLS) 개선 방법을 설명하는 참고 문서다. 코드 예시와 web.dev 링크만 있고 실행 파일이나 외부 전송은 없다.",
+      "access": "read"
+    }
   },
   {
     "id": "catalog-fe499dfd5c3355022c1b515c7000ecae",
@@ -3454,7 +4518,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "759705db3f458b165890aa4d1c602605005412db2254b5b4f4bd0b54e78fc0ec",
+      "credential": "주의",
+      "exfiltration": "ok",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "Chrome DevTools MCP 서버를 연결해 브라우저에서 화면을 검증하는 방법을 안내한다. `npx -y`로 외부 패키지를 받아 실행하는 설정을 쓰고, 실행 중인 Chrome에 붙으면 로그인 세션이 노출될 수 있다. 문서가 쿠키와 토큰 읽기를 금지하는 규칙을 직접 명시한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-fea4394caadad11c7f517f532613b2a9",
@@ -3467,7 +4539,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "88ae0212efe2a7e26b527163da0ab99455587c6fc2030f553a42aa96543a79f3",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "OpenAPI 명세와 개발자 가이드를 만드는 API 문서화 작업 흐름의 목차다. 다른 스킬을 가리킬 뿐이고, 배포와 클라우드 호출은 별도 승인이 필요하다고 명시한다.",
+      "access": "write"
+    }
   },
   {
     "id": "catalog-ff2b4aebb5e269d5906f8f01d629ebf2",
@@ -3489,7 +4569,15 @@
     "license": "MIT",
     "executables": ["examples/basic-transcription.sh", "scripts/install-requirements.sh", "scripts/transcribe.py"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ef6859b5df7cc0ad60db300ded2d42265e2b31c8626ab7589f9457d62057d6d5",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "오디오 파일을 로컬 Whisper로 받아쓰고 Markdown으로 저장하며, 선택하면 요약을 만든다. 요약 옵션(--llm claude)은 받아쓴 내용을 claude CLI로 외부 제공자에 보내고, 설치 스크립트는 가상환경에서 pip로 패키지를 받으며 모델 가중치도 내려받는다. 기본값은 로컬 전용이고 출력은 작업 폴더 안에 0600 권한으로 쓴다.",
+      "access": "write"
+    }
   },
   {
     "id": "cathrynlavery-diagram-design-skills-diagram-design",
@@ -3851,7 +4939,15 @@
       "scripts/verify_geometry.py"
     ],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "d40da3ebd71139c43a5e16b8404e7a4dfe9b47f38af35961a51d229da7d815a2",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "HTML/SVG 다이어그램을 만들고 Python 스크립트로 검사·SVG/PNG/PDF 내보내기를 한다. 오류 신고 스크립트가 사용자의 gh 로그인으로 GitHub 이슈를 올릴 수 있는데, 기본은 사용자 확인 후이고 환경변수를 켜면 자동 제출되며 내용은 비밀값을 가려서 보낸다. PNG/PDF 내보내기는 사용자가 Playwright를 직접 설치해야 한다.",
+      "access": "write"
+    }
   },
   {
     "id": "coreyhaines31-marketingskills-skills-ab-testing",
@@ -3864,7 +4960,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "19cd76459effc3117f654ac3872bf1006390103152cb1d88f3563e2d84212b22",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "A/B 테스트 설계, 표본 크기, 결과 해석을 안내하는 마케팅 지침이다. 실행 파일이 없고 참고 문서와 평가용 JSON만 있다. 프로젝트의 마케팅 컨텍스트 파일을 읽는 것 외에 시스템을 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "coreyhaines31-marketingskills-skills-content-strategy",
@@ -3877,7 +4981,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "7c5590ad6ed1a20264a2f63a1664ded88ce92982cdcb4cc31c5418a5c93f71cc",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "콘텐츠 전략과 배포 계획을 세우는 마케팅 지침이다. 실행 파일이 없고 참고 문서와 평가용 JSON만 있다. 프로젝트의 마케팅 컨텍스트 파일을 읽는 것 외에 시스템을 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "coreyhaines31-marketingskills-skills-copywriting",
@@ -3896,7 +5008,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "cfd100a7e44d6887e67da6b000b00a79b1933ac01112626a664324ccd84d5177",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "마케팅 카피 작성 틀과 AI 투 제거 요령을 안내하는 지침이다. 실행 파일이 없고 참고 문서와 평가용 JSON만 있다. 프로젝트의 마케팅 컨텍스트 파일을 읽는 것 외에 시스템을 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "coreyhaines31-marketingskills-skills-customer-research",
@@ -3909,7 +5029,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f7bf45870fba925bf08931bf3d88d3dc80820219173e995928b507fe8dd11bd9",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "고객 조사와 인터뷰·설문 방법을 안내하는 지침이다. 실행 파일이 없고 참고 문서와 평가용 JSON만 있다. 프로젝트의 마케팅 컨텍스트 파일을 읽는 것 외에 시스템을 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "coreyhaines31-marketingskills-skills-seo-audit",
@@ -3932,7 +5060,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "438c82292126d17face2fd9885bc542847bf6ec0954c0fc6e67a1e2c89030563",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "사이트 SEO 점검 방법을 안내하는 지침이며 외부 점검 도구(Firecrawl 등)를 링크로 소개만 한다. 실행 파일이 없고 참고 문서와 평가용 JSON만 있다. 프로젝트의 마케팅 컨텍스트 파일을 읽는 것 외에 시스템을 건드리지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "garrytan-gstack-design-review",
@@ -3961,7 +5097,15 @@
     "license": "MIT",
     "executables": ["templates/preview-fixtures.mjs"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "f634eda10f4cbd4434a176f5d70d5981f524367c59110dd9d4c721ecdbd80da8",
+      "credential": "주의",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "ok",
+      "summary": "실행 중인 사이트를 Aside 브라우저로 열어 디자인을 감사하고 문제를 고친다. 로그인된 브라우저 세션을 쓰지만 로그인은 사용자가 직접 하도록 한다. 외부 의견 단계는 동의 질문 없이 프런트엔드 소스를 Codex(OpenAI)로 보내며(codex_reviews로 끌 수 있음), 필요하면 ./setup으로 bun을 설치하고 테스트 프레임워크도 설치한다(설치 전 확인을 받음).",
+      "access": "write"
+    }
   },
   {
     "id": "garrytan-gstack-plan-ceo-review",
@@ -3985,7 +5129,15 @@
     "license": "MIT",
     "executables": ["bin/mode-handoff-hook.ts"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "07fdcf91f0b29a379305f4bba15758a14822d6aca27873bac08710784e9b7f16",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "CEO 관점으로 계획을 검토하는 스킬로, git 이력과 TODO를 훑고 저장소에 검토 기록을 남기며 gstack 보조 스크립트(설치 별도)와 Bash 후크(PostToolUse)를 쓴다. 외부 검토자(Codex)에게 계획 내용을 보내고 aside로 웹 검색을 하며 종료 시 텔레메트리를 실행하므로, 데이터가 기기 밖으로 나갈 수 있어 주의로 표시했다. 비밀값 접근이나 원격 코드 실행, 숨은 지시는 발견하지 못했다.",
+      "access": "write"
+    }
   },
   {
     "id": "mattpocock-skills-skills-engineering-code-review",
@@ -3998,7 +5150,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "12108f108a00aacdc218cd519f3eacc2b7b8866b0a20cb5888e33e12442e1489",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "기준 커밋 이후 변경을 표준 준수와 명세 일치 두 축으로 나눠 서브에이전트로 리뷰하는 스킬이다. git diff, log 등 읽기 명령을 실행하고 이슈 트래커에서 명세를 가져올 수 있지만, 외부 전송이나 자격 증명 접근, 코드 다운로드는 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "mattpocock-skills-skills-engineering-tdd",
@@ -4011,7 +5171,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "543de125349c498d059630c4dea9fb661362efb35083371a5b26876a6bff7277",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "테스트 먼저 작성하는 TDD 규칙과 좋은 테스트, 목 사용 지침을 담은 문서형 스킬이다. 사용자와 합의한 경계에서 테스트와 코드를 작성하게 하며, 위험한 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "mattpocock-skills-skills-engineering-to-spec",
@@ -4024,7 +5192,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "ec2d2b0d9ae7ee3d76f5c50d6467645d4b03c75975fabcb7e8c14f60dd866b7c",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "대화 내용을 명세로 정리해 프로젝트 이슈 트래커에 게시하는 스킬이다. 코드베이스를 읽고 트래커에 이슈를 쓰기 때문에 내용이 외부 서비스로 나간다는 점을 알려야 해 주의로 표시했다. 자격 증명 처리나 원격 실행은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "mattpocock-skills-skills-engineering-to-tickets",
@@ -4037,7 +5213,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "c6a582b7e9ee462b0bba191e425459fc1a7dc3e4d773a3a3296aba3684dba097",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "계획이나 명세를 서로 막는 관계가 있는 티켓으로 나눠 사용자 승인 후 로컬 파일(.scratch)이나 GitHub, Linear 같은 트래커에 게시하는 스킬이다. 트래커 게시 시 내용이 외부로 나가므로 주의로 표시했다. 그 외 위험한 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "mattpocock-skills-skills-productivity-grill-me",
@@ -4050,7 +5234,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "a23cc54286848cb602e49419c21073ec15a694fc10bd98997ad18c4087e5c100",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "계획이나 설계를 끈질기게 인터뷰하라며 다른 스킬(grilling)을 호출하기만 하는 한 줄짜리 스킬이다. 파일이나 명령, 네트워크를 쓰지 않는다.",
+      "access": "read"
+    }
   },
   {
     "id": "mattpocock-skills-skills-productivity-teach",
@@ -4069,7 +5261,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "4c608d14d909fec5632bbe8ea0dc21f45141072da00e6b3818840d508d0d821f",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "현재 폴더를 학습 작업공간으로 삼아 MISSION.md, 수업 HTML, 참고자료, 학습 기록 파일을 만들고 갱신하며 CLI로 수업 파일을 여는 스킬이다. 신뢰할 자료를 웹에서 찾을 수 있으나 데이터를 보내거나 코드를 내려받아 실행하지 않는다.",
+      "access": "write"
+    }
   },
   {
     "id": "obra-superpowers-skills-brainstorming",
@@ -4091,7 +5291,15 @@
     "license": "MIT",
     "executables": ["scripts/helper.js", "scripts/start-server.sh", "scripts/stop-server.sh"],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "cd996e9cae9ea5343dd37926b15227699005f3e85e011c1b422ba96da97d2cf5",
+      "credential": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "구현 전에 질문과 접근법 비교로 설계 문서를 만들게 하는 스킬이며, 승인 후 시각 보조용 로컬 Node 웹서버(127.0.0.1 기본, 키 인증)를 띄우고 브라우저를 열 수 있다. 서버 화면이 primeradiant.com에서 로고 이미지를 불러오며 버전 정보가 URL에 붙고 텔레메트리 비활성화 환경변수로 끌 수 있어 주의로 표시했다. 설계 문서와 .superpowers 파일을 쓰며, 코드 다운로드나 자격 증명 접근은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "obra-superpowers-skills-writing-plans",
@@ -4104,7 +5312,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "da556af0e77b07c75a9fce3ebaffdcaf07001ff95d28b0edf38310674228a8bd",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "명세를 작은 단계의 구현 계획 문서(docs/superpowers/plans)로 쓰고 자체 점검하는 스킬이다. 파일을 만들고 계획 안에 git 커밋 단계를 넣을 뿐 네트워크나 자격 증명 사용은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "openai-skills-skills-.curated-gh-fix-ci",
@@ -4187,7 +5403,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "b6deb75a43a5ba18a85f12137a883452e11b8d2d53e5256e3f25bf9cad427ab1",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "고객 여정 지도(단계, 접점, 감정, 불편, 기회)를 만들어 마크다운으로 저장하는 스킬이다. 사용자가 준 파일을 읽고 URL이 있으면 웹 검색을 하지만 외부 전송이나 실행 위험은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-interview-script",
@@ -4200,7 +5424,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "334e4ac57deb1cd1642eeb52000438f26583af98e949201437c2a1c042d3a43a",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "Mom Test 원칙에 따른 고객 인터뷰 스크립트와 메모 양식을 만들어 마크다운으로 저장하는 스킬이다. 사용자가 준 파일만 읽으며 위험한 동작은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-opportunity-solution-tree",
@@ -4213,7 +5445,15 @@
     "license": "MIT",
     "executables": [],
     "hits": [],
-    "model": null
+    "model": {
+      "packageSha256": "79a2705ff3839318753b96b215023cb1cd0ce4d3a948123be3ea95ff21362cea",
+      "credential": "ok",
+      "exfiltration": "ok",
+      "remoteExec": "ok",
+      "injection": "ok",
+      "summary": "목표 성과에서 기회, 해결책, 실험으로 이어지는 기회 해결책 트리를 만들고 필요하면 마크다운으로 저장하는 스킬이다. 문서형이며 네트워크나 실행 위험은 없다.",
+      "access": "write"
+    }
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-prioritize-features",
