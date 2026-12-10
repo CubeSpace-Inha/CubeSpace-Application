@@ -1523,3 +1523,33 @@ it("모두 적용은 바로 적용 항목만 보낸다", async () => {
   await settle();
   expect(lastText(reviseUsage)).toBe("검토 의견 적용: 순서를 바꾸세요.\n두 단계를 합치세요.");
 });
+
+it("답하기를 열어 둔 채 적용하면 적용 문장만 보내고 인용 줄이 사라진다", async () => {
+  const { reviseUsage } = await reviewed();
+  press("답하기");
+  press("적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 두 단계를 합치세요.");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("답하기 전에 적은 긴 글도 질문과 합쳐 2,000자를 넘기지 않는다", async () => {
+  const { reviseUsage } = await reviewed();
+  type("바꿀 것", "가".repeat(2000));
+  press("답하기");
+  press("보내기");
+  await settle();
+  const sent = lastText(reviseUsage);
+  expect(sent.length).toBe(2000);
+  expect(sent.startsWith("검토 질문: Q\n답: 가")).toBe(true);
+});
+
+it("인용 줄은 항목 문장과 질문을 함께 보여 주고, 질문이 없으면 문장을 한 번만 보여 준다", async () => {
+  await reviewed({ errors: [ASK, { text: "옛 서버 문장", kind: "ask" }], suggestions: [] });
+  fireEvent.click(screen.getAllByRole("button", { name: "답하기" })[0]!);
+  const note = screen.getByRole("note", { name: "검토 질문" });
+  expect(within(note).getByText("테스트 단계가 없어요.")).toBeTruthy();
+  expect(within(note).getByText("Q")).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "답하기" })[1]!);
+  expect(within(screen.getByRole("note", { name: "검토 질문" })).getAllByText("옛 서버 문장")).toHaveLength(1);
+});

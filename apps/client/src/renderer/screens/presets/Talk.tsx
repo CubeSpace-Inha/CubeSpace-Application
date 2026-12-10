@@ -4,7 +4,7 @@ import { useArrive } from "../../hooks/useArrive";
 import { usePull } from "../../hooks/usePull";
 import type { DraftState } from "../../layout/DraftContext";
 import { isBuilding } from "../../model/draft";
-import { answerPrefix, questionOf } from "../../model/reviewAnswer";
+import { answerPrefix } from "../../model/reviewAnswer";
 import { DraftMsg } from "./DraftMsg";
 import { SizePick } from "./SizePick";
 
@@ -120,7 +120,8 @@ export function Talk({
           {defaultGuideName && !refining && <p className="guideComposerNote">기본 지침 적용 중 · {defaultGuideName}</p>}
           {answering && (
             <div className="answering" role="note" aria-label="검토 질문">
-              <p>{questionOf(answering)}</p>
+              <p>{answering.text}</p>
+              {answering.question && <p>{answering.question}</p>}
               <button type="button" aria-label="질문 답하기 그만두기" onClick={onStopAnswer}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M6 6l12 12M18 6L6 18" />

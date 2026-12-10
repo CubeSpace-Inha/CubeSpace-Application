@@ -518,16 +518,18 @@ export function Sheet({
               현재 초안을 확정할 수 있어요.
             </p>
           )}
-          <p className="reviewLegend">
-            <span className="lApply">
-              <i className="dot apply" />
-              바로 적용
-            </span>
-            <span className="lAsk">
-              <i className="dot ask" />
-              답이 필요함
-            </span>
-          </p>
+          {(draft.review.errors.length > 0 || draft.review.suggestions.length > 0) && (
+            <p className="reviewLegend">
+              <span className="lApply">
+                <i className="dot apply" aria-hidden="true" />
+                바로 적용
+              </span>
+              <span className="lAsk">
+                <i className="dot ask" aria-hidden="true" />
+                답이 필요함
+              </span>
+            </p>
+          )}
           {draft.review.errors.length > 0 && (
             <div>
               <h5 className="reviewIssues">

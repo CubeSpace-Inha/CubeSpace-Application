@@ -198,8 +198,8 @@ export function PresetsScreen() {
     if (base.draft) {
       const source = base.draft;
       const request = Symbol();
-      const answering = base.answering;
-      const sent = answering ? `${answerPrefix(answering)}${t}` : t;
+      const answering = after ? undefined : base.answering; // 적용은 열어 둔 답하기와 섞지 않는다
+      const sent = answering ? `${answerPrefix(answering)}${t}`.slice(0, 2000) : t;
       const reviewAfter = answering || after ? request : undefined;
       const msgs: DraftState["msgs"] = [
         ...base.msgs,
