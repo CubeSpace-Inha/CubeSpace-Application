@@ -9,7 +9,7 @@ export type PresetSettings = {
   autoSkills?: boolean;
 };
 
-export type AiRunOptions = Pick<PresetSettings, "model" | "effort">;
+export type AiRunOptions = Pick<PresetSettings, "model" | "effort"> & { progression?: "auto" | "review" };
 
 export type AiModel = {
   model: string;

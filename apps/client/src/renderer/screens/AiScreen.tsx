@@ -1,14 +1,16 @@
 import { useRef } from "react";
-import type { CubeSpaceApi, Slot } from "@cubespace/protocol";
+import { aiApproval, type CubeSpaceApi, type Slot } from "@cubespace/protocol";
 import type { ShellApi } from "../../shell";
 import { useTheme } from "../hooks/useTheme";
 import { useFollowEnd } from "../hooks/useFollowEnd";
 import { useSnapshot } from "../hooks/useSnapshot";
 import { aiView, thinking } from "../model/aiWindow";
 import { actVerb } from "../model/aiFlow";
+import { AiArchive } from "./ai/AiArchive";
 import { AiAsk } from "./ai/AiAsk";
 import { AiEmpty, isEmptyState } from "./ai/AiEmpty";
 import { AiFlowList } from "./ai/AiFlowList";
+import { AiPipe } from "./ai/AiPipe";
 import { AiHead } from "./ai/AiHead";
 import { AiInput } from "./ai/AiInput";
 import { AiRate } from "./ai/AiRate";
@@ -29,6 +31,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
   const view = aiView(snapshot, slot);
   if (!view.cube) return <main className="aiw" />;
   const { state, ai } = view;
+  const approval = state === "ask" && ai?.ask ? aiApproval(ai) : null;
 
   const busy =
     ai?.phase === "run" ? ai.flow.findLast((f) => (f.kind === "act" || f.kind === "skill") && f.busy) : undefined;
@@ -40,14 +43,19 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
         : null;
   const flow = ai?.flow ?? [];
   const latest = flow.findLast((f) => f.kind === "say" || f.kind === "end");
-  const history = flow.filter((f) => f !== latest);
+  const finished = flow.filter((f) => f.kind === "prev");
+  const history = flow.filter((f) => f !== latest && f.kind !== "prev");
 
   return (
     <main className="aiw" aria-label={`큐브 ${view.cube.name}의 AI 창`}>
-      <AiHead view={view} />
+      <AiHead view={view} onClose={shell.closeAiWindow} />
+      <AiPipe pipe={view.pipe} />
       <div className="aiWorkspace" data-state={state}>
         {isEmptyState(state) ? (
-          <AiEmpty kind={state} shell={shell} />
+          <div className="aiEmptyWorkspace">
+            <AiEmpty kind={state} shell={shell} />
+            <AiArchive api={api} slot={slot} />
+          </div>
         ) : (
           <div className="aiDesk">
             {activity && (
@@ -58,10 +66,16 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
             )}
             <div className="aim" ref={aim}>
               {state === "ready" && <h1 className="aiPrompt">어떤 작업을 맡길까요?</h1>}
+              {ai && (
+                <div className="aiUserRequest">
+                  <p>{ai.task}</p>
+                  {!!ai.attachmentNames?.length && <small>첨부 · {ai.attachmentNames.join(", ")}</small>}
+                </div>
+              )}
+              {finished.length > 0 && <AiFlowList flow={finished} skills={snapshot.skills} thinking={false} />}
               {ai && (latest || thinking(ai)) && (
                 <AiFlowList flow={latest ? [latest] : []} skills={snapshot.skills} thinking={thinking(ai)} />
               )}
-              {state === "ask" && ai?.ask && <AiAsk api={api} slot={slot} ask={ai.ask} />}
               {(state === "done" || state === "halt") && <p className="note">{NOTE[state]}</p>}
               {state === "fail" && (
                 <>
@@ -89,6 +103,10 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                 ) : (
                   <AiRate api={api} slot={slot} ai={ai} skills={snapshot.skills} />
                 ))}
+              <AiArchive api={api} slot={slot} ai={ai} />
+              {ai?.ask && approval && (
+                <AiAsk key={JSON.stringify(approval)} api={api} slot={slot} ask={ai.ask} expected={approval} />
+              )}
             </div>
             <AiInput
               api={api}

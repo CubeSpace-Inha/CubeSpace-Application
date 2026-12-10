@@ -1,23 +1,26 @@
 // @vitest-environment node
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { EventEmitter } from "node:events";
 import { aiCell, type Snapshot } from "@cubespace/protocol";
 import { OK } from "../src/renderer/dev/fixtures";
 
 type Display = { workArea: { x: number; y: number; width: number; height: number }; bounds: Display["workArea"] };
-const made: { calls: unknown[][]; denied: boolean }[] = [];
+const made: (EventEmitter & { calls: unknown[][]; denied: boolean; webContents: { ipc: EventEmitter } })[] = [];
 let displays: Display[] = [];
 const dip: unknown[] = [];
 vi.mock("electron", () => ({
-  BrowserWindow: class {
+  BrowserWindow: class extends EventEmitter {
     calls: unknown[][] = [];
     denied = false;
     destroyed = false;
     webContents = {
+      ipc: new EventEmitter(),
       setWindowOpenHandler: (fn: () => { action: string }) => {
         this.denied = fn().action === "deny";
       },
     };
     constructor(public opts: unknown) {
+      super();
       made.push(this);
     }
     isDestroyed() {
@@ -28,6 +31,12 @@ vi.mock("electron", () => ({
     }
     showInactive() {
       this.calls.push(["show"]);
+    }
+    hide() {
+      this.calls.push(["hide"]);
+    }
+    show() {
+      this.calls.push(["reopen"]);
     }
     destroy() {
       this.destroyed = true;
@@ -73,7 +82,7 @@ test("aiBounds는 작업 영역 기준으로 반올림한 정수 사각형을 �
 });
 
 test("aiSlots는 ai 칸만 고르고, 그 큐브가 없거나 창 모드이거나 패드 밖이면 뺀다", () => {
-  expect(aiSlots(OK)).toEqual([{ slot: 1, rect: [0.5, 0, 1, 0.5] }]);
+  expect(aiSlots(OK)).toEqual([{ cube: OK.cubes[1], rect: [0.5, 0, 1, 0.5] }]);
   const edit = (f: (c: Snapshot["cubes"][number]) => Snapshot["cubes"][number]): Snapshot => ({
     ...OK,
     cubes: OK.cubes.map((c) => (c.mac4 === "7C:22" ? f(c) : c)),
@@ -84,18 +93,97 @@ test("aiSlots는 ai 칸만 고르고, 그 큐브가 없거나 창 모드이거�
   expect(aiSlots({ ...OK, layout: [{ window: aiCell("ZZ:ZZ"), rect: [0, 0, 1, 1] }] })).toEqual([]);
 });
 
-test("창 옵션: 테두리 없음, 크기·최소화·최대화·닫기·전체 화면 불가, 작업 표시줄 없음, 처음엔 숨김", () => {
+test("창 옵션: 닫기는 허용하고 크기·최소화·최대화·전체 화면 변경은 막는다", () => {
   expect(AI_WINDOW_OPTS).toMatchObject({
     frame: false,
     resizable: false,
     minimizable: false,
     maximizable: false,
-    closable: false,
+    closable: true,
     fullscreenable: false,
     skipTaskbar: true,
     show: false,
   });
   expect(AI_WINDOW_OPTS.focusable).not.toBe(false); // 글을 입력받는다
+});
+
+test("창을 닫으면 다음 스냅샷에서도 숨겨 두고 트레이에서 같은 창을 다시 연다", () => {
+  const hidden = vi.fn();
+  const a = createAiWindows(vi.fn(), hidden);
+  a.update(OK);
+  const preventDefault = vi.fn();
+  made[0]!.emit("close", { preventDefault });
+  expect(preventDefault).toHaveBeenCalledOnce();
+  expect(made[0]!.calls.at(-1)).toEqual(["hide"]);
+  a.update({ ...OK, layout: [{ window: aiCell("7C:22"), rect: [0, 0, 1, 1] }] });
+  expect(made[0]!.calls.slice(3)).toEqual([["setBounds", { x: 0, y: 25, width: 1440, height: 875 }]]);
+  expect(hidden.mock.lastCall![0]).toMatchObject([{ name: "B" }]);
+  hidden.mock.lastCall![0][0].reopen();
+  expect(made[0]!.calls.at(-1)).toEqual(["reopen"]);
+  expect(hidden).toHaveBeenLastCalledWith([]);
+  expect(made).toHaveLength(1);
+});
+
+test("숨긴 큐브가 빠지거나 같은 슬롯의 새 큐브로 바뀌면 새 창을 보인다", () => {
+  const hidden = vi.fn();
+  const a = createAiWindows(vi.fn(), hidden);
+  a.update(OK);
+  made[0]!.webContents.ipc.emit("ai-window:hide");
+  expect(made[0]!.calls.at(-1)).toEqual(["hide"]);
+  const replacement = {
+    ...OK,
+    cubes: OK.cubes.map((c) => (c.slot === 1 ? { ...c, mac4: "AB:CD" } : c)),
+    layout: [{ window: aiCell("AB:CD"), rect: [0, 0, 1, 1] as [number, number, number, number] }],
+  };
+  a.update(replacement);
+  expect(made[0]!.calls.at(-1)).toEqual(["destroy"]);
+  expect(hidden).toHaveBeenLastCalledWith([]);
+  expect(made[1]!.calls.at(-1)).toEqual(["show"]);
+  made[1]!.emit("close", { preventDefault() {} });
+  a.update({ ...OK, layout: [] });
+  expect(hidden).toHaveBeenLastCalledWith([]);
+  a.update(OK);
+  expect(made[2]!.calls.at(-1)).toEqual(["show"]);
+});
+
+test("연결된 큐브를 살짝 들었다 놓으면 그 큐브의 숨긴 창만 다시 연다", () => {
+  const s = structuredClone(OK);
+  const b = s.cubes[1]!;
+  const second = s.cubes[0]!;
+  second.mode = "ai";
+  s.layout.push({ window: aiCell(second.mac4), rect: [0, 0, 0.5, 1] });
+  const hidden = vi.fn();
+  const a = createAiWindows(vi.fn(), hidden);
+  a.update(s);
+  for (const win of made) win.webContents.ipc.emit("ai-window:hide");
+  expect(hidden.mock.lastCall![0]).toHaveLength(2);
+  b.xy = [70, 50];
+  a.update(s);
+  b.state = "lifted";
+  a.update(s);
+  s.pad.session = "lost";
+  a.update(s);
+  s.pad.session = "up";
+  b.state = "idle";
+  a.update(s);
+  b.state = "lifted";
+  a.update(s);
+  b.link = "down";
+  a.update(s);
+  b.link = "up";
+  b.state = "idle";
+  a.update(s);
+  expect(hidden.mock.lastCall![0]).toHaveLength(2);
+  b.state = "lifted";
+  a.update(s);
+  a.update(s);
+  expect(hidden.mock.lastCall![0]).toHaveLength(2);
+  b.state = "idle";
+  a.update(s);
+  a.update(s);
+  expect(hidden.mock.lastCall![0]).toMatchObject([{ name: second.name }]);
+  expect(made[0]!.calls.filter(([action]) => action === "reopen")).toHaveLength(1);
+  expect(made[1]!.calls.at(-1)).toEqual(["hide"]);
 });
 
 test("칸이 생기면 창을 만들어 슬롯과 함께 load하고 setBounds 뒤 showInactive", () => {

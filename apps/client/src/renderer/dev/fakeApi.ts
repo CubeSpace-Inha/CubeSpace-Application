@@ -2,6 +2,8 @@ import { previewGuideLibrary, type PreviewGuides } from "./guideLibrary";
 import { applyText } from "../model/draft";
 import {
   addAiTemplate,
+  createRunArchive,
+  makeAiQuestion,
   guideApi,
   buildStages,
   checkFeedback,
@@ -16,6 +18,7 @@ import {
   NAME_MAX,
   PURPOSE_MAX,
   answerAi,
+  setAiProgression,
   selectCubePreset,
   setPresetInRotation,
   setSkillBlocked,
@@ -51,9 +54,12 @@ export function createFakeApi(
     for (const u of current.usages)
       u.inRotation ??= current.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
   }
+  const archive = createRunArchive();
+  archive.observe(current);
   const listeners = new Set<(s: Snapshot) => void>();
 
   function push(next: Snapshot) {
+    archive.observe(next);
     current = next;
     for (const l of listeners) l(next);
   }
@@ -315,7 +321,7 @@ export function createFakeApi(
       return Promise.resolve();
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
-    startAi: (slot, task, options) =>
+    startAi: (slot, task, options, files) =>
       change(slot, (s, c) => {
         if (!task.trim()) throw new Error("할 일을 적어 주세요");
         if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
@@ -324,13 +330,28 @@ export function createFakeApi(
           s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
         ))
           throw new Error("작업 폴더를 골라 주세요");
-        startAi(s, c, task, options);
+        startAi(s, c, task, options ?? undefined, files);
       }),
+    listAiHistory: async (slot, page) => {
+      if (slot == null) return archive.list(undefined, page);
+      const cube = current.cubes.find((c) => c.slot === slot);
+      return cube ? archive.list(cube.mac4, page) : { items: [], more: false };
+    },
+    getAiHistory: async (id) => archive.get(id),
+    askAi: (slot, runId, text, files) =>
+      change(slot, (s, c) => {
+        const q = makeAiQuestion(c.ai, runId, text, files);
+        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+        q.answer = `${q.stage} 단계의 질문에 대한 미리보기 답변이에요.`;
+        archive.question(runId, q);
+        (c.ai!.questions ??= []).push(q);
+      }),
+    setAiProgression: (slot, review) => change(slot, (s, c) => setAiProgression(s, c, review)),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
-    answerAi: (slot, yes) =>
+    answerAi: (slot, yes, expected) =>
       change(slot, (_, c) => {
         if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
-        answerAi(c, yes);
+        answerAi(c, yes, expected);
       }),
     unregisterCube: (slot) =>
       change(slot, (s, c) => {

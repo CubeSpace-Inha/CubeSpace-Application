@@ -256,39 +256,42 @@ describe("core", () => {
       expect(store.get().windows.find((x) => x.id === "5")!.top).toBe(true);
     });
 
-    it("앱 자신의 창은 목록에 들어오지 않는다", async () => {
-      const { store, win } = setup();
-      const w = fakeConn((t) =>
-        t === "listMonitors"
-          ? monitors
-          : t !== "listWindows"
-            ? []
-            : [
-                {
-                  hwnd: "7",
-                  exe: "electron.exe",
-                  title: "x",
-                  minimized: false,
-                  elevated: false,
-                  top: false,
-                  rect: [0, 0, 1, 1],
-                  z: 0,
-                },
-              ],
-      );
-      await win.attach(w.conn);
-      w.emit("windowOpened", {
-        hwnd: "8",
-        exe: "Electron.exe",
-        title: "y",
-        minimized: false,
-        elevated: false,
-        top: false,
-        rect: [0, 0, 1, 1],
-        z: 0,
-      });
-      expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
-    });
+    it.each(["Electron.exe", "CubeSpace.exe", "org.cubespace.desktop"])(
+      "%s 창은 목록과 열림 알림에서 제외한다",
+      async (exe) => {
+        const { store, win } = setup();
+        const w = fakeConn((t) =>
+          t === "listMonitors"
+            ? monitors
+            : t !== "listWindows"
+              ? []
+              : [
+                  {
+                    hwnd: "7",
+                    exe,
+                    title: "x",
+                    minimized: false,
+                    elevated: false,
+                    top: false,
+                    rect: [0, 0, 1, 1],
+                    z: 0,
+                  },
+                ],
+        );
+        await win.attach(w.conn);
+        w.emit("windowOpened", {
+          hwnd: "8",
+          exe,
+          title: "y",
+          minimized: false,
+          elevated: false,
+          top: false,
+          rect: [0, 0, 1, 1],
+          z: 0,
+        });
+        expect(store.get().windows.some((x) => x.id === "7" || x.id === "8")).toBe(false);
+      },
+    );
   });
 
   it("돌리기(dial)를 받아도 던지지 않고, 고를 창이 없으면 알림만 더해진다", async () => {

@@ -4,6 +4,9 @@ import { isAbsolute, join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
 import { pipePath } from "@cubespace/protocol/pipe";
 import { createAccount } from "./account";
+import { openAiArchive } from "./aiArchive";
+import { prepareAiFiles } from "./aiAttachments";
+import { askCodex } from "./askCodex";
 import { listAiModels } from "./aiModels";
 import { createAiExec } from "./aiExec";
 import { createApi } from "./api";
@@ -92,17 +95,25 @@ async function main() {
   };
   const account = data ? createAccount({ store, open }) : null;
   // 저장 폴더가 없으면 지금처럼 견본 걸음으로 돈다
+  let archive: ReturnType<typeof openAiArchive> | undefined;
   const exec = data
     ? createAiExec({
         store,
         dataDir: data,
         open,
+        stageResult: (id, at, result) => archive?.stageResult(id, at, result),
         frames: () => library.current().frames,
         skillVersion: (id) => skills?.installedVersion(id) ?? null,
       })
     : undefined;
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
+    get archive() {
+      return archive;
+    },
+    prepareQuestionFiles: data ? (dir, files) => prepareAiFiles(data, dir, files) : undefined,
+    question: data ? (ai, text, files) => askCodex(open, ai, text, files) : undefined,
+    prepareAttachments: exec?.prepareAttachments,
     listAiModels: data
       ? async () => {
           const codex = await open();
@@ -157,6 +168,8 @@ async function main() {
     cloud.stop();
     for (const c of children) c.stop();
     account?.stop(); // 띄워 둔 Codex를 바로 죽인다(아래 exit 뒤에는 기다릴 수 없다)
+    // 종료 중인 작업은 다음 시작에서 실행 중단으로 복구한다.
+    archive = undefined;
     exec?.stopAll();
     killAllCodex(); // 위 둘이 아직 받지 못한 초기화 중의 자식까지
     process.exit(0);
@@ -173,6 +186,7 @@ async function main() {
     throw e;
   }
   // 하나만 도는 게 확인된 뒤에 Codex · 하위 프로그램을 띄운다(물러나는 core는 띄우지 않는다)
+  if (data) archive = openAiArchive(data);
   void account?.refresh();
   void skills?.update(); // 공유 저장 폴더의 스킬 사본도 물러나는 core는 건드리지 않는다
   const browserIcons = startBrowserIcons(() => win.refreshIcons());

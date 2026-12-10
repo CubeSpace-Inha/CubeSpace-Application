@@ -16,6 +16,7 @@ import type { ShellApi } from "../src/shell";
 afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
+  closeAiWindow: () => {},
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
   onGo: () => () => {},
@@ -40,7 +41,8 @@ function mount(s: Snapshot) {
   render(<AiScreen api={fake.api} shell={shell} slot={1} />);
   return { ...fake, install };
 }
-const box = () => screen.findByRole("textbox", { name: "이번에 할 일" }) as Promise<HTMLTextAreaElement>;
+const box = () =>
+  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
 const type = (t: HTMLTextAreaElement, value: string) => {
   t.focus();
   t.setSelectionRange(value.length, value.length);

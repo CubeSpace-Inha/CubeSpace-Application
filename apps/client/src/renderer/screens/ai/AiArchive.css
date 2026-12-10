@@ -1,0 +1,76 @@
+.aiArchive {
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.aiArchiveToggle,
+.aiArchivePanel button {
+  color: inherit;
+  background: none;
+  border: 0;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.aiArchiveToggle {
+  padding: 6px 2px;
+  font-weight: 600;
+}
+.aiArchiveToggle::before {
+  content: "▸ ";
+}
+.aiArchiveToggle[aria-expanded="true"]::before {
+  content: "▾ ";
+}
+.aiArchivePanel {
+  max-height: 42vh;
+  overflow-y: auto;
+}
+.aiArchivePanel > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aiArchivePanel button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.aiArchivePanel article,
+.aiArchiveQuestions dd {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--line);
+}
+.aiArchivePanel p,
+.aiArchiveQuestions dt,
+.aiArchiveQuestions dd {
+  white-space: pre-wrap;
+}
+.aiArchivePanel small,
+.aiArchiveQuestions small {
+  display: block;
+  color: var(--muted);
+}
+.aiArchiveQuestions dt {
+  font-weight: 600;
+}
+.aiArchiveQuestions dd {
+  margin: 4px 0 12px;
+}
+.aiArchivePanel nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.aiArchivePanel nav button {
+  width: auto;
+  border: 0;
+}
+.aiArchivePanel nav button:disabled {
+  opacity: 0.5;
+}

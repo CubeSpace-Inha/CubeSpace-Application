@@ -1,8 +1,8 @@
 /// <reference types="electron-vite/node" />
 import { app, BrowserWindow, dialog, Menu, screen } from "electron";
 import { join } from "node:path";
-import type { Prefs } from "@cubespace/protocol";
-import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
+import type { Prefs, Snapshot } from "@cubespace/protocol";
+import icon from "../../resources/icon.png?asset";
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
@@ -12,6 +12,8 @@ import { createAiWindows } from "./aiWindows";
 import { createPickerWindow } from "./pickerWindow";
 import { isCatalogSkillDocument } from "../skillSources";
 import { openLogin, registerShell } from "./shell";
+import { deviceStatus, trayStatus } from "./deviceStatus";
+import { createStatusWindow } from "./statusWindow";
 import { createTray } from "./tray";
 
 const devUrl = app.isPackaged ? undefined : process.env["ELECTRON_RENDERER_URL"];
@@ -80,21 +82,20 @@ else
       resourcesPath: app.isPackaged ? process.resourcesPath : undefined,
       replaceRunning: app.isPackaged && process.argv.includes(setupArg),
     });
-    relay(core);
+    const widget =
+      process.platform === "win32" || process.platform === "darwin"
+        ? createStatusWindow((w) => {
+            if (devUrl) void w.loadURL(new URL("device-status.html", devUrl).href);
+            else void w.loadFile(join(__dirname, "../renderer/device-status.html"));
+          })
+        : null;
+    relay(core, widget?.win);
     // 고르기 목록 창: 같은 화면 묶음을 ?picker=1로 열어 목록만 그린다
     const picker = createPickerWindow((w) => {
       if (devUrl) void w.loadURL(`${devUrl}?picker=1`);
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: "picker=1" });
     });
     core.onSnapshot(picker.update);
-    // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다
-    const aiWindows = createAiWindows((w, slot) => {
-      if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
-      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
-    });
-    core.onSnapshot(aiWindows.update);
-    // core가 꺼지면 AI 창을 거둔다(닫기 단추가 없는 창이라). 다시 붙으면 오는 스냅샷이 다시 띄운다
-    core.onDown(aiWindows.clear);
     let installing = process.argv.includes(setupArg);
     const setAutoStart = (openAtLogin: boolean) => {
       if (process.platform === "win32") {
@@ -119,6 +120,7 @@ else
       event.preventDefault();
       if (quitting) return;
       quitting = true;
+      widget?.destroy();
       picker.destroy();
       aiWindows.clear();
       void core
@@ -153,7 +155,23 @@ else
       return w;
     }
     registerShell(getMain);
-    const { tray, show } = createTray(icon, getMain, quit, () => void openGuide(false));
+    const { tray, show, updateStatus, updateHidden } = createTray(icon, getMain, quit, () => void openGuide(false));
+    const aiWindows = createAiWindows((w, slot) => {
+      if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
+      else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
+    }, updateHidden);
+    core.onSnapshot(aiWindows.update);
+    core.onDown(aiWindows.clear);
+    let monitor: Snapshot["monitor"]["work"] = null;
+    const displayStatus = (s: Snapshot | null) => {
+      if (quitting) return;
+      const status = deviceStatus(s);
+      if (s) monitor = s.monitor.work;
+      widget?.update(status, monitor);
+      updateStatus(trayStatus(status));
+    };
+    core.onSnapshot(displayStatus);
+    core.onDown(() => displayStatus(null));
     app.once("will-quit", () => tray.destroy());
     if (!backgroundLaunch(app.isPackaged, process.argv)) getMain();
     app.on("second-instance", (_event, args) => {

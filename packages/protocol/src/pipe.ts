@@ -1,7 +1,7 @@
 // pipe 연결 도구(Node 전용). JSON 한 줄씩 주고받고, 요청 ↔ 응답을 id로 짝짓는다.
 // Windows는 named pipe, 그 밖(WSL 테스트)은 유닉스 소켓 파일을 쓴다.
 import { createConnection, createServer, type Server, type Socket } from "node:net";
-import { existsSync, unlinkSync } from "node:fs";
+import { existsSync, lstatSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envelope, parseEnvelope, PROTOCOL_VERSION, type Envelope, type Result } from "./envelope";
@@ -114,9 +114,7 @@ export function connect(path: string): Promise<Conn> {
 }
 
 // 이미 누가 열고 있으면 EADDRINUSE로 던진다(Windows: 한 개만 뜨게 하는 데 쓴다)
-export function listen(path: string, onConn: (c: Conn) => void): Promise<Server> {
-  // 유닉스 소켓은 죽은 프로세스가 파일을 남기므로 지운다(개발 · 테스트용)
-  if (process.platform !== "win32" && existsSync(path)) unlinkSync(path);
+function bind(path: string, onConn: (c: Conn) => void): Promise<Server> {
   return new Promise((resolve, reject) => {
     const server = createServer((sock) => onConn(wrap(sock)));
     server.once("error", reject);
@@ -125,6 +123,46 @@ export function listen(path: string, onConn: (c: Conn) => void): Promise<Server>
       resolve(server);
     });
   });
+}
+
+export async function listen(
+  path: string,
+  onConn: (c: Conn) => void,
+  options?: { exclusiveOwner: boolean },
+): Promise<Server> {
+  if (process.platform === "win32") return bind(path, onConn);
+  if (!options?.exclusiveOwner) {
+    if (existsSync(path)) unlinkSync(path);
+    return bind(path, onConn);
+  }
+  try {
+    return await bind(path, onConn);
+  } catch (busy) {
+    if ((busy as NodeJS.ErrnoException).code !== "EADDRINUSE") throw busy;
+    const before = lstatSync(path, { throwIfNoEntry: false });
+    if (!before) return bind(path, onConn);
+    if (!before.isSocket()) throw busy;
+    // 살아 있는 core에 붙을 수 있으면 새 core는 물러난다. 거절된 같은 소켓만 회수한다.
+    try {
+      const owner = await connect(path);
+      owner.close();
+    } catch (e) {
+      const code = (e as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return bind(path, onConn);
+      const now = lstatSync(path, { throwIfNoEntry: false });
+      if (
+        code !== "ECONNREFUSED" ||
+        !now?.isSocket() ||
+        now.dev !== before.dev ||
+        now.ino !== before.ino ||
+        now.ctimeMs !== before.ctimeMs
+      )
+        throw busy;
+      unlinkSync(path);
+      return bind(path, onConn);
+    }
+    throw busy;
+  }
 }
 
 // 1초마다 ping, 3번 연속 응답이 없으면 onDead. 돌려받은 함수로 멈춘다. onRtt는 답이 온 ping의 왕복 시간(ms)

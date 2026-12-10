@@ -8,12 +8,7 @@ import { CubeLeds } from "./CubeLeds";
 import { PadLeds } from "./PadLeds";
 import { CubeBattery } from "./CubeBattery";
 import { NowUi } from "./NowUi";
-import pad from "../../assets/devices/pad.webp";
-import one from "../../assets/devices/cube-01.webp";
-import two from "../../assets/devices/cube-02.webp";
-import three from "../../assets/devices/cube-03.webp";
-import four from "../../assets/devices/cube-04.webp";
-const images = [one, two, three, four];
+import { cubeModels, padModel } from "../../model/deviceModels";
 export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) {
   const ui = useContext(NowUi),
     ready = s.pad.session === "up";
@@ -30,7 +25,7 @@ export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) 
           >
             <span className="device-art">
               <span className={`device-model device-pad ${ready ? "" : "dim"}`}>
-                <img src={pad} alt="" draggable={false} />
+                <img src={padModel} alt="" draggable={false} />
                 <PadLeds snapshot={s} />
               </span>
             </span>
@@ -65,7 +60,7 @@ export function DeviceGallery({ s, onAdd }: { s: Snapshot; onAdd: () => void }) 
                       .filter(Boolean)
                       .join(" ")}
                   >
-                    <img src={images[i % images.length]} alt="" draggable={false} />
+                    <img src={cubeModels[i % cubeModels.length]} alt="" draggable={false} />
                     <CubeLeds snapshot={s} cube={cube} />
                   </span>
                 </span>

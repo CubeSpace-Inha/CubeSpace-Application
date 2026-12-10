@@ -1,3 +1,4 @@
+import { createRunArchive, makeAiQuestion, type AiQuestion, type AiRun, type RunArchive } from "@cubespace/protocol";
 import { randomUUID } from "node:crypto";
 import {
   addAiTemplate,
@@ -19,6 +20,7 @@ import {
   setSkillBlocked,
   pruneSettings,
   answerAi,
+  setAiProgression,
   startAi,
   presetWorkflow,
   stopAi,
@@ -55,6 +57,13 @@ function setPic<K extends string | number>(into: Record<K, LedPic>, key: K, pic:
 
 // 패드 · 창 프로그램에 시킬 일(연결이 없으면 아무 일도 하지 않는다)
 export type Side = {
+  archive?: RunArchive;
+  prepareQuestionFiles?: (
+    dir: string,
+    files: import("@cubespace/protocol").AiAttachment[],
+  ) => import("./aiAttachments").PreparedAiFiles;
+  question?: (ai: AiRun, text: string, files?: import("./aiAttachments").PreparedAiFiles) => Promise<string>;
+  prepareAttachments?: import("./aiExec").AiExec["prepareAttachments"];
   listAiModels?: CubeSpaceApi["listAiModels"];
   assistant?: import("@cubespace/protocol").PresetAssistant;
   discovered(registered: Cube[]): string[];
@@ -76,6 +85,11 @@ export const battLevel = (pct: number | null): BattLevel =>
   pct === null || pct > 30 ? "ok" : pct > 10 ? "low30" : "low10";
 
 export function createApi(store: Store, side: Side): CubeSpaceApi {
+  // 실제 core는 단일 인스턴스 확인 뒤 디스크 기록을 연결한다.
+  const memory = createRunArchive();
+  const archive = () => side.archive ?? memory;
+  store.subscribe((s) => archive().observe(s));
+  archive().observe(store.get());
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
     try {
@@ -326,7 +340,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     },
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
-    startAi: (slot, task, options) =>
+    startAi: (slot, task, options, files) =>
       change(slot, (s, c) => {
         if (!task.trim()) throw new Error("할 일을 적어 주세요");
         if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
@@ -335,13 +349,57 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
         if (!dir) throw new Error("작업 폴더를 골라 주세요");
         if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-        startAi(s, c, task, options);
+        startAi(s, c, task, options ?? undefined, files);
+        if (files?.length) side.prepareAttachments?.(slot, files, dir);
       }),
+    listAiHistory: async (slot, page) => {
+      if (slot == null) return archive().list(undefined, page);
+      const cube = store.get().cubes.find((c) => c.slot === slot);
+      return cube ? archive().list(cube.mac4, page) : { items: [], more: false };
+    },
+    getAiHistory: async (id) => archive().get(id),
+    async askAi(slot, runId, text, files) {
+      const ai = store.get().cubes.find((c) => c.slot === slot)?.ai;
+      const q = makeAiQuestion(ai, runId, text, files);
+      if (store.get().account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+      const original = archive();
+      const update = (entry: AiQuestion) => {
+        original.question(runId, entry);
+        if (store.get().cubes.find((c) => c.slot === slot)?.ai?.id !== runId) return;
+        store.change((s) => {
+          const a = s.cubes.find((c) => c.slot === slot)!.ai!;
+          const rows = (a.questions ??= []);
+          const index = rows.findIndex((row) => row.id === entry.id);
+          if (index >= 0) rows[index] = entry;
+          else rows.push(entry);
+        });
+      };
+      const attachments = files?.length ? side.prepareQuestionFiles?.(ai!.workDir, files) : undefined;
+      try {
+        update(q);
+      } catch (error) {
+        attachments?.remove();
+        throw error;
+      }
+      void Promise.resolve()
+        .then(() =>
+          side.question
+            ? side.question(ai!, q.question, attachments)
+            : `${q.stage} 단계의 질문에 대한 미리보기 답변이에요.`,
+        )
+        .then(
+          (answer) => update({ ...q, answer }),
+          (error: unknown) =>
+            update({ ...q, error: error instanceof Error ? error.message : "질문에 답하지 못했어요." }),
+        )
+        .finally(() => attachments?.remove());
+    },
+    setAiProgression: (slot, review) => change(slot, (s, c) => setAiProgression(s, c, review)),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),
-    answerAi: (slot, yes) =>
+    answerAi: (slot, yes, expected) =>
       change(slot, (_, c) => {
         if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
-        answerAi(c, yes);
+        answerAi(c, yes, expected);
       }),
     unregisterCube: (slot) =>
       change(slot, (s, c) => {

@@ -1,4 +1,6 @@
 import {
+  chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -6,11 +8,13 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DEFAULT_FRAMES,
@@ -22,6 +26,7 @@ import {
   type Skill,
 } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { openAiArchive } from "../src/aiArchive";
 import { createAiExec, FLOW_MAX, HANDOFF_MAX, STAGE_LIMIT_MS, type AiExec } from "../src/aiExec";
 import { CodexMissing, findCodex, openCodex, type Codex } from "../src/codex";
 import { attachPersist, DATA_FILE, type Persisted } from "../src/persist";
@@ -239,13 +244,16 @@ describe("실행기(대역 · 가짜 시계)", () => {
     work = freshDir("work");
     opened = [];
     make = () => Promise.resolve(remember(server()));
+    const archive = openAiArchive(data);
     r = await rig(
       {},
       {
+        archive,
         exec: (store: Store) =>
           (exec = createAiExec({
             store,
             dataDir: data,
+            stageResult: archive.stageResult,
             open: () => make(),
             frames: () => frames,
             skillVersion: (id) => ver(id),
@@ -319,8 +327,146 @@ describe("실행기(대역 · 가짜 시계)", () => {
     await flush();
   };
 
+  it("화면에 접힌 앞 단계도 실행 기록에서는 마지막 답 전체를 읽는다", async () => {
+    setting("u1", "all");
+    await start();
+    const id = ai().id!;
+    const answer = "결과".repeat(18_000);
+    await finishTurn(1, answer);
+    expect((await r.api.getAiHistory(id)).stages[0]?.result).toBe(answer);
+    await finishTurn(2, "설계 결과");
+    await r.api.stopAi(0);
+    const restored = openAiArchive(data).get(id);
+    expect(restored.phase).toBe("halt");
+    expect(restored.stages[1]?.result).toBe("설계 결과");
+  });
+
   it("상수: 한도 20분, 흐름 200줄, 넘기는 답 32,000자", () => {
     expect([STAGE_LIMIT_MS, FLOW_MAX, HANDOFF_MAX]).toEqual([1_200_000, 200, 32_000]);
+  });
+
+  it("원본 경로 없이 같은 이름의 첨부들을 읽기 전용 사본으로 보내고 끝나면 지운다", async () => {
+    await r.api.startAi(0, "파일을 읽어 줘", undefined, [
+      { name: "자료.txt", base64: "b25l" },
+      { name: "자료.txt", base64: "dHdv" },
+    ]);
+    await flush();
+    expect(ai().attachmentNames).toEqual(["자료.txt", "자료.txt"]);
+    expect(JSON.stringify(r.store.get())).not.toContain("b25l");
+    const input = turnsOf()[0]!.input as { type: string; text: string }[];
+    const manifest = JSON.parse(input[1]!.text.split("\n").slice(1).join("\n")) as { name: string; path: string }[];
+    expect(manifest.map((f) => f.name)).toEqual(["자료.txt", "자료.txt"]);
+    expect(manifest.map((f) => readFileSync(f.path, "utf8"))).toEqual(["one", "two"]);
+    expect(manifest.every((f) => !f.path.startsWith(work) && !f.path.startsWith(tmpOf(1)))).toBe(true);
+    if (process.platform !== "win32") {
+      expect(statSync(manifest[0]!.path).mode & 0o377).toBe(0);
+      expect(statSync(dirname(manifest[0]!.path)).mode & 0o077).toBe(0);
+    }
+    await r.api.stopAi(0);
+    expect(manifest.some((f) => existsSync(f.path))).toBe(false);
+  });
+
+  it.skipIf(process.platform === "win32")("승인을 기다리는 동안 링크로 바뀐 첨부는 GPT에 보내지 않는다", async () => {
+    setting("u1", "implement");
+    await r.api.startAi(0, "일", undefined, [{ name: "자료.txt", base64: "YQ==" }]);
+    const root = join(data, "ai");
+    const dir = join(root, readdirSync(root)[0]!);
+    const path = join(
+      dir,
+      readdirSync(dir).find((f) => f.endsWith(".txt"))!,
+    );
+    const outside = join(base, "untouched.txt");
+    writeFileSync(outside, "원본");
+    rmSync(path);
+    symlinkSync(outside, path);
+    await r.api.answerAi(0, true);
+    await flush();
+    expect(ai().phase).toBe("fail");
+    expect(turnsOf()).toHaveLength(0);
+    expect(readFileSync(outside, "utf8")).toBe("원본");
+    expect(existsSync(dir)).toBe(false);
+  });
+
+  it("다시 켤 때 종료된 프로세스의 사본만 정리하고 활성 작업과 다른 파일은 보존한다", async () => {
+    await r.api.startAi(0, "일", undefined, [{ name: "x.txt", base64: "YQ==" }]);
+    await flush();
+    const input = turnsOf()[0]!.input as { text: string }[];
+    const active = dirname(JSON.parse(input[1]!.text.split("\n")[1]!)[0].path as string);
+    const root = dirname(active);
+    const dead = spawnSync(process.execPath, ["-e", ""]).pid;
+    const stale = join(root, `attachments-${dead}-ABC123`);
+    const mixed = join(root, `attachments-${dead}-DEF456`);
+    const unknown = join(root, `attachments-${dead}-UVW123`);
+    cpSync(active, stale, { recursive: true });
+    cpSync(active, mixed, { recursive: true });
+    chmodSync(stale, 0o700);
+    chmodSync(mixed, 0o700);
+    writeFileSync(join(mixed, "사용자 파일.txt"), "보존");
+    mkdirSync(unknown);
+    writeFileSync(join(unknown, "1.txt"), "보존");
+    createAiExec({ store: r.store, dataDir: data, open: make, frames: () => frames, skillVersion: ver });
+    expect(existsSync(stale)).toBe(false);
+    expect(existsSync(active)).toBe(true);
+    expect(readFileSync(join(mixed, "사용자 파일.txt"), "utf8")).toBe("보존");
+    expect(readFileSync(join(unknown, "1.txt"), "utf8")).toBe("보존");
+  });
+
+  it("작업 폴더가 앱 데이터를 포함하면 temp로 분리하고 쓰기 턴의 임시 폴더 권한을 닫는다", async () => {
+    setting("u1", "implement");
+    r.store.change((s) => {
+      s.settings.prefs.workDir = base;
+    });
+    const args = JSON.parse(JSON.stringify([0, "비교", undefined, [{ name: "x.txt", base64: "YQ==" }]])) as Parameters<
+      typeof r.api.startAi
+    >;
+    await r.api.startAi(...args);
+    await r.api.answerAi(0, true);
+    await flush();
+    const turn = turnsOf()[0]!;
+    expect(turn).toMatchObject({
+      sandboxPolicy: { type: "workspaceWrite", writableRoots: [], excludeTmpdirEnvVar: true, excludeSlashTmp: true },
+    });
+    const input = turn.input as { text: string }[];
+    const path = JSON.parse(input[1]!.text.split("\n")[1]!)[0].path as string;
+    expect(path.startsWith(realpathSync(base) + sep)).toBe(false);
+    expect(readFileSync(path, "utf8")).toBe("a");
+    await r.api.stopAi(0);
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it.skipIf(process.platform === "win32")(
+    "첨부를 선택한 뒤 작업 폴더 링크가 바뀌어도 처음 폴더에서 실행한다",
+    async () => {
+      const alias = join(base, "work-link");
+      symlinkSync(work, alias);
+      setting("u1", "implement");
+      r.store.change((s) => {
+        s.settings.prefs.workDir = alias;
+      });
+      await r.api.startAi(0, "일", undefined, [{ name: "x.txt", base64: "YQ==" }]);
+      rmSync(alias);
+      symlinkSync(data, alias);
+      await r.api.answerAi(0, true);
+      await flush();
+      expect(threads()[0]?.cwd).toBe(realpathSync(work));
+    },
+  );
+
+  it("파일 경로와 잘못된 본문은 작업을 시작하기 전에 거절한다", async () => {
+    for (const f of [
+      { name: "../x", base64: "YQ==" },
+      { name: "x", base64: "@@@" },
+    ]) {
+      await expect(r.api.startAi(0, "일", undefined, [f])).rejects.toThrow("첨부");
+      expect(a().ai).toBeUndefined();
+    }
+  });
+
+  it.skipIf(process.platform === "win32")("첨부를 준비할 때 ai 폴더가 링크면 거절하고 대상은 그대로 둔다", async () => {
+    symlinkSync(work, join(data, "ai"));
+    await expect(r.api.startAi(0, "일", undefined, [{ name: "x", base64: "YQ==" }])).rejects.toThrow();
+    expect(a().ai).toBeUndefined();
+    expect(readdirSync(work)).toEqual([]);
   });
 
   it("이번 실행의 옵션을 Codex 대화와 턴에 전달한다", async () => {
@@ -405,6 +551,31 @@ describe("실행기(대역 · 가짜 시계)", () => {
     expect(flow()[0]).toEqual({ id: "prev-0", kind: "prev", text: "기획", result: "기획 끝" });
     expect(flow()[1]!.id).toBe("c6");
     expect(flow().at(-1)!.id).toBe(`c${FLOW_MAX + 4}`);
+  });
+
+  it("단계마다 확인은 결과를 보여준 뒤 기다리고 큐브 승인과 쓰기 승인을 구분한다", async () => {
+    setting("u1", "all");
+    await r.api.startAi(0, "일", { progression: "review" });
+    await flush();
+    await finishTurn(1, "첫 결과");
+    expect(ai()).toMatchObject({ at: 1, phase: "ask", ask: { kind: "stage" } });
+    expect(flow()[0]).toMatchObject({ result: "첫 결과" });
+    expect(threads()).toHaveLength(1);
+    r.pad.send("tap1", { id: A });
+    await flush();
+    expect(ai().asked).toBeUndefined();
+    await finishTurn(2, "둘째 결과");
+    const checkpoint = { runId: ai().id!, at: 2, kind: "stage" as const };
+    await r.api.answerAi(0, true, checkpoint);
+    await flush();
+    expect(ai()).toMatchObject({ phase: "ask", ask: { q: "파일을 고쳐도 될까요?" } });
+    await expect(r.api.answerAi(0, true, checkpoint)).rejects.toThrow("질문이 바뀌었어요");
+    expect(ai().asked).toBeUndefined();
+    expect(threads()).toHaveLength(2);
+    await r.api.answerAi(0, false);
+    await flush();
+    expect(ai().phase).toBe("halt");
+    expect(threads()).toHaveLength(2);
   });
 
   it.each(["api", "tap"])(

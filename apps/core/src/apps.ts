@@ -46,5 +46,5 @@ export const appOf = (exe: string, app?: string) => {
   return app || exe.replace(/\.exe$/i, ""); // 빈 이름도 없는 것으로 본다
 };
 
-// CUBE SPACE 앱 · 시뮬레이터 · 고르기 목록 창은 창 목록에 올리지 않는다. 설치본 exe 이름은 포장할 때 더한다.
-export const SELF_EXES = ["electron.exe", "com.github.electron"];
+// CUBE SPACE 앱 · 시뮬레이터 · 고르기 목록 창은 창 목록에 올리지 않는다. 개발 Electron과 설치판의 앱 식별자를 함께 쓴다.
+export const SELF_EXES = ["electron.exe", "com.github.electron", "cubespace.exe", "org.cubespace.desktop"];

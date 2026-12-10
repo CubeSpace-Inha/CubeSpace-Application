@@ -21,7 +21,8 @@ export type AiView = {
   scope: string; // 범위 글("전체 과정", "기획만")
   pipe: { key: string; title: string; on: boolean; now: boolean; done: boolean }[];
   stage: AiStageRef | null; // 머리 · 안내가 보이는 과정: 작업이 있으면 그 작업의 지금 과정, 없으면 지금 줄의 첫 과정
-  tasks: string[]; // 작업이 없을 때 처음 과정의 할 일
+  tasks: string[]; // 표시하는 과정의 할 일. 시작한 작업은 당시의 지시를 따른다
+  canChooseProgression: boolean;
   small: boolean; // 단계 하나인 프리셋
   ai: AiRun | null;
   cell: string; // "화면 왼쪽 절반" 같은 칸 이름. 칸이 없으면 ""
@@ -99,6 +100,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
       };
     });
     stage = ai.stages[Math.min(ai.at, ai.stages.length - 1)] ?? null;
+    tasks = stage?.tasks ?? [];
   } else if (cur && set) {
     pipe = cur.stages.map((x) => ({
       key: x.key,
@@ -139,6 +141,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     pipe,
     stage,
     tasks,
+    canChooseProgression: set?.stage === "all" && range.length > 1,
     small: ai?.stage === "all" ? ai.stages.length === 1 : u?.stages.length === 1,
     ai,
     cell: place ? cellName(place.rect) : "",

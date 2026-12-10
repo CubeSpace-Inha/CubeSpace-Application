@@ -1,3 +1,4 @@
+export * from "./aiHistory";
 export * from "./guideParts";
 export * from "./guideApi";
 export * from "./guide";
@@ -11,6 +12,7 @@ export * from "./draft";
 export * from "./usage";
 export * from "./library";
 export * from "./ai";
+export * from "./aiAttachment";
 export * from "./split";
 export * from "./cell";
 export * from "./envelope";

@@ -8,13 +8,17 @@ import {
   cubeModelEffort,
   type PresetSettings,
   stopAi,
+  stageCheckpoint,
   type AiFlow,
   type AiRun,
+  type AiAttachment,
   type AiStageRef,
   type Cube,
   type LibFrame,
   type Slot,
 } from "@cubespace/protocol";
+import { recoverAiFiles } from "./aiFileRecovery";
+import { attachmentInput, prepareAiFiles, type PreparedAiFiles } from "./aiAttachments";
 import { listAiModels } from "./aiModels";
 import { flowOf, skillReads, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
@@ -32,6 +36,7 @@ const ASK = "파일을 고쳐도 될까요?";
 const UNDONE = "일을 끝내지 못했어요";
 
 export type AiExec = {
+  prepareAttachments?(slot: Slot, files: AiAttachment[], workDir: string): void;
   start(slot: Slot): void;
   answered(slot: Slot, yes: boolean): void;
   stop(slot: Slot): void;
@@ -46,6 +51,7 @@ type Job = {
   task: string;
   defaultGuide?: string;
   workDir: string;
+  attachments?: PreparedAiFiles;
   settings?: PresetSettings;
   webSearch: boolean;
   priorities: string[];
@@ -108,10 +114,13 @@ export function createAiExec(o: {
   store: Store;
   dataDir: string;
   open: () => Promise<Codex>;
+  stageResult?: (id: string, at: number, result: string) => void;
   frames: () => LibFrame[]; // 지금 틀(지시문 포함). 작업을 시작할 때 읽는다
   skillVersion: (id: string) => number | null; // 설치된 스킬 사본의 판
 }): AiExec {
   const jobs = new Map<Slot, Job>(); // 슬롯마다 지금 도는 작업
+  recoverAiFiles(o.dataDir);
+  const pendingFiles = new Map<Slot, PreparedAiFiles>();
   const live = new Set<Codex>(); // 아직 끝나지 않은 프로세스(닫은 뒤 끝나기를 기다리는 것 포함)
 
   const cubeOf = (job: Job) => o.store.get().cubes.find((c) => c.slot === job.slot && c.mac4 === job.mac4);
@@ -143,6 +152,7 @@ export function createAiExec(o: {
     job.resume?.();
     job.codex?.close();
     try {
+      job.attachments?.remove();
       if (job.tmp) rmSync(job.tmp, { recursive: true, force: true });
     } catch {
       // 못 지워도 다음 작업은 새 이름의 폴더를 쓴다
@@ -257,6 +267,8 @@ export function createAiExec(o: {
     clearTimeout(job.timer);
     const title = job.stages[job.at]!.title;
     const answer = (job.answer ?? job.said ?? "").slice(0, HANDOFF_MAX);
+    const id = cubeOf(job)?.ai?.id;
+    if (id) o.stageResult?.(id, job.at, job.answer ?? job.said ?? "");
     const more = job.at + 1 < job.stages.length;
     job.thread = job.turn = null;
     job.answer = job.said = undefined;
@@ -280,20 +292,29 @@ export function createAiExec(o: {
     void stage(job);
   }
 
+  async function waitForAnswer(job: Job, prompt: (a: AiRun) => NonNullable<AiRun["ask"]>) {
+    await new Promise<void>((resume) => {
+      job.resume = resume;
+      edit(job, (a) => {
+        a.phase = "ask";
+        a.ask = prompt(a);
+      });
+    });
+    job.resume = undefined;
+  }
+
   // 과정 하나를 연다: (쓰기면) 묻기 → (처음이면) 프로세스 열기 → 스킬 → 세기 → 대화 · 턴
   async function stage(job: Job) {
     const at = job.at;
     const st = job.stages[at]!;
     const gone = () => job.over || job.at !== at;
     try {
+      if (at > 0 && cubeOf(job)?.ai?.progression === "review") {
+        await waitForAnswer(job, stageCheckpoint);
+        if (gone()) return;
+      }
       if (st.access === "write" && !cubeOf(job)?.ai?.asked) {
-        edit(job, (a) => {
-          if (a.phase !== "run") return;
-          a.phase = "ask";
-          a.ask = { q: ASK, d: `${st.title}: ${job.task.slice(0, 80)}` };
-        });
-        await new Promise<void>((r) => (job.resume = r));
-        job.resume = undefined;
+        await waitForAnswer(job, () => ({ q: ASK, d: `${st.title}: ${job.task.slice(0, 80)}` }));
         if (gone()) return;
       }
       if (!job.codex) {
@@ -337,7 +358,12 @@ export function createAiExec(o: {
         : "이번 단계에서는 스킬을 사용하지 않는다.";
       const t = await codex.call("thread/start", {
         cwd: job.workDir,
-        config: { web_search: job.webSearch ? "cached" : "disabled" },
+        config: {
+          web_search: job.webSearch ? "cached" : "disabled",
+          ...(job.attachments && {
+            sandbox_workspace_write: { exclude_tmpdir_env_var: true, exclude_slash_tmp: true },
+          }),
+        },
         ...(job.settings?.model && { model: job.settings.model }),
         sandbox: st.access === "read" ? "read-only" : "workspace-write",
         approvalPolicy: "never",
@@ -362,9 +388,23 @@ export function createAiExec(o: {
       const input = [
         ...(job.defaultGuide ? [{ type: "text", text: `사용자의 기본 작업 지침:\n${job.defaultGuide}` }] : []),
         { type: "text", text },
+        ...attachmentInput(job.attachments),
         ...called.map((k) => ({ type: "skill", name: k.name, path: k.path })),
       ];
-      const u = await codex.call("turn/start", { threadId, input, ...(effort !== undefined && { effort }) });
+      const u = await codex.call("turn/start", {
+        threadId,
+        input,
+        ...(effort !== undefined && { effort }),
+        ...(job.attachments &&
+          st.access === "write" && {
+            sandboxPolicy: {
+              type: "workspaceWrite",
+              writableRoots: [],
+              excludeTmpdirEnvVar: true,
+              excludeSlashTmp: true,
+            },
+          }),
+      });
       if (gone()) return;
       const turnId = isObj(u) && isObj(u.turn) ? u.turn.id : undefined;
       if (typeof turnId !== "string") throw new Error("Codex가 일을 시작하지 못했어요");
@@ -382,6 +422,9 @@ export function createAiExec(o: {
   }
 
   return {
+    prepareAttachments(slot, files, workDir) {
+      pendingFiles.set(slot, prepareAiFiles(o.dataDir, workDir, files));
+    },
     // 시작할 때 스냅샷의 과정 · 할 일 · 작업 폴더와 프리셋의 태도를 복사해 쥐고, 과정 본문은 지금 틀의 지시문으로 모두 만들어 둔다.
     // 그래서 도는 중에 틀이 바뀌어도 이 작업의 다음 과정은 시작 때 지시문으로 간다
     start(slot) {
@@ -401,14 +444,16 @@ export function createAiExec(o: {
         if (!frame || !st) return null;
         return u?.customStages ? reviewedRunMd(frame, st) : runMd(frame, st);
       });
+      const attachments = pendingFiles.get(slot);
       const job: Job = {
         slot,
         mac4: c.mac4,
         task: a.task,
+        attachments,
         defaultGuide: s.defaultGuide?.body,
         settings: a.runSettings,
         webSearch: a.runSettings?.webSearch ?? s.settings.prefs.webTools,
-        workDir: a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
+        workDir: attachments?.workDir ?? a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],
         stages: a.stages.map((x, i) => ({ ...x, skills: [...x.skills], md: mds[i] ?? "" })),
         tmp: null,
@@ -421,6 +466,7 @@ export function createAiExec(o: {
         versions: new Map(),
         last: "",
       };
+      pendingFiles.delete(slot);
       jobs.set(slot, job);
       if (mds.includes(null)) return finish(job, "fail", "틀을 찾을 수 없어요");
       void stage(job);
@@ -437,6 +483,8 @@ export function createAiExec(o: {
     },
     // core를 끝낼 때: 닫은 뒤 아직 끝나지 않은 것까지 모든 프로세스를 바로 죽인다
     stopAll() {
+      for (const files of pendingFiles.values()) files.remove();
+      pendingFiles.clear();
       for (const c of live) c.kill();
       for (const job of [...jobs.values()]) finish(job, "halt");
     },

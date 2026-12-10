@@ -24,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 16px 20px 12px;
+  padding: var(--pane-inset) var(--pane-inset) 12px;
 }
 .ledTabs > [role="group"] {
   width: 240px;
@@ -63,13 +63,13 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 4px 20px 20px;
+  gap: 24px;
+  padding: 4px var(--pane-inset) var(--pane-inset);
 }
 .ledList section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .ledList h3 {
   display: flex;
@@ -169,7 +169,7 @@
 .ledResend {
   display: flex;
   justify-content: flex-end;
-  padding: 10px 20px;
+  padding: 10px var(--pane-inset);
   border-top: 1px solid var(--line);
 }
 .ledResendBtn {
@@ -336,7 +336,7 @@
 .ledFilters {
   display: flex;
   gap: 8px;
-  padding: 0 20px 14px;
+  padding: 0 var(--pane-inset) 16px;
 }
 .ledFilters input,
 .ledFilters select {

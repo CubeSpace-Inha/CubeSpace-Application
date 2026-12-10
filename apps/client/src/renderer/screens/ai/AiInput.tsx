@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { AiRunOptions as Options, CubeSpaceApi, Skill, Slot } from "@cubespace/protocol";
+import { ATTACHMENT_BYTES, ATTACHMENT_COUNT, ATTACHMENT_LIMIT_MESSAGE } from "@cubespace/protocol";
+import { readAttachments } from "../../model/readAttachments";
 import type { ShellApi } from "../../../shell";
 import type { AiView } from "../../model/aiWindow";
 import { useSkillInstall } from "../../hooks/useSkillInstall";
 import { appendMention, dollarToken, replaceToken, skillButtonLabel } from "../../model/aiSkillToken";
 import { errText } from "../../model/errText";
+import { AiFilePicker } from "./AiFilePicker";
 import { AiSkillMenu } from "./AiSkillMenu";
 
 import { AiRunOptions } from "./AiRunOptions";
@@ -26,6 +29,7 @@ export function AiInput({
   askInstall: boolean;
 }) {
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [caret, setCaret] = useState(0);
   const [mode, setMode] = useState<"btn" | "dollar" | null>(null); // 스킬 목록을 연 길: 단추 · $ 입력
   const box = useRef<HTMLTextAreaElement>(null);
@@ -69,25 +73,71 @@ export function AiInput({
     setMode(null);
   };
   const [error, setError] = useState("");
-  const [sending, setSending] = useState(false);
-  const running = view.state === "run" || view.state === "ask"; // 일하는 동안(묻는 중 포함)은 보내기 자리가 멈추기라 보낼 수 없다
+  const [sending, setSendingState] = useState(false);
+  const sendingNow = useRef(false);
+  function setSending(value: boolean) {
+    sendingNow.current = value;
+    setSendingState(value);
+  }
+  const running = view.state === "run" || view.state === "ask";
   const ready = view.state === "ready";
+
+  function addFiles(selected: FileList | null) {
+    if (!selected?.length || sendingNow.current || (!question && (running || view.noPreset))) return;
+    const next = [...files, ...Array.from(selected)];
+    if (next.length > ATTACHMENT_COUNT || next.reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES) {
+      setError(ATTACHMENT_LIMIT_MESSAGE);
+      return;
+    }
+    setError("");
+    setFiles(next);
+    setQuestionRun(question);
+  }
 
   const setting = view.cube?.settings[view.cube.current];
   const scope = JSON.stringify([setting?.usage, setting?.stage, view.runSettings?.model, view.runSettings?.effort]);
   const [draft, setDraft] = useState<{ scope: string; options: Options }>();
   const options = !running && draft?.scope === scope ? draft.options : undefined;
+  const review = !!setting && view.cube?.reviewPreset === setting.usage;
+  const [questionRun, setQuestionRun] = useState<string>();
+  const question = questionRun ?? (running ? view.ai?.id : undefined);
 
   const send = () => {
-    if (running || sending || view.noPreset) return;
+    if (sendingNow.current) return;
+    if (question) {
+      if (!text.trim()) return;
+      const sent = text;
+      setError("");
+      setSending(true);
+      const request = files.length
+        ? readAttachments(files).then((selected) => api.askAi(slot, question, sent, selected))
+        : api.askAi(slot, question, sent);
+      request
+        .then(
+          () => {
+            setText((t) => (t === sent ? "" : t));
+            setQuestionRun(undefined);
+            setFiles([]);
+          },
+          (e: unknown) => setError(errText(e)),
+        )
+        .finally(() => setSending(false));
+      return;
+    }
+    if (running || view.noPreset) return;
     const sent = text;
     setError("");
     setSending(true);
-    const request = options ? api.startAi(slot, sent, options) : api.startAi(slot, sent);
+    const request = files.length
+      ? readAttachments(files).then((selected) => api.startAi(slot, sent, options, selected))
+      : options
+        ? api.startAi(slot, sent, options)
+        : api.startAi(slot, sent);
     request
       .then(
         () => {
           setText((t) => (t === sent ? "" : t));
+          setFiles([]);
           setDraft(undefined);
         },
         (e: unknown) => setError(errText(e)),
@@ -111,23 +161,56 @@ export function AiInput({
   };
 
   return (
-    <div className="composer" ref={root}>
+    <div
+      className="composer"
+      ref={root}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        addFiles(e.dataTransfer.files);
+      }}
+    >
       {error && (
         <p className="aierr" role="alert">
           {error}
         </p>
       )}
+      {files.length > 0 && (
+        <ul className="aiAttachments" aria-label="첨부 파일">
+          {files.map((file, i) => (
+            <li key={i}>
+              <span title={file.name}>{file.name}</span>
+              <button
+                type="button"
+                aria-label={`${file.name} 첨부 삭제`}
+                disabled={sending}
+                onClick={() => {
+                  setFiles(files.filter((_, index) => i !== index));
+                  if (files.length === 1 && !text) setQuestionRun(undefined);
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <textarea
         rows={1}
         maxLength={2000}
-        aria-label="이번에 할 일"
-        placeholder={ready ? "이번에 할 일" : "이어서 시킬 일"}
+        aria-label={question || running ? "작업 중 질문" : "이번에 할 일"}
+        readOnly={sending}
+        placeholder={question || running ? "진행 중인 작업에 질문하기" : ready ? "이번에 할 일" : "이어서 시킬 일"}
         ref={box}
         value={text}
         onChange={(e) => {
           const c = e.target.selectionStart;
           setText(e.target.value);
           setCaret(c);
+          setQuestionRun(e.target.value || files.length ? question : undefined);
           setError("");
           if (dollarToken(e.target.value, c)) setMode("dollar");
           else if (mode === "dollar") setMode(null);
@@ -146,6 +229,22 @@ export function AiInput({
       )}
       <div className="cbar">
         <div className="aimeta">
+          <AiFilePicker disabled={sending || (!question && (running || view.noPreset))} onFiles={addFiles} />
+          {view.canChooseProgression && !running && !question && (
+            <select
+              aria-label="전체 과정 진행 방식"
+              className="tag"
+              disabled={sending}
+              value={review ? "review" : "auto"}
+              title="큐브를 한 번 두드려 진행 방식을 바꿀 수 있어요"
+              onChange={(e) =>
+                void api.setAiProgression(slot, e.target.value === "review").catch((e: unknown) => setError(errText(e)))
+              }
+            >
+              <option value="auto">끝까지 자동 진행</option>
+              <option value="review">단계마다 확인</option>
+            </select>
+          )}
           <AiRunOptions
             api={api}
             view={view}
@@ -193,6 +292,11 @@ export function AiInput({
             </div>
           </details>
         </div>
+        {question && (
+          <button type="button" className="askSend" disabled={sending || !text.trim()} onClick={send}>
+            질문 보내기
+          </button>
+        )}
         {running ? (
           <button
             type="button"
@@ -205,11 +309,19 @@ export function AiInput({
             </svg>
           </button>
         ) : (
-          <button type="button" className="send" aria-label="보내기" disabled={sending || view.noPreset} onClick={send}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
-            </svg>
-          </button>
+          !question && (
+            <button
+              type="button"
+              className="send"
+              aria-label="보내기"
+              disabled={sending || view.noPreset}
+              onClick={send}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M5.5 11.5L12 5l6.5 6.5" />
+              </svg>
+            </button>
+          )
         )}
       </div>
     </div>

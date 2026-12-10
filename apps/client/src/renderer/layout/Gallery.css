@@ -3,7 +3,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-inline: clamp(20px, 4cqi, 58px);
+  padding-inline: calc(var(--page-inset) - 12px);
 }
 .gallery-add,
 .gallery-foot button {
@@ -21,11 +21,8 @@
   background: var(--sunk);
 }
 .gallery-add {
-  grid-row: 3;
   place-self: end;
-  position: sticky;
-  bottom: 16px;
-  margin: 0 16px 16px;
+  margin: 0 var(--page-inset) var(--pane-inset);
   background: var(--violet);
   color: #fff;
 }
@@ -48,11 +45,11 @@
 .device-grid {
   width: min(100%, 1100px);
   margin-inline: auto;
-  padding: 32px clamp(24px, 4cqi, 52px) 30px;
+  padding: var(--pane-inset) var(--page-inset);
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr));
   align-content: center;
-  gap: 18px clamp(10px, 2cqi, 30px);
+  gap: var(--pane-inset) clamp(12px, 2cqi, 28px);
 }
 .gallery-pad {
   grid-column: 1;
@@ -65,13 +62,13 @@
   max-height: none;
 }
 .gallery-pad .device-pad {
-  max-width: 160px;
+  max-width: 220px;
   height: auto;
   aspect-ratio: 3 / 2;
 }
 .gallery-device:not(.gallery-pad) .device-art,
 .gallery-device:not(.gallery-pad) .device-model img {
-  height: clamp(104px, 11cqi, 130px);
+  height: clamp(96px, 11cqi, 148px);
 }
 .gallery-device {
   position: relative;
@@ -85,7 +82,7 @@
   align-items: center;
   text-align: center;
   border-radius: 14px;
-  padding-bottom: 10px;
+  padding-block: 4px;
 }
 .device-art {
   height: clamp(120px, 15cqi, 178px);
@@ -300,7 +297,6 @@
 @container app (max-width: 620px) {
   .device-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 16px 16px 24px;
     row-gap: 12px;
   }
   .gallery-pad {
@@ -317,6 +313,8 @@
 
 /* Home uses the shared device gallery. Other routes retain their existing views. */
 .app.current-shell {
+  --page-inset: clamp(16px, 3cqi, 40px);
+  --pane-inset: clamp(16px, 2cqi, 24px);
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .current-shell > .view {
@@ -324,11 +322,6 @@
 }
 .current-shell > .view .set {
   min-height: 0;
-}
-@container app (width > 860px) {
-  .current-shell > .view .set .sp {
-    padding-block: 26px 12px;
-  }
 }
 .current-shell > .view .ledEd[data-layout="screen"] .ledStage {
   width: 84%;
@@ -386,10 +379,10 @@
   scale: 1.12;
 }
 .current-gallery .device-pad {
-  scale: 1.463;
+  scale: 1;
 }
 .current-gallery .gallery-pad .device-art {
-  margin-bottom: 18px;
+  margin-bottom: 8px;
 }
 .current-gallery .gallery-pad .device-meta {
   margin-top: 3px;
@@ -399,11 +392,8 @@
   width: 100%;
   margin: 0;
   padding: 0;
-  grid-template-rows: 1fr auto 1fr;
+  grid-template-rows: 1fr auto;
   gap: 0;
-}
-.current-gallery .device-grid {
-  grid-row: 2;
 }
 .current-nav .verdict {
   min-width: 0;
@@ -503,7 +493,7 @@
   justify-content: flex-end;
   align-items: center;
   gap: var(--theme-spacing);
-  padding: 16px var(--theme-spacing) 16px clamp(20px, 4cqi, 58px);
+  padding: 12px var(--page-inset);
   border-bottom: 1px solid var(--line);
   position: relative;
   z-index: 2;
@@ -591,7 +581,6 @@
 @container app (max-width: 620px) {
   .current-nav {
     --theme-spacing: 14px;
-    padding-inline-start: 8px;
   }
   .current-nav .verdict h2 {
     font-size: clamp(17px, 3.6cqi, 22px);
@@ -614,6 +603,10 @@
   .current-gallery .preset-shell {
     border-left: 0;
     border-top: 1px solid var(--line);
+  }
+  .current-gallery .device-grid {
+    padding-block: 12px;
+    row-gap: 12px;
   }
   .current-gallery .is-collapsed .preset-shell {
     padding-inline: 12px;
