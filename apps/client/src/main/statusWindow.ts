@@ -179,7 +179,8 @@ export function createStatusWindow(load: (w: BrowserWindow) => void) {
       if (next === hidden) return;
       hidden = next;
       if (next && expanded) expand(false);
-      if (!ready) return;
+      // 종료 중에는 위젯을 먼저 부순 뒤 본 창이 닫히며 다시 부르므로, 부서진 창은 건드리지 않는다
+      if (!ready || win.isDestroyed()) return;
       if (next) win.hide();
       else win.showInactive();
     },

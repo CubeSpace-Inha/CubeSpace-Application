@@ -142,7 +142,7 @@ export function AiInput({
     const esc = (e: globalThis.KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
       if (more.current?.open) more.current.open = false;
-      else if (stoppable) api.stopAi(slot).catch((err: unknown) => setError(errText(err)));
+      else if (stoppable) void api.stopAi(slot).catch((err: unknown) => setError(errText(err)));
     };
     document.addEventListener("keydown", esc);
     return () => document.removeEventListener("keydown", esc);
@@ -274,7 +274,7 @@ export function AiInput({
       [...files, ...extra].reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES
     )
       return setError(ATTACHMENT_LIMIT_MESSAGE);
-    api.unqueueAi(slot, id).then(
+    void api.unqueueAi(slot, id).then(
       (got) => {
         const back = got.map((f) => new File([Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))], f.name));
         setFiles((now) => [...now, ...back]);
@@ -461,7 +461,7 @@ export function AiInput({
               type="button"
               className="send halt"
               aria-label="멈추기"
-              onClick={() => api.stopAi(slot).catch((e: unknown) => setError(errText(e)))}
+              onClick={() => void api.stopAi(slot).catch((e: unknown) => setError(errText(e)))}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="6" y="6" width="12" height="12" rx="2" />

@@ -29,7 +29,7 @@ export function useAiFiles(api: CubeSpaceApi, shell: ShellApi, turn: Turn) {
   useEffect(() => {
     if (!key) return;
     let gone = false;
-    api.existingAiFiles(turn.id, key.split("\n")).then(
+    void api.existingAiFiles(turn.id, key.split("\n")).then(
       (p) => !gone && setPaths(p),
       () => !gone && setPaths([]),
     );
