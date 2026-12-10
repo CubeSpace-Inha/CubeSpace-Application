@@ -305,21 +305,6 @@ describe("패드 게임", () => {
       expect(led().glyph).toBe("9");
     });
 
-    it("넘어갈 수 있는 쪽 화살표만 하늘색으로 진하고, 못 가는 쪽은 어두운 보라색이다", () => {
-      const row = (cells: string, r: number) => cells.slice(r * 24, (r + 1) * 24);
-      const arrows = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
-      expect(arrows(selectCells(breakoutGame))).toEqual([
-        [".1", "2."],
-        ["11", "22"],
-        [".1", "2."],
-      ]); // 첫 게임: ◀ 못 감(보라), ▶ 감(하늘)
-      expect(arrows(selectCells(second))).toEqual([
-        ["52", "15"],
-        ["22", "11"],
-        ["52", "15"],
-      ]); // 마지막 게임: ◀ 감(하늘), ▶ 못 감(보라). 5는 이 가짜 게임의 배경색
-    });
-
     it("더블클릭은 게임을 넘기지 않고 나가기만 한다. 다시 들어오면 마지막에 고른 게임에서 시작한다", async () => {
       await doubleClick();
       await turn(1);

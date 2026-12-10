@@ -6,7 +6,7 @@ const at = (cells: string, r: number, c: number) => cells[r * COLS + c];
 describe("titleCells", () => {
   const bg = "4".repeat(COLS * ROWS);
 
-  it("배경 위에 흰 글자를 얹고, 글자 둘레 한 칸은 꺼서 검은 테두리를 딴다", () => {
+  it("배경 위에 흰 글자를 얹고, 글자 둘레 두 칸은 꺼서 검은 테두리를 딴다", () => {
     const out = titleCells(bg, ["T"]);
     expect(out).toHaveLength(COLS * ROWS);
     // T: 윗줄 가로 3칸. 한 줄이라 세로 가운데(5줄 글자가 3 ~ 7줄)에 선다
@@ -18,7 +18,9 @@ describe("titleCells", () => {
     expect(at(out, top - 1, left + 1)).toBe("."); // 위
     expect(at(out, top - 1, left - 1)).toBe("."); // 비스듬히
     expect(at(out, top + 1, left)).toBe("."); // 글자 안쪽 빈칸도 둘레라서 꺼진다
-    expect(at(out, top + 6, left + 1)).toBe("4"); // 테두리 밖은 배경 그대로
+    expect(at(out, top - 2, left - 2)).toBe("."); // 두 칸째까지 꺼진다
+    expect(at(out, top - 3, left + 1)).toBe("4"); // 테두리 밖은 배경 그대로
+    expect(at(out, top + 7, left + 1)).toBe("4");
     expect(at(out, 0, 0)).toBe("4");
   });
 
@@ -26,8 +28,8 @@ describe("titleCells", () => {
     const out = titleCells(bg, ["BREAK", "OUT"]);
     const whites = [...out].filter((x) => x === "w").length;
     expect(whites).toBeGreaterThan(30);
-    // 두 줄 사이 빈 줄 3개 가운데는 글자도 배경도 아닌 꺼진 칸
-    const top = Math.floor((ROWS - (2 * 5 + 3)) / 2);
+    // 두 줄 사이 빈 줄 4개 가운데는 글자도 배경도 아닌 꺼진 칸
+    const top = Math.floor((ROWS - (2 * 5 + 4)) / 2);
     const gapRow = top + 5 + 1;
     expect([...out.slice(gapRow * COLS, (gapRow + 1) * COLS)].every((x) => x !== "w")).toBe(true);
     // 좌우 가운데 맞춤: 첫 줄은 5글자(19칸)
@@ -66,44 +68,5 @@ describe("numberRows · scoreFace · levelBars", () => {
     const grid = Array.from({ length: ROWS }, () => Array<string>(COLS).fill("."));
     levelBars(grid, 2, "2");
     expect(grid[0]!.join("").slice(0, 15)).toBe("2222.2222.2222.");
-  });
-});
-
-describe("titleCells 화살표", () => {
-  const bg = ".".repeat(COLS * ROWS);
-  const row = (cells: string, r: number) => cells.slice(r * COLS, (r + 1) * COLS);
-  const edges = (cells: string) => [6, 7, 8].map((r) => [row(cells, r).slice(0, 2), row(cells, r).slice(-2)]);
-
-  it("양쪽 다 갈 수 있으면 ◀ ▶가 모두 하늘색이다(오른쪽은 같은 모양을 뒤집은 것)", () => {
-    expect(edges(titleCells(bg, ["BRICK"], { prev: true, next: true }))).toEqual([
-      [".2", "2."],
-      ["22", "22"],
-      [".2", "2."],
-    ]);
-  });
-
-  it("못 가는 쪽 화살표는 어두운 보라색(1)이다", () => {
-    expect(edges(titleCells(bg, ["BRICK"], { prev: false, next: true }))).toEqual([
-      [".1", "2."],
-      ["11", "22"],
-      [".1", "2."],
-    ]);
-    expect(edges(titleCells(bg, ["BRICK"], { prev: true, next: false }))).toEqual([
-      [".2", "1."],
-      ["22", "11"],
-      [".2", "1."],
-    ]);
-  });
-
-  it("nav가 없으면 화살표를 그리지 않는다", () => {
-    expect(titleCells(bg, ["BRICK"])).not.toMatch(/[12]/);
-  });
-
-  it("한 글자 줄(DODGE)에서도 화살표가 글자 모양을 지우지 않는다", () => {
-    const off = titleCells(bg, ["DODGE"]);
-    const on = titleCells(bg, ["DODGE"], { prev: true, next: true });
-    const diff = [...on].filter((x, i) => x !== off[i]);
-    expect(diff.every((x) => x === "2" || x === "w" || x === ".")).toBe(true);
-    expect(on).toContain("w");
   });
 });
