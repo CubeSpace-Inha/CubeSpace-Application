@@ -116,7 +116,11 @@ it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async 
 it("과정을 맡는 AI는 GPT로 보인다", async () => {
   await finished();
   expect(within(screen.getByRole("list", { name: "만든 과정" })).getAllByText(/GPT가 맡아요/)).toHaveLength(4);
-  expect(within(sheet()).getByText("GPT가 맡아요")).toBeTruthy();
+  expect(
+    within(sheet())
+      .getByRole("button", { name: /^미리보기 모델/ })
+      .getAttribute("aria-haspopup"),
+  ).toBe("listbox");
 });
 
 it("화면을 떠나면 줄 타이머가 멈추고, 돌아오면 이어서 간다", async () => {

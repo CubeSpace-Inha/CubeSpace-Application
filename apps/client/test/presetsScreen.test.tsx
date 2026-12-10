@@ -178,7 +178,7 @@ it("과정을 누르면 그 과정의 할 일과 스킬이 보인다", async () 
   // 처음에는 기획: 읽기만 한다
   const sh = await sheet();
   expect(within(sh).getByText("읽기만 해요")).toBeTruthy();
-  expect(within(sh).getByText("GPT가 맡아요")).toBeTruthy();
+  expect(within(sh).getByRole("button", { name: /^미리보기 모델/ })).toBeTruthy();
   expect(within(sh).getByText("스킬 없음")).toBeTruthy();
   fireEvent.click(within(p).getByRole("button", { name: /구현/ }));
   expect(within(sh).getByText("파일을 고쳐요")).toBeTruthy();

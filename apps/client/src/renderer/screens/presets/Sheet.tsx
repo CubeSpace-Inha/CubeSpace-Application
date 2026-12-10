@@ -36,6 +36,7 @@ import { PresetLed } from "./PresetLed";
 import { StageEditor } from "./StageEditor";
 import { StageDetail } from "./StageDetail";
 import { StagePipe } from "./StagePipe";
+import { useAiModels } from "../../hooks/useAiModels";
 
 const X = (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -122,6 +123,7 @@ export function Sheet({
   onDeleted: () => void;
   onEditPreset: (u: Usage, edit?: (d: Draft) => Draft, stageKey?: string) => void;
 }) {
+  const models = useAiModels(api);
   const [armed, setArmed] = useState(false);
   const root = useRef<HTMLElement>(null);
   const latest = useRef(preset); // 받는 동안 판이 바뀌었을 수 있어 저장 때는 가장 새 것을 쓴다
@@ -412,20 +414,36 @@ export function Sheet({
             </button>
           )}
         </div>
-        <StagePipe stages={src.stages} index={si} built={built} onPick={onStage} />
+        <StagePipe
+          stages={src.stages}
+          index={si}
+          built={built}
+          models={models}
+          base={src.runSettings}
+          onPick={onStage}
+        />
         {st && (
           <StageDetail
             stage={st}
             skills={s.skills}
             blockedSkills={s.settings.prefs.blockedSkills}
             askInstall={s.settings.prefs.askInstall}
+            models={models}
+            base={src.runSettings}
             building={si >= built}
             locked={locked || savingLed}
             closeKey={draft?.sent}
             edit={edit}
             editor={
               draft && !busy ? (
-                <StageEditor draft={draft.draft} index={si} locked={locked} onEdit={draft.onEdit} onStage={onStage} />
+                <StageEditor
+                  draft={draft.draft}
+                  index={si}
+                  locked={locked}
+                  models={models}
+                  onEdit={draft.onEdit}
+                  onStage={onStage}
+                />
               ) : undefined
             }
             onInstallSkill={(id) => api.installSkill(id)}

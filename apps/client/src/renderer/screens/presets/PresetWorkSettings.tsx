@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router";
 import { DEFAULT_STAGE_MINUTES, MAX_STAGE_MINUTES, type AiModel, type PresetSettings } from "@cubespace/protocol";
 import type { LayoutContext } from "../../layout/AppLayout";
 import { effortName } from "../../model/effort";
+import { useAiModels } from "../../hooks/useAiModels";
 import { errText } from "../../model/errText";
 
 export function PresetWorkSettings({
@@ -15,6 +16,7 @@ export function PresetWorkSettings({
   onChange?: (patch: Partial<PresetSettings>) => void;
 }) {
   const { api, shell, snapshot } = useOutletContext<LayoutContext>();
+  const known = useAiModels(api);
   const [open, setOpen] = useState(false);
   const [models, setModels] = useState<AiModel[]>([]);
   const [error, setError] = useState("");
@@ -67,7 +69,7 @@ export function PresetWorkSettings({
       <dl className="workSummary">
         <dt>모델</dt>
         <dd>
-          {value.model ?? "자동"}
+          {value.model ? ([...models, ...known].find((m) => m.model === value.model)?.name ?? value.model) : "자동"}
           {!value.model && <span className="dim"> 단계마다 골라요</span>}
         </dd>
         <dt>생각 세기</dt>
