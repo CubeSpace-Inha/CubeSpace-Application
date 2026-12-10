@@ -1,7 +1,7 @@
 /// <reference types="electron-vite/node" />
-import { app, BrowserWindow, dialog, Menu, screen } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen } from "electron";
 import { join } from "node:path";
-import type { Prefs } from "@cubespace/protocol";
+import type { Prefs, Slot } from "@cubespace/protocol";
 import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
@@ -151,6 +151,12 @@ else
       if (devUrl) void w.loadURL(`${devUrl}?ai=${slot}`);
       else void w.loadFile(join(__dirname, "../renderer/index.html"), { search: `ai=${slot}` });
     }, updateHidden);
+    // 화면의 "AI 창 열기"(ShellApi.openAiWindow). 슬롯은 0~5 정수만 받는다
+    ipcMain.handle("shell:openAiWindow", (_, slot: unknown) => {
+      if (typeof slot !== "number" || !Number.isInteger(slot) || slot < 0 || slot > 5)
+        throw new Error("열 수 없는 창이에요");
+      aiWindows.open(slot as Slot);
+    });
     core.onSnapshot(aiWindows.update);
     core.onDown(aiWindows.clear);
     app.once("will-quit", () => tray.destroy());

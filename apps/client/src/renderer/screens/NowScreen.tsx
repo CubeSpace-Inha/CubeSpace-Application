@@ -292,6 +292,14 @@ export function NowScreen() {
             onClose={close}
             onMode={(m) => void setMode(popCube, m)}
             onFind={() => void find(popCube)}
+            onOpenAi={
+              shell
+                ? () => {
+                    close();
+                    void shell.openAiWindow(popCube.slot).catch((e: unknown) => toast(errText(e)));
+                  }
+                : undefined
+            }
             onPresets={() => {
               close();
               setWinTargetMac(null);

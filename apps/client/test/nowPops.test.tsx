@@ -3,6 +3,7 @@ import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
+import type { ShellApi } from "../src/shell";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 
@@ -390,4 +391,44 @@ it("프리셋 선택 중 목록 끝에서 Tab으로 취소에 돌아가고 Esc�
   expect(document.activeElement).toBe(last);
   fireEvent.keyDown(last, { key: "Escape" });
   expect(document.activeElement?.getAttribute("data-cube")).toBe("B");
+});
+
+// #49 AI 창을 닫으면 다시 열 길이 큐브 들기와 트레이뿐이라, 큐브 정보 창에 AI 창 열기를 둔다
+function renderWithShell(scn: string | Snapshot) {
+  const shell: ShellApi = {
+    pickFolder: () => Promise.resolve(null),
+    closeAiWindow: () => {},
+    openMain: () => Promise.resolve(),
+    onGo: () => () => {},
+    openAccess: () => Promise.resolve(),
+    openAiWindow: vi.fn(() => Promise.resolve()),
+  };
+  const fake = createFakeApi(typeof scn === "string" ? FIXTURES[scn]! : scn);
+  render(
+    <MemoryRouter initialEntries={["/home?view=desk"]}>
+      <App api={fake.api} shell={shell} />
+    </MemoryRouter>,
+  );
+  return shell;
+}
+
+it("AI 모드 큐브의 정보 창에서 AI 창 열기를 누르면 그 큐브 슬롯의 창을 열고 정보 창을 닫는다", async () => {
+  const shell = renderWithShell("good");
+  fireEvent.click(await cubeButton("B"));
+  fireEvent.click(within(dialog()).getByRole("button", { name: "AI 창 열기" }));
+  expect(shell.openAiWindow).toHaveBeenCalledWith(1);
+  expect(screen.queryByRole("dialog", { name: "장치 정보" })).toBeNull();
+});
+
+it("창 모드 큐브나 패드 밖의 AI 큐브에는 AI 창 열기가 없다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  renderWithShell(s);
+  fireEvent.click(await cubeButton("A"));
+  expect(within(dialog()).queryByRole("button", { name: "AI 창 열기" })).toBeNull();
+  cleanup();
+  const off = structuredClone(FIXTURES.good!);
+  off.cubes.find((c) => c.name === "B")!.xy = null;
+  renderWithShell(off);
+  fireEvent.click(await cubeButton("B"));
+  expect(within(dialog()).queryByRole("button", { name: "AI 창 열기" })).toBeNull();
 });

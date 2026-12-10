@@ -20,6 +20,7 @@ export function CubePop(p: {
   onFind: () => void;
   onPresets: () => void;
   onWindows: () => void;
+  onOpenAi?: () => void; // AI 창을 다시 연다(앱 main이 있을 때만). AI 모드 큐브가 패드 위에 있을 때 단추가 나온다
 }) {
   const { s, c } = p;
   const v = cubeView(s, c);
@@ -42,6 +43,11 @@ export function CubePop(p: {
         <button type="button" className="btn sm ghost" onClick={p.onPresets}>
           프리셋 변경
         </button>
+        {p.onOpenAi && c.mode === "ai" && c.xy && (
+          <button type="button" className="btn sm" onClick={p.onOpenAi}>
+            AI 창 열기
+          </button>
+        )}
         {/* 창은 창 모드에서만 바꾼다(AI 모드 큐브는 돌려도 프리셋을 고른다) */}
         {c.mode === "window" && (
           <button type="button" className="btn sm ghost" onClick={p.onWindows}>

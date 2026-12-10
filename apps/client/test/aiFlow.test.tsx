@@ -12,6 +12,7 @@ afterEach(cleanup);
 const shell: ShellApi = {
   pickFolder: () => Promise.resolve(null),
   closeAiWindow: () => {},
+  openAiWindow: () => Promise.resolve(),
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
   onGo: () => () => {},
