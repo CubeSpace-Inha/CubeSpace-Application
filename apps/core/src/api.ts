@@ -414,6 +414,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           (error: unknown) =>
             update({ ...q, error: error instanceof Error ? error.message : "질문에 답하지 못했어요." }),
         )
+        // 답을 기록하다 던지면 잡을 곳이 없어 core가 죽는다
+        .catch((error: unknown) => console.error(error instanceof Error ? error.message : error))
         .finally(() => attachments?.remove());
     },
     setAiProgression: (slot, review) => change(slot, (s, c) => setAiProgression(s, c, review)),
