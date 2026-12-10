@@ -4,6 +4,7 @@ import {
   addAiTemplate,
   aiFileOpenable,
   aiFileRevealed,
+  aiWorkingDirs,
   createRunArchive,
   makeAiQuestion,
   guideApi,
@@ -457,7 +458,11 @@ export function createFakeApi(
     listAiConversations: async (query, page) => archive.conversations(query, page),
     getAiConversation: async (id) => archive.conversation(id),
     resolveAiFile: async (runId, path) => {
-      const { dir, rel } = fakeAiFile(fakeWorkDir(runId), path);
+      // core처럼 기록을 찾은 뒤, 경로를 보기 전에 일하는 폴더인지 본다(가짜는 링크가 없어 글로 견준다)
+      const record = fakeWorkDir(runId);
+      if (aiWorkingDirs(current).includes(record.workDir!))
+        throw new Error("AI가 이 폴더에서 일하는 중이에요. 끝난 뒤 열어 주세요");
+      const { dir, rel } = fakeAiFile(record, path);
       // core의 POSIX 실행 권한 검사는 하지 않는다(가짜에는 파일 권한이 없다)
       if (!aiFileOpenable(rel)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
       return { path: `${dir}/${rel}`, reveal: aiFileRevealed(rel) };

@@ -118,6 +118,8 @@ export function startAi(
 }
 
 const running = (c: Cube) => c.ai?.phase === "run" || c.ai?.phase === "ask";
+// 일하는 중인 작업의 폴더. 그 폴더의 파일은 검사한 뒤 열기 전에 AI가 바꿀 수 있어 열기를 막는다
+export const aiWorkingDirs = (s: Snapshot) => s.cubes.filter(running).map((c) => c.ai!.workDir);
 const conversationOf = (c: Cube) => c.ai && (c.ai.conversation ?? c.ai.id);
 
 // 화면이 보낸 때 보던 대화(expected)와 지금 큐브가 보는 대화가 다르면 거절한다. 첨부를 읽는 사이 다른 대화를 열면

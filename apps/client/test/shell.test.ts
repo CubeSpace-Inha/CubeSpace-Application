@@ -35,6 +35,14 @@ vi.mock("electron", () => ({
     },
   },
 }));
+// 열기 직전 다시 보는 파일 종류. 없는 경로는 보통 파일로 본다
+const kinds: Record<string, "link" | "dir"> = {};
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  const lstat = (path: string) =>
+    Promise.resolve({ isFile: () => !kinds[path], isSymbolicLink: () => kinds[path] === "link" });
+  return { ...fs, default: { ...fs, lstat }, lstat };
+});
 const { openLogin } = await import("../src/main/shell");
 const { relay } = await import("../src/main/ipc");
 const { registerShell } = await import("../src/main/shell");
@@ -61,6 +69,7 @@ beforeEach(() => {
   opened.length = 0;
   openedPaths.length = 0;
   shownPaths.length = 0;
+  for (const k of Object.keys(kinds)) delete kinds[k];
   openPathError = "";
   failOpen = false;
 });
@@ -272,4 +281,20 @@ test("core가 reveal을 주면 열지 않고 폴더에서 그 파일을 보인�
   await invoke("shell:openAiFile", "r1", "r.docx");
   expect(shownPaths).toEqual(["/real/work/r.docx"]);
   expect(openedPaths).toEqual([]);
+});
+
+test("core 검사 뒤 링크 · 폴더로 바뀐 파일은 열지도 보이지도 않는다", async () => {
+  let reveal = false;
+  registerShell(
+    () => fakeMain().w as never,
+    fakeCore(() => Promise.resolve({ path: "/real/work/a.docx", reveal })),
+  );
+  for (const kind of ["link", "dir"] as const)
+    for (const r of [false, true]) {
+      kinds["/real/work/a.docx"] = kind;
+      reveal = r;
+      await expect(invoke("shell:openAiFile", "r1", "a.docx")).rejects.toThrow("파일이 바뀌었어요. 다시 열어 주세요");
+    }
+  expect(openedPaths).toEqual([]);
+  expect(shownPaths).toEqual([]);
 });

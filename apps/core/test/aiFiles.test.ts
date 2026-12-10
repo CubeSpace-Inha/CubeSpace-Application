@@ -2,9 +2,9 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { aiFileOpenable, createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
+import { aiFileOpenable, createRunArchive, type AiHistoryRecord, type AiRun } from "@cubespace/protocol";
 import { openableAiFile, resolveAiFile } from "../src/aiFiles";
-import { setup } from "./rig";
+import { rig, setup } from "./rig";
 
 const OUTSIDE = "작업 폴더 밖의 파일은 열 수 없어요";
 
@@ -184,4 +184,45 @@ test("Office 파일은 열지 않고 폴더에서 보이게 한다(대소문자 
   // 링크 이름이 글이어도 대상이 Office면 폴더에서 보인다
   symlinkSync(join(work, "r.docx"), join(work, "r.txt"));
   expect(await api.resolveAiFile("r1", "r.txt")).toEqual({ path: join(work, "r.docx"), reveal: true });
+});
+
+test("AI가 같은 폴더에서 일하는 동안은 열지 않고 미리보기 · 목록은 그대로 둔다", async () => {
+  const archive = createRunArchive();
+  for (const r of [rec("r1", work), rec("r2", work2)]) archive.restore(r);
+  // 큐브 A · B가 패드 위에 있어 AI 모드로 일할 수 있다
+  const { store, api } = await rig({}, { archive });
+  const BUSY = "AI가 이 폴더에서 일하는 중이에요. 끝난 뒤 열어 주세요";
+  const working = (slot: number, phase: AiRun["phase"], workDir: string) =>
+    store.change((s) => {
+      const c = s.cubes[slot]!;
+      c.mode = "ai";
+      c.ai = {
+        id: `live${slot}`,
+        phase,
+        workDir,
+        task: "일",
+        stages: [],
+        flow: [],
+        read: [],
+        at: 0,
+      } as unknown as AiRun;
+    });
+  // 기록의 큐브(0)든 다른 큐브(1)든, 묻는 중이든, 링크로 같은 폴더를 가리키든 거절한다
+  symlinkSync(work, join(root, "alias"));
+  for (const [slot, phase, dir] of [
+    [0, "run", work],
+    [1, "run", work],
+    [1, "ask", work],
+    [1, "run", join(root, "alias")],
+  ] as const) {
+    working(slot, phase, dir);
+    await expect(api.resolveAiFile("r1", "a.md"), `${slot} ${phase} ${dir}`).rejects.toThrow(BUSY);
+    expect(await api.readAiFile("r1", "a.md")).toBe("# 작업 A");
+    expect(await api.existingAiFiles("r1", ["a.md"])).toEqual(["a.md"]);
+    // 다른 폴더의 기록은 연다
+    expect(await api.resolveAiFile("r2", "a.md")).toEqual({ path: join(work2, "a.md"), reveal: false });
+    store.change((s) => void delete s.cubes[slot]!.ai);
+  }
+  working(1, "done", work);
+  expect(await api.resolveAiFile("r1", "a.md")).toEqual({ path: join(work, "a.md"), reveal: false });
 });

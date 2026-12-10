@@ -1,4 +1,5 @@
 import { BrowserWindow, dialog, ipcMain, shell, type WebContents } from "electron";
+import { lstat } from "node:fs/promises";
 import type { CubeSpaceApi } from "@cubespace/protocol";
 import type { CoreClient } from "./coreClient";
 
@@ -40,6 +41,9 @@ export function registerShell(getMain: () => BrowserWindow, core: Pick<CoreClien
     const { path: real, reveal } = (await core.call("resolveAiFile", [runId, path])) as Awaited<
       ReturnType<CubeSpaceApi["resolveAiFile"]>
     >;
+    // core 검사 뒤 그 자리가 링크 · 폴더로 바뀌었으면 열지 않는다(검사와 열기 사이 틈을 좁힌다)
+    const st = await lstat(real).catch(() => null);
+    if (!st?.isFile()) throw new Error("파일이 바뀌었어요. 다시 열어 주세요");
     if (reveal) return shell.showItemInFolder(real);
     if (await shell.openPath(real)) throw new Error("파일을 열지 못했어요");
   });

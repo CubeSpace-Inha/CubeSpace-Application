@@ -10,6 +10,7 @@ import {
 import { randomUUID } from "node:crypto";
 import {
   addAiTemplate,
+  aiWorkingDirs,
   guideApi,
   buildStages,
   checkFeedback,
@@ -456,7 +457,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       }),
     listAiConversations: async (query, page) => archive().conversations(query, page),
     getAiConversation: async (id) => archive().conversation(id),
-    resolveAiFile: async (runId, path) => aiFiles.openableAiFile(workDirOf(runId), path),
+    // 열기만 막는다. 미리보기 · 목록은 아무것도 실행하지 않으니 일하는 중에도 둔다
+    resolveAiFile: async (runId, path) => {
+      const dir = workDirOf(runId);
+      if (aiWorkingDirs(store.get()).some((d) => aiFiles.sameDir(d, dir))) throw new Error(aiFiles.BUSY);
+      return aiFiles.openableAiFile(dir, path);
+    },
     readAiFile: async (runId, path) => aiFiles.readAiFile(workDirOf(runId), path),
     existingAiFiles: async (runId, paths) => aiFiles.existingAiFiles(workDirOf(runId), paths),
     async deleteAiConversation(id) {

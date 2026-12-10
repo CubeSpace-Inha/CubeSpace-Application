@@ -10,6 +10,20 @@ const PREVIEW_MAX = 1024 * 1024;
 const PREVIEW_EXT = [".md", ".markdown"];
 const EXISTING_MAX = 50;
 
+export const BUSY = "AI가 이 폴더에서 일하는 중이에요. 끝난 뒤 열어 주세요";
+
+// 링크로 가리켜도 같은 폴더로 본다. 없는 폴더는 글 그대로 견준다
+export function sameDir(a: string, b: string) {
+  const real = (p: string) => {
+    try {
+      return realpathSync(p);
+    } catch {
+      return p;
+    }
+  };
+  return real(a) === real(b);
+}
+
 // 구분자 기준으로 본다: /work는 /work2/x를 품지 않는다. 같은 경로("")도 안으로 친다
 function within(root: string, target: string) {
   const rel = relative(root, target);

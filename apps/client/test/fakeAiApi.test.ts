@@ -334,6 +334,7 @@ it("작업 파일은 core처럼 기록의 폴더 안, 그 작업이 고친 파�
     { path: "docs/a.md", kind: "update" },
     { path: "gone.md", kind: "delete" },
   ];
+  ai.phase = "done";
   t.push(s);
   expect(await t.api.resolveAiFile(ai.id!, "docs/./a.md")).toEqual({
     path: "/Users/me/cube-space/docs/a.md",
@@ -355,6 +356,7 @@ it("가짜도 허용 목록에 없는 형식을 거절하고, 폴더 없는 기�
   const refused = ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY", "a.js"];
   const office = ["r.docx", "t.XLSX", "x.DOCX.", "s.pptx"];
   ai.files = [...refused, ...office, "a.ts"].map((path) => ({ path, kind: "add" as const }));
+  ai.phase = "done";
   t.push(s);
   for (const p of refused)
     await expect(t.api.resolveAiFile(ai.id!, p), p).rejects.toThrow("이 파일 형식은 여기서 열 수 없어요");
@@ -378,4 +380,28 @@ it("가짜 openLink도 main처럼 앞뒤 공백을 걷고 http · https만 연�
     expect(await fakeShell.openLink(url)).toBe(false);
   expect(open.mock.calls.map((c) => c[0])).toEqual(["https://c.test/"]);
   open.mockRestore();
+});
+
+it("가짜도 AI가 같은 폴더에서 일하는 동안은 열지 않는다", async () => {
+  const BUSY = "AI가 이 폴더에서 일하는 중이에요. 끝난 뒤 열어 주세요";
+  const t = createFakeApi();
+  await t.api.startAi(1, "문서 고치기");
+  const s = await t.api.getSnapshot();
+  const ai = s.cubes[1]!.ai!;
+  ai.files = [{ path: "a.md", kind: "add" }];
+  t.push(s);
+  // 기록의 큐브가 일하는 중(run · ask)
+  await expect(t.api.resolveAiFile(ai.id!, "a.md")).rejects.toThrow(BUSY);
+  ai.phase = "ask";
+  t.push(s);
+  await expect(t.api.resolveAiFile(ai.id!, "a.md")).rejects.toThrow(BUSY);
+  expect(await t.api.existingAiFiles(ai.id!, ["a.md"])).toEqual(["a.md"]);
+  // 끝나면 연다. 다른 큐브가 같은 폴더에서 일하면 거절, 다른 폴더면 연다
+  ai.phase = "done";
+  s.cubes[0]!.ai = { ...ai, id: "other", phase: "run" };
+  t.push(s);
+  await expect(t.api.resolveAiFile(ai.id!, "a.md")).rejects.toThrow(BUSY);
+  s.cubes[0]!.ai = { ...ai, id: "other", phase: "run", workDir: "/elsewhere" };
+  t.push(s);
+  expect(await t.api.resolveAiFile(ai.id!, "a.md")).toEqual({ path: "/Users/me/cube-space/a.md", reveal: false });
 });
