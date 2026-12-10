@@ -1,6 +1,6 @@
 import type { Slot, Snapshot } from "@cubespace/protocol";
 
-// 장치 추가 흐름의 값. 시안 pad-home.html의 pairBody 규칙(옛 model/settings.ts에서 떼어 옮김).
+// 장치 추가 흐름의 값(옛 model/settings.ts에서 떼어 옮김).
 
 export const SLOTS = [0, 1, 2, 3, 4, 5] as const satisfies readonly Slot[];
 export const freeSlot = (s: Snapshot) => SLOTS.find((i) => !s.cubes.some((c) => c.slot === i));
