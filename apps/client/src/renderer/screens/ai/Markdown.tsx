@@ -15,7 +15,7 @@ export function Markdown({ text, onLink, onPath, paths }: Props) {
       if (s.t === "b") return <strong key={i}>{s.v}</strong>;
       if (s.t === "a")
         return (
-          <button key={i} type="button" className="mdLink" onClick={() => onLink(s.href)}>
+          <button key={i} type="button" className="mdLink" title={s.href} onClick={() => onLink(s.href)}>
             {s.v}
           </button>
         );

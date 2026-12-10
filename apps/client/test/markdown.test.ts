@@ -69,6 +69,8 @@ it("Markdown: 링크 단추와 경로 코드를 누르면 알린다", () => {
       paths: ["src/a.ts"],
     }),
   );
+  // 누르기 전에 어디로 가는지 볼 수 있게 주소를 title로 둔다
+  expect(screen.getByRole("button", { name: "문서" }).getAttribute("title")).toBe("https://a.com");
   fireEvent.click(screen.getByRole("button", { name: "문서" }));
   expect(onLink).toHaveBeenCalledWith("https://a.com");
   fireEvent.click(screen.getByRole("button", { name: "src/a.ts" }));
