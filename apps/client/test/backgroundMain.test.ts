@@ -17,6 +17,7 @@ let mainWindows = 0;
 const shutdown = vi.fn(() => Promise.resolve());
 const downs: (() => void)[] = [];
 const widget = { update: vi.fn(), destroy: vi.fn() };
+const aiUpdate = vi.fn();
 const snapshots: ((s: typeof OK) => void)[] = [];
 vi.mock("electron", () => ({
   app,
@@ -58,7 +59,7 @@ vi.mock("../src/main/statusWindow", () => ({ createStatusWindow: () => widget })
 vi.mock("../src/main/ipc", () => ({ relay() {} }));
 vi.mock("../src/main/shell", () => ({ registerShell() {} }));
 vi.mock("../src/main/pickerWindow", () => ({ createPickerWindow: () => ({ update() {}, destroy() {} }) }));
-vi.mock("../src/main/aiWindows", () => ({ createAiWindows: () => ({ update() {}, clear() {} }) }));
+vi.mock("../src/main/aiWindows", () => ({ createAiWindows: () => ({ update: aiUpdate, clear() {} }) }));
 
 test.each(["win32", "darwin"])(
   "%s 설치 실행과 장치 재연결은 상세 창을 열지 않고, 직접 재실행하면 한 창만 연다",
@@ -98,3 +99,27 @@ test.each(["win32", "darwin"])(
     }
   },
 );
+
+test("종료 중 core가 내보낸 스냅샷으로 AI 창을 다시 만들지 않는다", async () => {
+  vi.resetModules();
+  vi.clearAllMocks();
+  snapshots.length = 0;
+  downs.length = 0;
+  app.removeAllListeners();
+  let finish = () => {};
+  shutdown.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+  vi.stubGlobal("process", { ...process, argv: ["CubeSpace", "--background"] });
+  try {
+    await import("../src/main/index");
+    await vi.waitFor(() => expect(snapshots.length).toBeGreaterThan(0));
+    app.emit("before-quit", { preventDefault: vi.fn() });
+    aiUpdate.mockClear();
+    // AI 창의 닫기는 숨기기로 막혀 있어, 여기서 다시 만들면 마지막 app.quit()이 끝나지 않는다
+    for (const fn of snapshots) fn(OK);
+    expect(aiUpdate).not.toHaveBeenCalled();
+    finish();
+    await vi.waitFor(() => expect(app.quit).toHaveBeenCalled());
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

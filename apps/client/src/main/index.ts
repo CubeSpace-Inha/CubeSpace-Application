@@ -167,7 +167,10 @@ else
         throw new Error("열 수 없는 창이에요");
       aiWindows.open(slot as Slot);
     });
-    core.onSnapshot(aiWindows.update);
+    // 종료 중에 다시 만든 AI 창은 닫기를 숨기기로 막아 종료를 멈추게 한다
+    core.onSnapshot((s) => {
+      if (!quitting) aiWindows.update(s);
+    });
     core.onDown(aiWindows.clear);
     let monitor: Snapshot["monitor"]["work"] = null;
     const displayStatus = (s: Snapshot | null) => {
