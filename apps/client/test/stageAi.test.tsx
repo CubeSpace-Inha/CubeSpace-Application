@@ -77,6 +77,26 @@ it("모델이 지원하지 않는 세기는 칸에 없다", () => {
   expect(slider.getAttribute("aria-valuetext")).toBe("High");
 });
 
+it("막대에 없는 세기는 실제 이름을 보이고 가까운 칸에 놓되 끌기 전에는 값을 바꾸지 않는다", () => {
+  render(<Harness start={{ effort: "ultra" }} />);
+  const slider = screen.getByRole("slider", { name: "생각 세기" }) as HTMLInputElement;
+  expect(slider.getAttribute("aria-valuetext")).toBe("Ultra");
+  expect(screen.getByRole("button", { name: /GPT-6.2 Sol/ }).textContent).toContain("Ultra");
+  expect(slider.value).toBe("4"); // 가장 가까운 칸: Max
+  expect(value()).toEqual({ effort: "ultra" });
+  fireEvent.change(slider, { target: { value: "2" } });
+  expect(value()).toEqual({ effort: "high" });
+});
+
+it("목록을 닫으면 이전 모델 펼침도 접힌다", () => {
+  render(<Harness />);
+  fireEvent.click(screen.getByRole("button", { name: /GPT-6.2 Sol/ }));
+  fireEvent.click(screen.getByRole("button", { name: /이전 모델/ }));
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.click(screen.getByRole("button", { name: /GPT-6.2 Sol/ }));
+  expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(3);
+});
+
 it("과정 줄은 모델과 세기를 두 줄로 보인다", () => {
   const stages = [
     { key: "a", title: "기획", access: "read" as const, tasks: [], skills: [], model: "gpt-6.2-astra", effort: "low" },

@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { DEFAULT_STAGE_MINUTES, MAX_STAGE_MINUTES, type AiModel, type PresetSettings } from "@cubespace/protocol";
+import { DEFAULT_STAGE_MINUTES, MAX_STAGE_MINUTES, type PresetSettings } from "@cubespace/protocol";
 import type { LayoutContext } from "../../layout/AppLayout";
 import { effortName } from "../../model/effort";
 import { useAiModels } from "../../hooks/useAiModels";
@@ -16,30 +16,10 @@ export function PresetWorkSettings({
   onChange?: (patch: Partial<PresetSettings>) => void;
 }) {
   const { api, shell, snapshot } = useOutletContext<LayoutContext>();
-  const known = useAiModels(api);
+  const models = useAiModels(api);
   const [open, setOpen] = useState(false);
-  const [models, setModels] = useState<AiModel[]>([]);
   const [error, setError] = useState("");
-  const [retry, setRetry] = useState(0);
   const editable = !!onChange;
-  useEffect(() => {
-    if (!open || !editable) return;
-    let active = true;
-    api.listAiModels().then(
-      (rows) => {
-        if (active) {
-          setModels(rows);
-          setError("");
-        }
-      },
-      (e: unknown) => {
-        if (active) setError(errText(e));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [api, open, editable, retry]);
   const model = models.find((m) => (value.model ? m.model === value.model : m.isDefault));
   // 기본이 아닌 값만 한 줄로 모은다
   const others = [
@@ -69,7 +49,7 @@ export function PresetWorkSettings({
       <dl className="workSummary">
         <dt>모델</dt>
         <dd>
-          {value.model ? ([...models, ...known].find((m) => m.model === value.model)?.name ?? value.model) : "자동"}
+          {value.model ? (models.find((m) => m.model === value.model)?.name ?? value.model) : "자동"}
           {!value.model && <span className="dim"> 단계마다 골라요</span>}
         </dd>
         <dt>생각 세기</dt>
@@ -114,21 +94,7 @@ export function PresetWorkSettings({
             </select>
           </label>
           <small>모델과 생각 세기는 실제 작업 실행에만 쓰여요.</small>
-          {error && (
-            <div role="alert">
-              {error}{" "}
-              <button
-                type="button"
-                className="btn sm"
-                onClick={() => {
-                  setError("");
-                  setRetry(retry + 1);
-                }}
-              >
-                다시 시도
-              </button>
-            </div>
-          )}
+          {error && <div role="alert">{error}</div>}
           <div className="workFolder">
             <label>
               작업 폴더

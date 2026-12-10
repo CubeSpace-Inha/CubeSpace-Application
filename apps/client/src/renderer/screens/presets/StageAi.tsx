@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { AiModel, PresetSettings } from "@cubespace/protocol";
-import { effortName, effortStops, resolveStageAi } from "../../model/effort";
+import { effortName, effortStops, nearestStop, resolveStageAi } from "../../model/effort";
 
 const CHECK = (
   <svg className="stageCheck" viewBox="0 0 20 20" aria-hidden="true">
@@ -29,19 +29,24 @@ export function StageAi({
   const [more, setMore] = useState(false);
   const now = resolveStageAi(stage, base, models);
   const stops = effortStops(now.model?.efforts ?? []);
-  const at = Math.max(0, stops.indexOf(now.effort ?? ""));
-  const label = stops.length ? effortName(stops[at]!) : now.effort ? effortName(now.effort) : "";
+  const at = nearestStop(stops, now.effort);
+  // 막대에 없는 세기도 실제 이름을 보인다. 손잡이만 가까운 칸에 놓고, 끌기 전에는 값을 바꾸지 않는다
+  const label = effortName(now.effort ?? stops[at] ?? "");
   const picked = models.findIndex((m) => m.model === now.modelId);
   const shown = more || picked >= PREVIEW ? models : models.slice(0, PREVIEW);
   const menu = open && !locked && models.length > 0;
 
+  const close = () => {
+    setOpen(false);
+    setMore(false);
+  };
   useEffect(() => {
     if (!menu) return;
     const outside = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (!root.current?.contains(e.target as Node)) close();
     };
     const esc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") close();
     };
     document.addEventListener("mousedown", outside);
     document.addEventListener("keydown", esc);
@@ -55,7 +60,7 @@ export function StageAi({
     const keep = now.effort;
     const supported = keep !== undefined && effortStops(m.efforts).includes(keep) ? keep : m.defaultEffort;
     onChange({ model: m.model, ...(supported !== undefined && { effort: supported }) });
-    setOpen(false);
+    close();
   };
 
   return (
@@ -66,7 +71,7 @@ export function StageAi({
         aria-haspopup="listbox"
         aria-expanded={menu}
         disabled={locked || models.length === 0}
-        onClick={() => setOpen(!open)}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         <span className="stageModelName">{now.model?.name ?? now.modelId ?? "기본 모델"}</span>
         <span className="stageEffort">{label}</span>

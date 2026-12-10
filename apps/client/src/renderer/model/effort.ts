@@ -35,3 +35,15 @@ export const shortModelName = (name: string): string => name.replace(/^GPT-/, ""
 // 막대에 놓는 세기. 모델이 지원하는 것 중 이 다섯 단계만 쓴다(ultra는 뺀다)
 const STOPS = ["low", "medium", "high", "xhigh", "max"];
 export const effortStops = (efforts: string[]): string[] => STOPS.filter((e) => efforts.includes(e));
+
+// 막대에 없는 세기(ultra · minimal 등)의 손잡이 자리: 세기 순서로 가장 가까운 칸
+const ORDER = ["none", "minimal", ...STOPS, "ultra"];
+export function nearestStop(stops: string[], effort: string | undefined): number {
+  const rank = ORDER.indexOf(effort ?? "");
+  if (rank < 0 || stops.length === 0) return Math.max(0, stops.indexOf(effort ?? ""));
+  let best = 0;
+  stops.forEach((s, k) => {
+    if (Math.abs(ORDER.indexOf(s) - rank) < Math.abs(ORDER.indexOf(stops[best]!) - rank)) best = k;
+  });
+  return best;
+}
