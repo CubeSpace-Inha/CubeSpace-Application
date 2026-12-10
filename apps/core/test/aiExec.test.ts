@@ -27,6 +27,7 @@ import {
 } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openAiArchive } from "../src/aiArchive";
+import { attachmentRoots } from "../src/aiFileRecovery";
 import { createAiExec, FLOW_MAX, HANDOFF_MAX, STAGE_LIMIT_MS, type AiExec } from "../src/aiExec";
 import { CodexMissing, findCodex, openCodex, type Codex } from "../src/codex";
 import { attachPersist, DATA_FILE, type Persisted } from "../src/persist";
@@ -233,6 +234,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
   let phases: (string | undefined)[];
   let frames: LibFrame[]; // 실행기가 작업을 시작할 때 읽는 지금 틀
   let ver: (id: string) => number | null; // 설치된 스킬 사본의 판
+  let saveStage: (id: string, at: number, result: string) => void; // 단계 결과를 기록에 남기는 곳
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -245,6 +247,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     opened = [];
     make = () => Promise.resolve(remember(server()));
     const archive = openAiArchive(data);
+    saveStage = archive.stageResult;
     r = await rig(
       {},
       {
@@ -253,7 +256,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
           (exec = createAiExec({
             store,
             dataDir: data,
-            stageResult: archive.stageResult,
+            stageResult: (id, at, result) => saveStage(id, at, result),
             open: () => make(),
             frames: () => frames,
             skillVersion: (id) => ver(id),
@@ -326,6 +329,26 @@ describe("실행기(대역 · 가짜 시계)", () => {
     ended(k, "completed", null, c);
     await flush();
   };
+
+  it("같은 슬롯에 첨부를 다시 준비하면 앞 사본을 지운다", () => {
+    const file = [{ name: "a.txt", base64: "YQ==" }];
+    exec.prepareAttachments!(0, file, work);
+    exec.prepareAttachments!(0, file, work);
+    exec.stopAll();
+    const root = attachmentRoots(data).app;
+    expect(existsSync(root) ? readdirSync(root).filter((n) => n.startsWith("attachments-")) : []).toEqual([]);
+  });
+
+  it("단계 결과를 기록하지 못해도 작업은 다음 단계로 넘어간다", async () => {
+    setting("u1", "all");
+    await start();
+    saveStage = () => {
+      throw new Error("작업 기록을 찾을 수 없어요");
+    };
+    await finishTurn(1, "기획 결과");
+    expect(ai().at).toBe(1);
+    expect(ai().phase).toBe("run");
+  });
 
   it("화면에 접힌 앞 단계도 실행 기록에서는 마지막 답 전체를 읽는다", async () => {
     setting("u1", "all");
