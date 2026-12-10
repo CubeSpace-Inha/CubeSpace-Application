@@ -393,7 +393,7 @@ describe("대화 이어 시작과 대화 API", () => {
     expect(ai.context).toContain("첫 요청");
     expect(x.store.get().cubes[0]!.conversation).toBe(first);
     expect((await x.api.getAiConversation(first)).runs.map((run) => run.id)).toEqual([first, ai.id]);
-    expect((await x.api.getAiHistory(first)).task).toBe("첫 요청");
+    expect((await x.api.getAiConversation(first)).runs[0]!.task).toBe("첫 요청");
   });
 
   it("앞 기록을 읽지 못해도 앞 내용 없이 시작한다", async () => {
@@ -462,7 +462,34 @@ describe("대화 이어 시작과 대화 API", () => {
     await x.api.openAiConversation(1, first); // B는 c.ai가 없는 상태(재시작 뒤와 같다)
     expect(x.store.get().cubes[1]!.ai).toBeUndefined();
     await x.api.askAi(1, first, "왜 그랬어?");
-    await vi.waitFor(async () => expect((await x.api.getAiHistory(first)).questions[0]?.answer).toBe("답이에요"));
+    await vi.waitFor(async () =>
+      expect((await x.api.getAiConversation(first)).runs[0]!.questions[0]?.answer).toBe("답이에요"),
+    );
+  });
+
+  it("작업 폴더를 모르는 옛 기록에는 /btw로 묻지 않는다", async () => {
+    const question = vi.fn(async () => "답");
+    const x = await twoCubes(question);
+    const id = "00000000-0000-0000-0000-000000000001";
+    x.archive.restore({
+      id,
+      conversation: id,
+      slot: 1,
+      cube: "B",
+      mac4: "0000",
+      started: 1,
+      name: "옛 프리셋",
+      task: "옛 요청",
+      at: 0,
+      phase: "done",
+      stages: [{ title: "기획" }],
+      attachmentNames: [],
+      questions: [],
+    });
+    await x.api.openAiConversation(1, id);
+    await expect(x.api.askAi(1, id, "왜?")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+    expect(x.archive.get(id).questions).toEqual([]);
+    expect(question).not.toHaveBeenCalled();
   });
 
   it("다른 대화의 작업으로는 물을 수 없다", async () => {

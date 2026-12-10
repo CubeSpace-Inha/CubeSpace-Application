@@ -41,7 +41,6 @@ const METHODS: Record<ApiMethod, true> = {
   stopPairing: true,
   unregisterCube: true,
   startAi: true,
-  getAiHistory: true,
   listAiConversations: true,
   getAiConversation: true,
   deleteAiConversation: true,

@@ -338,3 +338,34 @@ it("항목 메뉴는 Esc로 먼저 닫히고 그다음 Esc가 서랍을 닫는�
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() => expect(drawer().getAttribute("data-overlay")).toBeNull());
 });
+
+it("지난 대화에서 /btw로 물으면 질문과 답이 그 작업 아래에 보인다", async () => {
+  const fake = fresh();
+  const id = await done(fake, "지난 요청", "지난 답");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.openAiConversation(1, id);
+  expect((await fake.api.getSnapshot()).cubes[1]!.ai).toBeUndefined();
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("지난 요청");
+  fireEvent.change(await box(), { target: { value: "/btw 무엇을 고쳤어?" } });
+  fireEvent.keyDown(await box(), { key: "Enter" });
+  expect(await screen.findByText("무엇을 고쳤어?")).toBeTruthy();
+  expect(await screen.findByText(/질문에 대한 미리보기 답변이에요/)).toBeTruthy();
+});
+
+it("지난 대화의 답을 기다리는 질문은 답이 올 때까지 다시 읽는다", async () => {
+  const fake = fresh();
+  const id = await done(fake, "기다릴 요청", "답");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.openAiConversation(1, id);
+  const base = await fake.api.getAiConversation(id);
+  const q = { id: "q1", stage: base.runs[0]!.stages[0]!.title, question: "아직이야?" };
+  const read = vi
+    .spyOn(fake.api, "getAiConversation")
+    .mockResolvedValueOnce({ id, runs: [{ ...base.runs[0]!, questions: [q] }] })
+    .mockResolvedValue({ id, runs: [{ ...base.runs[0]!, questions: [{ ...q, answer: "이제 왔어요" }] }] });
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  expect(await screen.findByText("답변을 기다리는 중이에요.")).toBeTruthy();
+  expect(await screen.findByText("이제 왔어요", {}, { timeout: 3000 })).toBeTruthy();
+  expect(read.mock.calls.length).toBeGreaterThan(1);
+});

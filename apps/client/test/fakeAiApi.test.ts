@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { DraftPlan, UsageDraft } from "@cubespace/protocol";
+import { AI_QUEUE_HELD, type DraftPlan, type UsageDraft } from "@cubespace/protocol";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
 import { fakeShell } from "../src/renderer/dev/fakeShell";
@@ -214,6 +214,50 @@ it("끝나면 같은 대화의 대기열 첫 줄을 시작하고 거절되면 �
   const rejected = await cubeB(t);
   expect(rejected.ai!.task).toBe("둘째");
   expect(rejected.queue![0]).toMatchObject({ text: "셋째", note: "ChatGPT 계정을 연결해 주세요" });
+});
+
+it("거절되거나 멈춰서 남은 줄은 다음 작업이 끝나도 보내지 않는다(core와 같다)", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청");
+  await t.api.queueAi(1, "멈춰서 남을 줄");
+  await t.api.stopAi(1);
+  expect((await cubeB(t)).queue![0]).toMatchObject({ text: "멈춰서 남을 줄", note: AI_QUEUE_HELD });
+  await t.api.startAi(1, "새 요청");
+  const s = structuredClone(await t.api.getSnapshot());
+  s.cubes[1]!.queue!.push({ id: "noted", conversation: s.cubes[1]!.conversation!, text: "거절된 줄", note: "이유" });
+  t.push(s);
+  await finish(t);
+  const b = await cubeB(t);
+  expect(b.ai).toMatchObject({ task: "새 요청", phase: "done" });
+  expect(b.queue!.map((q) => q.text)).toEqual(["멈춰서 남을 줄", "거절된 줄"]);
+  await t.api.sendQueuedAi(1, b.queue![0]!.id);
+  expect((await cubeB(t)).ai).toMatchObject({ task: "멈춰서 남을 줄", phase: "run" });
+});
+
+it("기다리는 줄의 첨부는 스냅샷에 이름 · 크기만 싣고 꺼낼 때 돌려준다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청");
+  await t.api.queueAi(1, "둘째", [{ name: "a.txt", base64: "b25l" }]);
+  const line = (await cubeB(t)).queue![0]!;
+  expect(line.files).toEqual([{ name: "a.txt", size: 3 }]);
+  expect(JSON.stringify(await t.api.getSnapshot())).not.toContain("b25l");
+  expect(await t.api.unqueueAi(1, line.id)).toEqual([{ name: "a.txt", base64: "b25l" }]);
+  await t.api.queueAi(1, "셋째", [{ name: "b.txt", base64: "b25l" }]);
+  await finish(t);
+  expect((await cubeB(t)).ai).toMatchObject({ task: "셋째", attachmentNames: ["b.txt"] });
+});
+
+it("작업 폴더를 모르는 지난 기록에는 core처럼 /btw를 거절한다", async () => {
+  const t = createFakeApi();
+  const s = structuredClone(await t.api.getSnapshot());
+  await t.api.startAi(1, "옛 요청");
+  const run = structuredClone(await t.api.getSnapshot());
+  run.cubes[1]!.ai = { ...run.cubes[1]!.ai!, id: "nodir", conversation: "nodir", workDir: "", phase: "done" };
+  run.cubes[1]!.conversation = "nodir";
+  t.push(run);
+  t.push({ ...s, cubes: s.cubes.map((c) => (c.slot === 1 ? { ...c, conversation: "nodir" } : c)) });
+  expect((await cubeB(t)).ai).toBeUndefined();
+  await expect(t.api.askAi(1, "nodir", "왜?")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
 });
 
 it("대화를 지우면 그 대화의 대기열 줄도 지운다", async () => {

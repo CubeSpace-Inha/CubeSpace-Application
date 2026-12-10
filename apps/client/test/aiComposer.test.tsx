@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { Snapshot } from "@cubespace/protocol";
+import { ATTACHMENT_BYTES, ATTACHMENT_LIMIT_MESSAGE, type Snapshot } from "@cubespace/protocol";
 import { afterEach, expect, it, vi } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES, OK } from "../src/renderer/dev/fixtures";
@@ -207,18 +207,29 @@ it("Esc는 열린 대화 서랍부터 닫고 멈추지 않는다", async () => {
 });
 
 it("꺼내기는 대기열 줄의 첨부도 입력칸에 되돌린다", async () => {
-  const s = structuredClone(FIXTURES.aiRun!);
-  const id = s.cubes[1]!.ai!.id!;
-  s.cubes[1]!.queue = [
-    { id: "q0", conversation: id, text: "이 도면 봐", files: [{ name: "도면.txt", base64: "b25l" }] },
-  ];
-  mount(s);
+  const { api } = mount(FIXTURES.aiRun!);
   const t = await box();
-  expect(screen.getByLabelText("첨부 1개")).toBeTruthy();
+  await act(() => api.queueAi(1, "이 도면 봐", [{ name: "도면.txt", base64: "b25l" }]));
+  expect(await screen.findByLabelText("첨부 1개")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "입력칸으로 꺼내기" }));
   await waitFor(() => expect(t.value).toBe("이 도면 봐"));
   expect(screen.getByRole("button", { name: "도면.txt 첨부 삭제" })).toBeTruthy();
   expect(screen.queryByLabelText("첨부 1개")).toBeNull();
+});
+
+it("꺼낼 첨부가 한도를 넘으면 줄을 남기고 알린다", async () => {
+  const s = structuredClone(FIXTURES.aiRun!);
+  const id = s.cubes[1]!.ai!.id!;
+  s.cubes[1]!.queue = [
+    { id: "q0", conversation: id, text: "큰 파일", files: [{ name: "큰.bin", size: ATTACHMENT_BYTES + 1 }] },
+  ];
+  const { api } = mount(s);
+  const unqueue = vi.spyOn(api, "unqueueAi");
+  await box();
+  fireEvent.click(screen.getByRole("button", { name: "입력칸으로 꺼내기" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(ATTACHMENT_LIMIT_MESSAGE);
+  expect(unqueue).not.toHaveBeenCalled();
+  expect(screen.getByText("큰 파일")).toBeTruthy();
 });
 
 it("끝난 작업에서는 Esc가 아무것도 하지 않는다", async () => {

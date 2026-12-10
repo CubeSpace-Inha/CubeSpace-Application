@@ -1,4 +1,4 @@
-import { createRunArchive, failAi, type AiQueued, type AiRun, type Slot } from "@cubespace/protocol";
+import { AI_QUEUE_HELD, createRunArchive, failAi, type AiQueued, type AiRun, type Slot } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAiFollow } from "../src/aiFollow";
 import { rig } from "./rig";
@@ -108,6 +108,49 @@ describe("대기열", () => {
     expect(x.start).toHaveBeenCalledTimes(1);
   });
 
+  it("거절된 줄은 다음 작업이 끝나도 자동으로 보내지 않는다", async () => {
+    const x = await setup();
+    await x.api.startAi(0, "첫 요청");
+    await x.api.queueAi(0, "둘째");
+    x.store.change((s) => void (s.account = { state: "off", plan: null }));
+    await x.finish();
+    x.store.change((s) => void (s.account = { state: "on", plan: "plus" }));
+    await x.api.startAi(0, "직접 시킨 요청");
+    await x.finish();
+    expect(x.a().ai).toMatchObject({ task: "직접 시킨 요청", phase: "done" });
+    expect(x.a().queue?.map((q) => q.text)).toEqual(["둘째"]);
+    expect(x.start).toHaveBeenCalledTimes(1);
+  });
+
+  it("멈춰서 남은 줄은 다음 작업이 끝나도 보내지 않고 지금 보내기로만 간다", async () => {
+    const x = await setup();
+    await x.api.startAi(0, "첫 요청");
+    await x.api.queueAi(0, "기다리는 요청");
+    await x.api.stopAi(0);
+    await flush();
+    expect(x.a().queue![0]).toMatchObject({ text: "기다리는 요청", note: AI_QUEUE_HELD });
+    await x.api.startAi(0, "새 요청");
+    await x.finish();
+    expect(x.a().ai).toMatchObject({ task: "새 요청", phase: "done" });
+    expect(x.start).not.toHaveBeenCalled();
+    await x.api.sendQueuedAi(0, x.a().queue![0]!.id);
+    expect(x.a().ai).toMatchObject({ task: "기다리는 요청", phase: "run" });
+    expect(x.a().queue).toBeUndefined();
+  });
+
+  it("기다리는 줄의 첨부는 스냅샷에 싣지 않고 꺼낼 때 돌려준다", async () => {
+    const x = await setup();
+    await x.api.startAi(0, "첫 요청");
+    await x.api.queueAi(0, "둘째", [file("a.txt")]);
+    const line = x.a().queue![0]!;
+    expect(line.files).toEqual([{ name: "a.txt", size: 3 }]);
+    expect(JSON.stringify(x.store.get())).not.toContain("b25l");
+    expect(await x.api.unqueueAi(0, line.id)).toEqual([file("a.txt")]);
+    expect(x.a().queue).toBeUndefined();
+    await x.api.queueAi(0, "셋째");
+    expect(await x.api.unqueueAi(0, x.a().queue![0]!.id)).toEqual([]);
+  });
+
   it("지운 대화의 대기열 줄도 함께 지운다", async () => {
     const x = await setup();
     await x.api.startAi(0, "첫 요청");
@@ -132,7 +175,7 @@ describe("다음 할 일 추천", () => {
     const id = x.a().ai!.id!;
     await x.finish();
     expect(x.a().ai!.suggestions).toEqual(["테스트 더 쓰기", "바뀐 파일 검토하기"]);
-    expect((await x.api.getAiHistory(id)).suggestions).toEqual(["테스트 더 쓰기", "바뀐 파일 검토하기"]);
+    expect(x.archive.get(id).suggestions).toEqual(["테스트 더 쓰기", "바뀐 파일 검토하기"]);
     expect(suggest).toHaveBeenCalledTimes(1);
   });
 
@@ -148,7 +191,7 @@ describe("다음 할 일 추천", () => {
     await flush();
     expect(x.a().ai!.id).not.toBe(first);
     expect(x.a().ai!.suggestions).toBeUndefined();
-    expect((await x.api.getAiHistory(first)).suggestions).toBeUndefined();
+    expect(x.archive.get(first).suggestions).toBeUndefined();
   });
 
   it("추천이 실패하면 추천 칸을 지운다", async () => {

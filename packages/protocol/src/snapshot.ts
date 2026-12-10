@@ -88,12 +88,13 @@ export type AiRun = {
   files?: import("./aiHistory").AiFileChange[];
 };
 
-// 일하는 중에 보내 줄 선 글. conversation = 넣을 때 보던 대화, note = 자동 시작을 거절당한 이유
+// 일하는 중에 보내 줄 선 글. conversation = 넣을 때 보던 대화, note = 자동으로 보내지 않는 이유(거절 · 멈춤).
+// 첨부 내용은 스냅샷에 싣지 않고(창마다 복사된다) core가 줄 id로 따로 쥔다. 여기에는 이름 · 크기만
 export type AiQueued = {
   id: string;
   conversation: string;
   text: string;
-  files?: import("./aiAttachment").AiAttachment[];
+  files?: { name: string; size: number }[];
   note?: string;
 };
 

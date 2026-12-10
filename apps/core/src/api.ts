@@ -1,6 +1,7 @@
 import {
   createRunArchive,
   makeAiQuestion,
+  type AiAttachment,
   type AiHistoryRecord,
   type AiQuestion,
   type AiRun,
@@ -124,6 +125,13 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
   const archive = () => side.archive ?? memory;
   store.subscribe((s) => archive().observe(s));
   archive().observe(store.get());
+  // 기다리는 줄의 첨부 내용(줄 id → 파일). 스냅샷에는 이름만 싣는다. 어떤 길로든 줄이 사라지면 함께 버린다
+  const queuedFiles = new Map<string, AiAttachment[]>();
+  store.subscribe((s) => {
+    if (!queuedFiles.size) return;
+    const live = new Set(s.cubes.flatMap((c) => c.queue?.map((q) => q.id) ?? []));
+    for (const id of queuedFiles.keys()) if (!live.has(id)) queuedFiles.delete(id);
+  });
   function change(slot: Slot, fn: (s: Snapshot, c: Cube) => void) {
     if (!store.get().cubes.some((x) => x.slot === slot)) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
     try {
@@ -421,24 +429,38 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     stopPairing: () => done(() => store.change((s) => (s.pairing = null))),
     // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중"으로 거절된다
     startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, slot, task, options, files)),
-    queueAi: (slot, text, files) => change(slot, (_, c) => queueAi(c, text, files)),
-    unqueueAi: (slot, id) => change(slot, (_, c) => void unqueueAi(c, id)),
+    queueAi: (slot, text, files) =>
+      change(slot, (_, c) => {
+        const id = queueAi(c, text, files);
+        if (files?.length) queuedFiles.set(id, files);
+      }),
+    // 줄이 빠지면 구독이 첨부를 버리므로 change 안에서 먼저 꺼내 둔다
+    unqueueAi(slot, id) {
+      let files: AiAttachment[] = [];
+      return change(slot, (_, c) => {
+        unqueueAi(c, id);
+        files = queuedFiles.get(id) ?? [];
+      }).then(() => files);
+    },
     // 줄의 대화로 시작한다: 시작이 거절되면 줄은 그대로 남는다
     sendQueuedAi: (slot, id) =>
       change(slot, (s, c) => {
         const item = c.queue?.find((q) => q.id === id);
         if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
         c.conversation = item.conversation;
-        begin(s, c, slot, item.text, undefined, item.files);
+        begin(s, c, slot, item.text, undefined, queuedFiles.get(id));
         unqueueAi(c, id);
       }),
-    getAiHistory: async (id) => archive().get(id),
     listAiConversations: async (query, page) => archive().conversations(query, page),
     getAiConversation: async (id) => archive().conversation(id),
     resolveAiFile: async (runId, path) => aiFiles.openableAiFile(workDirOf(runId), path),
     readAiFile: async (runId, path) => aiFiles.readAiFile(workDirOf(runId), path),
     existingAiFiles: async (runId, paths) => aiFiles.existingAiFiles(workDirOf(runId), paths),
-    deleteAiConversation: async (id) => store.change((s) => deleteAiConversation(s, id, archive())),
+    async deleteAiConversation(id) {
+      let failed: Error | undefined;
+      store.change((s) => void (failed = deleteAiConversation(s, id, archive())));
+      if (failed) throw failed;
+    },
     openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     async askAi(slot, runId, text, files) {
       const cube = store.get().cubes.find((c) => c.slot === slot);
@@ -446,7 +468,11 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       let ai = cube?.ai?.id === runId ? cube.ai : undefined;
       if (!ai && cube?.conversation) {
         const record = archive().get(runId);
-        if (record.conversation === cube.conversation) ai = runOfRecord(record);
+        if (record.conversation === cube.conversation) {
+          // 옛 기록은 답할 AI를 띄울 폴더를 모른다
+          if (!record.workDir) throw new Error("이 기록은 파일 위치를 몰라요");
+          ai = runOfRecord(record);
+        }
       }
       const q = makeAiQuestion(ai, runId, text, files);
       if (store.get().account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");

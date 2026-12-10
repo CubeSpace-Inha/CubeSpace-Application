@@ -35,6 +35,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
   const [folded, setFolded] = useState(() => localStorage.getItem(foldKey(slot)) === "1");
   const [overlay, setOverlay] = useState(false); // 좁은 창에서 겹쳐 연 서랍
   const [peekAt, setPeekAt] = useState<{ id: string; run?: string } | null>(null); // 일하는 중에 읽기만 하려고 연 다른 대화
+  const [asked, setAsked] = useState(0); // /btw를 보낼 때마다 늘려 기록을 다시 읽는다
 
   const cube = snapshot?.cubes.find((c) => c.slot === slot);
   const run = cube?.ai;
@@ -45,7 +46,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
   const peek = running && peekAt?.run === run?.id ? peekAt!.id : null;
   const viewed = peek ?? own;
   const readOnly = peek !== null && peek !== own && running;
-  const conv = useAiConversation(api, viewed, `${run?.id}:${run?.phase}:${run?.at}:${run?.questions?.length}`);
+  const conv = useAiConversation(api, viewed, `${run?.id}:${run?.phase}:${run?.at}:${run?.questions?.length}:${asked}`);
 
   useEffect(() => {
     if (!overlay) return;
@@ -213,6 +214,7 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                         {...(last && { btwRun: last.id })}
                         history={list.map((t) => t.task)}
                         drawerOpen={overlay}
+                        onAsked={() => setAsked((n) => n + 1)}
                       />
                     </div>
                   </>

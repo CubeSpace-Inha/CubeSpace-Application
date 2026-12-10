@@ -40,15 +40,11 @@ it("같은 요청과 동시 슬롯을 구별하고 뒤늦은 답을 원래 기�
   const latest = r.store.get().cubes[0]!.ai!.id!;
   await expect(r.api.askAi(0, other, "다른 대화 작업")).rejects.toThrow();
   reply("안내 파일");
-  await vi.waitFor(async () => expect((await r.api.getAiHistory(first)).questions[0]?.answer).toBe("안내 파일"));
+  await vi.waitFor(async () => expect(archive.get(first).questions[0]?.answer).toBe("안내 파일"));
   expect(r.store.get().cubes[0]!.ai!.questions).toBeUndefined();
   const reopened = openAiArchive(dir);
-  expect(
-    reopened
-      .list()
-      .items.map((record) => record.id)
-      .sort(),
-  ).toEqual([first, other, latest].sort());
+  expect(reopened.conversation(first).runs.map((record) => record.id)).toEqual([first, latest]);
+  expect(reopened.conversation(other).runs.map((record) => record.id)).toEqual([other]);
   expect(reopened.get(first)).toMatchObject({
     task: "같은 요청",
     name: "웹 앱 개발",
@@ -183,7 +179,7 @@ it("한 작업에 겹친 질문도 늦은 답과 실패를 각각의 질문에 �
   finish("두 번째 답");
   fail(new Error("연결 종료"));
   await vi.waitFor(async () =>
-    expect((await r.api.getAiHistory(id)).questions).toMatchObject([
+    expect((await r.api.getAiConversation(id)).runs[0]!.questions).toMatchObject([
       { question: "먼저", error: "연결 종료" },
       { question: "나중", answer: "두 번째 답" },
     ]),
@@ -205,7 +201,7 @@ it("디스크를 쓸 수 없어도 질문의 답과 저장 실패를 실행 중�
   await r.api.startAi(0, "저장 실패 확인");
   const id = r.store.get().cubes[0]!.ai!.id!;
   await r.api.askAi(0, id, "질문");
-  await vi.waitFor(async () => expect((await r.api.getAiHistory(id)).questions[0]?.answer).toBe("별도 답"));
+  await vi.waitFor(async () => expect(archive.get(id).questions[0]?.answer).toBe("별도 답"));
   await r.api.stopAi(0);
   expect(archive.get(id)).toMatchObject({ unsaved: true, phase: "halt" });
 });
@@ -219,7 +215,7 @@ it("구조가 손상된 기록은 목록에서 건너뛴다", () => {
     join(dir, "ai-history", id + ".json"),
     JSON.stringify({ id, phase: "done", task: "깨진 기록", stages: [null], questions: [] }),
   );
-  expect(openAiArchive(dir).list().items).toEqual([]);
+  expect(openAiArchive(dir).conversations().items).toEqual([]);
 });
 
 it("도중에 멈춘 단계는 시작 때의 요청과 마지막 중간 응답을 이력에 남긴다", async () => {
@@ -452,6 +448,20 @@ describe("대화", () => {
     archive.removeConversation("c1");
     expect(disk.remove.mock.calls.map(([id]) => id)).toEqual(["r1", "r2", "r2"]);
     expect(archive.conversations().items).toEqual([]);
+  });
+
+  it("일부만 지워져도 보던 큐브를 비워 지운 기록이 되살아나지 않는다", async () => {
+    const { archive } = fake([rec("r1", "c1", 1), rec("r2", "c1", 2)], 2);
+    const r = await rig({}, { archive });
+    r.store.change((s) => {
+      s.cubes[0]!.ai = run("r1", { conversation: "c1", phase: "done" });
+      s.cubes[0]!.conversation = "c1";
+    });
+    await expect(r.api.deleteAiConversation("c1")).rejects.toThrow("일부 기록을 지우지 못했어요");
+    expect(r.store.get().cubes[0]!.conversation).toBeNull();
+    expect(r.store.get().cubes[0]!.ai).toBeUndefined();
+    r.store.change((s) => void (s.cubes[0]!.battPct = 40));
+    expect(archive.conversation("c1").runs.map((x) => x.id)).toEqual(["r2"]);
   });
 
   it("대화를 지우면 그 작업 파일이 모두 지워진다", () => {

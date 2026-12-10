@@ -1,4 +1,4 @@
-import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
+import { attachmentSize, checkAiAttachments, type AiAttachment } from "./aiAttachment";
 import type { RunArchive } from "./aiHistory";
 import type { AiQueued, AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
 import { validPresetSettings, type AiRunOptions } from "./presetSettings";
@@ -136,11 +136,17 @@ export function aiConversationLink(s: Snapshot, c: Cube, archive: RunArchive) {
   return { conversation: id, context };
 }
 
-// 진행 중인지는 지우는 시점의 스냅샷으로 다시 본다. 보던 큐브는 같은 변경 안에서 비워야 기록이 되살아나지 않는다
-export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchive): void {
+// 진행 중인지는 지우는 시점의 스냅샷으로 다시 본다. 보던 큐브는 같은 변경 안에서 비워야 기록이 되살아나지 않는다.
+// 기록을 일부만 지웠어도 보던 큐브는 비우고 그 오류를 돌려준다(부른 쪽이 변경을 남긴 뒤 던진다)
+export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchive): Error | undefined {
   const busy = s.cubes.find((x) => running(x) && conversationOf(x) === id);
   if (busy) throw new Error("진행 중인 작업이 있는 대화는 지울 수 없어요");
-  archive.removeConversation(id);
+  let failed: Error | undefined;
+  try {
+    archive.removeConversation(id);
+  } catch (e) {
+    failed = e instanceof Error ? e : new Error(String(e));
+  }
   for (const x of s.cubes) {
     // 지운 대화에 묶인 대기열 줄도 함께 버린다(보낼 곳이 없다)
     if (x.queue) {
@@ -152,6 +158,7 @@ export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchiv
       delete x.ai;
     }
   }
+  return failed;
 }
 
 // 일하는 큐브는 보는 대화를 그대로 둔다(화면이 읽기 전용으로 연다)
@@ -162,20 +169,23 @@ export function openAiConversation(c: Cube, id: string | null): void {
 }
 
 export const AI_QUEUE_MAX = 5;
+export const AI_QUEUE_HELD = "멈춰서 보내지 않았어요";
 
-// 일하는 중에 보낸 글을 지금 보는 대화에 묶어 줄 세운다
-export function queueAi(c: Cube, text: string, files: AiAttachment[] = []): void {
+// 일하는 중에 보낸 글을 지금 보는 대화에 묶어 줄 세운다. 첨부는 이름 · 크기만 남기고 내용은 부른 쪽이 줄 id로 쥔다
+export function queueAi(c: Cube, text: string, files: AiAttachment[] = []): string {
   if (!text.trim()) throw new Error("할 일을 적어 주세요");
   const conversation = c.conversation ?? c.ai?.conversation ?? c.ai?.id;
   if (!conversation) throw new Error("이어 갈 대화가 없어요");
   if ((c.queue?.length ?? 0) >= AI_QUEUE_MAX) throw new Error("기다리는 요청은 5개까지예요");
   checkAiAttachments(files);
+  const id = crypto.randomUUID();
   (c.queue ??= []).push({
-    id: crypto.randomUUID(),
+    id,
     conversation,
     text,
-    ...(files.length && { files }),
+    ...(files.length && { files: files.map((f) => ({ name: f.name, size: attachmentSize(f.base64) })) }),
   });
+  return id;
 }
 
 // 그 줄을 빼서 돌려준다
@@ -185,6 +195,15 @@ export function unqueueAi(c: Cube, id: string): AiQueued {
   const [item] = c.queue!.splice(i, 1);
   if (!c.queue!.length) delete c.queue;
   return item!;
+}
+
+// done 뒤 자동으로 보낼 줄: 그 대화의 첫 줄 가운데 이유(note)가 없는 것. 이유가 있는 줄은 "지금 보내기"만 보낸다
+export const nextAiQueued = (c: Cube, conversation: string) =>
+  c.queue?.find((q) => q.conversation === conversation && q.note === undefined);
+
+// halt · fail로 끝난 대화의 줄은 다음 done에도 저절로 가지 않게 표시한다
+export function holdAiQueue(c: Cube, conversation: string): void {
+  for (const q of c.queue ?? []) if (q.conversation === conversation) q.note ??= AI_QUEUE_HELD;
 }
 
 export function stageCheckpoint(a: AiRun): NonNullable<AiRun["ask"]> {

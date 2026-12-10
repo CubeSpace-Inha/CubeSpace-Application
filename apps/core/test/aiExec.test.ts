@@ -356,7 +356,7 @@ describe("실행기(대역 · 가짜 시계)", () => {
     const id = ai().id!;
     const answer = "결과".repeat(18_000);
     await finishTurn(1, answer);
-    expect((await r.api.getAiHistory(id)).stages[0]?.result).toBe(answer);
+    expect((await r.api.getAiConversation(id)).runs[0]!.stages[0]?.result).toBe(answer);
     await finishTurn(2, "설계 결과");
     await r.api.stopAi(0);
     const restored = openAiArchive(data).get(id);

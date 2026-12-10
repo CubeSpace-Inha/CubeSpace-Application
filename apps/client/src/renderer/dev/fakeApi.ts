@@ -21,6 +21,8 @@ import {
   aiConversationLink,
   answerAi,
   deleteAiConversation,
+  holdAiQueue,
+  nextAiQueued,
   openAiConversation,
   queueAi,
   unqueueAi,
@@ -36,7 +38,7 @@ import {
   type CubeSpaceApi,
   type LedPic,
 } from "@cubespace/protocol";
-import type { Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
+import type { AiAttachment, Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
 import { AI_HISTORY, OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
@@ -86,17 +88,23 @@ export function createFakeApi(
   }
   const listeners = new Set<(s: Snapshot) => void>();
 
-  // core의 createAiFollow와 같은 규칙: 새로 done이 된 작업은 같은 대화의 대기열 첫 줄을 시작하고(거절되면 줄에 이유를 남김),
-  // 줄이 없으면 추천 견본을 붙인다. halt · fail은 아무것도 하지 않는다
+  // core의 createAiFollow와 같은 규칙: 새로 done이 된 작업은 같은 대화의 대기열 첫 줄(이유 없는 것)을 시작하고
+  // (거절되면 줄에 이유를 남김), 줄이 없으면 추천 견본을 붙인다. halt · fail은 그 대화의 줄을 붙잡아 둔다
   const handled = new Set<string>();
+  const ended = (c: Cube) => c.ai?.phase === "done" || c.ai?.phase === "halt" || c.ai?.phase === "fail";
   function follow(next: Snapshot): Snapshot {
-    const fresh = next.cubes.filter((c) => c.ai?.phase === "done" && c.ai.id && !handled.has(c.ai.id));
+    const fresh = next.cubes.filter((c) => ended(c) && c.ai!.id && !handled.has(c.ai!.id));
     if (!fresh.length) return next;
     const out = structuredClone(next);
     for (const { slot } of fresh) {
       const c = out.cubes.find((x) => x.slot === slot)!;
       handled.add(c.ai!.id!);
-      const item = c.queue?.find((q) => q.conversation === (c.ai!.conversation ?? c.ai!.id));
+      const conversation = c.ai!.conversation ?? c.ai!.id!;
+      if (c.ai!.phase !== "done") {
+        holdAiQueue(c, conversation);
+        continue;
+      }
+      const item = nextAiQueued(c, conversation);
       if (!item) {
         c.ai!.suggestions = ["테스트 더 쓰기", "바뀐 파일 검토하기"];
         continue;
@@ -104,7 +112,7 @@ export function createFakeApi(
       const viewing = c.conversation;
       try {
         c.conversation = item.conversation;
-        begin(out, c, item.text, undefined, item.files);
+        begin(out, c, item.text, undefined, queuedFiles.get(item.id));
         unqueueAi(c, item.id);
       } catch (e) {
         c.conversation = viewing;
@@ -114,8 +122,12 @@ export function createFakeApi(
     return out;
   }
 
+  // core처럼 기다리는 줄의 첨부 내용은 스냅샷 밖에 줄 id로 쥐고, 줄이 사라지면 버린다
+  const queuedFiles = new Map<string, AiAttachment[]>();
   function push(raw: Snapshot) {
     const next = follow(raw);
+    const live = new Set(next.cubes.flatMap((c) => c.queue?.map((q) => q.id) ?? []));
+    for (const id of queuedFiles.keys()) if (!live.has(id)) queuedFiles.delete(id);
     archive.observe(next);
     current = next;
     for (const l of listeners) l(next);
@@ -419,17 +431,26 @@ export function createFakeApi(
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
     startAi: (slot, task, options, files) => change(slot, (s, c) => begin(s, c, task, options, files)),
-    queueAi: (slot, text, files) => change(slot, (_, c) => queueAi(c, text, files)),
-    unqueueAi: (slot, id) => change(slot, (_, c) => void unqueueAi(c, id)),
+    queueAi: (slot, text, files) =>
+      change(slot, (_, c) => {
+        const id = queueAi(c, text, files);
+        if (files?.length) queuedFiles.set(id, files);
+      }),
+    unqueueAi(slot, id) {
+      let files: AiAttachment[] = [];
+      return change(slot, (_, c) => {
+        unqueueAi(c, id);
+        files = queuedFiles.get(id) ?? [];
+      }).then(() => files);
+    },
     sendQueuedAi: (slot, id) =>
       change(slot, (s, c) => {
         const item = c.queue?.find((q) => q.id === id);
         if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
         c.conversation = item.conversation;
-        begin(s, c, item.text, undefined, item.files);
+        begin(s, c, item.text, undefined, queuedFiles.get(id));
         unqueueAi(c, id);
       }),
-    getAiHistory: async (id) => archive.get(id),
     listAiConversations: async (query, page) => archive.conversations(query, page),
     getAiConversation: async (id) => archive.conversation(id),
     resolveAiFile: async (runId, path) => {
@@ -458,8 +479,9 @@ export function createFakeApi(
     },
     deleteAiConversation: async (id) => {
       const s = structuredClone(current);
-      deleteAiConversation(s, id, archive);
+      const failed = deleteAiConversation(s, id, archive);
       push(s);
+      if (failed) throw failed;
     },
     openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     askAi: (slot, runId, text, files) =>
@@ -467,6 +489,8 @@ export function createFakeApi(
         // 지금 작업이 아니면 그 큐브가 보는 대화의 기록에만 묻는다
         const live = c.ai?.id === runId ? c.ai : undefined;
         const record = !live && c.conversation ? archive.get(runId) : undefined;
+        if (record && record.conversation === c.conversation && !record.workDir)
+          throw new Error("이 기록은 파일 위치를 몰라요");
         const q = makeAiQuestion(
           live ?? (record?.conversation === c.conversation ? record : undefined),
           runId,

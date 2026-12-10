@@ -30,6 +30,7 @@ export function AiInput({
   btwRun,
   history,
   drawerOpen,
+  onAsked,
 }: {
   api: CubeSpaceApi;
   shell: ShellApi;
@@ -42,6 +43,7 @@ export function AiInput({
   btwRun?: string; // /btw로 물을 작업(보는 대화의 마지막). 없으면 /btw를 쓸 수 없다
   history: string[]; // 이 대화의 지난 요청(오래된 것부터)
   drawerOpen: boolean; // 겹쳐 연 대화 서랍: Esc는 서랍이 먼저 받는다
+  onAsked?: () => void; // /btw를 보낸 뒤: 지난 대화의 질문은 기록에만 붙어 화면이 다시 읽어야 보인다
 }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -170,7 +172,10 @@ export function AiInput({
       if (!btwRun) return setError("물을 작업이 없어요");
       if (!m) return;
       const q = m[1]!;
-      return deliver((f) => (f ? api.askAi(slot, btwRun, q, f) : api.askAi(slot, btwRun, q)), text);
+      return deliver(
+        (f) => (f ? api.askAi(slot, btwRun, q, f) : api.askAi(slot, btwRun, q)).then(() => onAsked?.()),
+        text,
+      );
     }
     if (running) {
       if (!text.trim()) return;
@@ -256,19 +261,20 @@ export function AiInput({
     if (c.off) return;
     fill(`${c.name} `);
   };
-  // 꺼낸 글과 첨부는 입력칸으로 돌아온다. 첨부가 한도에 안 맞으면 줄을 그대로 두고 알린다
+  // 꺼낸 글과 첨부는 입력칸으로 돌아온다. 첨부가 한도에 안 맞으면 줄을 그대로 두고 알린다(크기는 줄에 실린 값으로 먼저 본다)
   const takeBack = (id: string) => {
     const item = queue.find((q) => q.id === id);
     if (!item) return;
-    const back = (item.files ?? []).map(
-      (f) => new File([Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))], f.name),
-    );
-    const next = [...files, ...back];
-    if (next.length > ATTACHMENT_COUNT || next.reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES)
+    const extra = item.files ?? [];
+    if (
+      files.length + extra.length > ATTACHMENT_COUNT ||
+      [...files, ...extra].reduce((total, f) => total + f.size, 0) > ATTACHMENT_BYTES
+    )
       return setError(ATTACHMENT_LIMIT_MESSAGE);
     api.unqueueAi(slot, id).then(
-      () => {
-        setFiles(next);
+      (got) => {
+        const back = got.map((f) => new File([Uint8Array.from(atob(f.base64), (c) => c.charCodeAt(0))], f.name));
+        setFiles((now) => [...now, ...back]);
         fill(text ? `${text}\n${item.text}` : item.text);
       },
       (e: unknown) => setError(errText(e)),

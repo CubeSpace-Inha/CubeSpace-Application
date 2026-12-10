@@ -1,7 +1,7 @@
-import type { AiQueued, AiRun, RunArchive, Slot } from "@cubespace/protocol";
+import { holdAiQueue, nextAiQueued, type AiQueued, type AiRun, type RunArchive, type Slot } from "@cubespace/protocol";
 import type { Store } from "./store";
 
-// 작업이 끝난 뒤의 일: 대기열 첫 줄 자동 시작, 없으면 다음 할 일 추천. 재시작한 큐브는 최근 대화를 본다.
+// 작업이 끝난 뒤의 일: 대기열 첫 줄 자동 시작, 없으면 다음 할 일 추천. 멈춤 · 실패면 줄을 붙잡아 둔다. 재시작한 큐브는 최근 대화를 본다.
 // 구독 콜백 안에서 바로 고치지 않고 microtask로 미룬 뒤 작업 id · 단계를 다시 확인한다.
 
 type Archive = {
@@ -72,7 +72,7 @@ export function createAiFollow(o: AiFollowOptions) {
     const c = find(slot);
     const ai = c?.ai;
     if (!c || !ai || ai.id !== id || ai.phase !== "done") return;
-    const item = c.queue?.find((q) => q.conversation === (ai.conversation ?? id));
+    const item = nextAiQueued(c, ai.conversation ?? id);
     if (item) {
       try {
         await o.start(slot, item);
@@ -107,10 +107,16 @@ export function createAiFollow(o: AiFollowOptions) {
               if (y.conversation === undefined) y.conversation = latest;
             });
         });
-      const id = c.ai?.phase === "done" ? c.ai.id : undefined;
+      const phase = c.ai?.phase;
+      const id = phase === "done" || phase === "halt" || phase === "fail" ? c.ai!.id : undefined;
       if (id && !handled.has(id)) {
         handled.add(id);
-        queueMicrotask(() => void finished(slot, id));
+        const conversation = c.ai!.conversation ?? id;
+        // 멈춤 · 실패로 끝난 대화의 줄은 남기되 다음 done에도 저절로 가지 않는다("지금 보내기"만)
+        if (phase !== "done") {
+          if (c.queue?.some((q) => q.conversation === conversation && q.note === undefined))
+            queueMicrotask(() => edit(slot, (x) => holdAiQueue(x, conversation)));
+        } else queueMicrotask(() => void finished(slot, id));
       }
     }
   });

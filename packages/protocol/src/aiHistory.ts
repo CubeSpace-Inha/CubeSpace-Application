@@ -21,7 +21,6 @@ export type AiHistoryItem = {
   phase: AiPhase | "interrupted";
 };
 export const AI_HISTORY_PAGE_SIZE = 20;
-export type AiHistoryPage = { items: AiHistoryItem[]; more: boolean };
 export type AiFileChange = { path: string; kind: "add" | "update" | "delete" | null };
 // AI가 작업 폴더에 쓴 파일을 OS 기본 앱으로 열 때 거절할 확장자. 실행 파일은 바로 돌고,
 // 바로가기(.lnk · .webloc 등)는 폴더 밖이나 아무 주소나 열어 칩 한 번 누름이 코드 실행이 된다
@@ -249,18 +248,6 @@ export function createRunArchive(disk?: {
   }
   return {
     get,
-    list(mac4?: string, page = 0): AiHistoryPage {
-      if (!Number.isSafeInteger(page) || page < 0) throw new Error("기록 페이지를 확인해 주세요.");
-      const offset = page * AI_HISTORY_PAGE_SIZE;
-      const all = [...index.values()]
-        .reverse()
-        .filter((entry) => mac4 === undefined || entry.mac4 === mac4)
-        .sort((a, b) => b.started - a.started);
-      return {
-        items: all.slice(offset, offset + AI_HISTORY_PAGE_SIZE),
-        more: all.length > offset + AI_HISTORY_PAGE_SIZE,
-      };
-    },
     restore(record: AiHistoryRecord) {
       let changed = false;
       if (working(record.phase)) {
