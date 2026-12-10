@@ -24,7 +24,8 @@
     "executables": [],
     "hits": [],
     "model": null,
-    "blocked": "UTF-8이 아닌 파일: canvas-fonts/ArsenalSC-Regular.ttf"
+    "blocked": "UTF-8이 아닌 파일: canvas-fonts/ArsenalSC-Regular.ttf",
+    "replacedBy": "anthropics-skills-skills-slack-gif-creator"
   },
   {
     "id": "anthropics-skills-skills-doc-coauthoring",
@@ -143,6 +144,28 @@
     "hits": [],
     "model": null,
     "blocked": "빈 파일: scripts/__init__.py"
+  },
+  {
+    "id": "anthropics-skills-skills-slack-gif-creator",
+    "kind": "official",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "dir": "skills/slack-gif-creator",
+    "files": [
+      "LICENSE.txt",
+      "SKILL.md",
+      "core/easing.py",
+      "core/frame_composer.py",
+      "core/gif_builder.py",
+      "core/validators.py",
+      "requirements.txt"
+    ],
+    "sha256": "7c3f7f3af3749b8e70aefa3cb84cbb2bb3ef0936e80576431c3321124e37a68f",
+    "license": "Apache-2.0",
+    "executables": ["core/easing.py", "core/frame_composer.py", "core/gif_builder.py", "core/validators.py"],
+    "hits": [],
+    "model": null,
+    "replaces": "anthropics-skills-skills-canvas-design"
   },
   {
     "id": "anthropics-skills-skills-webapp-testing",

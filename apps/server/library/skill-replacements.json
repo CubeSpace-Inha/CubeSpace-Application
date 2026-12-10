@@ -1,0 +1,14 @@
+{
+  "anthropics-skills-skills-canvas-design": {
+    "id": "anthropics-skills-skills-slack-gif-creator",
+    "name": "slack-gif-creator",
+    "kind": "official",
+    "repo": "anthropics/skills",
+    "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+    "path": "skills/slack-gif-creator/SKILL.md",
+    "purposeGroup": "디자인·시각화",
+    "task": "Slack용 움직이는 GIF 제작",
+    "purpose": "Slack 이모지나 메시지에 쓸 짧은 GIF 애니메이션을 만든다.",
+    "when": "Slack에 올릴 움직이는 GIF나 이모지가 필요할 때"
+  }
+}
