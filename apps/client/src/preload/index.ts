@@ -54,6 +54,9 @@ const METHODS: Record<ApiMethod, true> = {
   setAiProgression: true,
   stopAi: true,
   answerAi: true,
+  resolveAiFile: true,
+  readAiFile: true,
+  existingAiFiles: true,
   connectAccount: true,
   disconnectAccount: true,
   sendFeedback: true,
@@ -87,6 +90,12 @@ contextBridge.exposeInMainWorld("cubeShell", {
   pickFolder: () => ipcRenderer.invoke("shell:pickFolder"),
   openMain: (path) => ipcRenderer.invoke("shell:openMain", path),
   openAccess: () => ipcRenderer.invoke("shell:openAccess"),
+  openLink: (url) => ipcRenderer.invoke("shell:openLink", url),
+  // 열지 못한 이유(작업 폴더 밖 등)를 화면에 보이므로 core 호출처럼 main의 글만 넘긴다
+  openAiFile: (runId, path) =>
+    ipcRenderer.invoke("shell:openAiFile", runId, path).catch((e: Error) => {
+      throw new Error(remoteMessage(e.message));
+    }),
   onGo(listener) {
     const fn = (_: unknown, path: string) => listener(path);
     ipcRenderer.on("shell:go", fn);

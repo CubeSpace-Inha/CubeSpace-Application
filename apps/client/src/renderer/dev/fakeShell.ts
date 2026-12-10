@@ -13,5 +13,11 @@ export const fakeShell: ShellApi = {
     return Promise.resolve();
   },
   openAccess: () => Promise.resolve(),
+  openLink: (url) => {
+    const ok = /^https?:/i.test(url);
+    if (ok) window.open(url, "_blank", "noopener");
+    return Promise.resolve(ok);
+  },
+  openAiFile: () => Promise.resolve(),
   onGo: () => () => {},
 };

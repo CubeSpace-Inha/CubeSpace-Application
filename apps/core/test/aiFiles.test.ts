@@ -1,0 +1,123 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
+import { resolveAiFile } from "../src/aiFiles";
+import { setup } from "./rig";
+
+const OUTSIDE = "작업 폴더 밖의 파일은 열 수 없어요";
+
+// 임시 폴더: root/work(작업 폴더) · root/work2(이름이 겹치는 옆 폴더) · root/secret.md(밖의 파일)
+let root: string;
+let work: string;
+let work2: string;
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), "cubespace-aifiles-")));
+  work = join(root, "work");
+  work2 = join(root, "work2");
+  mkdirSync(join(work, "docs"), { recursive: true });
+  mkdirSync(work2);
+  writeFileSync(join(work, "a.md"), "# 작업 A");
+  writeFileSync(join(work, "docs", "b.ts"), "export {};");
+  writeFileSync(join(work2, "a.md"), "# 다른 작업");
+  writeFileSync(join(root, "secret.md"), "비밀");
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const rec = (id: string, workDir?: string) =>
+  ({
+    id,
+    conversation: id,
+    slot: 0,
+    cube: "A",
+    mac4: "A1:00",
+    started: 1,
+    name: "프리셋",
+    task: "일",
+    at: 0,
+    phase: "done",
+    stages: [{ title: "기획", result: "끝" }],
+    attachmentNames: [],
+    questions: [],
+    ...(workDir !== undefined && { workDir }),
+  }) as AiHistoryRecord;
+
+function apiWith(records: AiHistoryRecord[]) {
+  const archive = createRunArchive();
+  for (const r of records) archive.restore(r);
+  return setup({ archive }).api;
+}
+
+test("작업 폴더 안의 파일은 실경로를 돌려준다", () => {
+  expect(resolveAiFile(work, "a.md")).toBe(join(work, "a.md"));
+  expect(resolveAiFile(work, "docs/b.ts")).toBe(join(work, "docs", "b.ts"));
+  expect(resolveAiFile(work, "docs/../a.md")).toBe(join(work, "a.md"));
+});
+
+test("작업 폴더 밖 · 상위 경로 · 절대 경로 · 밖을 가리키는 링크는 거절한다", () => {
+  symlinkSync(join(root, "secret.md"), join(work, "link.md"));
+  symlinkSync(root, join(work, "up"));
+  for (const p of [
+    "../secret.md",
+    "docs/../../secret.md",
+    "../work2/a.md",
+    join(root, "secret.md"),
+    join(work, "a.md"),
+    "link.md",
+    "up/secret.md",
+    "",
+  ])
+    expect(() => resolveAiFile(work, p), p).toThrow(OUTSIDE);
+  // 안을 가리키는 링크는 연다
+  symlinkSync(join(work, "a.md"), join(work, "in.md"));
+  expect(resolveAiFile(work, "in.md")).toBe(join(work, "a.md"));
+});
+
+test("없는 파일과 폴더 같은 일반 파일이 아닌 대상은 거절한다", () => {
+  expect(() => resolveAiFile(work, "none.md")).toThrow("파일을 찾을 수 없어요");
+  expect(() => resolveAiFile(work, "docs")).toThrow("파일만 열 수 있어요");
+  expect(() => resolveAiFile(work, ".")).toThrow("파일만 열 수 있어요");
+});
+
+test("마크다운만 1MB까지 읽는다", async () => {
+  writeFileSync(join(work, "b.markdown"), "- 하나");
+  writeFileSync(join(work, "big.md"), "x".repeat(1024 * 1024 + 1));
+  writeFileSync(join(work, "edge.MD"), "y".repeat(1024 * 1024));
+  const api = apiWith([rec("r1", work)]);
+  expect(await api.readAiFile("r1", "a.md")).toBe("# 작업 A");
+  expect(await api.readAiFile("r1", "b.markdown")).toBe("- 하나");
+  expect((await api.readAiFile("r1", "edge.MD")).length).toBe(1024 * 1024);
+  await expect(api.readAiFile("r1", "docs/b.ts")).rejects.toThrow("마크다운 파일만 미리 볼 수 있어요");
+  await expect(api.readAiFile("r1", "big.md")).rejects.toThrow("1MB가 넘는 파일은 편집기로 열어 주세요");
+  await expect(api.readAiFile("r1", "../secret.md")).rejects.toThrow(OUTSIDE);
+});
+
+test("기록에 폴더가 없으면 거절한다", async () => {
+  const api = apiWith([rec("old"), rec("empty", "")]);
+  for (const id of ["old", "empty"]) {
+    await expect(api.resolveAiFile(id, "a.md")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+    await expect(api.readAiFile(id, "a.md")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+    await expect(api.existingAiFiles(id, ["a.md"])).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+  }
+  await expect(api.resolveAiFile("none", "a.md")).rejects.toThrow("작업 기록을 찾을 수 없어요");
+});
+
+test("다른 작업 폴더의 같은 이름 파일을 열지 않는다", async () => {
+  const api = apiWith([rec("r1", work), rec("r2", work2)]);
+  expect(await api.resolveAiFile("r1", "a.md")).toBe(join(work, "a.md"));
+  expect(await api.resolveAiFile("r2", "a.md")).toBe(join(work2, "a.md"));
+  expect(await api.readAiFile("r2", "a.md")).toBe("# 다른 작업");
+  // 경로로 옆 작업 폴더를 주장해도 그 작업의 기록 폴더로만 검사한다
+  await expect(api.resolveAiFile("r1", "../work2/a.md")).rejects.toThrow(OUTSIDE);
+  await expect(api.resolveAiFile("r1", join(work2, "a.md"))).rejects.toThrow(OUTSIDE);
+});
+
+test("existingAiFiles는 검사를 통과하는 것만 50개까지 돌려준다", async () => {
+  const api = apiWith([rec("r1", work)]);
+  expect(await api.existingAiFiles("r1", ["a.md", "none.md", "../secret.md", "docs", "docs/b.ts"])).toEqual([
+    "a.md",
+    "docs/b.ts",
+  ]);
+  expect(await api.existingAiFiles("r1", [...Array<string>(50).fill("none.md"), "a.md"])).toEqual([]);
+});

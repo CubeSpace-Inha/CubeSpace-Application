@@ -253,3 +253,22 @@ it("대기열은 5개까지 받고 꺼내기는 그 줄을 뺀다", async () => 
   expect(after.ai).toMatchObject({ task: "요청 1", conversation: first });
   expect(after.queue!.map((q) => q.text)).toEqual(["요청 3", "요청 4", "요청 5"]);
 });
+
+it("작업 파일은 core처럼 기록의 폴더 안, 그 작업이 고친 파일만 연다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "문서 고치기");
+  const s = await t.api.getSnapshot();
+  const ai = s.cubes[1]!.ai!;
+  ai.files = [
+    { path: "docs/a.md", kind: "update" },
+    { path: "gone.md", kind: "delete" },
+  ];
+  t.push(s);
+  expect(await t.api.resolveAiFile(ai.id!, "docs/./a.md")).toBe("/Users/me/cube-space/docs/a.md");
+  for (const p of ["../a.md", "docs/../../a.md", "/Users/me/cube-space/docs/a.md", "C:/x.md", ""])
+    await expect(t.api.resolveAiFile(ai.id!, p)).rejects.toThrow("작업 폴더 밖의 파일은 열 수 없어요");
+  await expect(t.api.resolveAiFile(ai.id!, "gone.md")).rejects.toThrow("파일을 찾을 수 없어요");
+  await expect(t.api.readAiFile(ai.id!, "x.ts")).rejects.toThrow("마크다운 파일만 미리 볼 수 있어요");
+  expect(await t.api.readAiFile(ai.id!, "docs/a.md")).toContain("# docs/a.md");
+  expect(await t.api.existingAiFiles(ai.id!, ["gone.md", "docs/a.md", "../x"])).toEqual(["docs/a.md"]);
+});

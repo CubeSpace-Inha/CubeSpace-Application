@@ -69,6 +69,10 @@ export type CubeSpaceApi = {
   setAiProgression(slot: Slot, review: boolean): Promise<void>;
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로
   answerAi(slot: Slot, yes: boolean, expected?: AiApproval): Promise<void>; // 화면이 본 질문이 바뀌면 거절
+  // 작업이 건드린 파일. 폴더는 화면이 주지 않고 core가 그 작업 기록의 workDir로 찾아 실경로로 검사한다
+  resolveAiFile(runId: string, path: string): Promise<string>; // 작업 폴더 안 일반 파일의 실경로. 앱 main이 받아 OS 기본 앱으로 연다
+  readAiFile(runId: string, path: string): Promise<string>; // .md · .markdown만, 1MB까지(미리보기)
+  existingAiFiles(runId: string, paths: string[]): Promise<string[]>; // 앞 50개 가운데 검사를 통과하는 경로만
   // ChatGPT 계정(로그인은 PC의 Codex가 맡는다)
   connectAccount(): Promise<string>; // 로그인을 시작한다. core는 열 주소를 주고, 앱 main이 그 주소를 시스템 브라우저로 연 뒤 화면에는 ""을 넘긴다
   disconnectAccount(): Promise<void>; // 로그인을 기다리는 중이면 그만두고, 연결됐으면 끊는다

@@ -53,6 +53,7 @@ import {
   type UsageDraft,
   type WindowCommand,
 } from "@cubespace/protocol";
+import * as aiFiles from "./aiFiles";
 import { release, switchMode } from "./bind";
 import { CloudFail, DRAFT_MS, type Cloud } from "./cloud";
 import { draftEdited, draftHash } from "./plan";
@@ -136,6 +137,12 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return Promise.reject(e as Error); // 규칙에 맞지 않는 조작(ai.ts)은 이유와 함께 거절한다
     }
     return Promise.resolve();
+  }
+  // 작업 폴더는 화면이 아니라 기록에서 찾는다
+  function workDirOf(runId: string) {
+    const dir = archive().get(runId).workDir;
+    if (!dir) throw new Error("이 기록은 파일 위치를 몰라요");
+    return dir;
   }
   // 검사와 쓰기를 한 번의 change 안에서 끝낸다: 같은 큐브에 둘이 와도 뒤의 것은 "이미 일하는 중이에요"로 거절된다
   function begin(
@@ -433,6 +440,9 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getAiHistory: async (id) => archive().get(id),
     listAiConversations: async (query, page) => archive().conversations(query, page),
     getAiConversation: async (id) => archive().conversation(id),
+    resolveAiFile: async (runId, path) => aiFiles.resolveAiFile(workDirOf(runId), path),
+    readAiFile: async (runId, path) => aiFiles.readAiFile(workDirOf(runId), path),
+    existingAiFiles: async (runId, paths) => aiFiles.existingAiFiles(workDirOf(runId), paths),
     deleteAiConversation: async (id) => store.change((s) => deleteAiConversation(s, id, archive())),
     openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     async askAi(slot, runId, text, files) {

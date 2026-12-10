@@ -62,6 +62,22 @@ export function createFakeApi(
   }
   const archive = createRunArchive();
   archive.observe(current);
+  // core aiFiles.ts와 같은 규칙과 글. 디스크가 없으므로 그 작업이 고친 파일(지우지 않은 것)만 있는 것으로 본다
+  function fakeAiFile(runId: string, path: string) {
+    const record = archive.get(runId);
+    if (!record.workDir) throw new Error("이 기록은 파일 위치를 몰라요");
+    if (typeof path !== "string" || !path || /^([\\/]|[a-zA-Z]:)/.test(path))
+      throw new Error("작업 폴더 밖의 파일은 열 수 없어요");
+    const parts: string[] = [];
+    for (const part of path.split(/[\\/]/))
+      if (part === "..") {
+        if (!parts.pop()) throw new Error("작업 폴더 밖의 파일은 열 수 없어요");
+      } else if (part && part !== ".") parts.push(part);
+    if (!parts.length) throw new Error("파일만 열 수 있어요");
+    const rel = parts.join("/");
+    if (!record.files?.some((f) => f.path === rel && f.kind !== "delete")) throw new Error("파일을 찾을 수 없어요");
+    return { dir: record.workDir, rel };
+  }
   const listeners = new Set<(s: Snapshot) => void>();
 
   // core의 createAiFollow와 같은 규칙: 새로 done이 된 작업은 같은 대화의 대기열 첫 줄을 시작하고(거절되면 줄에 이유를 남김),
@@ -415,6 +431,24 @@ export function createFakeApi(
     getAiHistory: async (id) => archive.get(id),
     listAiConversations: async (query, page) => archive.conversations(query, page),
     getAiConversation: async (id) => archive.conversation(id),
+    resolveAiFile: async (runId, path) => {
+      const { dir, rel } = fakeAiFile(runId, path);
+      return `${dir}/${rel}`;
+    },
+    readAiFile: async (runId, path) => {
+      if (typeof path !== "string" || !/\.(md|markdown)$/i.test(path))
+        throw new Error("마크다운 파일만 미리 볼 수 있어요");
+      return `# ${fakeAiFile(runId, path).rel}\n\n미리보기 **견본** 문서예요.\n\n- 하나\n- 둘\n`;
+    },
+    existingAiFiles: async (runId, paths) =>
+      paths.slice(0, 50).filter((p) => {
+        try {
+          fakeAiFile(runId, p);
+          return true;
+        } catch {
+          return false;
+        }
+      }),
     deleteAiConversation: async (id) => {
       const s = structuredClone(current);
       deleteAiConversation(s, id, archive);

@@ -1,0 +1,64 @@
+import { closeSync, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
+import { extname, isAbsolute, join, relative, sep, win32 } from "node:path";
+
+// AI 작업이 건드린 파일 열기 · 미리보기. 화면이 준 경로는 믿지 않고 기록의 작업 폴더 기준으로만 검사한다
+const OUTSIDE = "작업 폴더 밖의 파일은 열 수 없어요";
+const MISSING = "파일을 찾을 수 없어요";
+const PREVIEW_MAX = 1024 * 1024;
+const PREVIEW_EXT = [".md", ".markdown"];
+const EXISTING_MAX = 50;
+
+// 구분자 기준으로 본다: /work는 /work2/x를 품지 않는다. 같은 경로("")도 안으로 친다
+function within(root: string, target: string) {
+  const rel = relative(root, target);
+  return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+
+// 검사를 통과한 파일의 실경로. 상대 경로만 받고, 링크를 따라간 실경로도 작업 폴더 안의 일반 파일이어야 한다
+export function resolveAiFile(workDir: string, path: string): string {
+  if (typeof path !== "string" || !path || isAbsolute(path) || win32.isAbsolute(path)) throw new Error(OUTSIDE);
+  let root: string;
+  try {
+    root = realpathSync(workDir);
+  } catch {
+    throw new Error(MISSING);
+  }
+  // 없는 파일이어도 ../ 로 밖을 가리키면 "밖"이라고 답한다
+  if (!within(root, join(root, path))) throw new Error(OUTSIDE);
+  let real: string;
+  try {
+    real = realpathSync(join(root, path));
+  } catch {
+    throw new Error(MISSING);
+  }
+  if (!within(root, real)) throw new Error(OUTSIDE);
+  if (!statSync(real).isFile()) throw new Error("파일만 열 수 있어요");
+  return real;
+}
+
+// 미리보기 글. 크기를 먼저 보고 1MB를 넘게는 읽지 않는다
+export function readAiFile(workDir: string, path: string): string {
+  if (typeof path !== "string" || !PREVIEW_EXT.includes(extname(path).toLowerCase()))
+    throw new Error("마크다운 파일만 미리 볼 수 있어요");
+  const fd = openSync(resolveAiFile(workDir, path), "r");
+  try {
+    const size = fstatSync(fd).size;
+    if (size > PREVIEW_MAX) throw new Error("1MB가 넘는 파일은 편집기로 열어 주세요");
+    const buf = Buffer.alloc(size);
+    return buf.toString("utf8", 0, readSync(fd, buf, 0, size, 0));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+// 답 속 경로 가운데 열 수 있는 것만. 한 번에 50개까지만 본다
+export function existingAiFiles(workDir: string, paths: string[]): string[] {
+  return paths.slice(0, EXISTING_MAX).filter((p) => {
+    try {
+      resolveAiFile(workDir, p);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}

@@ -13,6 +13,8 @@ const shell: ShellApi = {
   openAiWindow: () => Promise.resolve(),
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
+  openLink: () => Promise.resolve(false),
+  openAiFile: () => Promise.resolve(),
   onGo: () => () => {},
 };
 const ID1 = "anthropics-skills-frontend-design";
