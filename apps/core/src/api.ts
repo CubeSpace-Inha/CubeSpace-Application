@@ -440,7 +440,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     getAiHistory: async (id) => archive().get(id),
     listAiConversations: async (query, page) => archive().conversations(query, page),
     getAiConversation: async (id) => archive().conversation(id),
-    resolveAiFile: async (runId, path) => aiFiles.resolveAiFile(workDirOf(runId), path),
+    resolveAiFile: async (runId, path) => aiFiles.openableAiFile(workDirOf(runId), path),
     readAiFile: async (runId, path) => aiFiles.readAiFile(workDirOf(runId), path),
     existingAiFiles: async (runId, paths) => aiFiles.existingAiFiles(workDirOf(runId), paths),
     deleteAiConversation: async (id) => store.change((s) => deleteAiConversation(s, id, archive())),

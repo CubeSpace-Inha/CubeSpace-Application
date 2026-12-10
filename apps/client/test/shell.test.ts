@@ -236,9 +236,10 @@ test("http · https만 연다", async () => {
   registerShell(() => fakeMain().w as never, fakeCore());
   expect(await invoke("shell:openLink", "https://a.test/x")).toBe(true);
   expect(await invoke("shell:openLink", "http://b.test")).toBe(true);
+  expect(await invoke("shell:openLink", "  HTTPS://c.test ")).toBe(true);
   for (const url of ["javascript:alert(1)", "file:///etc/passwd", "x-apple.systempreferences:a", "", 3, undefined])
     expect(await invoke("shell:openLink", url)).toBe(false);
-  expect(opened).toEqual(["https://a.test/x", "http://b.test/"]);
+  expect(opened).toEqual(["https://a.test/x", "http://b.test/", "https://c.test/"]);
 });
 
 test("작업 파일은 core가 준 경로로만 연다", async () => {

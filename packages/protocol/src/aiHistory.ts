@@ -23,6 +23,48 @@ export type AiHistoryItem = {
 export const AI_HISTORY_PAGE_SIZE = 20;
 export type AiHistoryPage = { items: AiHistoryItem[]; more: boolean };
 export type AiFileChange = { path: string; kind: "add" | "update" | "delete" | null };
+// AI가 작업 폴더에 쓴 파일을 OS 기본 앱으로 열 때 거절할 확장자. 실행 파일은 바로 돌고,
+// 바로가기(.lnk · .webloc 등)는 폴더 밖이나 아무 주소나 열어 칩 한 번 누름이 코드 실행이 된다
+export const AI_FILE_BLOCKED_EXT: readonly string[] = [
+  ".lnk",
+  ".url",
+  ".pif",
+  ".scr",
+  ".exe",
+  ".com",
+  ".bat",
+  ".cmd",
+  ".msi",
+  ".msp",
+  ".ps1",
+  ".psm1",
+  ".vbs",
+  ".vbe",
+  ".js",
+  ".jse",
+  ".wsf",
+  ".wsh",
+  ".hta",
+  ".cpl",
+  ".reg",
+  ".jar",
+  ".appref-ms",
+  ".application",
+  ".scf",
+  ".command",
+  ".tool",
+  ".terminal",
+  ".fileloc",
+  ".webloc",
+  ".inetloc",
+  ".app",
+  ".sh",
+  ".desktop",
+];
+export const aiFileBlocked = (path: string) => {
+  const name = path.split(/[\\/]/).pop()!.toLowerCase();
+  return AI_FILE_BLOCKED_EXT.some((ext) => name.endsWith(ext));
+};
 export type AiHistoryRecord = AiHistoryItem & {
   conversation: string; // 대화 번호(첫 작업 id). 옛 기록은 읽을 때 자기 id로 채운다
   workDir?: string;

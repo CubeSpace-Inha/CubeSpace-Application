@@ -1,9 +1,11 @@
-import { closeSync, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
+import { aiFileBlocked } from "@cubespace/protocol";
+import { closeSync, constants, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, sep, win32 } from "node:path";
 
 // AI 작업이 건드린 파일 열기 · 미리보기. 화면이 준 경로는 믿지 않고 기록의 작업 폴더 기준으로만 검사한다
 const OUTSIDE = "작업 폴더 밖의 파일은 열 수 없어요";
 const MISSING = "파일을 찾을 수 없어요";
+const NOT_FILE = "파일만 열 수 있어요";
 const PREVIEW_MAX = 1024 * 1024;
 const PREVIEW_EXT = [".md", ".markdown"];
 const EXISTING_MAX = 50;
@@ -32,7 +34,20 @@ export function resolveAiFile(workDir: string, path: string): string {
     throw new Error(MISSING);
   }
   if (!within(root, real)) throw new Error(OUTSIDE);
-  if (!statSync(real).isFile()) throw new Error("파일만 열 수 있어요");
+  let file: boolean;
+  try {
+    file = statSync(real).isFile();
+  } catch {
+    throw new Error(MISSING);
+  }
+  if (!file) throw new Error(NOT_FILE);
+  return real;
+}
+
+// OS 기본 앱으로 열 경로. 요청 경로와 실경로(링크 대상) 둘 다 실행 파일 · 바로가기가 아니어야 한다
+export function openableAiFile(workDir: string, path: string): string {
+  const real = resolveAiFile(workDir, path);
+  if (aiFileBlocked(path) || aiFileBlocked(real)) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
   return real;
 }
 
@@ -40,9 +55,18 @@ export function resolveAiFile(workDir: string, path: string): string {
 export function readAiFile(workDir: string, path: string): string {
   if (typeof path !== "string" || !PREVIEW_EXT.includes(extname(path).toLowerCase()))
     throw new Error("마크다운 파일만 미리 볼 수 있어요");
-  const fd = openSync(resolveAiFile(workDir, path), "r");
+  const real = resolveAiFile(workDir, path);
+  let fd: number;
   try {
-    const size = fstatSync(fd).size;
+    // 검사 뒤 FIFO 등으로 바뀌어도 열기에서 멈추지 않게 막지 않고 연다(Windows에는 O_NONBLOCK이 없다)
+    fd = openSync(real, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+  } catch {
+    throw new Error(MISSING);
+  }
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new Error(NOT_FILE);
+    const size = stat.size;
     if (size > PREVIEW_MAX) throw new Error("1MB가 넘는 파일은 편집기로 열어 주세요");
     const buf = Buffer.alloc(size);
     return buf.toString("utf8", 0, readSync(fd, buf, 0, size, 0));
@@ -53,6 +77,7 @@ export function readAiFile(workDir: string, path: string): string {
 
 // 답 속 경로 가운데 열 수 있는 것만. 한 번에 50개까지만 본다
 export function existingAiFiles(workDir: string, paths: string[]): string[] {
+  if (!Array.isArray(paths)) throw new Error("경로 목록을 확인해 주세요");
   return paths.slice(0, EXISTING_MAX).filter((p) => {
     try {
       resolveAiFile(workDir, p);

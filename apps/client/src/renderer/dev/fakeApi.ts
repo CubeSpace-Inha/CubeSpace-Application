@@ -2,6 +2,7 @@ import { previewGuideLibrary, type PreviewGuides } from "./guideLibrary";
 import { applyText } from "../model/draft";
 import {
   addAiTemplate,
+  aiFileBlocked,
   createRunArchive,
   makeAiQuestion,
   guideApi,
@@ -63,9 +64,13 @@ export function createFakeApi(
   const archive = createRunArchive();
   archive.observe(current);
   // core aiFiles.ts와 같은 규칙과 글. 디스크가 없으므로 그 작업이 고친 파일(지우지 않은 것)만 있는 것으로 본다
-  function fakeAiFile(runId: string, path: string) {
+  // core처럼 기록 · 폴더를 먼저 찾고(없으면 거절), 경로는 그다음에 본다
+  function fakeWorkDir(runId: string) {
     const record = archive.get(runId);
     if (!record.workDir) throw new Error("이 기록은 파일 위치를 몰라요");
+    return record;
+  }
+  function fakeAiFile(record: ReturnType<typeof fakeWorkDir>, path: string) {
     if (typeof path !== "string" || !path || /^([\\/]|[a-zA-Z]:)/.test(path))
       throw new Error("작업 폴더 밖의 파일은 열 수 없어요");
     const parts: string[] = [];
@@ -76,7 +81,7 @@ export function createFakeApi(
     if (!parts.length) throw new Error("파일만 열 수 있어요");
     const rel = parts.join("/");
     if (!record.files?.some((f) => f.path === rel && f.kind !== "delete")) throw new Error("파일을 찾을 수 없어요");
-    return { dir: record.workDir, rel };
+    return { dir: record.workDir!, rel };
   }
   const listeners = new Set<(s: Snapshot) => void>();
 
@@ -432,23 +437,28 @@ export function createFakeApi(
     listAiConversations: async (query, page) => archive.conversations(query, page),
     getAiConversation: async (id) => archive.conversation(id),
     resolveAiFile: async (runId, path) => {
-      const { dir, rel } = fakeAiFile(runId, path);
+      const { dir, rel } = fakeAiFile(fakeWorkDir(runId), path);
+      if (aiFileBlocked(rel)) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
       return `${dir}/${rel}`;
     },
     readAiFile: async (runId, path) => {
+      const record = fakeWorkDir(runId);
       if (typeof path !== "string" || !/\.(md|markdown)$/i.test(path))
         throw new Error("마크다운 파일만 미리 볼 수 있어요");
-      return `# ${fakeAiFile(runId, path).rel}\n\n미리보기 **견본** 문서예요.\n\n- 하나\n- 둘\n`;
+      return `# ${fakeAiFile(record, path).rel}\n\n미리보기 **견본** 문서예요.\n\n- 하나\n- 둘\n`;
     },
-    existingAiFiles: async (runId, paths) =>
-      paths.slice(0, 50).filter((p) => {
+    existingAiFiles: async (runId, paths) => {
+      const record = fakeWorkDir(runId);
+      if (!Array.isArray(paths)) throw new Error("경로 목록을 확인해 주세요");
+      return paths.slice(0, 50).filter((p) => {
         try {
-          fakeAiFile(runId, p);
+          fakeAiFile(record, p);
           return true;
         } catch {
           return false;
         }
-      }),
+      });
+    },
     deleteAiConversation: async (id) => {
       const s = structuredClone(current);
       deleteAiConversation(s, id, archive);

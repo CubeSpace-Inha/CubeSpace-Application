@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
-import { resolveAiFile } from "../src/aiFiles";
+import { openableAiFile, resolveAiFile } from "../src/aiFiles";
 import { setup } from "./rig";
 
 const OUTSIDE = "작업 폴더 밖의 파일은 열 수 없어요";
@@ -120,4 +120,27 @@ test("existingAiFiles는 검사를 통과하는 것만 50개까지 돌려준다"
     "docs/b.ts",
   ]);
   expect(await api.existingAiFiles("r1", [...Array<string>(50).fill("none.md"), "a.md"])).toEqual([]);
+});
+
+test("실행 파일이나 바로가기는 요청 경로와 실경로 모두 보고 거절한다", async () => {
+  for (const name of ["run.lnk", "x.webloc", "a.JS", "evil.cmd", "s.Command"]) writeFileSync(join(work, name), "");
+  symlinkSync(join(work, "evil.cmd"), join(work, "ok.txt"));
+  for (const p of ["run.lnk", "x.webloc", "a.JS", "evil.cmd", "s.Command", "ok.txt"])
+    expect(() => openableAiFile(work, p), p).toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  writeFileSync(join(work, "plain.txt"), "");
+  expect(openableAiFile(work, "plain.txt")).toBe(join(work, "plain.txt"));
+  const api = apiWith([rec("r1", work)]);
+  await expect(api.resolveAiFile("r1", "run.lnk")).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
+});
+
+test("목록이 아닌 paths는 날 글 대신 이유로 거절한다", async () => {
+  const api = apiWith([rec("r1", work)]);
+  await expect(api.existingAiFiles("r1", "a.md" as never)).rejects.toThrow("경로 목록을 확인해 주세요");
+});
+
+test("미리보기는 일반 파일이 아닌 것(FIFO 등)을 열지 않는다", async () => {
+  const api = apiWith([rec("r1", work)]);
+  await expect(api.readAiFile("r1", "docs")).rejects.toThrow("마크다운 파일만 미리 볼 수 있어요");
+  mkdirSync(join(work, "dir.md"));
+  await expect(api.readAiFile("r1", "dir.md")).rejects.toThrow("파일만 열 수 있어요");
 });

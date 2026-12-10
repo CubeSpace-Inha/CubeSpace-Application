@@ -1,7 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import type { DraftPlan, UsageDraft } from "@cubespace/protocol";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
+import { fakeShell } from "../src/renderer/dev/fakeShell";
 
 // 가짜 API의 AI 작업은 core와 같은 규칙(protocol ai.ts)이다. 걸음은 없으니 시작 · 멈춤 · 답만 본다
 const cubeB = (t: ReturnType<typeof createFakeApi>) => t.api.getSnapshot().then((s) => s.cubes[1]!);
@@ -271,4 +272,30 @@ it("작업 파일은 core처럼 기록의 폴더 안, 그 작업이 고친 파�
   await expect(t.api.readAiFile(ai.id!, "x.ts")).rejects.toThrow("마크다운 파일만 미리 볼 수 있어요");
   expect(await t.api.readAiFile(ai.id!, "docs/a.md")).toContain("# docs/a.md");
   expect(await t.api.existingAiFiles(ai.id!, ["gone.md", "docs/a.md", "../x"])).toEqual(["docs/a.md"]);
+});
+
+it("가짜도 실행 파일 · 바로가기를 거절하고, 폴더 없는 기록은 core처럼 먼저 거절한다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "문서 고치기");
+  const s = await t.api.getSnapshot();
+  const ai = s.cubes[1]!.ai!;
+  ai.files = [{ path: "run.LNK", kind: "add" }];
+  t.push(s);
+  await expect(t.api.resolveAiFile(ai.id!, "run.LNK")).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  // 폴더 없는 기록: core처럼 세 메서드 모두 같은 이유로 거절(빈 목록이나 확장자 이유가 아님)
+  const s2 = await t.api.getSnapshot();
+  s2.cubes[1]!.ai = { ...s2.cubes[1]!.ai!, id: "nodir", workDir: "" };
+  t.push(s2);
+  await expect(t.api.existingAiFiles("nodir", ["a.md"])).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+  await expect(t.api.readAiFile("nodir", "x.ts")).rejects.toThrow("이 기록은 파일 위치를 몰라요");
+  await expect(t.api.existingAiFiles("없음", ["a.md"])).rejects.toThrow("작업 기록을 찾을 수 없어요");
+});
+
+it("가짜 openLink도 main처럼 앞뒤 공백을 걷고 http · https만 연다", async () => {
+  const open = vi.spyOn(window, "open").mockReturnValue(null);
+  expect(await fakeShell.openLink("  HTTPS://c.test ")).toBe(true);
+  for (const url of ["javascript:alert(1)", "file:///x", "httpx://a", ""])
+    expect(await fakeShell.openLink(url)).toBe(false);
+  expect(open.mock.calls.map((c) => c[0])).toEqual(["https://c.test/"]);
+  open.mockRestore();
 });
