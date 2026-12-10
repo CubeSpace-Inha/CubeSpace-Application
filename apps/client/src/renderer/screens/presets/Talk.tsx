@@ -4,6 +4,7 @@ import { useArrive } from "../../hooks/useArrive";
 import { usePull } from "../../hooks/usePull";
 import type { DraftState } from "../../layout/DraftContext";
 import { isBuilding } from "../../model/draft";
+import { answerPrefix, questionOf } from "../../model/reviewAnswer";
 import { DraftMsg } from "./DraftMsg";
 import { SizePick } from "./SizePick";
 
@@ -20,6 +21,7 @@ export function Talk({
   draftMode,
   scope,
   onSend,
+  onStopAnswer,
   onSize,
   onStage,
 }: {
@@ -31,6 +33,7 @@ export function Talk({
   draftMode: boolean;
   scope: string;
   onSend: (text: string) => void;
+  onStopAnswer: () => void;
   onSize: (size: WorkSize) => void;
   onStage: (i: number) => void;
 }) {
@@ -57,6 +60,10 @@ export function Talk({
     setText("");
     onSend(t);
   };
+  const { answering } = state;
+  useEffect(() => {
+    if (answering) area.current?.focus();
+  }, [answering]);
   const draftAt = msgs.findIndex((m) => "kind" in m);
   const purpose = draft?.purpose ?? (draftAt > 0 ? ((msgs[draftAt - 1] as { text: string }).text ?? "") : "");
 
@@ -111,19 +118,31 @@ export function Talk({
       {(saved || draftMode) && (
         <div className="composer">
           {defaultGuideName && !refining && <p className="guideComposerNote">기본 지침 적용 중 · {defaultGuideName}</p>}
+          {answering && (
+            <div className="answering" role="note" aria-label="검토 질문">
+              <p>{questionOf(answering)}</p>
+              <button type="button" aria-label="질문 답하기 그만두기" onClick={onStopAnswer}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+          )}
           <textarea
             ref={area}
             rows={2}
-            maxLength={2000}
+            maxLength={answering ? Math.max(0, 2000 - answerPrefix(answering).length) : 2000}
             aria-label={refining ? "바꿀 것" : "용도"}
             placeholder={
-              refining
-                ? small
-                  ? "예: 맞춤법 보기"
-                  : "예: 검토에서 성능도 봐 줘"
-                : small
-                  ? "예: 문서와 주석의 오타 고치기"
-                  : "예: React와 TypeScript로 만드는 웹 앱 개발"
+              answering
+                ? "답을 적어 주세요"
+                : refining
+                  ? small
+                    ? "예: 맞춤법 보기"
+                    : "예: 검토에서 성능도 봐 줘"
+                  : small
+                    ? "예: 문서와 주석의 오타 고치기"
+                    : "예: React와 TypeScript로 만드는 웹 앱 개발"
             }
             value={text}
             onChange={(e) => setText(e.target.value)}

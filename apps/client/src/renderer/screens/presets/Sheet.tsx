@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   type PresetReview,
+  type ReviewItem,
   PURPOSE_MAX,
   settingLabel,
   type Cube,
@@ -44,6 +45,43 @@ const X = (
 );
 
 // 초안을 여는 쪽이 건네는 것. 고친 초안은 onEdit로 돌려주고, 고른 과정(stage)과 저장은 화면이 쥔다
+// 검토 항목 한 줄: 점(apply 보라 채움 · ask 주황 테두리) + 문장 + (ask면 질문) + 적용 또는 답하기
+function ReviewItems({
+  items,
+  onApply,
+  onAnswer,
+}: {
+  items: ReviewItem[];
+  onApply: (items: ReviewItem[]) => void;
+  onAnswer: (item: ReviewItem) => void;
+}) {
+  return (
+    <ul className="reviewList">
+      {items.map((item, i) => (
+        <li key={i} className="reviewItem">
+          <i className={`dot ${item.kind}`} aria-hidden="true" />
+          <div className="reviewText">
+            <p>{item.text}</p>
+            {item.kind === "ask" && item.question && <small className="reviewNeed">{item.question}</small>}
+          </div>
+          {item.kind === "apply" ? (
+            <button type="button" className="btn sm" onClick={() => onApply([item])}>
+              적용
+            </button>
+          ) : (
+            <button type="button" className="btn sm reviewChat" onClick={() => onAnswer(item)}>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 4.5h12a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z" />
+              </svg>
+              답하기
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export type DraftSheet = {
   draft: Draft;
   progress: number;
@@ -53,6 +91,8 @@ export type DraftSheet = {
   review?: PresetReview;
   pending?: "review" | "revise";
   onReview: () => void;
+  onApply: (items: ReviewItem[]) => void;
+  onAnswer: (item: ReviewItem) => void;
   onSave: () => void;
 };
 
@@ -110,6 +150,7 @@ export function Sheet({
   const reviewBox = useRef<HTMLElement>(null);
   const loadBox = useRef<HTMLDivElement>(null);
   const review = draft?.review;
+  const applicable = review ? [...review.errors, ...review.suggestions].filter((i) => i.kind === "apply") : [];
   const [seenReview, setSeenReview] = useState<typeof review>();
   useEffect(() => {
     const el = reviewBox.current;
@@ -463,34 +504,43 @@ export function Sheet({
       )}
       {draft?.review && (
         <section ref={reviewBox} className="presetReview" aria-label="검토 결과" aria-live="polite">
-          <h4>검토 결과</h4>
+          <div className="reviewHead">
+            <h4>검토 결과</h4>
+            {applicable.length > 0 && (
+              <button type="button" className="btn sm" onClick={() => draft.onApply(applicable)}>
+                모두 적용
+              </button>
+            )}
+          </div>
           {draft.review.token && (
             <p className="reviewReady">
               <LedIcon name="check" />
               현재 초안을 확정할 수 있어요.
             </p>
           )}
+          <p className="reviewLegend">
+            <span className="lApply">
+              <i className="dot apply" />
+              바로 적용
+            </span>
+            <span className="lAsk">
+              <i className="dot ask" />
+              답이 필요함
+            </span>
+          </p>
           {draft.review.errors.length > 0 && (
             <div>
               <h5 className="reviewIssues">
                 <LedIcon name="alert" />
                 수정할 사항
               </h5>
-              <ul>
-                {draft.review.errors.map((item, i) => (
-                  <li key={i}>{item.text}</li>
-                ))}
-              </ul>
+              <ReviewItems items={draft.review.errors} onApply={draft.onApply} onAnswer={draft.onAnswer} />
             </div>
           )}
           {draft.review.suggestions.length > 0 && (
             <div>
               <h5>개선 제안</h5>
-              <ul>
-                {draft.review.suggestions.map((item, i) => (
-                  <li key={i}>{item.text}</li>
-                ))}
-              </ul>
+              <ReviewItems items={draft.review.suggestions} onApply={draft.onApply} onAnswer={draft.onAnswer} />
             </div>
           )}
           {draft.review.writes.length > 0 && (

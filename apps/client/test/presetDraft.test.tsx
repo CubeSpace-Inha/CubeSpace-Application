@@ -1,6 +1,6 @@
 import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { Snapshot } from "@cubespace/protocol";
+import type { ReviewItem, Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
@@ -1451,4 +1451,75 @@ it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => 
   await settle();
   expect(install.mock.calls.map(([id]) => id).sort()).toEqual([...want].sort());
   expect(screen.queryByRole("button", { name: /필요한 스킬 모두 설치/ })).toBeNull();
+});
+
+// 검토 결과를 바로 적용하거나 질문에 답하는 시험: 검토는 apply 하나 · ask 하나를 돌려 준다
+const APPLY: ReviewItem = { text: "두 단계를 합치세요.", kind: "apply" };
+const ASK: ReviewItem = { text: "테스트 단계가 없어요.", kind: "ask", question: "Q" };
+async function reviewed(items = { errors: [ASK], suggestions: [APPLY] }) {
+  const fake = await renderPresets();
+  const reviewUsage = vi.spyOn(fake.api, "reviewUsage").mockResolvedValue({ ...items, writes: [], token: "t" });
+  const reviseUsage = vi
+    .spyOn(fake.api, "reviseUsage")
+    .mockImplementation(async (d) => ({ draft: d, reply: "반영했어요." }));
+  press("새 프리셋");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  await lines(5);
+  return { reviewUsage, reviseUsage };
+}
+const lastText = (revise: { mock: { calls: unknown[][] } }) =>
+  (revise.mock.calls.at(-1)![1] as { text: string }[]).at(-1)!.text;
+
+it("적용을 누르면 그 문장으로 첨삭하고 끝나면 다시 검토한다", async () => {
+  const { reviewUsage, reviseUsage } = await reviewed();
+  expect(reviewUsage).toHaveBeenCalledTimes(1);
+  press("적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 두 단계를 합치세요.");
+  expect(reviewUsage).toHaveBeenCalledTimes(2);
+});
+
+it("답하기는 질문을 인용하고 답과 함께 보낸다", async () => {
+  const { reviseUsage } = await reviewed();
+  press("답하기");
+  expect(within(screen.getByRole("note", { name: "검토 질문" })).getByText("Q")).toBeTruthy();
+  type("바꿀 것", "A");
+  press("보내기");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 질문: Q\n답: A");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("질문 답하기를 그만두면 인용이 사라진다", async () => {
+  await reviewed();
+  press("답하기");
+  press("질문 답하기 그만두기");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("적용 응답 전에 직접 고치면 다시 검토하지 않는다", async () => {
+  const { reviewUsage, reviseUsage } = await reviewed();
+  let finish!: () => void;
+  reviseUsage.mockImplementationOnce(
+    (d) =>
+      new Promise((r) => {
+        finish = () => r({ draft: d, reply: "늦은 답" });
+      }),
+  );
+  press("적용");
+  fireEvent.change(nameBox(), { target: { value: "직접 고침" } });
+  finish();
+  await settle();
+  expect(reviewUsage).toHaveBeenCalledTimes(1);
+  expect(nameBox().value).toBe("직접 고침");
+});
+
+it("모두 적용은 바로 적용 항목만 보낸다", async () => {
+  const other: ReviewItem = { text: "순서를 바꾸세요.", kind: "apply" };
+  const { reviseUsage } = await reviewed({ errors: [ASK, other], suggestions: [APPLY] });
+  press("모두 적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 순서를 바꾸세요.\n두 단계를 합치세요.");
 });

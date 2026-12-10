@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import type { AiTemplate, Usage, PresetMessage } from "@cubespace/protocol";
+import type { AiTemplate, Usage, PresetMessage, ReviewItem } from "@cubespace/protocol";
 import { useOutletContext, useSearchParams } from "react-router";
 import { NEW_DRAFT, useDraft, type DraftState } from "../layout/DraftContext";
 import type { LayoutContext } from "../layout/AppLayout";
 import { addTask, isBuilding, LIMITS, stepsOf, toDraft, toUsageDraft, withSkill, type Draft } from "../model/draft";
+import { answerPrefix } from "../model/reviewAnswer";
 import { errText } from "../model/errText";
 import { recommendedTemplates } from "../model/recommendedTemplates";
 import { presetGroups } from "../model/presets";
@@ -18,6 +19,8 @@ import "./PresetsScreen.css";
 
 // 프리셋(시안 lib() · talk() · sheet()): 목록 | 대화 | 프리셋 세 칸. 열어 둔 프리셋(id 또는 "draft")과 고른 범위를 이 화면이 쥔다.
 // 초안과 대화는 DraftContext가 쥐어서 다른 화면에 다녀와도 남는다. 지금 화면의 프리셋 바에서 ?open=<id>로 오면 그 프리셋이 열려 있다.
+const APPLY_PREFIX = "검토 의견 적용: ";
+
 export function PresetsScreen() {
   const { snapshot: s, api, toast } = useOutletContext<LayoutContext>();
   const { state, set, get } = useDraft();
@@ -155,7 +158,7 @@ export function PresetsScreen() {
     const changed = JSON.stringify(toUsageDraft(next)) !== JSON.stringify(toUsageDraft(cur.draft));
     set({
       ...cur,
-      ...(changed ? { review: undefined, pending: undefined, request: undefined } : {}),
+      ...(changed ? { review: undefined, pending: undefined, request: undefined, answering: undefined } : {}),
       draft: next,
       progress: isBuilding(cur) ? cur.progress : stepsOf(next),
       stage: Math.min(cur.stage, next.stages.length - 1),
@@ -187,20 +190,24 @@ export function PresetsScreen() {
         });
     }
   };
-  const send = (text: string) => {
+  // 적용(apply)은 문장을 그대로, 답하기는 질문과 답을 한 글로 첨삭에 보낸다. 둘 다 끝나면 다시 검토한다
+  const send = (text: string, after = false) => {
     const t = text.trim();
     if (!t || isBuilding(get()) || get().pending === "revise" || get().saving) return;
     const base = u ? startEdit(u) : get();
     if (base.draft) {
       const source = base.draft;
       const request = Symbol();
+      const answering = base.answering;
+      const sent = answering ? `${answerPrefix(answering)}${t}` : t;
+      const reviewAfter = answering || after ? request : undefined;
       const msgs: DraftState["msgs"] = [
         ...base.msgs,
         {
           who: "u",
-          text: t,
+          text: sent,
           stageKey: source.stages[base.stage]?.key,
-          reviewContext: base.reviewContext,
+          reviewContext: answering ? answering.text : base.reviewContext,
         },
       ];
       const history: PresetMessage[] = [];
@@ -209,7 +216,7 @@ export function PresetsScreen() {
         if (m.reviewContext) history.push({ who: "a", text: m.reviewContext });
         history.push({ who: m.who, text: m.text, stageKey: m.stageKey });
       }
-      set({ ...base, msgs, request, pending: "revise", reviewContext: undefined });
+      set({ ...base, msgs, request, pending: "revise", reviewContext: undefined, answering: undefined, reviewAfter });
       void api.reviseUsage(toUsageDraft(source), history).then(
         (r) => {
           const cur = get();
@@ -223,9 +230,13 @@ export function PresetsScreen() {
                 ),
               }
             : cur.draft;
-          const changed = next.stages.findIndex(
-            (st) => JSON.stringify(st) !== JSON.stringify(source.stages.find((old) => old.key === st.key)),
+          // 내용뿐 아니라 자리의 키도 비교한다: 순서만 바뀌면 옮겨진 자리, 끝 단계만 지웠으면 마지막 남은 단계
+          let changed = next.stages.findIndex(
+            (st, i) =>
+              source.stages[i]?.key !== st.key ||
+              JSON.stringify(st) !== JSON.stringify(source.stages.find((old) => old.key === st.key)),
           );
+          if (changed < 0 && next.stages.length < source.stages.length) changed = next.stages.length - 1;
           set({
             ...cur,
             draft: next,
@@ -235,7 +246,10 @@ export function PresetsScreen() {
             review: r.draft ? undefined : cur.review,
             request: undefined,
             pending: undefined,
+            reviewAfter: undefined,
           });
+          // 늦은 응답이나 그 사이 직접 고친 뒤에는 request가 달라 여기까지 오지 않는다
+          if (r.draft && cur.reviewAfter === request) void review();
         },
         (e) => {
           if (get().request === request)
@@ -272,6 +286,9 @@ export function PresetsScreen() {
       },
     );
   };
+  const applyReview = (items: ReviewItem[]) =>
+    send(`${APPLY_PREFIX}${items.map((i) => i.text).join("\n")}`.slice(0, 2000), true);
+  const answerReview = (item: ReviewItem) => set({ ...get(), answering: item });
   // 저장하면 프리셋이 목록에 생긴다. 새 초안에서 고른 큐브는 저장 직후에 담는다. 담기가 실패해도 프리셋은 이미 저장됐으므로 다시 저장하지 않는다
   const save = async () => {
     const cur = get();
@@ -417,7 +434,8 @@ export function PresetsScreen() {
           saved={u}
           draftMode={isDraft}
           scope={id ?? ""}
-          onSend={send}
+          onSend={(text) => send(text)}
+          onStopAnswer={() => set({ ...get(), answering: undefined })}
           onSize={(size) => set({ ...get(), size })}
           onStage={(i) => set({ ...get(), stage: i })}
         />
@@ -438,6 +456,8 @@ export function PresetsScreen() {
               review: state.review,
               pending: state.pending,
               onReview: () => void review(),
+              onApply: applyReview,
+              onAnswer: answerReview,
               onEdit: edit,
               onSave: () => void save(),
             }}
