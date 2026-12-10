@@ -63,7 +63,7 @@
    - `access`: 아래 안전 검사에서 정한다.
    - `title` · `category` · `purpose` · `when`: 선정표의 첫 용도(`rankings[0].task` · `purposeGroup`)와 `purpose` · `when`.
    - `desc`: 안전 검사 판정문(사용자에게 보이지 않는다).
-3. 결과를 `apps/server/library/skill-review.json`에 스킬마다 한 항목으로 쓴다(명세 · 검사 결과 · 판정 · 승인 여부 `approved: false`).
+3. 결과를 `apps/server/library/skill-review.json`에 스킬마다 한 항목으로 쓴다(명세 · 검사 결과 · 판정 · 창업자 승인 기록).
 
 ### 자동 안전 검사
 
@@ -78,9 +78,9 @@
 ### 승인과 공개
 
 - 도구가 `skill-review.json`에서 사람이 읽는 승인표(스킬 이름 · 하는 일 · 파일 수 · 실행 파일 수 · 라이선스 · 권한 · 정적 검사 건수 · 모델 판정과 요지)를 만든다.
-- 정적 검사에 걸린 줄이 없고 모델 판정이 네 기준 모두 `ok`인 스킬은 도구가 `approved: true`로 둔다(바로 공개).
-- `주의` 스킬은 승인표 맨 위에 모아, 창업자가 `approved`를 `true`로 바꾼 것만 공개한다. `거부`는 공개하지 않는다. 이 커밋이 승인 기록이다.
-- 도구의 공개 단계는 `approved`이고 `거부`가 아닌 스킬만 `archive-releases.json`에 `version: 1`로 넣고, 공개 이력에 `{ version: 1, hash: itemHash(항목) }` 줄을 더한다. `itemHash`는 `apps/server/src/library.ts`가 내보내는 함수를 그대로 쓴다(`loadLibrary`로 정규화한 항목 기준). 이미 공개된 id는 건드리지 않는다.
+- 정적 검사에 걸린 줄이 없고 모델 판정이 네 기준 모두 `ok`인 스킬은 바로 공개 대상이다. 이 판단은 저장하지 않고 매번 지금 검사 결과로 계산한다.
+- `주의` 스킬은 승인표 맨 위에 모아, 창업자가 승인한 것만 공개한다. 승인은 그 시점의 패키지 해시와 판정에 묶여 기록되고, 검토가 바뀌면 다시 승인이 필요하다. `거부`는 공개하지 않는다. 이 커밋이 승인 기록이다.
+- 도구의 공개 단계는 공개 대상인 스킬만 `archive-releases.json`에 `version: 1`로 넣고, 공개 이력에 `{ version: 1, hash: itemHash(항목) }` 줄을 더한다. `itemHash`는 `apps/server/src/library.ts`가 내보내는 함수를 그대로 쓴다(`loadLibrary`로 정규화한 항목 기준). 이미 공개된 id는 건드리지 않는다.
 - 서버 `migrate`는 공개된 스킬의 `skill_archive.metadata`의 `commit` · `sha256`을 공개 명세 값으로 맞춘다(기존 `storeSkillWhen`과 같은 방식: 매번 실행, 같은 값이면 건너뜀, 실패해도 서버 시작은 막지 않음). 205개는 모두 이미 `skill_archive`와 선정표에 있으므로 있는 행만 고치고 새 행은 넣지 않는다. `source_markdown` · `sourceSha256`은 건드리지 않는다(공식 70개는 원문이 고정 커밋과 같다). `SKILL.md`만인 스킬은 패키지 해시가 `sha256("SKILL.md\0" + 원문)`이라 기존 대조식과 맞는다.
 
 ### 앱
