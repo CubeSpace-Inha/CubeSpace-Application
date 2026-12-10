@@ -28,6 +28,7 @@ export function AiInput({
   queue,
   suggestions,
   btwRun,
+  btwOff,
   history,
   drawerOpen,
   onAsked,
@@ -41,6 +42,7 @@ export function AiInput({
   queue: AiQueued[]; // 보는 대화에서 기다리는 글
   suggestions?: string[] | "wait"; // 보는 대화의 끝난 작업이 받은 다음 할 일
   btwRun?: string; // /btw로 물을 작업(보는 대화의 마지막). 없으면 /btw를 쓸 수 없다
+  btwOff?: string; // 마지막 작업이 있어도 물을 수 없는 까닭(작업 폴더를 모르는 옛 기록)
   history: string[]; // 이 대화의 지난 요청(오래된 것부터)
   drawerOpen: boolean; // 겹쳐 연 대화 서랍: Esc는 서랍이 먼저 받는다
   onAsked?: () => void; // /btw를 보낸 뒤: 지난 대화의 질문은 기록에만 붙어 화면이 다시 읽어야 보인다
@@ -120,12 +122,13 @@ export function AiInput({
   const [draft, setDraft] = useState<{ scope: string; options: Options }>();
   const options = !running && draft?.scope === scope ? draft.options : undefined;
   const review = !!setting && view.cube?.reviewPreset === setting.usage;
+  const btwWhy = btwOff ?? (btwRun ? undefined : "물을 작업이 없어요");
   const slashMatch = /^\/\S*$/.test(text);
   const commands: SlashCommand[] = [
     {
       name: "/btw",
       desc: "작업과 따로 묻기 · 하던 작업은 그대로 계속해요",
-      ...(!btwRun && { off: "물을 작업이 없어요" }),
+      ...(btwWhy && { off: btwWhy }),
     },
   ].filter((c) => slashMatch && c.name.startsWith(text));
   const slashOpen = !slashOff && commands.length > 0;
@@ -169,7 +172,7 @@ export function AiInput({
     if (sendingNow.current) return;
     if (/^\/btw(\s|$)/.test(text)) {
       const m = BTW.exec(text);
-      if (!btwRun) return setError("물을 작업이 없어요");
+      if (!btwRun || btwWhy) return setError(btwWhy ?? "물을 작업이 없어요");
       if (!m) return;
       const q = m[1]!;
       return deliver(
@@ -432,7 +435,7 @@ export function AiInput({
                 <button
                   type="button"
                   className="tag"
-                  disabled={!btwRun}
+                  disabled={!!btwWhy}
                   onClick={() => {
                     fill("/btw ");
                     if (more.current) more.current.open = false;

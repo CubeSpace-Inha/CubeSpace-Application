@@ -131,6 +131,30 @@ it("빈 대화에서는 /btw가 흐리고 고를 수 없다", async () => {
   expect(t.value).toBe("/");
 });
 
+it("작업 폴더를 모르는 옛 기록의 대화에서는 /btw가 까닭과 함께 흐리다", async () => {
+  const fake = createFakeApi(OK);
+  const s = structuredClone(await fake.api.getSnapshot());
+  await fake.api.startAi(1, "옛 요청");
+  const run = structuredClone(await fake.api.getSnapshot());
+  run.cubes[1]!.ai = { ...run.cubes[1]!.ai!, id: "nodir", conversation: "nodir", workDir: "", phase: "done" };
+  run.cubes[1]!.conversation = "nodir";
+  fake.push(run);
+  fake.push({ ...s, cubes: s.cubes.map((c) => (c.slot === 1 ? { ...c, conversation: "nodir" } : c)) });
+  const askAi = vi.spyOn(fake.api, "askAi");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await screen.findByRole("heading", { name: "옛 요청" });
+  const t = await box();
+  fireEvent.change(t, { target: { value: "/" } });
+  const option = screen.getByRole("option", { name: /\/btw/ });
+  expect(option.getAttribute("aria-disabled")).toBe("true");
+  expect(within(option).getByText("이 기록은 파일 위치를 몰라 물을 수 없어요")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "따로 묻기 (/btw)" }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.change(t, { target: { value: "/btw 무엇을 했나요?" } });
+  enter(t);
+  expect(askAi).not.toHaveBeenCalled();
+  expect((await screen.findByRole("alert")).textContent).toBe("이 기록은 파일 위치를 몰라 물을 수 없어요");
+});
+
 it("점 세 개 메뉴의 따로 묻기는 입력칸에 /btw 를 넣는다", async () => {
   mount(FIXTURES.aiRun!);
   const t = await box();

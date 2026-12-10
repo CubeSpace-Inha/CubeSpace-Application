@@ -212,6 +212,11 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                         queue={(view.cube.queue ?? []).filter((q) => q.conversation === viewed)}
                         {...(live?.phase === "done" && live.suggestions && { suggestions: live.suggestions })}
                         {...(last && { btwRun: last.id })}
+                        {...(last &&
+                          !last.workDir && {
+                            // 옛 기록은 답할 AI를 띄울 폴더를 몰라 core가 거절한다: 보내기 전에 흐리게 둔다
+                            btwOff: "이 기록은 파일 위치를 몰라 물을 수 없어요",
+                          })}
                         history={list.map((t) => t.task)}
                         drawerOpen={overlay}
                         onAsked={() => setAsked((n) => n + 1)}
