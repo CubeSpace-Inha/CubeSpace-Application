@@ -156,7 +156,7 @@ const previewGame = () => {
 
 export const breakout: PadGame = {
   id: "breakout",
-  title: ["BREAK", "OUT"],
+  title: ["BRICK"],
   preview: previewGame(),
   start(level) {
     let g = newGame(level);

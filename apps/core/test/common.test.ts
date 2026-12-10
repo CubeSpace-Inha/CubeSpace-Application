@@ -68,3 +68,24 @@ describe("numberRows · scoreFace · levelBars", () => {
     expect(grid[0]!.join("").slice(0, 15)).toBe("2222.2222.2222.");
   });
 });
+
+describe("titleCells 화살표", () => {
+  const bg = ".".repeat(COLS * ROWS);
+  const row = (cells: string, r: number) => cells.slice(r * COLS, (r + 1) * COLS);
+
+  it("arrows를 켜면 세로 가운데 양 끝에 하늘색 ◀ ▶가 서고, 끄면 없다", () => {
+    const on = titleCells(bg, ["BRICK"], true);
+    // ◀: 6줄 ".#", 7줄 "##", 8줄 ".#" / ▶는 오른쪽 끝에 뒤집어서 "#.", "##", "#."
+    expect([6, 7, 8].map((r) => row(on, r).slice(0, 2))).toEqual([".2", "22", ".2"]);
+    expect([6, 7, 8].map((r) => row(on, r).slice(-2))).toEqual(["2.", "22", "2."]);
+    expect(titleCells(bg, ["BRICK"])).not.toContain("2");
+  });
+
+  it("한 글자 줄(DODGE)에서도 화살표가 글자 모양을 지우지 않는다", () => {
+    const off = titleCells(bg, ["DODGE"]);
+    const on = titleCells(bg, ["DODGE"], true);
+    const diff = [...on].filter((x, i) => x !== off[i]);
+    expect(diff.every((x) => x === "2" || x === "w" || x === ".")).toBe(true);
+    expect(on).toContain("w");
+  });
+});
