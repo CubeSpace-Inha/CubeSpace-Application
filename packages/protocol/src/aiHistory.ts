@@ -84,8 +84,9 @@ function gather(kept: AiFlow[] = [], rows: AiFlow[]) {
   return { flow: flow.slice(-FLOW_KEEP), changed };
 }
 
+// 지금 작업(AiRun)이나 지난 대화의 작업 기록 어느 쪽이든 받는다
 export function makeAiQuestion(
-  ai: AiRun | undefined,
+  ai: { id?: string; at: number; stages: { title: string }[] } | undefined,
   runId: string,
   text: string,
   files: AiAttachment[] = [],

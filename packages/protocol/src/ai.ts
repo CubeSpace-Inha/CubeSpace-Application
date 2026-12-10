@@ -1,4 +1,5 @@
 import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
+import type { RunArchive } from "./aiHistory";
 import type { AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
 import { validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
@@ -36,7 +37,14 @@ export function setAiProgression(s: Snapshot, c: Cube, review: boolean) {
 }
 
 // 지금 줄의 프리셋 이름과 범위의 과정, 작업 폴더를 함께 담는다. 시작할 때 정한 권한은 작업이 끝날 때까지 유지한다
-export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptions, files: AiAttachment[] = []): void {
+export function startAi(
+  s: Snapshot,
+  c: Cube,
+  task: string,
+  options?: AiRunOptions,
+  files: AiAttachment[] = [],
+  link?: { conversation: string; context: string },
+): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
   // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
   if (s.pad.session !== "up") throw new Error("패드가 연결돼 있지 않아요");
@@ -103,7 +111,48 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
     read: [],
     ...(runSettings && { runSettings }),
     workDir: u.runSettings?.workDir ?? s.settings.prefs.workDir,
+    ...(link && { conversation: link.conversation, ...(link.context && { context: link.context }) }),
   };
+  // 새 대화는 첫 작업 id가 번호가 된다
+  c.conversation = link?.conversation ?? c.ai.id!;
+}
+
+const running = (c: Cube) => c.ai?.phase === "run" || c.ai?.phase === "ask";
+const conversationOf = (c: Cube) => c.ai && (c.ai.conversation ?? c.ai.id);
+
+// 보는 대화를 이어 시작할 때 쓸 번호와 앞 내용. 다른 큐브가 그 대화를 진행 중이면 거절한다
+export function aiConversationLink(s: Snapshot, c: Cube, archive: RunArchive) {
+  const id = c.conversation;
+  if (!id) return undefined;
+  const busy = s.cubes.find((x) => x !== c && running(x) && conversationOf(x) === id);
+  if (busy) throw new Error(`이 대화는 큐브 ${busy.name}가 진행 중이에요`);
+  let context = "";
+  try {
+    context = archive.contextFor(id);
+  } catch (error) {
+    // 기록 파일이 사라졌어도 새 작업은 앞 내용 없이 시작한다
+    console.warn("대화의 앞 내용을 읽지 못했어요:", error);
+  }
+  return { conversation: id, context };
+}
+
+// 진행 중인지는 지우는 시점의 스냅샷으로 다시 본다. 보던 큐브는 같은 변경 안에서 비워야 기록이 되살아나지 않는다
+export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchive): void {
+  const busy = s.cubes.find((x) => running(x) && conversationOf(x) === id);
+  if (busy) throw new Error("진행 중인 작업이 있는 대화는 지울 수 없어요");
+  archive.removeConversation(id);
+  for (const x of s.cubes)
+    if (x.conversation === id || conversationOf(x) === id) {
+      x.conversation = null;
+      delete x.ai;
+    }
+}
+
+// 일하는 큐브는 보는 대화를 그대로 둔다(화면이 읽기 전용으로 연다)
+export function openAiConversation(c: Cube, id: string | null): void {
+  if (running(c)) return;
+  if (id !== c.conversation && c.ai) delete c.ai;
+  c.conversation = id;
 }
 
 export function stageCheckpoint(a: AiRun): NonNullable<AiRun["ask"]> {

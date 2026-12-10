@@ -107,6 +107,7 @@ export type Cube = {
   current: number; // 이전 다중 배정 파일 호환용. 복원·배정 후에는 0
   reviewPreset?: string; // 다음 전체 작업의 단계별 확인을 선택한 프리셋
   ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
+  conversation?: string | null; // 보는 AI 대화 번호. null = 새 대화. 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
   sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)

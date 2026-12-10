@@ -17,7 +17,10 @@ import {
   isStoredScene,
   NAME_MAX,
   PURPOSE_MAX,
+  aiConversationLink,
   answerAi,
+  deleteAiConversation,
+  openAiConversation,
   setAiProgression,
   selectCubePreset,
   pickable,
@@ -353,7 +356,7 @@ export function createFakeApi(
           s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
         ))
           throw new Error("작업 폴더를 골라 주세요");
-        startAi(s, c, task, options ?? undefined, files);
+        startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive));
       }),
     listAiHistory: async (slot, page) => {
       if (slot == null) return archive.list(undefined, page);
@@ -361,13 +364,29 @@ export function createFakeApi(
       return cube ? archive.list(cube.mac4, page) : { items: [], more: false };
     },
     getAiHistory: async (id) => archive.get(id),
+    listAiConversations: async (query, page) => archive.conversations(query, page),
+    getAiConversation: async (id) => archive.conversation(id),
+    deleteAiConversation: async (id) => {
+      const s = structuredClone(current);
+      deleteAiConversation(s, id, archive);
+      push(s);
+    },
+    openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     askAi: (slot, runId, text, files) =>
       change(slot, (s, c) => {
-        const q = makeAiQuestion(c.ai, runId, text, files);
+        // 지금 작업이 아니면 그 큐브가 보는 대화의 기록에만 묻는다
+        const live = c.ai?.id === runId ? c.ai : undefined;
+        const record = !live && c.conversation ? archive.get(runId) : undefined;
+        const q = makeAiQuestion(
+          live ?? (record?.conversation === c.conversation ? record : undefined),
+          runId,
+          text,
+          files,
+        );
         if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
         q.answer = `${q.stage} 단계의 질문에 대한 미리보기 답변이에요.`;
         archive.question(runId, q);
-        (c.ai!.questions ??= []).push(q);
+        if (live) (c.ai!.questions ??= []).push(q);
       }),
     setAiProgression: (slot, review) => change(slot, (s, c) => setAiProgression(s, c, review)),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),

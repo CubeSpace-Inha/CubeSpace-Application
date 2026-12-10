@@ -1,4 +1,11 @@
-import { createRunArchive, makeAiQuestion, type AiQuestion, type AiRun, type RunArchive } from "@cubespace/protocol";
+import {
+  createRunArchive,
+  makeAiQuestion,
+  type AiHistoryRecord,
+  type AiQuestion,
+  type AiRun,
+  type RunArchive,
+} from "@cubespace/protocol";
 import { randomUUID } from "node:crypto";
 import {
   addAiTemplate,
@@ -20,7 +27,10 @@ import {
   setPresetInRotation,
   setSkillBlocked,
   pruneSettings,
+  aiConversationLink,
   answerAi,
+  deleteAiConversation,
+  openAiConversation,
   setAiProgression,
   startAi,
   presetWorkflow,
@@ -81,6 +91,26 @@ export type Side = {
   getDiag?(): Diag; // 설정 > 테스트(diag.ts). 없으면 빈 측정
   setTest?(test: DiagTest): void; // LED · 센서 테스트(padLink)
 };
+
+// 질문 답변기는 AiRun을 받으므로 지난 작업 기록을 그 모양으로 바꾼다
+const runOfRecord = (r: AiHistoryRecord): AiRun => ({
+  id: r.id,
+  phase: r.phase === "interrupted" ? "halt" : r.phase,
+  task: r.task,
+  step: 0,
+  usage: "",
+  stage: "",
+  name: r.name,
+  frame: "",
+  frameVersion: 0,
+  stages: r.stages.map((x) => ({ key: "", title: x.title, access: "read", skills: [], tasks: x.tasks })),
+  at: r.at,
+  flow: r.flow ?? [],
+  workDir: r.workDir ?? "",
+  read: [],
+  attachmentNames: r.attachmentNames,
+  questions: r.questions,
+});
 
 export const battLevel = (pct: number | null): BattLevel =>
   pct === null || pct > 30 ? "ok" : pct > 10 ? "low30" : "low10";
@@ -371,7 +401,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
           s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir;
         if (!dir) throw new Error("작업 폴더를 골라 주세요");
         if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
-        startAi(s, c, task, options ?? undefined, files);
+        startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive()));
         if (files?.length) side.prepareAttachments?.(slot, files, dir);
       }),
     listAiHistory: async (slot, page) => {
@@ -380,8 +410,18 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
       return cube ? archive().list(cube.mac4, page) : { items: [], more: false };
     },
     getAiHistory: async (id) => archive().get(id),
+    listAiConversations: async (query, page) => archive().conversations(query, page),
+    getAiConversation: async (id) => archive().conversation(id),
+    deleteAiConversation: async (id) => store.change((s) => deleteAiConversation(s, id, archive())),
+    openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     async askAi(slot, runId, text, files) {
-      const ai = store.get().cubes.find((c) => c.slot === slot)?.ai;
+      const cube = store.get().cubes.find((c) => c.slot === slot);
+      // 지금 작업이 아니면 그 큐브가 보는 대화의 기록에만 묻는다
+      let ai = cube?.ai?.id === runId ? cube.ai : undefined;
+      if (!ai && cube?.conversation) {
+        const record = archive().get(runId);
+        if (record.conversation === cube.conversation) ai = runOfRecord(record);
+      }
       const q = makeAiQuestion(ai, runId, text, files);
       if (store.get().account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
       const original = archive();

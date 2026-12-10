@@ -1,4 +1,4 @@
-import type { AiHistoryPage, AiHistoryRecord } from "./aiHistory";
+import type { AiConversation, AiConversationPage, AiHistoryPage, AiHistoryRecord } from "./aiHistory";
 import type { AiAttachment } from "./aiAttachment";
 import type { AiApproval } from "./ai";
 import type { Guide, GuideCommand, GuideShelf } from "./guide";
@@ -58,6 +58,10 @@ export type CubeSpaceApi = {
   startAi(slot: Slot, task: string, options?: AiRunOptions, files?: AiAttachment[]): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
   listAiHistory(slot?: Slot | null, page?: number): Promise<AiHistoryPage>;
   getAiHistory(id: string): Promise<AiHistoryRecord>;
+  listAiConversations(query: string, page: number): Promise<AiConversationPage>;
+  getAiConversation(id: string): Promise<AiConversation>;
+  deleteAiConversation(id: string): Promise<void>; // 진행 중인 작업이 있으면 거절. 보던 큐브는 새 대화로 돌아간다
+  openAiConversation(slot: Slot, id: string | null): Promise<void>; // 큐브가 볼 대화를 정한다. null = 새 대화. 일하는 중이면 그대로 둔다
   askAi(slot: Slot, runId: string, text: string, files?: AiAttachment[]): Promise<void>;
   setAiProgression(slot: Slot, review: boolean): Promise<void>;
   stopAi(slot: Slot): Promise<void>; // 돌거나 묻는 중인 작업을 멈춘다. 없으면 그대로

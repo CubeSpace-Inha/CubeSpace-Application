@@ -148,3 +148,28 @@ it("모양이 틀린 plan은 저장하지 않고 옛 plan을 남긴다(core와 �
   await save({ ...draft, plan: bad }, id);
   expect((await t.api.getSnapshot()).usages.find((x) => x.id === id)?.plan?.hash).toBe("h");
 });
+
+it("끝난 대화에서 다시 시키면 같은 대화 번호와 앞 내용으로 시작한다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청");
+  const first = (await cubeB(t)).ai!.id!;
+  t.push({
+    ...(await t.api.getSnapshot()),
+    cubes: (await t.api.getSnapshot()).cubes.map((c) =>
+      c.slot === 1 ? { ...c, ai: { ...c.ai!, phase: "done" as const } } : c,
+    ),
+  });
+  await t.api.startAi(1, "이어서");
+  const ai = (await cubeB(t)).ai!;
+  expect(ai.conversation).toBe(first);
+  expect(ai.context).toContain("첫 요청");
+  expect((await t.api.getAiConversation(first)).runs).toHaveLength(2);
+});
+
+it("새 대화에서 시키면 작업 id가 대화 번호가 된다", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "새 요청");
+  const b = await cubeB(t);
+  expect(b.conversation).toBe(b.ai!.id);
+  expect(b.ai!.context).toBeUndefined();
+});

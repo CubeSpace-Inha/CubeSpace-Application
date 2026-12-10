@@ -38,7 +38,7 @@ it("같은 요청과 동시 슬롯을 구별하고 뒤늦은 답을 원래 기�
   await r.api.stopAi(0);
   await r.api.startAi(0, "같은 요청");
   const latest = r.store.get().cubes[0]!.ai!.id!;
-  await expect(r.api.askAi(0, first, "옛 작업")).rejects.toThrow();
+  await expect(r.api.askAi(0, other, "다른 대화 작업")).rejects.toThrow();
   reply("안내 파일");
   await vi.waitFor(async () => expect((await r.api.getAiHistory(first)).questions[0]?.answer).toBe("안내 파일"));
   expect(r.store.get().cubes[0]!.ai!.questions).toBeUndefined();
