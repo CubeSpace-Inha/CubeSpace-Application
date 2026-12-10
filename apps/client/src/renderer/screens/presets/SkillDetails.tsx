@@ -55,7 +55,14 @@ export function SkillDetails({
       </header>
       <div className="archiveDetailBody">
         <h2>{skill.name}</h2>
+        <h3 className="archiveDetailLabel">하는 일</h3>
         <p className="archiveDetailPurpose">{purpose || "등록된 설명이 없어요."}</p>
+        {skill.when && (
+          <>
+            <h3 className="archiveDetailLabel">언제 쓰나</h3>
+            <p className="archiveDetailPurpose">{skill.when}</p>
+          </>
+        )}
         {skill.example && (
           <div className="archiveExample">
             <h3>요청 예시</h3>
@@ -108,7 +115,7 @@ export function SkillDetails({
         </dl>
         <details className="archiveMore" open>
           <summary>상세 설명과 출처</summary>
-          {skill.desc && skill.desc !== purpose && <p>{skill.desc}</p>}
+          {skill.source === "pc" && skill.desc && skill.desc !== purpose && <p>{skill.desc}</p>}
           <dl>
             <dt>출처</dt>
             <dd>{skillOrigin(skill)}</dd>

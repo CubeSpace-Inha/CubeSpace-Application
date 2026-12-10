@@ -1261,7 +1261,7 @@ it("프리셋을 고르기 전에도 상세 설명을 보고 닫으면 검색과
   const info = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
   const disclosure = info.getByText("상세 설명과 출처");
   expect(disclosure.closest("details")!.open).toBe(true);
-  expect(info.getByText("theme-factory 견본 설명")).toBeTruthy();
+  expect(info.queryByText("theme-factory 견본 설명")).toBeNull();
   expect(info.getByText("Apache-2.0")).toBeTruthy();
   expect(info.getByRole("link", { name: "스킬 원문 보기" }).getAttribute("href")).toContain("/SKILL.md");
   fireEvent.click(info.getByRole("button", { name: "상세 닫기" }));
