@@ -169,6 +169,8 @@ export function makeAiQuestion(
   };
 }
 
+export const AI_HISTORY_WRITE_DELAY = 2_000; // ms. 일하는 중 가벼운 변경의 디스크 쓰기 간격
+
 // 기록 목록에는 요약만 두고 본문은 열 때 읽는다. 메모리 대역도 같은 상태 전이를 따른다.
 export function createRunArchive(disk?: {
   read(id: string): AiHistoryRecord;
@@ -193,7 +195,32 @@ export function createRunArchive(disk?: {
     [...index.values()]
       .filter((item) => facts.get(item.id)!.conversation === conversation)
       .sort((a, b) => a.started - b.started);
-  function save(record: AiHistoryRecord) {
+  // 일하는 중 가벼운 변경은 기록 id별로 한 번만 예약해 묶어 쓴다(미루지 않는다)
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  function cancel(id: string) {
+    clearTimeout(timers.get(id));
+    timers.delete(id);
+  }
+  function save(record: AiHistoryRecord, light = false) {
+    if (light && disk) {
+      memory.set(record.id, record);
+      track(record);
+      if (!timers.has(record.id))
+        timers.set(
+          record.id,
+          setTimeout(() => {
+            timers.delete(record.id);
+            const latest = memory.get(record.id);
+            try {
+              if (latest) disk.write(latest);
+            } catch {
+              // 타이머에서 던져 core를 죽이지 않는다. 다음 변경이 다시 예약한다
+            }
+          }, AI_HISTORY_WRITE_DELAY),
+        );
+      return;
+    }
+    cancel(record.id);
     if (disk) disk.write(record);
     if (!disk || working(record.phase) || record.questions.some((q) => !q.answer && !q.error))
       memory.set(record.id, record);
@@ -247,10 +274,18 @@ export function createRunArchive(disk?: {
     record.flow = gather(record.flow, ai.flow).flow;
     if (ai.files) record.files = structuredClone(ai.files);
     if (ai.error) record.error = ai.error;
-    save(record);
+    save(record, !!old && old.phase === ai.phase && old.at === ai.at && working(ai.phase));
   }
   return {
     get,
+    // 남은 예약을 모두 바로 쓰고 지운다(core 종료 때)
+    flush() {
+      for (const id of [...timers.keys()]) {
+        cancel(id);
+        const latest = memory.get(id);
+        if (latest) disk?.write(latest);
+      }
+    },
     restore(record: AiHistoryRecord) {
       let changed = false;
       if (working(record.phase)) {
@@ -342,6 +377,7 @@ export function createRunArchive(disk?: {
       if (runs.some((run) => working(run.phase))) throw new Error("진행 중인 작업이 있는 대화는 지울 수 없어요");
       let failed = false;
       for (const run of runs) {
+        cancel(run.id);
         try {
           disk?.remove(run.id);
         } catch {
