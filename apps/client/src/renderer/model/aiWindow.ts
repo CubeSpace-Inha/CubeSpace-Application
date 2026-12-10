@@ -1,5 +1,6 @@
 import {
   aiCell,
+  aiRunScope,
   settingLabel,
   stageRunSettings,
   usageStageAccess,
@@ -52,10 +53,6 @@ export const cellName = ([x0, y0, x1, y1]: [number, number, number, number]): st
   if (!h && !v) return "화면 전체";
   return `화면 ${[h, v].filter(Boolean).join(" ")} ${h && v ? "칸" : "절반"}`;
 };
-
-// 작업에 담긴 과정으로 만든 범위 글(settingLabel과 같은 모양)
-const runScope = (a: AiRun): string =>
-  a.stage === "all" ? (a.stages.length === 1 ? a.stages[0]!.title : "전체 과정") : `${a.stages[0]?.title ?? a.stage}만`;
 
 export function aiView(s: Snapshot, slot: Slot): AiView {
   const cube = s.cubes.find((c) => c.slot === slot) ?? null;
@@ -150,7 +147,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
     cube,
     state,
     name: ai?.name ?? cur?.name ?? "",
-    scope: ai ? runScope(ai) : cur && set ? settingLabel(cur, set.stage) : "",
+    scope: ai ? aiRunScope(ai) : cur && set ? settingLabel(cur, set.stage) : "",
     pipe,
     stage,
     tasks,

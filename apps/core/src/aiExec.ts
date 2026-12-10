@@ -9,6 +9,7 @@ import {
   type PresetSettings,
   stopAi,
   stageCheckpoint,
+  type AiFileChange,
   type AiFlow,
   type AiRun,
   type AiAttachment,
@@ -20,7 +21,7 @@ import {
 import { recoverAiFiles } from "./aiFileRecovery";
 import { attachmentInput, prepareAiFiles, type PreparedAiFiles } from "./aiAttachments";
 import { listAiModels } from "./aiModels";
-import { flowOf, skillReads, TEXT_MAX } from "./aiFlow";
+import { CHANGES_MAX, flowOf, skillReads, TEXT_MAX } from "./aiFlow";
 import { CodexMissing, type Codex } from "./codex";
 import type { Store } from "./store";
 
@@ -66,7 +67,8 @@ type Job = {
   resume?: () => void; // 물음의 답을 기다리는 중
   thread: string | null;
   turn: string | null;
-  ctx: { skillFiles: Map<string, string>; called: Set<string> };
+  ctx: { skillFiles: Map<string, string>; called: Set<string>; workDir: string };
+  files: Map<string, AiFileChange["kind"]>; // 작업 전체에서 고친 파일(경로 기준, 마지막 종류가 이긴다)
   versions: Map<string, number>; // 이번 과정에 복사한 스킬의 복사할 때 판
   said?: string; // 이번 과정의 마지막 중간 말 · 마지막 답(화면용으로 자르지 않은 것)
   answer?: string;
@@ -241,6 +243,16 @@ export function createAiExec(o: {
       }
       const row = flowOf(it, done ? "completed" : "started", job.ctx);
       if (row) edit(job, (a) => put(a.flow, row));
+      // 흐름 줄은 단계가 넘어가거나 줄 상한에서 사라지므로 고친 파일은 완료될 때마다 따로 쌓아 곧바로 쓴다
+      // 실패하거나 거절된 패치는 파일을 바꾸지 않았으므로 고친 파일에 넣지 않는다
+      if (done && isObj(it) && it.status === "completed" && row?.kind === "act" && row.changes?.length) {
+        for (const c of row.changes) {
+          job.files.delete(c.path);
+          job.files.set(c.path, c.kind);
+        }
+        const all = [...job.files].slice(-CHANGES_MAX).map(([path, kind]) => ({ path, kind }));
+        edit(job, (a) => (a.files = all));
+      }
       // 흐름 줄은 잘리므로 평가할 스킬은 따로 모은다(목록 스킬만, 처음 읽은 차례로).
       // 읽기 명령이 성공으로 끝났을 때만 센다: 시작만 했거나 실패한 읽기는 Codex가 내용을 보지 못했다
       const ok = done && isObj(it) && it.status === "completed" && (it.exitCode ?? 0) === 0;
@@ -394,9 +406,12 @@ export function createAiExec(o: {
       const threadId = isObj(t) && isObj(t.thread) ? t.thread.id : undefined;
       if (typeof threadId !== "string") throw new Error("Codex가 대화를 열지 못했어요");
       job.thread = threadId;
+      const ahead = cubeOf(job)?.ai?.context;
       const text =
         at === 0
-          ? job.task
+          ? ahead
+            ? `${ahead}\n\n${job.task}`
+            : job.task
           : `앞 과정(${job.stages[at - 1]!.title})의 결과:\n${job.last}\n\n이번에 할 일:\n${job.task}`;
       const input = [
         ...(job.defaultGuide ? [{ type: "text", text: `사용자의 기본 작업 지침:\n${job.defaultGuide}` }] : []),
@@ -482,7 +497,8 @@ export function createAiExec(o: {
         codex: null,
         thread: null,
         turn: null,
-        ctx: { skillFiles: new Map(), called: new Set() },
+        ctx: { skillFiles: new Map(), called: new Set(), workDir: attachments?.workDir ?? a.workDir },
+        files: new Map(),
         versions: new Map(),
         last: "",
       };

@@ -2,6 +2,9 @@ import { previewGuideLibrary, type PreviewGuides } from "./guideLibrary";
 import { applyText } from "../model/draft";
 import {
   addAiTemplate,
+  aiFileOpenable,
+  aiFileRevealed,
+  aiWorkingDirs,
   createRunArchive,
   makeAiQuestion,
   guideApi,
@@ -17,7 +20,14 @@ import {
   isStoredScene,
   NAME_MAX,
   PURPOSE_MAX,
+  aiConversationLink,
   answerAi,
+  deleteAiConversation,
+  holdAiQueue,
+  nextAiQueued,
+  openAiConversation,
+  queueAi,
+  unqueueAi,
   setAiProgression,
   selectCubePreset,
   pickable,
@@ -30,8 +40,8 @@ import {
   type CubeSpaceApi,
   type LedPic,
 } from "@cubespace/protocol";
-import type { Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
-import { OK } from "./fixtures";
+import type { AiAttachment, Cube, DiagTest, Slot, Snapshot, Usage, UsageDraft } from "@cubespace/protocol";
+import { AI_HISTORY, OK } from "./fixtures";
 
 // null이면 지워 기본 그림으로 돌린다
 function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic: LedPic | null): Record<K, LedPic> {
@@ -56,10 +66,70 @@ export function createFakeApi(
       u.inRotation ??= current.cubes.some((c) => c.settings.some((x) => x.usage === u.id));
   }
   const archive = createRunArchive();
+  for (const r of AI_HISTORY.get(initial) ?? []) archive.restore(structuredClone(r));
   archive.observe(current);
+  // core aiFiles.ts와 같은 규칙과 글. 디스크가 없으므로 그 작업이 고친 파일(지우지 않은 것)만 있는 것으로 본다
+  // core처럼 기록 · 폴더를 먼저 찾고(없으면 거절), 경로는 그다음에 본다
+  function fakeWorkDir(runId: string) {
+    const record = archive.get(runId);
+    if (!record.workDir) throw new Error("이 기록은 파일 위치를 몰라요");
+    return record;
+  }
+  function fakeAiFile(record: ReturnType<typeof fakeWorkDir>, path: string) {
+    if (typeof path !== "string" || !path || /^([\\/]|[a-zA-Z]:)/.test(path))
+      throw new Error("작업 폴더 밖의 파일은 열 수 없어요");
+    const parts: string[] = [];
+    for (const part of path.split(/[\\/]/))
+      if (part === "..") {
+        if (!parts.pop()) throw new Error("작업 폴더 밖의 파일은 열 수 없어요");
+      } else if (part && part !== ".") parts.push(part);
+    if (!parts.length) throw new Error("파일만 열 수 있어요");
+    const rel = parts.join("/");
+    if (!record.files?.some((f) => f.path === rel && f.kind !== "delete")) throw new Error("파일을 찾을 수 없어요");
+    return { dir: record.workDir!, rel };
+  }
   const listeners = new Set<(s: Snapshot) => void>();
 
-  function push(next: Snapshot) {
+  // core의 createAiFollow와 같은 규칙: 새로 done이 된 작업은 같은 대화의 대기열 첫 줄(이유 없는 것)을 시작하고
+  // (거절되면 줄에 이유를 남김), 줄이 없으면 추천 견본을 붙인다. halt · fail은 그 대화의 줄을 붙잡아 둔다
+  const handled = new Set<string>();
+  const ended = (c: Cube) => c.ai?.phase === "done" || c.ai?.phase === "halt" || c.ai?.phase === "fail";
+  function follow(next: Snapshot): Snapshot {
+    const fresh = next.cubes.filter((c) => ended(c) && c.ai!.id && !handled.has(c.ai!.id));
+    if (!fresh.length) return next;
+    const out = structuredClone(next);
+    for (const { slot } of fresh) {
+      const c = out.cubes.find((x) => x.slot === slot)!;
+      handled.add(c.ai!.id!);
+      const conversation = c.ai!.conversation ?? c.ai!.id!;
+      if (c.ai!.phase !== "done") {
+        holdAiQueue(c, conversation);
+        continue;
+      }
+      const item = nextAiQueued(c, conversation);
+      if (!item) {
+        c.ai!.suggestions = ["테스트 더 쓰기", "바뀐 파일 검토하기"];
+        continue;
+      }
+      const viewing = c.conversation;
+      try {
+        c.conversation = item.conversation;
+        begin(out, c, item.text, undefined, queuedFiles.get(item.id));
+        unqueueAi(c, item.id);
+      } catch (e) {
+        c.conversation = viewing;
+        item.note = e instanceof Error ? e.message : String(e);
+      }
+    }
+    return out;
+  }
+
+  // core처럼 기다리는 줄의 첨부 내용은 스냅샷 밖에 줄 id로 쥐고, 줄이 사라지면 버린다
+  const queuedFiles = new Map<string, AiAttachment[]>();
+  function push(raw: Snapshot) {
+    const next = follow(raw);
+    const live = new Set(next.cubes.flatMap((c) => c.queue?.map((q) => q.id) ?? []));
+    for (const id of queuedFiles.keys()) if (!live.has(id)) queuedFiles.delete(id);
     archive.observe(next);
     current = next;
     for (const l of listeners) l(next);
@@ -84,6 +154,25 @@ export function createFakeApi(
     }
     push(s);
     return Promise.resolve();
+  }
+
+  // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
+  function begin(
+    s: Snapshot,
+    c: Cube,
+    task: string,
+    options: Parameters<CubeSpaceApi["startAi"]>[2],
+    files: Parameters<CubeSpaceApi["startAi"]>[3],
+    conversation?: string | null,
+  ) {
+    if (!task.trim()) throw new Error("할 일을 적어 주세요");
+    if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
+    if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
+    if (!(
+      s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
+    ))
+      throw new Error("작업 폴더를 골라 주세요");
+    startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive, conversation));
   }
 
   const previewGuides = previewGuideLibrary(guides);
@@ -344,30 +433,82 @@ export function createFakeApi(
       return Promise.resolve();
     },
     // 가짜는 타이머가 없다: 걸음은 테스트가 push로 흉내 낸다. 거절 차례는 core와 같고, 폴더가 실제로 있는지는 보지 않는다
-    startAi: (slot, task, options, files) =>
-      change(slot, (s, c) => {
-        if (!task.trim()) throw new Error("할 일을 적어 주세요");
-        if (s.account.state === "none") throw new Error("이 PC에 Codex가 없어요");
-        if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
-        if (!(
-          s.usages.find((u) => u.id === c.settings[c.current]?.usage)?.runSettings?.workDir ?? s.settings.prefs.workDir
-        ))
-          throw new Error("작업 폴더를 골라 주세요");
-        startAi(s, c, task, options ?? undefined, files);
+    startAi: (slot, task, options, files, conversation) =>
+      change(slot, (s, c) => begin(s, c, task, options, files ?? undefined, conversation)),
+    queueAi: (slot, text, files, conversation) =>
+      change(slot, (_, c) => {
+        const id = queueAi(c, text, files ?? undefined, conversation);
+        if (files?.length) queuedFiles.set(id, files);
       }),
-    listAiHistory: async (slot, page) => {
-      if (slot == null) return archive.list(undefined, page);
-      const cube = current.cubes.find((c) => c.slot === slot);
-      return cube ? archive.list(cube.mac4, page) : { items: [], more: false };
+    unqueueAi(slot, id) {
+      let files: AiAttachment[] = [];
+      return change(slot, (_, c) => {
+        unqueueAi(c, id);
+        files = queuedFiles.get(id) ?? [];
+      }).then(() => files);
     },
-    getAiHistory: async (id) => archive.get(id),
+    sendQueuedAi: (slot, id) =>
+      change(slot, (s, c) => {
+        const item = c.queue?.find((q) => q.id === id);
+        if (!item) throw new Error("기다리는 요청을 찾을 수 없어요");
+        c.conversation = item.conversation;
+        begin(s, c, item.text, undefined, queuedFiles.get(id));
+        unqueueAi(c, id);
+      }),
+    listAiConversations: async (query, page) => archive.conversations(query, page),
+    getAiConversation: async (id) => archive.conversation(id),
+    resolveAiFile: async (runId, path) => {
+      // core처럼 기록을 찾은 뒤, 경로를 보기 전에 일하는 폴더인지 본다(가짜는 링크가 없어 글로 견준다)
+      const record = fakeWorkDir(runId);
+      if (aiWorkingDirs(current).includes(record.workDir!))
+        throw new Error("AI가 이 폴더에서 일하는 중이에요. 끝난 뒤 열어 주세요");
+      const { dir, rel } = fakeAiFile(record, path);
+      // core의 POSIX 실행 권한 검사는 하지 않는다(가짜에는 파일 권한이 없다)
+      if (!aiFileOpenable(rel)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
+      return { path: `${dir}/${rel}`, reveal: aiFileRevealed(rel) };
+    },
+    readAiFile: async (runId, path) => {
+      const record = fakeWorkDir(runId);
+      if (typeof path !== "string" || !/\.(md|markdown)$/i.test(path))
+        throw new Error("마크다운 파일만 미리 볼 수 있어요");
+      return `# ${fakeAiFile(record, path).rel}\n\n미리보기 **견본** 문서예요.\n\n- 하나\n- 둘\n`;
+    },
+    existingAiFiles: async (runId, paths) => {
+      const record = fakeWorkDir(runId);
+      if (!Array.isArray(paths)) throw new Error("경로 목록을 확인해 주세요");
+      return paths.slice(0, 50).filter((p) => {
+        try {
+          fakeAiFile(record, p);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+    },
+    deleteAiConversation: async (id) => {
+      const s = structuredClone(current);
+      const failed = deleteAiConversation(s, id, archive);
+      push(s);
+      if (failed) throw failed;
+    },
+    openAiConversation: (slot, id) => change(slot, (_, c) => openAiConversation(c, id)),
     askAi: (slot, runId, text, files) =>
       change(slot, (s, c) => {
-        const q = makeAiQuestion(c.ai, runId, text, files);
+        // 지금 작업이 아니면 그 큐브가 보는 대화의 기록에만 묻는다
+        const live = c.ai?.id === runId ? c.ai : undefined;
+        const record = !live && c.conversation ? archive.get(runId) : undefined;
+        if (record && record.conversation === c.conversation && !record.workDir)
+          throw new Error("이 기록은 파일 위치를 몰라요");
+        const q = makeAiQuestion(
+          live ?? (record?.conversation === c.conversation ? record : undefined),
+          runId,
+          text,
+          files,
+        );
         if (s.account.state !== "on") throw new Error("ChatGPT 계정을 연결해 주세요");
         q.answer = `${q.stage} 단계의 질문에 대한 미리보기 답변이에요.`;
         archive.question(runId, q);
-        (c.ai!.questions ??= []).push(q);
+        if (live) (c.ai!.questions ??= []).push(q);
       }),
     setAiProgression: (slot, review) => change(slot, (s, c) => setAiProgression(s, c, review)),
     stopAi: (slot) => change(slot, (_, c) => stopAi(c)),

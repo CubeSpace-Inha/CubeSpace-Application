@@ -3,7 +3,7 @@ import type { AiFlow, Snapshot } from "@cubespace/protocol";
 import { afterEach, expect, it } from "vitest";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
-import { actVerb, skillText, textBlocks } from "../src/renderer/model/aiFlow";
+import { actVerb, skillText } from "../src/renderer/model/aiFlow";
 import { thinking } from "../src/renderer/model/aiWindow";
 import { AiScreen } from "../src/renderer/screens/AiScreen";
 import type { ShellApi } from "../src/shell";
@@ -15,6 +15,8 @@ const shell: ShellApi = {
   openAiWindow: () => Promise.resolve(),
   openMain: () => Promise.resolve(),
   openAccess: () => Promise.resolve(),
+  openLink: () => Promise.resolve(false),
+  openAiFile: () => Promise.resolve(),
   onGo: () => () => {},
 };
 function mount(s: Snapshot) {
@@ -29,7 +31,7 @@ const withFlow = (s: Snapshot, flow: AiFlow[]): Snapshot => {
   return n;
 };
 
-it("동사 글과 스킬 글, 말 글 나누기", () => {
+it("동사 글과 스킬 글", () => {
   expect(["list", "read", "search", "edit", "run"].map((v) => actVerb(v as "list", false))).toEqual([
     "목록",
     "읽음",
@@ -41,11 +43,6 @@ it("동사 글과 스킬 글, 말 글 나누기", () => {
   expect(skillText("self", false)).toBe("스스로 불러 읽음");
   expect(skillText("user", false)).toBe("직접 불러 읽음");
   expect(skillText("self", true)).toBe("읽는 중");
-  expect(textBlocks("a\n1. x\n2. y\n- z")).toEqual([
-    { kind: "p", text: "a" },
-    { kind: "ol", items: ["x", "y"] },
-    { kind: "ul", items: ["z"] },
-  ]);
 });
 
 it("thinking: run이고 하는 중인 줄이 없을 때만 참", () => {
@@ -75,11 +72,12 @@ it("하는 중인 줄이 없으면 맨 아래에 생각하는 중", async () => 
   expect(document.querySelector(".flow")!.lastElementChild!.textContent).toContain("생각하는 중");
 });
 
-it("aiDone: 스킬 줄(스킬 이름), 끝 줄 위에 선, 생각하는 중 없음", async () => {
+it("aiDone: 스킬 줄(스킬 이름), 접힌 과정과 답, 생각하는 중 없음", async () => {
   mount(FIXTURES.aiDone!);
   const sk = (await screen.findByText("frontend-design")).closest(".fact")!;
   expect(sk.textContent).toBe("스킬 frontend-design 스스로 불러 읽음");
-  expect(screen.getByRole("separator")).toBeTruthy();
+  // 걸린 시간(" · N초")은 기록을 읽은 뒤에 붙는다: 읽기가 끝난 모습을 기다려야 순서에 따라 흔들리지 않는다
+  expect((await screen.findByText(/^과정 \d+개 · /)).closest("details")!.open).toBe(false);
   expect(screen.getByText("구현 과정을 끝냈어요.")).toBeTruthy();
   expect(screen.getByText("비밀번호 보기 단추는 입력칸 오른쪽 끝에 둬요.")).toBeTruthy();
   expect(screen.queryByText("생각하는 중")).toBeNull();

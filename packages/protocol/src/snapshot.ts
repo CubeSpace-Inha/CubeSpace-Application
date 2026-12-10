@@ -47,7 +47,14 @@ export type AiPhase = "run" | "ask" | "done" | "halt" | "fail"; // 실행 · 묻
 // 일하는 모습 한 줄. id는 Codex 항목의 id(접힌 앞 과정은 core가 지은 것)
 export type AiFlow =
   | { id: string; kind: "say"; text: string } // 중간 말
-  | { id: string; kind: "act"; verb: "list" | "read" | "search" | "run" | "edit"; text: string; busy: boolean } // 한 일
+  | {
+      id: string;
+      kind: "act";
+      verb: "list" | "read" | "search" | "run" | "edit";
+      text: string;
+      busy: boolean;
+      changes?: import("./aiHistory").AiFileChange[];
+    } // 한 일
   | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
   | { id: string; kind: "end"; text: string } // 마지막 답
   | { id: string; kind: "prev"; text: string; result?: string }; // 끝난 앞 과정의 이름
@@ -85,6 +92,20 @@ export type AiRun = {
   workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
   read: { id: string; version: number }[]; // 읽은 목록 스킬과 읽은 사본의 판(평가 대상)
   rated?: true; // 평가를 보냈다. 한 작업에 한 번
+  conversation?: string; // 묶인 대화 번호. 없으면 이 작업 id가 대화 번호다
+  context?: string; // 첫 단계 입력 앞에 붙일 같은 대화의 앞 내용
+  suggestions?: string[] | "wait"; // 끝난 뒤 받은 다음 할 일. "wait" = 받는 중
+  files?: import("./aiHistory").AiFileChange[];
+};
+
+// 일하는 중에 보내 줄 선 글. conversation = 넣을 때 보던 대화, note = 자동으로 보내지 않는 이유(거절 · 멈춤).
+// 첨부 내용은 스냅샷에 싣지 않고(창마다 복사된다) core가 줄 id로 따로 쥔다. 여기에는 이름 · 크기만
+export type AiQueued = {
+  id: string;
+  conversation: string;
+  text: string;
+  files?: { name: string; size: number }[];
+  note?: string;
 };
 
 export type Cube = {
@@ -106,6 +127,8 @@ export type Cube = {
   current: number; // 이전 다중 배정 파일 호환용. 복원·배정 후에는 0
   reviewPreset?: string; // 다음 전체 작업의 단계별 확인을 선택한 프리셋
   ai?: AiRun; // 맡은 AI 작업. 저장하지 않는다
+  conversation?: string | null; // 보는 AI 대화 번호. null = 새 대화. 저장하지 않는다
+  queue?: AiQueued[]; // 일하는 중에 보낸 글(최대 5개). 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
   sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)

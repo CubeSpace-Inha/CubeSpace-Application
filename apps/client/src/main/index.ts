@@ -159,7 +159,7 @@ else
       w.once("ready-to-show", () => void openGuide(true));
       return w;
     }
-    registerShell(getMain);
+    registerShell(getMain, core);
     const { show, popup, updateStatus, updateHidden } = createWidgetMenu(getMain, quit, () => void openGuide(false));
     widget?.win.webContents.ipc.on("device:menu", () => popup(widget.win));
     // AI 창: AI 모드 큐브가 맡은 칸마다 ?ai=<슬롯>으로 연다

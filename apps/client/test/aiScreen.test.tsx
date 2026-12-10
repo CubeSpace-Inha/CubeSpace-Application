@@ -15,6 +15,8 @@ function shellMock(pick: string | null = "/Users/me/other-proj"): ShellApi & { o
     closeAiWindow: vi.fn(),
     openAiWindow: vi.fn(() => Promise.resolve()),
     openAccess: () => Promise.resolve(),
+    openLink: () => Promise.resolve(false),
+    openAiFile: () => Promise.resolve(),
     onGo: () => () => {},
   };
 }
@@ -30,7 +32,7 @@ function mount(s: Snapshot = OK, shell = shellMock()) {
   return { ...fake, shell, spies };
 }
 const box = () =>
-  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
+  screen.findByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ }) as Promise<HTMLTextAreaElement>;
 
 it("진행 중 AI 창 닫기는 작업을 멈추지 않는다", async () => {
   const { spies, shell } = mount(FIXTURES.aiRun!);
@@ -43,7 +45,7 @@ it("진행 중에는 프리셋과 전체 단계가 펼쳐져 있고 본문에 �
   mount(FIXTURES.aiRun!);
   const head = await screen.findByRole("banner");
   expect(within(head).getByText(FIXTURES.aiRun!.cubes[1]!.ai!.name)).toBeTruthy();
-  expect(screen.getByText(FIXTURES.aiRun!.cubes[1]!.ai!.task)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: FIXTURES.aiRun!.cubes[1]!.ai!.task })).toBeTruthy();
   expect(screen.getByRole("list", { name: "과정" }).closest("details")).toBeNull();
   expect(within(head).getByText(/설계 · 진행 중/)).toBeTruthy();
   const procedure = within(head).getByText("절차 보기");
@@ -51,10 +53,8 @@ it("진행 중에는 프리셋과 전체 단계가 펼쳐져 있고 본문에 �
   fireEvent.click(procedure);
   expect(procedure.closest("details")!.open).toBe(true);
   expect(within(head).getByText("큐브 B, 전체 과정, 화면 오른쪽 위 칸")).toBeTruthy();
-  const history = screen.getByText("작업 기록");
-  expect(history.closest("details")!.open).toBe(false);
-  fireEvent.click(history);
-  expect(history.closest("details")!.open).toBe(true);
+  expect(screen.queryByText("작업 기록")).toBeNull();
+  expect(screen.queryByText("이전 작업 기록")).toBeNull();
 });
 
 it("과정 줄에서 범위 밖 과정은 aria-disabled", async () => {
@@ -84,7 +84,7 @@ it("보내기 단추로 startAi를 부르고 글을 비운다", async () => {
   const t = await box();
   fireEvent.change(t, { target: { value: "비밀번호 보기" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
-  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "비밀번호 보기"));
+  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "비밀번호 보기", undefined, undefined, null));
   await waitFor(() => expect(t.value).toBe(""));
 });
 
@@ -104,10 +104,16 @@ it("고르고 끌어놓은 파일 중 뺀 파일을 제외하고 보낸다. 거�
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
   await waitFor(() => expect(t.value).toBe(""));
   expect(screen.queryByRole("button", { name: "셋째.txt 첨부 삭제" })).toBeNull();
-  expect(spies.startAi).toHaveBeenLastCalledWith(1, "비교해 줘", undefined, [
-    { name: "첫째.txt", base64: "b25l" },
-    { name: "셋째.txt", base64: "dGhyZWU=" },
-  ]);
+  expect(spies.startAi).toHaveBeenLastCalledWith(
+    1,
+    "비교해 줘",
+    undefined,
+    [
+      { name: "첫째.txt", base64: "b25l" },
+      { name: "셋째.txt", base64: "dGhyZWU=" },
+    ],
+    null,
+  );
 });
 
 it("Enter는 보내고 Shift+Enter는 보내지 않고 한글 조합 중 Enter도 보내지 않는다", async () => {
@@ -119,7 +125,7 @@ it("Enter는 보내고 Shift+Enter는 보내지 않고 한글 조합 중 Enter�
   fireEvent.keyDown(t, { key: "Enter", keyCode: 229 });
   expect(spies.startAi).not.toHaveBeenCalled();
   fireEvent.keyDown(t, { key: "Enter" });
-  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "가나"));
+  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "가나", undefined, undefined, null));
 });
 
 it("거절되면 이유를 입력칸 위에 한 줄로 보이고 글은 남긴다", async () => {
@@ -134,14 +140,14 @@ it("거절되면 이유를 입력칸 위에 한 줄로 보이고 글은 남긴�
   expect(screen.getByRole("button", { name: "작업 폴더 고르기" })).toBeTruthy();
 });
 
-it("ask: 물음과 설명, 예 · 아니오, 안내. 보내기 자리는 멈추기", async () => {
+it("ask: 물음과 설명, 예 · 아니오, 안내. 입력칸 자리는 카드가 대신한다", async () => {
   const { spies } = mount(FIXTURES.ask!);
   const group = await screen.findByRole("group", { name: "GPT의 물음" });
   expect(within(group).getByText("파일을 고쳐도 될까요?")).toBeTruthy();
   expect(within(group).getByText(/구현: /)).toBeTruthy();
-  expect(within(group).getByText("큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.")).toBeTruthy();
+  expect(within(group).getByText("큐브를 두드려도 돼요. 점 하나는 한 번, 둘은 두 번")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "보내기" })).toBeNull();
-  fireEvent.keyDown(await box(), { key: "Enter" });
+  expect(screen.queryByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ })).toBeNull();
   expect(spies.startAi).not.toHaveBeenCalled();
   fireEvent.click(within(group).getByRole("button", { name: "아니오" }));
   expect(spies.answerAi).toHaveBeenCalledWith(1, false, {
@@ -156,7 +162,7 @@ it("승인 버튼은 표시한 질문 정보를 한 번만 보내고 응답을 �
   s.cubes[1]!.ai!.id = "run-1";
   const { spies } = mount(s);
   spies.answerAi.mockImplementation(() => new Promise<void>(() => {}));
-  const yes = await screen.findByRole("button", { name: "예" });
+  const yes = await screen.findByRole("button", { name: "예, 고쳐도 돼요" });
   fireEvent.click(yes);
   fireEvent.click(yes);
   expect(spies.answerAi).toHaveBeenCalledOnce();
@@ -284,17 +290,21 @@ it("폴더 단추: 고르면 setPrefs, 그만두면(null) 부르지 않는다", 
 });
 
 it("일하는 동안(run · ask)은 폴더 단추가 잠기고 작업의 폴더(cube-space)를 보인다", async () => {
-  for (const name of ["aiRun", "ask"]) {
-    const s = structuredClone(FIXTURES[name]!);
-    s.settings.prefs.workDir = "/Users/me/other-proj";
-    const m = mount(s);
-    const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
-    expect(btn.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "other-proj 폴더" })).toBeNull();
-    fireEvent.click(btn);
-    expect(m.shell.pickFolder).not.toHaveBeenCalled();
-    cleanup();
-  }
+  const s = structuredClone(FIXTURES.aiRun!);
+  s.settings.prefs.workDir = "/Users/me/other-proj";
+  const m = mount(s);
+  const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
+  expect(btn.disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "other-proj 폴더" })).toBeNull();
+  fireEvent.click(btn);
+  expect(m.shell.pickFolder).not.toHaveBeenCalled();
+  cleanup();
+  // 묻는 동안은 입력칸 대신 카드가 작업의 폴더를 보인다
+  const a = structuredClone(FIXTURES.ask!);
+  a.settings.prefs.workDir = "/Users/me/other-proj";
+  mount(a);
+  expect(await screen.findByText(/cube-space 폴더 안에서만/)).toBeTruthy();
+  expect(screen.queryByText(/other-proj/)).toBeNull();
 });
 
 it("끝난 뒤에는 폴더 단추가 다음 작업이 쓸 설정의 폴더를 보이고, 고르면 바로 그 폴더를 보인다", async () => {
@@ -358,9 +368,15 @@ it("모델 변경 후 지원하는 세기만 골라 이번 작업에 전달하�
   fireEvent.change(await box(), { target: { value: "로그인 화면 검토" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
   await waitFor(() =>
-    expect(spies.startAi).toHaveBeenCalledWith(1, "로그인 화면 검토", { model: "preview-fast", effort: "medium" }),
+    expect(spies.startAi).toHaveBeenCalledWith(
+      1,
+      "로그인 화면 검토",
+      { model: "preview-fast", effort: "medium" },
+      undefined,
+      null,
+    ),
   );
-  expect(screen.getByText("로그인 화면 검토")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "로그인 화면 검토" })).toBeTruthy();
   expect(model.disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
   await waitFor(() => expect(model.value).toBe(""));
@@ -383,7 +399,9 @@ it("과정에 모델 · 세기가 있으면 그 값을 보이고, 고르면 고�
   fireEvent.change(effort, { target: { value: "medium" } });
   fireEvent.change(await box(), { target: { value: "일" } });
   fireEvent.click(screen.getByRole("button", { name: "보내기" }));
-  await waitFor(() => expect(spies.startAi).toHaveBeenCalledWith(1, "일", { model: "preview-fast", effort: "medium" }));
+  await waitFor(() =>
+    expect(spies.startAi).toHaveBeenCalledWith(1, "일", { model: "preview-fast", effort: "medium" }, undefined, null),
+  );
 });
 
 it("실행창이 저장한 테마와 다른 창에서 바꾼 시스템 설정을 따른다", async () => {
@@ -426,12 +444,12 @@ it("질문의 첨부는 실행이 끝나도 해당 질문에 보내고 접수 �
   const ended = structuredClone(s);
   ended.cubes[1]!.ai!.phase = "done";
   act(() => push(ended));
-  fireEvent.change(t, { target: { value: "이 자료는?" } });
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.change(t, { target: { value: "/btw 이 자료는?" } });
+  fireEvent.keyDown(t, { key: "Enter" });
   expect((await screen.findByRole("alert")).textContent).toBe("첨부를 준비하지 못했어요.");
-  expect(t.value).toBe("이 자료는?");
+  expect(t.value).toBe("/btw 이 자료는?");
   expect(screen.getByRole("button", { name: "도면.txt 첨부 삭제" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.keyDown(t, { key: "Enter" });
   await waitFor(() => expect(t.value).toBe(""));
   expect(ask).toHaveBeenLastCalledWith(1, s.cubes[1]!.ai!.id, "이 자료는?", [{ name: "도면.txt", base64: "b25l" }]);
   expect(await screen.findByText("질문 첨부 · 도면.txt")).toBeTruthy();
@@ -442,11 +460,12 @@ it("진행 중에 적은 질문은 단계가 끝난 직후 보내도 같은 기�
   const s = structuredClone(FIXTURES.aiRun!);
   const { api, spies, push } = mount(s);
   const ask = vi.spyOn(api, "askAi");
-  fireEvent.change(await box(), { target: { value: "어떤 자료를 봤어?" } });
+  const t = await box();
+  fireEvent.change(t, { target: { value: "/btw 어떤 자료를 봤어?" } });
   const ended = structuredClone(s);
   ended.cubes[1]!.ai!.phase = "done";
   act(() => push(ended));
-  fireEvent.click(screen.getByRole("button", { name: "질문 보내기" }));
+  fireEvent.keyDown(t, { key: "Enter" });
   await waitFor(() => expect(ask).toHaveBeenCalledWith(1, s.cubes[1]!.ai!.id, "어떤 자료를 봤어?"));
   expect(spies.startAi).not.toHaveBeenCalled();
   expect(await screen.findByText("어떤 자료를 봤어?")).toBeTruthy();

@@ -1,5 +1,6 @@
-import { checkAiAttachments, type AiAttachment } from "./aiAttachment";
-import type { AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
+import { attachmentSize, checkAiAttachments, type AiAttachment } from "./aiAttachment";
+import type { RunArchive } from "./aiHistory";
+import type { AiQueued, AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
 import { stageRunSettings, validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
 
@@ -36,7 +37,14 @@ export function setAiProgression(s: Snapshot, c: Cube, review: boolean) {
 }
 
 // 지금 줄의 프리셋 이름과 범위의 과정, 작업 폴더를 함께 담는다. 시작할 때 정한 권한은 작업이 끝날 때까지 유지한다
-export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptions, files: AiAttachment[] = []): void {
+export function startAi(
+  s: Snapshot,
+  c: Cube,
+  task: string,
+  options?: AiRunOptions,
+  files: AiAttachment[] = [],
+  link?: { conversation: string; context: string },
+): void {
   if (c.mode !== "ai") throw new Error("AI 모드에서만 작업을 시킬 수 있어요");
   // 패드가 끊기면 큐브 자리 · 연결은 끊기기 전 값이 남으므로 따로 본다
   if (s.pad.session !== "up") throw new Error("패드가 연결돼 있지 않아요");
@@ -107,7 +115,112 @@ export function startAi(s: Snapshot, c: Cube, task: string, options?: AiRunOptio
     ...(runSettings && { runSettings }),
     ...(Object.keys(override).length && { override }),
     workDir: u.runSettings?.workDir ?? s.settings.prefs.workDir,
+    ...(link && { conversation: link.conversation, ...(link.context && { context: link.context }) }),
   };
+  // 새 대화는 첫 작업 id가 번호가 된다
+  c.conversation = link?.conversation ?? c.ai.id!;
+}
+
+const running = (c: Cube) => c.ai?.phase === "run" || c.ai?.phase === "ask";
+// 일하는 중인 작업의 폴더. 그 폴더의 파일은 검사한 뒤 열기 전에 AI가 바꿀 수 있어 열기를 막는다
+export const aiWorkingDirs = (s: Snapshot) => s.cubes.filter(running).map((c) => c.ai!.workDir);
+const conversationOf = (c: Cube) => c.ai && (c.ai.conversation ?? c.ai.id);
+
+// 화면이 보낸 때 보던 대화(expected)와 지금 큐브가 보는 대화가 다르면 거절한다. 첨부를 읽는 사이 다른 대화를 열면
+// 요청이 그 대화로 가지 않게. undefined = 확인하지 않음(대기열 자동 시작 등)
+function checkViewed(now: string | null, expected: string | null | undefined) {
+  if (expected !== undefined && expected !== now) throw new Error("보던 대화가 바뀌었어요. 다시 보내 주세요");
+}
+
+// 보는 대화를 이어 시작할 때 쓸 번호와 앞 내용. 다른 큐브가 그 대화를 진행 중이면 거절한다
+export function aiConversationLink(s: Snapshot, c: Cube, archive: RunArchive, expected?: string | null) {
+  const id = c.conversation;
+  checkViewed(id ?? null, expected);
+  if (!id) return undefined;
+  const busy = s.cubes.find((x) => x !== c && running(x) && conversationOf(x) === id);
+  if (busy) throw new Error(`이 대화는 큐브 ${busy.name}가 진행 중이에요`);
+  let context = "";
+  try {
+    context = archive.contextFor(id);
+  } catch (error) {
+    // 기록 파일이 사라졌어도 새 작업은 앞 내용 없이 시작한다
+    console.warn("대화의 앞 내용을 읽지 못했어요:", error);
+  }
+  return { conversation: id, context };
+}
+
+// 진행 중인지는 지우는 시점의 스냅샷으로 다시 본다. 보던 큐브는 같은 변경 안에서 비워야 기록이 되살아나지 않는다.
+// 기록을 일부만 지웠어도 보던 큐브는 비우고 그 오류를 돌려준다(부른 쪽이 변경을 남긴 뒤 던진다)
+export function deleteAiConversation(s: Snapshot, id: string, archive: RunArchive): Error | undefined {
+  const busy = s.cubes.find((x) => running(x) && conversationOf(x) === id);
+  if (busy) throw new Error("진행 중인 작업이 있는 대화는 지울 수 없어요");
+  let failed: Error | undefined;
+  try {
+    archive.removeConversation(id);
+  } catch (e) {
+    failed = e instanceof Error ? e : new Error(String(e));
+  }
+  for (const x of s.cubes) {
+    // 지운 대화에 묶인 대기열 줄도 함께 버린다(보낼 곳이 없다)
+    if (x.queue) {
+      x.queue = x.queue.filter((q) => q.conversation !== id);
+      if (!x.queue.length) delete x.queue;
+    }
+    if (x.conversation === id || conversationOf(x) === id) {
+      x.conversation = null;
+      delete x.ai;
+    }
+  }
+  return failed;
+}
+
+// 일하는 큐브는 보는 대화를 그대로 둔다(화면이 읽기 전용으로 연다)
+export function openAiConversation(c: Cube, id: string | null): void {
+  if (running(c)) return;
+  if (id !== c.conversation && c.ai) delete c.ai;
+  c.conversation = id;
+}
+
+export const AI_QUEUE_MAX = 5;
+export const AI_QUEUE_HELD = "멈춰서 보내지 않았어요";
+
+// 일하는 중에 보낸 글을 지금 보는 대화에 묶어 줄 세운다. 첨부는 이름 · 크기만 남기고 내용은 부른 쪽이 줄 id로 쥔다
+export function queueAi(c: Cube, text: string, files: AiAttachment[] = [], expected?: string | null): string {
+  if (!text.trim()) throw new Error("할 일을 적어 주세요");
+  const conversation = c.conversation ?? c.ai?.conversation ?? c.ai?.id;
+  checkViewed(conversation ?? null, expected);
+  if (!conversation) throw new Error("이어 갈 대화가 없어요");
+  if ((c.queue?.length ?? 0) >= AI_QUEUE_MAX) throw new Error("기다리는 요청은 5개까지예요");
+  checkAiAttachments(files);
+  const id = crypto.randomUUID();
+  (c.queue ??= []).push({
+    id,
+    conversation,
+    text,
+    ...(files.length && { files: files.map((f) => ({ name: f.name, size: attachmentSize(f.base64) })) }),
+  });
+  return id;
+}
+
+// 그 줄을 빼서 돌려준다
+export function unqueueAi(c: Cube, id: string): AiQueued {
+  const i = c.queue?.findIndex((q) => q.id === id) ?? -1;
+  if (i < 0) throw new Error("기다리는 요청을 찾을 수 없어요");
+  const [item] = c.queue!.splice(i, 1);
+  if (!c.queue!.length) delete c.queue;
+  return item!;
+}
+
+// done 뒤 자동으로 보낼 줄: 그 대화의 첫 줄, 이유(note)가 없을 때만. 이유가 있는 줄은 "지금 보내기"만 보낸다.
+// 첫 줄이 붙잡혀 있으면 뒤 줄도 기다린다(보낸 순서를 앞지르지 않는다)
+export function nextAiQueued(c: Cube, conversation: string) {
+  const head = c.queue?.find((q) => q.conversation === conversation);
+  return head?.note === undefined ? head : undefined;
+}
+
+// halt · fail로 끝난 대화의 줄은 다음 done에도 저절로 가지 않게 표시한다
+export function holdAiQueue(c: Cube, conversation: string): void {
+  for (const q of c.queue ?? []) if (q.conversation === conversation) q.note ??= AI_QUEUE_HELD;
 }
 
 export function stageCheckpoint(a: AiRun): NonNullable<AiRun["ask"]> {
