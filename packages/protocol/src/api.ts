@@ -1,4 +1,4 @@
-import type { AiConversation, AiConversationPage, AiHistoryPage, AiHistoryRecord } from "./aiHistory";
+import type { AiConversation, AiConversationPage, AiHistoryRecord } from "./aiHistory";
 import type { AiAttachment } from "./aiAttachment";
 import type { AiApproval } from "./ai";
 import type { Guide, GuideCommand, GuideShelf } from "./guide";
@@ -56,7 +56,6 @@ export type CubeSpaceApi = {
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
   // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
   startAi(slot: Slot, task: string, options?: AiRunOptions, files?: AiAttachment[]): Promise<void>; // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절
-  listAiHistory(slot?: Slot | null, page?: number): Promise<AiHistoryPage>;
   getAiHistory(id: string): Promise<AiHistoryRecord>;
   listAiConversations(query: string, page: number): Promise<AiConversationPage>;
   getAiConversation(id: string): Promise<AiConversation>;

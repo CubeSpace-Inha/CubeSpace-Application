@@ -2,7 +2,6 @@ import { providerOf } from "@cubespace/protocol";
 import { providerName } from "../../model/provider";
 import { Switch } from "../../parts/Switch";
 import { errText } from "../../model/errText";
-import { AiArchive } from "../ai/AiArchive";
 import { AccountRow } from "./AccountRow";
 import { Row } from "./Row";
 import type { GroupProps } from "./GroupProps";
@@ -21,7 +20,6 @@ export function AiGroup({ s, api, toast, fail }: GroupProps) {
       <h3>일을 맡는 AI</h3>
       <Row title="과정을 맡는 AI" desc="모든 과정" value={providerName(providerOf("read"))} />
       <AccountRow s={s} api={api} toast={toast} fail={fail} />
-      <AiArchive api={api} />
       <h3>스킬</h3>
       <Row title="스킬을 깔기 전에 묻기" desc="목록에 없는 스킬은 깔지 않아요">
         <Switch

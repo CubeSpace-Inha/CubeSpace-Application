@@ -1,0 +1,269 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { AiConversation, AiHistoryRecord, AiRun } from "@cubespace/protocol";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createFakeApi } from "../src/renderer/dev/fakeApi";
+import { OK } from "../src/renderer/dev/fixtures";
+import { staleNote, turns } from "../src/renderer/model/conversation";
+import { AiScreen } from "../src/renderer/screens/AiScreen";
+import type { ShellApi } from "../src/shell";
+
+beforeEach(() => localStorage.clear());
+afterEach(cleanup);
+
+const shell: ShellApi = {
+  pickFolder: () => Promise.resolve(null),
+  openMain: () => Promise.resolve(),
+  closeAiWindow: () => {},
+  openAiWindow: () => Promise.resolve(),
+  openAccess: () => Promise.resolve(),
+  openLink: () => Promise.resolve(false),
+  openAiFile: () => Promise.resolve(),
+  onGo: () => () => {},
+};
+type Fake = ReturnType<typeof createFakeApi>;
+const fresh = () => createFakeApi(structuredClone(OK));
+
+// 큐브 B(슬롯 1)의 작업을 지정한 답으로 끝낸다
+async function finish(fake: Fake, answer: string) {
+  const s = structuredClone(await fake.api.getSnapshot());
+  const ai = s.cubes[1]!.ai!;
+  ai.flow = [{ id: `end-${ai.id}`, kind: "end", text: answer }];
+  ai.phase = "done";
+  fake.push(s);
+}
+// 요청 하나를 시키고 끝낸 대화를 만든 뒤 id를 돌려준다
+async function done(fake: Fake, task: string, answer: string) {
+  await fake.api.startAi(1, task);
+  await finish(fake, answer);
+  return (await fake.api.getSnapshot()).cubes[1]!.conversation!;
+}
+const drawer = () => screen.getByRole("navigation", { name: "대화 목록" });
+const ready = () => screen.findByRole("navigation", { name: "대화 목록" });
+// 항목 단추의 이름은 제목 뒤에 큐브 · 상태가 붙는다(메뉴 단추 "제목 메뉴"와 구분)
+const itemName = (title: string) => ({ name: new RegExp(`^${title}\\s*큐브`) });
+const item = (title: string) => within(drawer()).findByRole("button", itemName(title));
+const turn = (name: string) => screen.findByRole("heading", { name });
+const box = () =>
+  screen.findByRole("textbox", { name: /^(이번에 할 일|작업 중 질문)$/ }) as Promise<HTMLTextAreaElement>;
+
+it("끝난 뒤 이어서 시키면 앞 요청과 답이 화면에 남는다", async () => {
+  const fake = fresh();
+  await done(fake, "첫 요청", "첫 답이에요");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("첫 요청");
+  expect(await screen.findByText("첫 답이에요")).toBeTruthy();
+  fireEvent.change(await box(), { target: { value: "둘째 요청" } });
+  fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+  await turn("둘째 요청");
+  expect(screen.getByRole("heading", { name: "첫 요청" })).toBeTruthy();
+  expect(screen.getByText("첫 답이에요")).toBeTruthy();
+});
+
+it("대화 목록에서 지난 대화를 열면 모든 작업이 보이고 이어서 시킬 수 있다", async () => {
+  const fake = fresh();
+  const old = await done(fake, "옛 요청", "옛 답");
+  await fake.api.startAi(1, "옛 요청 둘째");
+  await finish(fake, "옛 답 둘째");
+  await fake.api.openAiConversation(1, null);
+  await done(fake, "지금 요청", "지금 답");
+  const start = vi.spyOn(fake.api, "startAi");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("지금 요청");
+  await ready();
+  fireEvent.click(await item("옛 요청"));
+  await turn("옛 요청 둘째");
+  expect(screen.getByRole("heading", { name: "옛 요청" })).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "지금 요청" })).toBeNull();
+  expect(screen.getByText("옛 답")).toBeTruthy();
+  fireEvent.change(await box(), { target: { value: "옛 대화 이어서" } });
+  fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+  await turn("옛 대화 이어서");
+  expect(start).toHaveBeenCalledWith(1, "옛 대화 이어서");
+  expect((await fake.api.getAiConversation(old)).runs).toHaveLength(3);
+});
+
+it("검색어가 맞는 대화만 보이고 맞은 글자를 강조한다", async () => {
+  const fake = fresh();
+  await done(fake, "로그인 단추", "답 하나");
+  await fake.api.openAiConversation(1, null);
+  await done(fake, "회원가입 폼", "답 둘");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await ready();
+  await item("로그인 단추");
+  fireEvent.change(within(drawer()).getByRole("searchbox", { name: "대화 검색" }), { target: { value: "로그인" } });
+  await waitFor(() => expect(within(drawer()).queryByRole("button", itemName("회원가입 폼"))).toBeNull());
+  expect(within(drawer()).getByRole("button", itemName("로그인 단추"))).toBeTruthy();
+  expect(drawer().querySelector("mark")?.textContent).toBe("로그인");
+  fireEvent.change(within(drawer()).getByRole("searchbox", { name: "대화 검색" }), { target: { value: "없는말" } });
+  expect(await within(drawer()).findByText("찾는 대화가 없어요")).toBeTruthy();
+});
+
+it("삭제는 한 번 더 묻고 지운다", async () => {
+  const fake = fresh();
+  await done(fake, "지울 대화", "답 하나");
+  await fake.api.openAiConversation(1, null);
+  await done(fake, "남길 대화", "답 둘");
+  const remove = vi.spyOn(fake.api, "deleteAiConversation");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await ready();
+  await item("지울 대화");
+  fireEvent.click(within(drawer()).getByRole("button", { name: "지울 대화 메뉴" }));
+  fireEvent.click(within(drawer()).getByRole("menuitem", { name: "삭제" }));
+  expect(within(drawer()).getByText("삭제할까요? 되돌릴 수 없어요")).toBeTruthy();
+  expect(remove).not.toHaveBeenCalled();
+  fireEvent.click(within(drawer()).getByRole("button", { name: "삭제" }));
+  await waitFor(() => expect(within(drawer()).queryByRole("button", itemName("지울 대화"))).toBeNull());
+  expect(remove).toHaveBeenCalledOnce();
+  expect(within(drawer()).getByRole("button", itemName("남길 대화"))).toBeTruthy();
+});
+
+it("진행 중 대화는 삭제 대신 이유를 보인다", async () => {
+  const fake = fresh();
+  await fake.api.startAi(1, "도는 중인 대화");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await ready();
+  await item("도는 중인 대화");
+  fireEvent.click(within(drawer()).getByRole("button", { name: "도는 중인 대화 메뉴" }));
+  fireEvent.click(within(drawer()).getByRole("menuitem", { name: "삭제" }));
+  fireEvent.click(within(drawer()).getByRole("button", { name: "삭제" }));
+  expect((await within(drawer()).findByRole("alert")).textContent).toContain("진행 중인 작업이 있는 대화");
+  expect(within(drawer()).getByRole("button", itemName("도는 중인 대화"))).toBeTruthy();
+});
+
+it("일하는 중 다른 대화를 열면 읽기만 되고 돌아가기 단추가 있다", async () => {
+  const fake = fresh();
+  await done(fake, "끝난 대화", "끝난 답");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.startAi(1, "도는 대화");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  await turn("도는 대화");
+  await ready();
+  fireEvent.click(await item("끝난 대화"));
+  await turn("끝난 대화");
+  expect(screen.queryByRole("heading", { name: "도는 대화" })).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "진행 중인 대화로 돌아가기" }));
+  await turn("도는 대화");
+  expect(await box()).toBeTruthy();
+});
+
+it("과정 기록이 없는 옛 기록은 단계 결과를 보이고 저장 실패 경고를 보인다", async () => {
+  const fake = fresh();
+  const id = await done(fake, "옛 기록 요청", "무시될 답");
+  await fake.api.openAiConversation(1, null);
+  await fake.api.openAiConversation(1, id);
+  const record = {
+    id,
+    conversation: id,
+    slot: 1,
+    cube: "B",
+    mac4: "0000",
+    started: Date.now(),
+    name: "버그 고치기",
+    task: "옛 기록 요청",
+    at: 1,
+    phase: "done",
+    stages: [
+      { title: "기획", result: "기획 결과 본문" },
+      { title: "구현", result: "구현 결과 본문" },
+    ],
+    attachmentNames: [],
+    questions: [],
+    unsaved: true,
+  } satisfies AiHistoryRecord;
+  vi.spyOn(fake.api, "getAiConversation").mockResolvedValue({ id, runs: [record] } satisfies AiConversation);
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  expect((await screen.findAllByText("기획 결과 본문")).length).toBeGreaterThan(0);
+  expect(screen.getByText("구현 결과 본문")).toBeTruthy(); // 마지막 단계 결과는 답
+  expect((await screen.findByRole("alert")).textContent).toContain("기록을 디스크에 저장하지 못했어요");
+});
+
+it("답 복사는 원문 마크다운을 클립보드에 넣는다", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const fake = fresh();
+  await done(fake, "복사할 요청", "**굵게** 쓴 답");
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "답 복사" }));
+  expect(writeText).toHaveBeenCalledWith("**굵게** 쓴 답");
+});
+
+it("대화 목록은 접고 펼친 상태를 큐브 창마다 기억하고 좁은 창에서는 겹쳐 열린다", async () => {
+  const fake = fresh();
+  await done(fake, "기억할 대화", "답");
+  const { unmount } = render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "대화 목록 접기" }));
+  expect(screen.queryByRole("navigation", { name: "대화 목록" })).toBeNull();
+  unmount();
+  render(<AiScreen api={fake.api} shell={shell} slot={1} />);
+  fireEvent.click(await screen.findByRole("button", { name: "대화 목록 펼치기" }));
+  expect(drawer()).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "대화 목록 열기" }));
+  expect(drawer().getAttribute("data-overlay")).toBe("true");
+  fireEvent.keyDown(document, { key: "Escape" });
+  await waitFor(() => expect(drawer().getAttribute("data-overlay")).toBeNull());
+});
+
+it("지금 작업이 기록의 같은 작업보다 앞선다", () => {
+  const record = {
+    id: "r1",
+    conversation: "r1",
+    slot: 1,
+    cube: "B",
+    mac4: "0000",
+    started: 1000,
+    name: "프리셋",
+    task: "옛 요청",
+    at: 0,
+    phase: "run",
+    stages: [{ title: "기획" }],
+    attachmentNames: [],
+    questions: [],
+  } satisfies AiHistoryRecord;
+  const ai = {
+    id: "r1",
+    phase: "done",
+    task: "새 요청",
+    name: "프리셋",
+    stages: [{ key: "plan", title: "기획", access: "read", skills: [] }],
+    flow: [{ id: "e", kind: "end", text: "지금 답" }],
+  } as unknown as AiRun;
+  const list = turns({ id: "r1", runs: [record, { ...record, id: "r2", started: 2000 }] }, ai);
+  expect(list.map((t) => t.id)).toEqual(["r1", "r2"]);
+  expect(list[0]).toMatchObject({ task: "새 요청", phase: "done", answer: "지금 답", meta: { at: 1000, cube: "B" } });
+  expect(turns(null, ai, "B")).toHaveLength(1);
+});
+
+it("다른 큐브 · 프리셋 · 작업 폴더로 이어서 시키면 안내 줄 글을 만든다", () => {
+  const last = turns(
+    {
+      id: "r1",
+      runs: [
+        {
+          id: "r1",
+          conversation: "r1",
+          slot: 2,
+          cube: "C",
+          mac4: "0000",
+          started: 0,
+          name: "버그 고치기",
+          task: "요청",
+          at: 0,
+          phase: "done",
+          stages: [],
+          attachmentNames: [],
+          questions: [],
+          workDir: "/a",
+        },
+      ],
+    },
+    undefined,
+  )[0]!;
+  const next = { cube: "B", preset: "버그 고치기", scope: "구현만", workDir: "/a" };
+  const day = 3 * 86_400_000;
+  expect(staleNote(last, next, day)).toBe(
+    "3일 전 대화예요. 이어서 시키면 큐브 B의 지금 프리셋(버그 고치기 · 구현만)으로 돌아요.",
+  );
+  expect(staleNote(last, { ...next, cube: "C" }, day)).toBeNull();
+  expect(staleNote(last, { ...next, cube: "C", workDir: "/b" }, day)).toContain("큐브 C의");
+});

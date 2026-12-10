@@ -66,8 +66,7 @@ html.aihost #root {
   position: relative;
   flex: none;
 }
-.aiProcedure summary,
-.aiHistory summary {
+.aiProcedure summary {
   color: var(--muted);
   cursor: pointer;
   font-size: 13px;
@@ -86,9 +85,6 @@ html.aihost #root {
   border-radius: 12px;
   background: var(--raise);
   box-shadow: var(--pop-shadow);
-}
-.aiHistory .flow {
-  margin-top: 8px;
 }
 .aip {
   display: grid;
@@ -876,18 +872,10 @@ button.skr:focus-visible {
   font-size: 12px;
   color: var(--muted);
 }
-.aiw > .aip {
+.aiMain > .aip {
   flex: none;
   margin: 0;
   scrollbar-width: thin;
-}
-.aiUserRequest {
-  align-self: flex-end;
-  max-width: min(84%, 66ch);
-  padding: 9px 14px;
-  border-radius: 14px 14px 3px 14px;
-  background: var(--sunk);
-  white-space: pre-wrap;
 }
 .askSend {
   flex: none;
@@ -903,7 +891,7 @@ button.skr:focus-visible {
   opacity: 0.5;
 }
 @container aiw (max-height: 460px) {
-  .aiw > .aip {
+  .aiMain > .aip {
     padding-block: 4px;
   }
 }
@@ -911,11 +899,6 @@ button.skr:focus-visible {
 .aiEmptyWorkspace {
   overflow: auto;
   padding: 12px var(--gutter);
-}
-.aiUserRequest small {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
 }
 
 @container aiw (max-width: 520px) {
@@ -1001,4 +984,405 @@ button.skr:focus-visible {
 }
 .md .mdPath:hover code {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* 대화 목록 서랍 + 본문(시안 B1Done · B1Old · B1TallList). 배치는 창 너비로만 정한다:
+   640px 미만은 서랍을 숨기고 머리의 목록 단추로 겹쳐 열며, 이상이면 왼쪽 232px 서랍(접으면 44px 막대) */
+.aiRow {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.aiMain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.aiw .ib {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.aiw .ib:hover:not(:disabled) {
+  background: var(--sunk);
+}
+.aiw .ib:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.aiw .ib svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.aiw .drw {
+  display: none;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 232px;
+  padding: 14px 10px;
+  background: color-mix(in srgb, var(--side) 82%, transparent);
+  backdrop-filter: blur(30px) saturate(1.6);
+  border-right: 0.5px solid var(--mat-line);
+}
+.aiw .drw[data-overlay] {
+  display: flex;
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 3;
+  width: min(320px, 85%);
+  box-shadow: var(--pop-shadow);
+}
+.aiw .dimmer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.18);
+}
+.aiRail {
+  display: none;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 44px;
+  padding: 14px 0;
+  background: color-mix(in srgb, var(--side) 82%, transparent);
+  border-right: 0.5px solid var(--mat-line);
+}
+.aiw .hb {
+  margin-inline-end: -4px;
+}
+.drwHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.drwHead h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.aiw .srch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--muted);
+}
+.aiw .srch svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.aiw .srch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  outline: 0;
+}
+.drwList {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+.drwNote {
+  margin: 10px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.aiw .grp {
+  margin: 10px 8px 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--faint);
+}
+.cvRow {
+  position: relative;
+}
+.aiw .cv {
+  display: block;
+  width: 100%;
+  padding: 7px 34px 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.aiw .cv:hover {
+  background: var(--sunk);
+}
+.aiw .cv[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.aiw .cv b {
+  display: block;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aiw .cv[aria-current="true"] b {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.aiw .cv small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.aiw .dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.aiw .dot.ok {
+  background: var(--ok-l);
+}
+.aiw .dot.run {
+  background: var(--accent);
+}
+.aiw .dot.bad {
+  background: var(--bad-l);
+}
+.aiw mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--warn-l) 30%, transparent);
+  color: inherit;
+}
+.cvMenu {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  opacity: 0;
+}
+.cvRow:hover .cvMenu,
+.cvMenu:focus-visible,
+.cvMenu[aria-expanded="true"] {
+  opacity: 1;
+}
+.cvPop {
+  position: absolute;
+  top: 32px;
+  right: 4px;
+  z-index: 4;
+  display: grid;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--raise);
+  box-shadow: var(--pop-shadow);
+}
+.cvPop button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--bad-l);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.cvPop button:hover {
+  background: var(--sunk);
+}
+.cvAsk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+.cvAsk p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.cvDenied {
+  margin: 0;
+  padding: 0 9px 6px;
+  font-size: 11.5px;
+  color: var(--bad-l);
+}
+.drwMore {
+  margin: 6px 8px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.drwMore:hover {
+  background: var(--sunk);
+}
+@container aiw (min-width: 640px) {
+  .aiw .drw,
+  .aiw .drw[data-overlay] {
+    display: flex;
+    position: static;
+    width: 232px;
+    box-shadow: none;
+  }
+  .aiRail {
+    display: flex;
+  }
+  .aiw .hb,
+  .aiw .dimmer {
+    display: none;
+  }
+}
+@container aiw (max-width: 639.98px) {
+  .aiw .drwFold {
+    display: none;
+  }
+}
+
+/* 대화의 한 차례(시안 .turn): 말풍선 없이 작업 제목 · 메타 · 접힌 과정 · 답. 차례 사이는 선 없이 30px */
+.aim {
+  padding-inline: 28px;
+}
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.turnTask {
+  margin: 0;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+.turnFiles {
+  color: var(--muted);
+}
+.turn .meta {
+  margin-top: -6px;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.proc {
+  color: var(--faint);
+  font-size: 12px;
+}
+.proc summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+}
+.proc summary::before {
+  content: "›";
+  display: inline-block;
+  transition: transform 0.2s;
+}
+.proc[open] summary::before {
+  transform: rotate(90deg);
+}
+.proc .flow {
+  margin-top: 8px;
+}
+.ans {
+  position: relative;
+  max-width: 62ch;
+  padding-right: 32px;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.ans .ib {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  opacity: 0.45;
+}
+.ans:hover .ib {
+  opacity: 1;
+}
+.turnQuestions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.turnQuestions dt small,
+.turnQuestions dt {
+  display: block;
+}
+.turnQuestions dd {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+/* 지난 대화 안내 줄(시안 .banner): 상자 없이 12px, 아래 0.5px 선 */
+.aiw .banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 28px;
+  padding: 6px 0;
+  border-bottom: 0.5px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.aiw .banner svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.aiBack {
+  display: grid;
+  padding: 10px var(--gutter) 14px;
 }

@@ -428,11 +428,6 @@ export function createFakeApi(
         begin(s, c, item.text, undefined, item.files);
         unqueueAi(c, id);
       }),
-    listAiHistory: async (slot, page) => {
-      if (slot == null) return archive.list(undefined, page);
-      const cube = current.cubes.find((c) => c.slot === slot);
-      return cube ? archive.list(cube.mac4, page) : { items: [], more: false };
-    },
     getAiHistory: async (id) => archive.get(id),
     listAiConversations: async (query, page) => archive.conversations(query, page),
     getAiConversation: async (id) => archive.conversation(id),

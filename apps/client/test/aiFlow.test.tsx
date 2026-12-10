@@ -72,11 +72,11 @@ it("하는 중인 줄이 없으면 맨 아래에 생각하는 중", async () => 
   expect(document.querySelector(".flow")!.lastElementChild!.textContent).toContain("생각하는 중");
 });
 
-it("aiDone: 스킬 줄(스킬 이름), 끝 줄 위에 선, 생각하는 중 없음", async () => {
+it("aiDone: 스킬 줄(스킬 이름), 접힌 과정과 답, 생각하는 중 없음", async () => {
   mount(FIXTURES.aiDone!);
   const sk = (await screen.findByText("frontend-design")).closest(".fact")!;
   expect(sk.textContent).toBe("스킬 frontend-design 스스로 불러 읽음");
-  expect(screen.getByRole("separator")).toBeTruthy();
+  expect(screen.getByText(/^과정 \d+개$/).closest("details")!.open).toBe(false);
   expect(screen.getByText("구현 과정을 끝냈어요.")).toBeTruthy();
   expect(screen.getByText("비밀번호 보기 단추는 입력칸 오른쪽 끝에 둬요.")).toBeTruthy();
   expect(screen.queryByText("생각하는 중")).toBeNull();

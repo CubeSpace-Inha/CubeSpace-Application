@@ -45,7 +45,7 @@ it("진행 중에는 프리셋과 전체 단계가 펼쳐져 있고 본문에 �
   mount(FIXTURES.aiRun!);
   const head = await screen.findByRole("banner");
   expect(within(head).getByText(FIXTURES.aiRun!.cubes[1]!.ai!.name)).toBeTruthy();
-  expect(screen.getByText(FIXTURES.aiRun!.cubes[1]!.ai!.task)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: FIXTURES.aiRun!.cubes[1]!.ai!.task })).toBeTruthy();
   expect(screen.getByRole("list", { name: "과정" }).closest("details")).toBeNull();
   expect(within(head).getByText(/설계 · 진행 중/)).toBeTruthy();
   const procedure = within(head).getByText("절차 보기");
@@ -53,10 +53,8 @@ it("진행 중에는 프리셋과 전체 단계가 펼쳐져 있고 본문에 �
   fireEvent.click(procedure);
   expect(procedure.closest("details")!.open).toBe(true);
   expect(within(head).getByText("큐브 B, 전체 과정, 화면 오른쪽 위 칸")).toBeTruthy();
-  const history = screen.getByText("작업 기록");
-  expect(history.closest("details")!.open).toBe(false);
-  fireEvent.click(history);
-  expect(history.closest("details")!.open).toBe(true);
+  expect(screen.queryByText("작업 기록")).toBeNull();
+  expect(screen.queryByText("이전 작업 기록")).toBeNull();
 });
 
 it("과정 줄에서 범위 밖 과정은 aria-disabled", async () => {
@@ -362,7 +360,7 @@ it("모델 변경 후 지원하는 세기만 골라 이번 작업에 전달하�
   await waitFor(() =>
     expect(spies.startAi).toHaveBeenCalledWith(1, "로그인 화면 검토", { model: "preview-fast", effort: "medium" }),
   );
-  expect(screen.getByText("로그인 화면 검토")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "로그인 화면 검토" })).toBeTruthy();
   expect(model.disabled).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
   await waitFor(() => expect(model.value).toBe(""));
