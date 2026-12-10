@@ -22,70 +22,66 @@ export type AiHistoryItem = {
 };
 export const AI_HISTORY_PAGE_SIZE = 20;
 export type AiFileChange = { path: string; kind: "add" | "update" | "delete" | null };
-// AI가 작업 폴더에 쓴 파일을 OS 기본 앱으로 열 때 거절할 확장자. 실행 파일은 바로 돌고,
-// 바로가기(.lnk · .webloc 등)는 폴더 밖이나 아무 주소나 열어 칩 한 번 누름이 코드 실행이 된다
-export const AI_FILE_BLOCKED_EXT: readonly string[] = [
-  ".lnk",
-  ".url",
-  ".pif",
-  ".scr",
-  ".exe",
-  ".com",
-  ".bat",
-  ".cmd",
-  ".msi",
-  ".msp",
-  ".ps1",
-  ".psm1",
-  ".vbs",
-  ".vbe",
-  ".js",
-  ".jse",
-  ".wsf",
-  ".wsh",
-  ".hta",
-  ".cpl",
-  ".reg",
-  ".jar",
-  ".appref-ms",
-  ".application",
-  ".scf",
-  ".command",
-  ".tool",
-  ".terminal",
-  ".fileloc",
-  ".webloc",
-  ".inetloc",
-  ".app",
-  ".sh",
-  ".desktop",
-  ".py",
-  ".pyw",
-  ".pyz",
-  ".msc",
-  ".settingcontent-ms",
-  ".library-ms",
-  ".searchconnector-ms",
-  ".chm",
-  ".inf",
-  ".ws",
-  ".wsc",
-  ".sct",
-  ".xll",
-  ".gadget",
-  ".ps1xml",
-  ".workflow",
-  ".pkg",
+// AI가 작업 폴더에 쓴 파일 가운데 OS 기본 앱으로 열어도 되는 형식. 열기만 해서는 코드가 돌지 않는 글 · 문서 · 자료 · 그림 · 소스만 둔다.
+// 거절 목록은 끝이 없고(.js · .py · .html · .svg · 바로가기 등 OS마다 다르다) AI가 쓴 파일에는 인터넷 표시(MOTW)도 없어서다
+export const AI_FILE_OPEN_EXT: readonly string[] = [
+  ".md",
+  ".markdown",
+  ".txt",
+  ".log",
+  ".csv",
+  ".tsv",
+  ".json",
+  ".jsonc",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".ini",
+  ".xml",
+  ".css",
+  ".scss",
+  ".ts",
+  ".tsx",
+  ".mts",
+  ".cts",
+  ".c",
+  ".h",
+  ".cc",
+  ".cpp",
+  ".hpp",
+  ".cs",
+  ".java",
+  ".kt",
+  ".go",
+  ".rs",
+  ".swift",
+  ".rb",
+  ".php",
+  ".sql",
+  ".graphql",
+  ".proto",
+  ".png",
+  ".jpg",
+  ".jpeg",
+  ".gif",
+  ".webp",
+  ".bmp",
+  ".ico",
+  ".pdf",
+  ".docx",
+  ".xlsx",
+  ".pptx",
 ];
 // 어느 OS에서든 같게 본다. Windows는 이름 끝 점 · 공백을 지우고 `a.cmd::$DATA`(대체 스트림)도 받아
 // `evil.cmd.`가 evil.cmd로 실행되므로, 끝 점 · 공백을 떼고 보고 `:`가 든 이름은 통째로 거절한다
-export const aiFileBlocked = (path: string) => {
+export const aiFileOpenable = (path: string) => {
   const name = path
     .split(/[\\/]/)
     .pop()!
     .toLowerCase()
     .replace(/[. ]+$/, "");
-  return name.includes(":") || AI_FILE_BLOCKED_EXT.some((ext) => name.endsWith(ext));
+  const dot = name.lastIndexOf(".");
+  return !name.includes(":") && dot > 0 && AI_FILE_OPEN_EXT.includes(name.slice(dot));
 };
 export type AiHistoryRecord = AiHistoryItem & {
   conversation: string; // 대화 번호(첫 작업 id). 옛 기록은 읽을 때 자기 id로 채운다

@@ -1,4 +1,4 @@
-import { aiFileBlocked } from "@cubespace/protocol";
+import { aiFileOpenable } from "@cubespace/protocol";
 import { closeSync, constants, fstatSync, openSync, readSync, realpathSync, statSync } from "node:fs";
 import { extname, isAbsolute, join, relative, sep, win32 } from "node:path";
 
@@ -44,8 +44,8 @@ export function resolveAiFile(workDir: string, path: string): string {
   return real;
 }
 
-// OS 기본 앱으로 열 경로. 요청 경로와 실경로(링크 대상) 둘 다 실행 파일 · 바로가기가 아니어야 한다.
-// POSIX에서는 확장자 없는 스크립트도 실행 권한이 있으면 기본 앱(Terminal 등)이 돌리므로 거절한다
+// OS 기본 앱으로 열 경로. 요청 경로 · 실경로(링크 대상) · OS가 정한 이름 모두 열어도 되는 형식이어야 한다.
+// POSIX에서는 실행 권한이 있으면 기본 앱(Terminal 등)이 돌릴 수 있으므로 형식과 상관없이 거절한다
 export function openableAiFile(workDir: string, path: string): string {
   const real = resolveAiFile(workDir, path);
   let mode: number;
@@ -58,8 +58,8 @@ export function openableAiFile(workDir: string, path: string): string {
     throw new Error(MISSING);
   }
   const executable = process.platform !== "win32" && (mode & 0o111) !== 0;
-  if (executable || aiFileBlocked(path) || aiFileBlocked(real) || aiFileBlocked(native))
-    throw new Error("실행 파일이나 바로가기는 열 수 없어요");
+  if (executable) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
+  if (![path, real, native].every(aiFileOpenable)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
   return real;
 }
 

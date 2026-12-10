@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, w
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { aiFileBlocked, createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
+import { aiFileOpenable, createRunArchive, type AiHistoryRecord } from "@cubespace/protocol";
 import { openableAiFile, resolveAiFile } from "../src/aiFiles";
 import { setup } from "./rig";
 
@@ -122,15 +122,18 @@ test("existingAiFiles는 검사를 통과하는 것만 50개까지 돌려준다"
   expect(await api.existingAiFiles("r1", [...Array<string>(50).fill("none.md"), "a.md"])).toEqual([]);
 });
 
-test("실행 파일이나 바로가기는 요청 경로와 실경로 모두 보고 거절한다", async () => {
-  for (const name of ["run.lnk", "x.webloc", "a.JS", "evil.cmd", "s.Command"]) writeFileSync(join(work, name), "");
+test("허용 목록에 없는 형식은 요청 경로와 실경로 모두 보고 거절한다", async () => {
+  const names = ["run.lnk", "x.webloc", "a.JS", "evil.cmd", "s.Command", "page.html", "pic.svg", "noext"];
+  for (const name of names) writeFileSync(join(work, name), "");
   symlinkSync(join(work, "evil.cmd"), join(work, "ok.txt"));
-  for (const p of ["run.lnk", "x.webloc", "a.JS", "evil.cmd", "s.Command", "ok.txt"])
-    expect(() => openableAiFile(work, p), p).toThrow("실행 파일이나 바로가기는 열 수 없어요");
-  writeFileSync(join(work, "plain.txt"), "");
-  expect(openableAiFile(work, "plain.txt")).toBe(join(work, "plain.txt"));
+  for (const p of [...names, "ok.txt"])
+    expect(() => openableAiFile(work, p), p).toThrow("이 파일 형식은 여기서 열 수 없어요");
+  for (const name of ["plain.txt", "a.ts", "Shot.PNG"]) {
+    writeFileSync(join(work, name), "");
+    expect(openableAiFile(work, name)).toBe(join(work, name));
+  }
   const api = apiWith([rec("r1", work)]);
-  await expect(api.resolveAiFile("r1", "run.lnk")).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  await expect(api.resolveAiFile("r1", "run.lnk")).rejects.toThrow("이 파일 형식은 여기서 열 수 없어요");
 });
 
 test("목록이 아닌 paths는 날 글 대신 이유로 거절한다", async () => {
@@ -146,14 +149,14 @@ test("미리보기는 일반 파일이 아닌 것(FIFO 등)을 열지 않는다"
 });
 
 test.skipIf(process.platform === "win32")("실행 권한이 있는 파일은 확장자가 없어도 열지 않는다", () => {
-  writeFileSync(join(work, "tool"), "#!/bin/sh\necho hi\n");
-  chmodSync(join(work, "tool"), 0o755);
-  expect(() => openableAiFile(work, "tool")).toThrow("실행 파일이나 바로가기는 열 수 없어요");
-  chmodSync(join(work, "tool"), 0o644);
-  expect(openableAiFile(work, "tool")).toBe(join(work, "tool"));
+  writeFileSync(join(work, "tool.txt"), "#!/bin/sh\necho hi\n");
+  chmodSync(join(work, "tool.txt"), 0o755);
+  expect(() => openableAiFile(work, "tool.txt")).toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  chmodSync(join(work, "tool.txt"), 0o644);
+  expect(openableAiFile(work, "tool.txt")).toBe(join(work, "tool.txt"));
 });
 
-test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 거절 목록으로 잡는다", () => {
+test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 허용 목록으로 가른다", () => {
   for (const p of [
     "evil.cmd.",
     "run.lnk ",
@@ -162,7 +165,12 @@ test("Windows가 끝 점 · 공백을 지우고 :$DATA를 받는 이름도 거�
     "a.txt:x",
     "x.PY",
     "s.settingcontent-ms",
+    "a.js",
+    "a.htm",
+    "README",
+    "a.md.exe",
   ])
-    expect(aiFileBlocked(p), p).toBe(true);
-  for (const p of ["a.md", "notes.txt", "work/a.md", "pyproject.toml"]) expect(aiFileBlocked(p), p).toBe(false);
+    expect(aiFileOpenable(p), p).toBe(false);
+  for (const p of ["a.md", "notes.txt", "work/a.md", "pyproject.toml", "a.md. ", "src\\App.TSX", "x.pdf"])
+    expect(aiFileOpenable(p), p).toBe(true);
 });

@@ -2,7 +2,7 @@ import { previewGuideLibrary, type PreviewGuides } from "./guideLibrary";
 import { applyText } from "../model/draft";
 import {
   addAiTemplate,
-  aiFileBlocked,
+  aiFileOpenable,
   createRunArchive,
   makeAiQuestion,
   guideApi,
@@ -456,7 +456,7 @@ export function createFakeApi(
     resolveAiFile: async (runId, path) => {
       const { dir, rel } = fakeAiFile(fakeWorkDir(runId), path);
       // core의 POSIX 실행 권한 검사는 하지 않는다(가짜에는 파일 권한이 없다)
-      if (aiFileBlocked(rel)) throw new Error("실행 파일이나 바로가기는 열 수 없어요");
+      if (!aiFileOpenable(rel)) throw new Error("이 파일 형식은 여기서 열 수 없어요");
       return `${dir}/${rel}`;
     },
     readAiFile: async (runId, path) => {

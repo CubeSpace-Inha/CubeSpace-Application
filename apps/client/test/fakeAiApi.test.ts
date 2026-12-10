@@ -318,18 +318,17 @@ it("작업 파일은 core처럼 기록의 폴더 안, 그 작업이 고친 파�
   expect(await t.api.existingAiFiles(ai.id!, ["gone.md", "docs/a.md", "../x"])).toEqual(["docs/a.md"]);
 });
 
-it("가짜도 실행 파일 · 바로가기를 거절하고, 폴더 없는 기록은 core처럼 먼저 거절한다", async () => {
+it("가짜도 허용 목록에 없는 형식을 거절하고, 폴더 없는 기록은 core처럼 먼저 거절한다", async () => {
   const t = createFakeApi();
   await t.api.startAi(1, "문서 고치기");
   const s = await t.api.getSnapshot();
   const ai = s.cubes[1]!.ai!;
-  ai.files = ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY"].map((path) => ({
-    path,
-    kind: "add" as const,
-  }));
+  const refused = ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY", "a.js"];
+  ai.files = [...refused, "a.ts"].map((path) => ({ path, kind: "add" as const }));
   t.push(s);
-  for (const p of ["run.LNK", "evil.cmd.", "run.lnk ", "a.cmd::$DATA", "x.PY"])
-    await expect(t.api.resolveAiFile(ai.id!, p), p).rejects.toThrow("실행 파일이나 바로가기는 열 수 없어요");
+  for (const p of refused)
+    await expect(t.api.resolveAiFile(ai.id!, p), p).rejects.toThrow("이 파일 형식은 여기서 열 수 없어요");
+  expect(await t.api.resolveAiFile(ai.id!, "a.ts")).toBe("/Users/me/cube-space/a.ts");
   // 폴더 없는 기록: core처럼 세 메서드 모두 같은 이유로 거절(빈 목록이나 확장자 이유가 아님)
   const s2 = await t.api.getSnapshot();
   s2.cubes[1]!.ai = { ...s2.cubes[1]!.ai!, id: "nodir", workDir: "" };
