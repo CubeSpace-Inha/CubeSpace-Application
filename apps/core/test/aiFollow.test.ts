@@ -122,6 +122,21 @@ describe("대기열", () => {
     expect(x.start).toHaveBeenCalledTimes(1);
   });
 
+  it("거절된 첫 줄을 뒤의 줄이 앞질러 자동으로 시작하지 않는다", async () => {
+    const x = await setup();
+    await x.api.startAi(0, "첫 요청");
+    await x.api.queueAi(0, "둘째");
+    await x.api.queueAi(0, "셋째");
+    x.store.change((s) => void (s.account = { state: "off", plan: null }));
+    await x.finish();
+    x.store.change((s) => void (s.account = { state: "on", plan: "plus" }));
+    await x.api.startAi(0, "직접 시킨 요청");
+    await x.finish();
+    expect(x.a().ai).toMatchObject({ task: "직접 시킨 요청", phase: "done" });
+    expect(x.a().queue?.map((q) => q.text)).toEqual(["둘째", "셋째"]);
+    expect(x.start).toHaveBeenCalledTimes(1);
+  });
+
   it("멈춰서 남은 줄은 다음 작업이 끝나도 보내지 않고 지금 보내기로만 간다", async () => {
     const x = await setup();
     await x.api.startAi(0, "첫 요청");

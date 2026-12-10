@@ -234,6 +234,20 @@ it("거절되거나 멈춰서 남은 줄은 다음 작업이 끝나도 보내지
   expect((await cubeB(t)).ai).toMatchObject({ task: "멈춰서 남을 줄", phase: "run" });
 });
 
+it("거절된 첫 줄을 뒤의 줄이 앞질러 자동으로 시작하지 않는다(core와 같다)", async () => {
+  const t = createFakeApi();
+  await t.api.startAi(1, "첫 요청");
+  await t.api.queueAi(1, "둘째");
+  await t.api.queueAi(1, "셋째");
+  const s = structuredClone(await t.api.getSnapshot());
+  s.cubes[1]!.queue![0]!.note = "ChatGPT 계정을 연결해 주세요";
+  t.push(s);
+  await finish(t);
+  const b = await cubeB(t);
+  expect(b.ai).toMatchObject({ task: "첫 요청", phase: "done" });
+  expect(b.queue!.map((q) => q.text)).toEqual(["둘째", "셋째"]);
+});
+
 it("기다리는 줄의 첨부는 스냅샷에 이름 · 크기만 싣고 꺼낼 때 돌려준다", async () => {
   const t = createFakeApi();
   await t.api.startAi(1, "첫 요청");

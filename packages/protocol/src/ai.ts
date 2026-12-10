@@ -197,9 +197,12 @@ export function unqueueAi(c: Cube, id: string): AiQueued {
   return item!;
 }
 
-// done 뒤 자동으로 보낼 줄: 그 대화의 첫 줄 가운데 이유(note)가 없는 것. 이유가 있는 줄은 "지금 보내기"만 보낸다
-export const nextAiQueued = (c: Cube, conversation: string) =>
-  c.queue?.find((q) => q.conversation === conversation && q.note === undefined);
+// done 뒤 자동으로 보낼 줄: 그 대화의 첫 줄, 이유(note)가 없을 때만. 이유가 있는 줄은 "지금 보내기"만 보낸다.
+// 첫 줄이 붙잡혀 있으면 뒤 줄도 기다린다(보낸 순서를 앞지르지 않는다)
+export function nextAiQueued(c: Cube, conversation: string) {
+  const head = c.queue?.find((q) => q.conversation === conversation);
+  return head?.note === undefined ? head : undefined;
+}
 
 // halt · fail로 끝난 대화의 줄은 다음 done에도 저절로 가지 않게 표시한다
 export function holdAiQueue(c: Cube, conversation: string): void {
