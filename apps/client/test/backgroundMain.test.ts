@@ -175,7 +175,7 @@ test("앱 창이 보이는 동안은 위젯을 숨기고, 창을 숨기거나 �
   snapshots.length = 0;
   downs.length = 0;
   app.removeAllListeners();
-  vi.stubGlobal("process", { ...process, argv: ["CubeSpace"] });
+  vi.stubGlobal("process", { ...process, platform: "win32", argv: ["CubeSpace"] });
   try {
     await import("../src/main/index");
     await vi.waitFor(() => expect(widget.setHidden).toHaveBeenLastCalledWith(true));
