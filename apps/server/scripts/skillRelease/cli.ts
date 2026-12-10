@@ -116,9 +116,12 @@ export function publish(
     bump("대체");
   }
 
-  // 라이선스가 없는데 대체도 공개되지 못한 자리는 비운다
+  // 라이선스가 없는데 대체도 공개되지 못한 자리는 선정표에서 뺀다
   for (const e of entries) {
-    if (decide(e).status === "라이선스 없음" && !(e.replacedBy && have.has(e.replacedBy))) bump("비운 자리");
+    if (decide(e).status === "라이선스 없음" && !(e.replacedBy && have.has(e.replacedBy))) {
+      outSelection = { ...outSelection, skills: outSelection.skills.filter((s) => s.id !== e.id) };
+      bump("비운 자리");
+    }
   }
   return { releases: outReleases, published: outPublished, selection: outSelection, report };
 }
@@ -280,7 +283,14 @@ export function runPublish(paths: Paths, tmp: string, fetcher: Fetcher): Report 
     try {
       const got = fetcher(item.repo, item.commit, tmp);
       const spec = linkIn(got.links, item.dir) ? { error: "링크" } : packageSpec(got.root, item.dir);
-      if ("error" in spec || spec.sha256 !== item.sha256 || spec.files.join("\0") !== item.files.join("\0")) {
+      // 승인표는 사람이 고치는 파일이라 해시뿐 아니라 license · 실행 파일도 원본에서 다시 확인한다
+      if (
+        "error" in spec ||
+        spec.sha256 !== item.sha256 ||
+        spec.files.join("\0") !== item.files.join("\0") ||
+        spec.license !== item.license ||
+        spec.executables.join("\0") !== (entries.find((e) => e.id === item.id)?.executables ?? []).join("\0")
+      ) {
         bad.push(`${item.id}: 기록과 원본이 달라요`);
       }
     } catch (e) {
@@ -312,9 +322,8 @@ function main(argv: string[]): void {
   } else if (cmd === "approve") {
     runApprove(paths, ids);
   } else if (cmd === "publish") {
-    if (!tmp) throw new Error("publish에는 --tmp <폴더>가 필요해요");
-    console.log(JSON.stringify(runPublish(paths, tmp, codeload)));
-  } else throw new Error("사용법: review [--tmp 폴더] | approve <id…> | publish --tmp 폴더");
+    console.log(JSON.stringify(runPublish(paths, tmp ?? join(tmpdir(), "skill-release"), codeload)));
+  } else throw new Error("사용법: review [--tmp 폴더] | approve <id…> | publish [--tmp 폴더]");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

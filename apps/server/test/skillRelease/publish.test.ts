@@ -142,6 +142,13 @@ describe("publish", () => {
     expect(r.releases[0]!.access).toBe("write");
   });
 
+  it("라이선스가 없고 대체도 없는 자리는 선정표에서 뺀다", () => {
+    const sl = ["a", "gone", "z"].map(sel);
+    const r = publish([entry("gone", { license: null })], { skills: sl }, replacements, [], emptyPublished, { frames });
+    expect(r.selection.skills.map((s) => s.id)).toEqual(["a", "z"]);
+    expect(r.report["비운 자리"]).toBe(1);
+  });
+
   it("두 번 돌려도 같은 결과", () => {
     const { entries, selection } = sample();
     const a = publish(entries, selection, replacements, [old], emptyPublished, { frames });
@@ -266,5 +273,22 @@ describe("CLI", () => {
     expect(second["공개"]).toBe(0);
     expect(read(join(s.lib, "archive-releases.json"))).toEqual(rel);
     expect((read(join(s.lib, "published.json")) as Published).skills).toHaveLength(2);
+  });
+
+  it("publish는 기록의 license · executables가 원본과 다르면 멈춘다", () => {
+    for (const forge of [(r: ReviewEntry) => (r.license = "Apache-2.0"), (r: ReviewEntry) => (r.executables = [])]) {
+      const s = setup();
+      writeFileSync(join(s.repoRoot, "skills/pub/run.py"), "print(1)\n");
+      runReview(s.paths, join(s.base, "tmp"), s.fetcher);
+      const rows = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
+      for (const r of rows) r.model = model({ packageSha256: r.sha256 });
+      const pub = rows.find((r) => r.id === "pub")!;
+      expect(pub.executables).toEqual(["run.py"]);
+      forge(pub);
+      writeFileSync(join(s.lib, "skill-review.json"), JSON.stringify(rows));
+      const before = readFileSync(join(s.lib, "archive-releases.json"), "utf8");
+      expect(() => runPublish(s.paths, join(s.base, "tmp"), s.fetcher)).toThrow(/pub/);
+      expect(readFileSync(join(s.lib, "archive-releases.json"), "utf8")).toBe(before);
+    }
   });
 });
