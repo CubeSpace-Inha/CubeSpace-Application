@@ -52,11 +52,13 @@
 ### 작업 1: 패키지 명세 계산 (sonnet)
 
 **Files:**
+
 - Create: `apps/server/scripts/skillRelease/package.ts`
 - Create: `apps/server/test/skillRelease/package.test.ts` (+ 작은 견본 폴더 `apps/server/test/skillRelease/fixtures/`)
 - Modify: `apps/server/tsconfig.json` `include`에 `scripts` 추가
 
 **Interfaces:**
+
 - Produces:
   - `function extractSafely(tgz: string, into: string): void` — 먼저 `tar -tvzf`로 항목을 읽어 절대 경로 · `..` · 심볼릭/하드 링크 · 장치 파일이 하나라도 있으면 던진다. 통과하면 `tar -xzf --no-same-owner -C into`로 푼다.
   - `type PackageFile = { path: string; text: string }`
@@ -73,13 +75,16 @@
 ### 작업 2: 정적 안전 검사 (sonnet)
 
 **Files:**
+
 - Create: `apps/server/scripts/skillRelease/scan.ts`
 - Create: `apps/server/test/skillRelease/scan.test.ts`
 
 **Interfaces:**
+
 - Produces: `type ScanHit = { file: string; line: number; rule: "credential" | "exfiltration" | "remote-exec" | "injection" }`, `function scanPackage(files: PackageFile[]): ScanHit[]`
 
 규칙(정규식, 대소문자 무시):
+
 - `credential`: `~/.ssh`, `id_rsa`, `.aws/credentials`, `.env` 읽기, `security find-generic-password`, `keychain`, `(API|SECRET|ACCESS)_?(KEY|TOKEN)`를 읽어 보내는 코드.
 - `exfiltration`: `curl|wget|fetch\(|requests\.(post|put)|axios\.post|http\.request`가 `https?://`(localhost · 127.0.0.1 제외)와 같은 줄.
 - `remote-exec`: `curl … | (ba)?sh`, `wget … | sh`, `eval(`, `exec(` 안에 원격 다운로드, `child_process` + 원격 주소, `Invoke-Expression`.
@@ -92,10 +97,12 @@
 ### 작업 3: 검토 기록 · 승인 규칙 · 승인표 (sonnet)
 
 **Files:**
+
 - Create: `apps/server/scripts/skillRelease/review.ts`
 - Create: `apps/server/test/skillRelease/review.test.ts`
 
 **Interfaces:**
+
 - Consumes: 작업 1 `packageSpec`, 작업 2 `ScanHit`.
 - Produces:
   - `type Verdict = "ok" | "주의" | "거부"`
@@ -113,11 +120,13 @@
 ### 작업 4: CLI `review` · `publish` (sonnet)
 
 **Files:**
+
 - Create: `apps/server/scripts/skillRelease/cli.ts`
 - Create: `apps/server/test/skillRelease/publish.test.ts`
 - Modify: `apps/server/package.json` scripts: `"skills:review"`, `"skills:publish"` (esbuild로 `dist/skill-release.mjs`를 만든 뒤 실행)
 
 **Interfaces:**
+
 - Consumes: 작업 1–3, `itemHash` · `loadLibrary`(`apps/server/src/library.ts`).
 - Produces:
   - `review [--tmp <dir>]`: 후보 194개(Global Constraints)와 `apps/server/library/skill-replacements.json`(`{ "<원래 id>": { "id", "name", "kind", "repo", "commit", "path", "purposeGroup", "task", "purpose", "when" } }`, 작업 5가 씀)의 대체 항목마다 저장소 · 커밋 묶음을 `codeload.github.com/<repo>/tar.gz/<commit>`에서 한 번 받아 `--tmp` 아래 시스템 `tar`로 푼다. `packageSpec` · `scanPackage`로 항목을 만들고, 기존 `skill-review.json`의 `model` · `founderApproval` · `replaces`를 id로 이어받아(해시가 같을 때만) 다시 쓴다. 승인표도 다시 만든다.
@@ -146,11 +155,13 @@
 ### 작업 6: 공개와 DB 동기화 (sonnet; migrate SQL은 opus 리뷰)
 
 **Files:**
+
 - Modify: `apps/server/library/archive-releases.json`, `apps/server/library/published.json`, `docs/skill-archive-selection.json` (CLI `skills:publish`가 씀)
 - Modify: `apps/server/src/pgRepo.ts` — `export async function storeSkillRelease(db: PoolClient): Promise<void>`, `migrate()`에서 `storeSkillWhen` 다음에 호출
 - Test: `apps/server/test/pgRepo.test.ts`, `apps/server/test/library.test.ts`
 
 **Interfaces:**
+
 - `storeSkillRelease`: `skill_archive`나 `skill_archive_selection`이 없으면 끝. 공개 항목(`archive-releases.json`)마다 `metadata`를 `coalesce(metadata,'{}') || {commit, sha256}`으로(같으면 건너뜀). 선정표 파일의 id 집합에 맞춰 `skill_archive_selection`에 없는 id를 넣고(`skill_archive`에 행이 있을 때만), 선정표에서 빠진 대체 원본 id를 지운다. 한 트랜잭션, 실패는 로그만.
 
 - [ ] 시험(Postgres 있을 때만): 표 없음 → 건너뜀, 메타데이터 갱신, 선정 교체, 두 번 실행해도 같음, 실패해도 `migrate`가 끝남. 그리고 동기화 뒤 `loadSelectedLibrary`가 단일 파일 · 여러 파일 공개 항목을 숨김 없이 내놓는지. `library.test.ts`의 공개 이력 시험이 새 항목으로 통과.
