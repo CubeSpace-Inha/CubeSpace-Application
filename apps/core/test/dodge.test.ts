@@ -92,7 +92,7 @@ describe("피하기", () => {
   it("패드 그림: 불빛은 주황, 시작 화면에는 난이도 칸 묶음", () => {
     const g = newGame(1);
     expect(cells(g)).toHaveLength(COLS * ROWS);
-    expect(cells(g).slice(COLS, COLS + 15)).toBe(".2222.2222.....");
+    expect(cells(g).slice(0, 15)).toBe("2222.2222......");
     tap(g);
     g.drops = [{ c: 5, y: 3.4, v: 0 }];
     const c = cells(g);

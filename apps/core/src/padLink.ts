@@ -32,7 +32,6 @@ import { bindWindow, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
 import { GAMES, selectCells, startCells, type Run } from "./games";
-import { trimEdge } from "./games/common";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
 
@@ -165,13 +164,11 @@ export function createPadLink(
     }
     const geo = side.geometry();
     const cells = game
-      ? trimEdge(
-          game.starting
-            ? startCells()
-            : game.run
-              ? game.run.cells(gamePaddle()?.xy ?? null)
-              : selectCells(GAMES[game.index]!),
-        )
+      ? game.starting
+        ? startCells()
+        : game.run
+          ? game.run.cells(gamePaddle()?.xy ?? null)
+          : selectCells(GAMES[game.index]!)
       : (testCells(test.led, Date.now()) ??
         padCells(
           s,
