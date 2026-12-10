@@ -2,7 +2,7 @@
   "name": "@cubespace/client",
   "version": "0.1.0",
   "private": true,
-  "description": "CUBE SPACE PC 앱 (Electron + React)",
+  "description": "CUBESPACE PC 앱 (Electron + React)",
   "main": "./out/main/index.js",
   "engines": {
     "node": ">=20"

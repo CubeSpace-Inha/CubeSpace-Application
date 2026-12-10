@@ -2,7 +2,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, screen } from "electron";
 import { join } from "node:path";
 import type { Prefs, Slot } from "@cubespace/protocol";
-import icon from "../../resources/icon.png?asset"; // 로고 시안 I, 창 · 작업 표시줄 · 트레이 아이콘
+import icon from "../../resources/icon.png?asset"; // 앱 아이콘(흰 큐브와 패드 고리), 창 · 작업 표시줄 · 트레이 아이콘
 import { showBrowserIconGuide } from "./browserIconGuide";
 import { backgroundArg, backgroundLaunch, loginItemChange, setupArg } from "./desktopStartup";
 import { closeAction } from "./closeAction";
@@ -27,7 +27,7 @@ function createWindow(): BrowserWindow {
     height: Math.min(900, height),
     minWidth: 720,
     minHeight: 560,
-    title: "CUBE SPACE",
+    title: "CUBESPACE",
     icon,
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),

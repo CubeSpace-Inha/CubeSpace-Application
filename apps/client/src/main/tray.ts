@@ -15,7 +15,7 @@ export function createTray(
     w.focus();
   };
   const tray = new Tray(icon);
-  tray.setToolTip("CUBE SPACE");
+  tray.setToolTip("CUBESPACE");
   function updateHidden(items: HiddenAiWindow[]) {
     tray.setContextMenu(
       Menu.buildFromTemplate([
