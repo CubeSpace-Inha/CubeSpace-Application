@@ -2,20 +2,43 @@ import { useState } from "react";
 import type { AiApproval, AiRun, CubeSpaceApi, Slot } from "@cubespace/protocol";
 import { errText } from "../../model/errText";
 
-// GPT의 물음: 글과 설명, [예] [아니오]. 큐브를 두드려도 같은 답이 된다
+const CUBE = (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" />
+    <path d="M4 7.5l8 4.5 8-4.5M12 12v9" />
+    <path className="top" d="M12 3l8 4.5-8 4.5-8-4.5z" />
+  </svg>
+);
+const PREVIEW_LINES = 3;
+
+const taps = (n: number) => (
+  <span className="taps" aria-hidden="true">
+    {Array.from({ length: n }, (_, i) => (
+      <i key={i} />
+    ))}
+  </span>
+);
+
+// 물음 카드: 입력칸 자리를 대신해 아래에 고정된다. 큐브를 두드려도 같은 답이 된다.
+// 초점은 단추로 옮기지 않고 Esc도 받지 않는다(실수로 승인하지 않게)
 export function AiAsk({
   api,
   slot,
-  ask,
+  run,
   expected,
+  folder,
 }: {
   api: CubeSpaceApi;
   slot: Slot;
-  ask: NonNullable<AiRun["ask"]>;
+  run: AiRun;
   expected: AiApproval;
+  folder: string;
 }) {
+  const ask = run.ask!;
+  const stage = ask.kind === "stage";
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [more, setMore] = useState(false);
   const answer = (yes: boolean) => {
     if (pending) return;
     setPending(true);
@@ -25,22 +48,52 @@ export function AiAsk({
       setError(errText(e));
     });
   };
+  const next = run.stages[run.at];
+  const result = stage ? run.flow.findLast((f) => f.kind === "prev")?.result : undefined;
+  const lines = result?.split("\n").filter((l) => l.trim()) ?? [];
+  const scope = [
+    folder ? `${folder} 폴더 안에서만` : "작업 폴더 안에서만",
+    "이번 작업 동안",
+    ...(next?.access === "write" ? ["명령 실행 포함"] : []),
+  ].join(" · ");
   return (
-    <div className="aiask" role="group" aria-label="GPT의 물음">
-      <p>
-        {ask.q}
-        <small>{ask.d}</small>
-      </p>
-      <div className="askb">
-        <button type="button" className="btn sm pri" disabled={pending} onClick={() => answer(true)}>
-          {ask.kind === "stage" ? "다음 단계 시작" : "예"}
+    <div className="appr" role="group" aria-label="GPT의 물음">
+      <div className="apprTop">
+        <span className="apprIc">{CUBE}</span>
+        <div>
+          <h3>{ask.q}</h3>
+          <p>{ask.d}</p>
+        </div>
+      </div>
+      {lines.length > 0 && (
+        <div className="apprPrev">
+          {(more ? lines : lines.slice(0, PREVIEW_LINES)).map((l, i) => (
+            <p key={i}>{l}</p>
+          ))}
+          {lines.length > PREVIEW_LINES && (
+            <button type="button" className="apprMore" aria-expanded={more} onClick={() => setMore(!more)}>
+              {more ? "접기" : "더 보기"}
+            </button>
+          )}
+        </div>
+      )}
+      <p className="apprScope">{scope}</p>
+      <div className="apprBtns">
+        <button type="button" className="choice yes" disabled={pending} onClick={() => answer(true)}>
+          {stage ? `${next?.title ?? "다음 단계"} 시작` : "예, 고쳐도 돼요"}
+          {taps(1)}
         </button>
-        <button type="button" className="btn sm" disabled={pending} onClick={() => answer(false)}>
-          {ask.kind === "stage" ? "여기서 중지" : "아니오"}
+        <button type="button" className="choice no" disabled={pending} onClick={() => answer(false)}>
+          {stage ? "여기서 중지" : "아니오"}
+          {taps(2)}
         </button>
       </div>
-      <p className="note">큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.</p>
-      {error && <p role="alert">{error}</p>}
+      <p className="tapNote">큐브를 두드려도 돼요. 점 하나는 한 번, 둘은 두 번</p>
+      {error && (
+        <p className="note bad" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,5 +1,9 @@
-import type { Skill } from "@cubespace/protocol";
+import type { CubeSpaceApi, Skill } from "@cubespace/protocol";
+import type { ShellApi } from "../../../shell";
+import { useAiFiles } from "../../hooks/useAiFiles";
 import { duration, processCount, stamp, type Turn } from "../../model/conversation";
+import { AiFileChips } from "./AiFileChips";
+import { AiFilePreview } from "./AiFilePreview";
 import { AiFlowList } from "./AiFlowList";
 import { Markdown } from "./Markdown";
 
@@ -11,18 +15,23 @@ const COPY = (
 
 // 대화의 한 차례: 요청(제목) · 메타 · 과정 · 답. 일하는 중이면 과정이 펼쳐진 채 흐르고, 끝나면 접힌 "과정 n개"와 답이 남는다
 export function AiTurn({
+  api,
+  shell,
   turn,
   skills,
   thinking,
   showCube,
   onLink,
 }: {
+  api: CubeSpaceApi;
+  shell: ShellApi;
   turn: Turn;
   skills: Skill[];
   thinking: boolean;
   showCube: boolean; // 이 창의 큐브가 아닌 큐브가 한 작업이면 큐브 이름을 보인다
   onLink: (href: string) => void;
 }) {
+  const files = useAiFiles(api, shell, turn);
   const live = turn.phase === "run" || turn.phase === "ask";
   const n = processCount(turn);
   const meta = [turn.meta.preset, turn.meta.range, stamp(turn.meta.at), showCube && `큐브 ${turn.meta.cube}`]
@@ -47,7 +56,7 @@ export function AiTurn({
       )}
       {turn.answer !== undefined && (
         <div className="ans">
-          <Markdown text={turn.answer} onLink={onLink} />
+          <Markdown text={turn.answer} onLink={onLink} paths={files.paths} onPath={(p) => void files.open(p)} />
           <button
             type="button"
             className="ib"
@@ -57,6 +66,22 @@ export function AiTurn({
             {COPY}
           </button>
         </div>
+      )}
+      <AiFileChips
+        files={turn.files}
+        openable={!!turn.workDir}
+        error={files.preview ? "" : files.error}
+        onOpen={(p) => void files.open(p)}
+      />
+      {files.preview && (
+        <AiFilePreview
+          path={files.preview.path}
+          text={files.preview.text}
+          error={files.error}
+          onLink={onLink}
+          onEditor={() => void files.openInEditor(files.preview!.path)}
+          onClose={files.closePreview}
+        />
       )}
       {turn.questions.length > 0 && (
         <dl className="turnQuestions" aria-label="작업 중 질문과 답변">

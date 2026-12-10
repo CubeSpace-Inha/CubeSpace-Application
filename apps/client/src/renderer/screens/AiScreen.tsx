@@ -159,6 +159,8 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                   {list.map((t) => (
                     <AiTurn
                       key={t.id}
+                      api={api}
+                      shell={shell}
                       turn={t}
                       skills={snapshot.skills}
                       thinking={!!live && t.id === live.id && thinking(live)}
@@ -178,9 +180,6 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                     ) : (
                       <AiRate api={api} slot={slot} ai={live} skills={snapshot.skills} />
                     ))}
-                  {live?.ask && approval && (
-                    <AiAsk key={JSON.stringify(approval)} api={api} slot={slot} ask={live.ask} expected={approval} />
-                  )}
                 </div>
                 {readOnly ? (
                   <div className="aiBack">
@@ -189,19 +188,34 @@ export function AiScreen({ api, shell, slot }: { api: CubeSpaceApi; shell: Shell
                     </button>
                   </div>
                 ) : (
-                  <AiInput
-                    api={api}
-                    shell={shell}
-                    slot={slot}
-                    view={view}
-                    catalog={snapshot.skills}
-                    askInstall={snapshot.settings.prefs.askInstall}
-                    queue={(view.cube.queue ?? []).filter((q) => q.conversation === viewed)}
-                    {...(live?.phase === "done" && live.suggestions && { suggestions: live.suggestions })}
-                    {...(last && { btwRun: last.id })}
-                    history={list.map((t) => t.task)}
-                    drawerOpen={overlay}
-                  />
+                  <>
+                    {live?.ask && approval && (
+                      <AiAsk
+                        key={JSON.stringify(approval)}
+                        api={api}
+                        slot={slot}
+                        run={live}
+                        expected={approval}
+                        folder={view.folder}
+                      />
+                    )}
+                    {/* 물음 카드가 떠 있는 동안 입력칸은 숨기기만 한다: 쓰던 글과 대기열이 사라지지 않게 */}
+                    <div className="aiInputSlot" hidden={!!(live?.ask && approval)}>
+                      <AiInput
+                        api={api}
+                        shell={shell}
+                        slot={slot}
+                        view={view}
+                        catalog={snapshot.skills}
+                        askInstall={snapshot.settings.prefs.askInstall}
+                        queue={(view.cube.queue ?? []).filter((q) => q.conversation === viewed)}
+                        {...(live?.phase === "done" && live.suggestions && { suggestions: live.suggestions })}
+                        {...(last && { btwRun: last.id })}
+                        history={list.map((t) => t.task)}
+                        drawerOpen={overlay}
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             )}

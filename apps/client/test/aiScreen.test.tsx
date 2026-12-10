@@ -134,14 +134,14 @@ it("거절되면 이유를 입력칸 위에 한 줄로 보이고 글은 남긴�
   expect(screen.getByRole("button", { name: "작업 폴더 고르기" })).toBeTruthy();
 });
 
-it("ask: 물음과 설명, 예 · 아니오, 안내. 보내기 자리는 멈추기", async () => {
+it("ask: 물음과 설명, 예 · 아니오, 안내. 입력칸 자리는 카드가 대신한다", async () => {
   const { spies } = mount(FIXTURES.ask!);
   const group = await screen.findByRole("group", { name: "GPT의 물음" });
   expect(within(group).getByText("파일을 고쳐도 될까요?")).toBeTruthy();
   expect(within(group).getByText(/구현: /)).toBeTruthy();
-  expect(within(group).getByText("큐브를 한 번 두드리면 예, 두 번 두드리면 아니오예요.")).toBeTruthy();
+  expect(within(group).getByText("큐브를 두드려도 돼요. 점 하나는 한 번, 둘은 두 번")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "보내기" })).toBeNull();
-  fireEvent.keyDown(await box(), { key: "Enter" });
+  expect(screen.queryByRole("textbox", { name: /^(이번에 할 일|이어서 시킬 일)$/ })).toBeNull();
   expect(spies.startAi).not.toHaveBeenCalled();
   fireEvent.click(within(group).getByRole("button", { name: "아니오" }));
   expect(spies.answerAi).toHaveBeenCalledWith(1, false, {
@@ -156,7 +156,7 @@ it("승인 버튼은 표시한 질문 정보를 한 번만 보내고 응답을 �
   s.cubes[1]!.ai!.id = "run-1";
   const { spies } = mount(s);
   spies.answerAi.mockImplementation(() => new Promise<void>(() => {}));
-  const yes = await screen.findByRole("button", { name: "예" });
+  const yes = await screen.findByRole("button", { name: "예, 고쳐도 돼요" });
   fireEvent.click(yes);
   fireEvent.click(yes);
   expect(spies.answerAi).toHaveBeenCalledOnce();
@@ -284,17 +284,21 @@ it("폴더 단추: 고르면 setPrefs, 그만두면(null) 부르지 않는다", 
 });
 
 it("일하는 동안(run · ask)은 폴더 단추가 잠기고 작업의 폴더(cube-space)를 보인다", async () => {
-  for (const name of ["aiRun", "ask"]) {
-    const s = structuredClone(FIXTURES[name]!);
-    s.settings.prefs.workDir = "/Users/me/other-proj";
-    const m = mount(s);
-    const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
-    expect(btn.disabled).toBe(true);
-    expect(screen.queryByRole("button", { name: "other-proj 폴더" })).toBeNull();
-    fireEvent.click(btn);
-    expect(m.shell.pickFolder).not.toHaveBeenCalled();
-    cleanup();
-  }
+  const s = structuredClone(FIXTURES.aiRun!);
+  s.settings.prefs.workDir = "/Users/me/other-proj";
+  const m = mount(s);
+  const btn = (await screen.findByRole("button", { name: "cube-space 폴더" })) as HTMLButtonElement;
+  expect(btn.disabled).toBe(true);
+  expect(screen.queryByRole("button", { name: "other-proj 폴더" })).toBeNull();
+  fireEvent.click(btn);
+  expect(m.shell.pickFolder).not.toHaveBeenCalled();
+  cleanup();
+  // 묻는 동안은 입력칸 대신 카드가 작업의 폴더를 보인다
+  const a = structuredClone(FIXTURES.ask!);
+  a.settings.prefs.workDir = "/Users/me/other-proj";
+  mount(a);
+  expect(await screen.findByText(/cube-space 폴더 안에서만/)).toBeTruthy();
+  expect(screen.queryByText(/other-proj/)).toBeNull();
 });
 
 it("끝난 뒤에는 폴더 단추가 다음 작업이 쓸 설정의 폴더를 보이고, 고르면 바로 그 폴더를 보인다", async () => {
