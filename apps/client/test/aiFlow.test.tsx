@@ -76,7 +76,8 @@ it("aiDone: 스킬 줄(스킬 이름), 접힌 과정과 답, 생각하는 중 �
   mount(FIXTURES.aiDone!);
   const sk = (await screen.findByText("frontend-design")).closest(".fact")!;
   expect(sk.textContent).toBe("스킬 frontend-design 스스로 불러 읽음");
-  expect(screen.getByText(/^과정 \d+개$/).closest("details")!.open).toBe(false);
+  // 걸린 시간(" · N초")은 기록을 읽은 뒤에 붙는다: 읽기가 끝난 모습을 기다려야 순서에 따라 흔들리지 않는다
+  expect((await screen.findByText(/^과정 \d+개 · /)).closest("details")!.open).toBe(false);
   expect(screen.getByText("구현 과정을 끝냈어요.")).toBeTruthy();
   expect(screen.getByText("비밀번호 보기 단추는 입력칸 오른쪽 끝에 둬요.")).toBeTruthy();
   expect(screen.queryByText("생각하는 중")).toBeNull();
