@@ -106,9 +106,9 @@ create table feedback (id text primary key, install_id text not null references 
 
 // 표를 이 저장소 밖에서 만들기 때문에 번호 이전에 넣지 않는다. 한 번만 적히면 나중에 만든 표가 비게 된다
 export async function storeSkillWhen(db: PoolClient): Promise<void> {
-  if (!(await db.query("select to_regclass('skill_archive') as t")).rows[0]?.t) return;
-  const skills = selection.skills.filter((s) => typeof s.when === "string");
   try {
+    if (!(await db.query("select to_regclass('skill_archive') as t")).rows[0]?.t) return;
+    const skills = selection.skills.filter((s) => typeof s.when === "string");
     await db.query(
       `update skill_archive a set metadata = coalesce(a.metadata, '{}'::jsonb) || jsonb_build_object('when', w.line)
        from unnest($1::text[], $2::text[]) as w(id, line)
@@ -123,14 +123,14 @@ export async function storeSkillWhen(db: PoolClient): Promise<void> {
 
 // 공개 항목의 commit · sha256과 선정 id를 선정 파일에 맞춘다(DB의 다른 선정은 지운다). storeSkillWhen처럼 매번 돌고, 실패해도 서버 시작을 막지 않는다
 export async function storeSkillRelease(db: PoolClient): Promise<void> {
-  const {
-    rows: [t],
-  } = await db.query<{ archive: boolean; selection: boolean }>(
-    "select to_regclass('skill_archive') is not null as archive, to_regclass('skill_archive_selection') is not null as selection",
-  );
-  if (!t?.archive || !t.selection) return;
   const ids = selection.skills.map((s) => s.id);
   try {
+    const {
+      rows: [t],
+    } = await db.query<{ archive: boolean; selection: boolean }>(
+      "select to_regclass('skill_archive') is not null as archive, to_regclass('skill_archive_selection') is not null as selection",
+    );
+    if (!t?.archive || !t.selection) return;
     // 여러 문장이 함께 반영되거나 함께 빠지게 한 트랜잭션으로 묶는다
     await db.query("begin");
     await db.query(
