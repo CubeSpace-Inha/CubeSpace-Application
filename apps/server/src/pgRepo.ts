@@ -4,6 +4,8 @@ import appIconsV2 from "../../../packages/protocol/src/app-icons-v2.json";
 import appIconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
 import cubeLedsV1 from "@cubespace/protocol/cube-led-v1.json";
 import selection from "../../../docs/skill-archive-selection.json";
+import archiveReleases from "../library/archive-releases.json";
+import replacements from "../library/skill-replacements.json";
 import { pgGuides } from "./guideRepo";
 import type { Repo } from "./repo";
 
@@ -120,6 +122,42 @@ export async function storeSkillWhen(db: PoolClient): Promise<void> {
   }
 }
 
+// 공개 항목의 commit · sha256과 선정 id를 파일에 맞춘다. storeSkillWhen처럼 매번 돌고, 실패해도 서버 시작을 막지 않는다
+export async function storeSkillRelease(db: PoolClient): Promise<void> {
+  const {
+    rows: [t],
+  } = await db.query<{ archive: boolean; selection: boolean }>(
+    "select to_regclass('skill_archive') is not null as archive, to_regclass('skill_archive_selection') is not null as selection",
+  );
+  if (!t?.archive || !t.selection) return;
+  const ids = selection.skills.map((s) => s.id);
+  try {
+    // 여러 문장이 함께 반영되거나 함께 빠지게 한 트랜잭션으로 묶는다
+    await db.query("begin");
+    await db.query(
+      `update skill_archive a set metadata = coalesce(a.metadata, '{}'::jsonb) || jsonb_build_object('commit', r.commit, 'sha256', r.sha256)
+       from unnest($1::text[], $2::text[], $3::text[]) as r(id, commit, sha256)
+       where a.id = r.id and (a.metadata->>'commit' is distinct from r.commit or a.metadata->>'sha256' is distinct from r.sha256)`,
+      [archiveReleases.map((r) => r.id), archiveReleases.map((r) => r.commit), archiveReleases.map((r) => r.sha256)],
+    );
+    await db.query(
+      `insert into skill_archive_selection (skill_id)
+       select a.id from skill_archive a where a.id = any($1::text[])
+         and not exists (select 1 from skill_archive_selection s where s.skill_id = a.id)`,
+      [ids],
+    );
+    // 선정표에서 빠진 것은 대체된 원본뿐이다. 다른 id의 선정은 건드리지 않는다
+    await db.query(
+      "delete from skill_archive_selection where skill_id = any($1::text[]) and skill_id <> all($2::text[])",
+      [Object.keys(replacements), ids],
+    );
+    await db.query("commit");
+  } catch (e) {
+    await db.query("rollback").catch(() => undefined);
+    console.error(`[server] 스킬 공개 반영 실패: ${(e as Error).message}`);
+  }
+}
+
 export async function migrate(pool: Pool): Promise<void> {
   const db = await pool.connect();
   try {
@@ -141,6 +179,7 @@ export async function migrate(pool: Pool): Promise<void> {
       }
     }
     await storeSkillWhen(db);
+    await storeSkillRelease(db);
   } finally {
     await db.query("select pg_advisory_unlock(7351001)").catch(() => undefined);
     db.release();
