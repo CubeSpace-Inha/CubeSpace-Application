@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readLibraryFile } from "../helpers";
 import { itemHash, loadLibrary, type Published } from "../../src/library";
 import { packageSpec } from "../../scripts/skillRelease/package";
-import { verdictKey, type ModelReview, type ReviewEntry } from "../../scripts/skillRelease/review";
+import { decide, verdictKey, type ModelReview, type ReviewEntry } from "../../scripts/skillRelease/review";
 import {
   publish,
   runApprove,
@@ -244,6 +244,19 @@ describe("CLI", () => {
     const again = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
     expect(again.find((r) => r.id === "pub")!.model).not.toBeNull();
     expect(again.find((r) => r.id === "nolic")!.model).toBeNull();
+  });
+
+  it("review를 다시 돌려도 수동 차단은 풀리지 않는다", () => {
+    const s = setup();
+    runReview(s.paths, join(s.base, "tmp"), s.fetcher);
+    const rows = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
+    const pub = rows.find((r) => r.id === "pub")!;
+    pub.model = model({ packageSha256: pub.sha256 });
+    pub.manualBlock = "DB 원문 불일치";
+    writeFileSync(join(s.lib, "skill-review.json"), JSON.stringify(rows));
+    const again = runReview(s.paths, join(s.base, "tmp"), s.fetcher).find((r) => r.id === "pub")!;
+    expect(again.manualBlock).toBe("DB 원문 불일치");
+    expect(decide(again).status).toBe("공개 불가");
   });
 
   it("approve는 승인 필요 항목에만 적는다", () => {

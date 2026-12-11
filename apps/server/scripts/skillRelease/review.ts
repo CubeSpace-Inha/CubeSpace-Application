@@ -26,6 +26,7 @@ export type ReviewEntry = {
   replacedBy?: string;
   replaces?: string;
   blocked?: string;
+  manualBlock?: string;
   founderApproval?: FounderApproval;
 };
 export type Status = "공개" | "승인 필요" | "거부" | "검토 없음" | "라이선스 없음" | "공개 불가";
@@ -37,7 +38,7 @@ export const verdictKey = (e: ReviewEntry): string => {
 };
 
 export function decide(e: ReviewEntry): { status: Status } {
-  if (e.blocked) return { status: "공개 불가" };
+  if (e.blocked || e.manualBlock) return { status: "공개 불가" };
   if (e.license === null) return { status: "라이선스 없음" };
   const m = e.model;
   if (!m || m.packageSha256 !== e.sha256) return { status: "검토 없음" };
@@ -66,7 +67,7 @@ export function renderTable(entries: ReviewEntry[]): string {
     const m = e.model;
     const access = e.executables.length > 0 ? "write" : (m?.access ?? "-");
     const verdicts = m ? [m.credential, m.exfiltration, m.remoteExec, m.injection].join(" / ") : "-";
-    const note = e.blocked ?? [...new Set(e.hits.map((h) => h.rule))].join(", ");
+    const note = e.blocked ?? e.manualBlock ?? [...new Set(e.hits.map((h) => h.rule))].join(", ");
     const cols = [
       e.id,
       e.kind,

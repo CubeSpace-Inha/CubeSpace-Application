@@ -223,6 +223,12 @@ export function runReview(paths: Paths, tmp: string, fetcher: Fetcher): ReviewEn
   };
 
   const out: ReviewEntry[] = cands.map((c) => {
+    const entry = reviewOne(c);
+    // 사람이 적은 차단은 도구가 다시 셈하지 않으니 다시 검토해도 이어받는다
+    const manualBlock = old.get(c.id)?.manualBlock;
+    return manualBlock ? { ...entry, manualBlock } : entry;
+  });
+  function reviewOne(c: Cand): ReviewEntry {
     const base = { id: c.id, kind: c.kind, repo: c.repo, commit: c.commit, dir: c.dir };
     const replacedBy = replacements[c.id]?.id;
     const tags = { ...(replacedBy && { replacedBy }), ...(c.replaces && { replaces: c.replaces }) };
@@ -255,7 +261,7 @@ export function runReview(paths: Paths, tmp: string, fetcher: Fetcher): ReviewEn
       ...tags,
       ...(keep?.founderApproval && { founderApproval: keep.founderApproval }),
     };
-  });
+  }
   out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   writeReview(paths, out);
   return out;
