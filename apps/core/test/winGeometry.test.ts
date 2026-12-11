@@ -218,6 +218,25 @@ describe("배치 요청은 한 번에 하나(끄는 동안 요청이 쌓이지 �
     return { store, win, w, p, move: (x: number) => p.emit("cube", { id: A, xy: [x, 60] }) };
   }
 
+  const raises = (w: ReturnType<typeof slow>) =>
+    w.sent.filter((x) => x.type === "applyLayout").map((x) => (x.payload as { raise?: string[] }).raise);
+
+  it("배치에 새로 들어온 창만 옮긴 뒤 앞으로 올리도록 raise에 담는다(#39)", async () => {
+    const { w, move } = await twoCubes();
+    const flat = raises(w).flat();
+    expect(flat).toContain("w1");
+    expect(flat).toContain("w2");
+    const n = raises(w).length;
+    move(90); // 같은 창을 옮기기만 하면 올리지 않는다
+    await vi.advanceTimersByTimeAsync(0);
+    expect(raises(w).length).toBeGreaterThan(n);
+    expect(
+      raises(w)
+        .slice(n)
+        .every((r) => r === undefined),
+    ).toBe(true);
+  });
+
   it("배치 답을 받으면 다음 주기를 기다리지 않고 곧바로 창 자리를 읽는다(#44)", async () => {
     const { w, move } = await twoCubes();
     await vi.advanceTimersByTimeAsync(100); // 주기 중간: 다음 읽기까지 150 ms 남음

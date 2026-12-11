@@ -125,7 +125,7 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
         case "applyLayout":
             guard let items = Wire.items(r.payload) else { throw LayoutError("items가 없거나 틀림") }
             let t0 = Date()
-            let results = Layout.apply(items, work: work(), ax: ax)
+            let results = Layout.apply(items, work: work(), ax: ax, raise: Set(r.payload["raise"] as? [String] ?? []))
             for x in results where !x.ok { Log.write("배치 안 됨 \(x.hwnd): \(x.error ?? "")") }
             Log.write(Layout.applyLine(results, ms: ms(since: t0), monitor: r.payload["monitor"] as? Int ?? 0))
             out = Wire.ok(results, id: r.id, ts: ts)

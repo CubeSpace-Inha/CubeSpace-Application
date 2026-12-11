@@ -55,7 +55,8 @@ object? Handle(string type, JsonNode payload)
         case "listMonitors": return Windows.Monitors();
         case "cancelPlacement": return null; // Windows 배치는 지연 보정이 없다
         case "applyLayout":
-            return Layout.Apply((int)payload["monitor"]!, payload["items"].Deserialize<List<LayoutItem>>(json)!);
+            return Layout.Apply((int)payload["monitor"]!, payload["items"].Deserialize<List<LayoutItem>>(json)!,
+                payload["raise"]?.Deserialize<string[]>(json));
         case "command":
             Layout.Command((string)payload["hwnd"]!, (string)payload["cmd"]!, (int)payload["monitor"]!);
             return null;

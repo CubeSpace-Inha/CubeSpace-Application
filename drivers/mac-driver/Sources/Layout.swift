@@ -29,7 +29,7 @@ enum Layout {
         for id in hwnds.compactMap(UInt32.init) { followUps.cancel(id) }
     }
 
-    static func apply(_ items: [LayoutItem], work: CGRect, ax: AXProbe, fullLayout: Bool = true) -> [ItemResult] {
+    static func apply(_ items: [LayoutItem], work: CGRect, ax: AXProbe, fullLayout: Bool = true, raise: Set<String> = []) -> [ItemResult] {
         if fullLayout { followUps.beginLayout() }
         return items.map { item in
             func fail(_ e: String) -> ItemResult { ItemResult(hwnd: item.hwnd, ok: false, error: e) }
@@ -50,6 +50,7 @@ enum Layout {
             let r = Geometry.pixels(item.rect, in: work)
             let e = place(el, r)
             if e == .cannotComplete { Log.write("느림 \(id)") } else if e != .success { return fail("AX 오류 \(e.rawValue)") }
+            if raise.contains(item.hwnd) { bringToFront(el, pid: ax.pid(of: id)) }
             // 되살리는 움직임 · 드러내기(unhide는 비동기)가 끝난 뒤나 setter가 느렸던(.cannotComplete) 창은
             // 자리가 안 맞을 수 있어 0.3 · 0.7초 뒤 다시 본다. 답은 기다리지 않는다
             if needsFollowUp(restored: restored, setterResult: e) {
@@ -116,6 +117,12 @@ enum Layout {
         default:  // top · launch와 모르는 명령
             throw LayoutError("Mac에서는 하지 않음")
         }
+    }
+
+    // 새로 배정된 창을 맨 앞으로: 창을 올리고(AXRaise) 그 앱을 앞으로 가져온다
+    private static func bringToFront(_ el: AXUIElement, pid: pid_t?) {
+        _ = AXUIElementPerformAction(el, kAXRaiseAction as CFString)
+        if let pid, let app = NSRunningApplication(processIdentifier: pid) { app.activate(options: [.activateIgnoringOtherApps]) }
     }
 
     // 실증과 같은 차례: 자리 → 크기

@@ -99,6 +99,7 @@ export function createWinLink(
   // 답을 기다리는 동안 바뀐 배치는 마지막 것만 두었다가 답(성공 · 실패)이 오면 보낸다
   let busy: Conn | null = null; // 답을 기다리는 요청을 보낸 연결
   let queued = false;
+  const toRaise = new Set<WindowId>(); // 배치에 새로 들어온 창. 다음에 나가는 배치에서 옮긴 뒤 앞으로 올린다
   function applyLayout(s: Snapshot) {
     if (!conn || !ready || !s.monitor.count) return;
     if (busy === conn) {
@@ -111,9 +112,15 @@ export function createWinLink(
     const items: LayoutItem[] = s.layout
       .filter((p) => !isAiCell(p.window) && stillControls(s, p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
+    const raise = items.filter((i) => toRaise.has(i.hwnd)).map((i) => i.hwnd);
+    toRaise.clear();
     opts.diag?.layoutSent();
     const t0 = performance.now();
-    const req = c.request<ItemResult[]>("applyLayout", { monitor: s.monitor.no, items });
+    const req = c.request<ItemResult[]>("applyLayout", {
+      monitor: s.monitor.no,
+      items,
+      ...(raise.length ? { raise } : {}),
+    });
     req
       .then((results) => {
         opts.diag?.add("layout", performance.now() - t0);
@@ -154,7 +161,12 @@ export function createWinLink(
         .filter((hwnd) => !s.layout.some((p) => p.window === hwnd) || !stillControls(s, hwnd));
       if (released.length) void send("cancelPlacement", { hwnds: released });
     }
-    if (changed) applyLayout(s);
+    if (changed) {
+      // 큐브에 처음 배정되거나 다른 창으로 바뀌어 배치에 새로 들어온 창은 옮긴 뒤 앞으로 올린다(#39)
+      for (const p of s.layout)
+        if (!isAiCell(p.window) && !prev.layout.some((q) => q.window === p.window)) toRaise.add(p.window);
+      applyLayout(s);
+    }
     if (s.monitor.no !== prev.monitor.no && conn) {
       clearTimeout(timer);
       poll(conn, 0, ++gen);

@@ -36,7 +36,7 @@ export type ItemResult = { hwnd: string; ok: boolean; error?: string };
 export type CoreToWin =
   | Envelope<"listWindows", { monitor: number }> // → WinInfo[]. rect는 그 모니터(번호, listMonitors와 같음) 작업 영역 기준
   | Envelope<"listMonitors", Empty> // → MonitorInfo[]
-  | Envelope<"applyLayout", { monitor: number; items: LayoutItem[] }> // → ItemResult[]
+  | Envelope<"applyLayout", { monitor: number; items: LayoutItem[]; raise?: string[] }> // → ItemResult[]. raise = 이번 배치에 새로 들어와 옮긴 뒤 맨 앞으로 올릴 창(items 안의 창)
   | Envelope<"cancelPlacement", { hwnds: string[] }> // → null. 이 창들의 지연 보정만 취소한다
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
   | Envelope<"launch", { exe: string; args: string[] }>; // → null

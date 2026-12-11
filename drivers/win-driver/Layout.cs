@@ -46,7 +46,25 @@ internal static class Layout
     const uint MOVE = SWP_NOZORDER | SWP_NOACTIVATE;
 
     // 한 번에 옮긴다(DeferWindowPos). 하나라도 막히면 하나씩 옮겨서 어느 창이 안 되는지 알린다
-    public static List<ItemResult> Apply(int monitor, List<LayoutItem> items)
+    public static List<ItemResult> Apply(int monitor, List<LayoutItem> items, ICollection<string>? raise = null)
+    {
+        var results = Place(monitor, items);
+        if (raise is { Count: > 0 })
+            foreach (var r in results)
+                if (r.Ok && raise.Contains(r.Hwnd)) Raise(Windows.Parse(r.Hwnd));
+        return results;
+    }
+
+    // 새로 배정된 창을 맨 앞으로 올린다. 다른 프로그램이 앞에 있으면 SetForegroundWindow가 거절될 수 있어,
+    // 앞뒤 순서(HWND_TOP)는 따로 올려 둔다. 항상 위 창은 건드리지 않는다
+    static void Raise(IntPtr hwnd)
+    {
+        if ((GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST) == 0)
+            SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        SetForegroundWindow(hwnd);
+    }
+
+    static List<ItemResult> Place(int monitor, List<LayoutItem> items)
     {
         var work = Work(monitor);
         var targets = new List<(LayoutItem item, IntPtr hwnd, RECT r)>();
