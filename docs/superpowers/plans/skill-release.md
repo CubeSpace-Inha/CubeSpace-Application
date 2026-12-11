@@ -170,7 +170,12 @@
   ```sh
   sudo -u postgres psql -d cubespace -At -c "select json_build_object('archive', (select count(*) from skill_archive), 'selection', (select count(*) from skill_archive_selection), 'official', (select count(*) from skill_archive_official_representatives), 'selectionIds', (select md5(string_agg(skill_id, ',' order by skill_id)) from skill_archive_selection), 'sourceHashes', (select md5(string_agg(id || ':' || coalesce(metadata->>'sourceSha256',''), ',' order by id)) from skill_archive))"
   ```
+  같은 자리에서 `storeSkillRelease`가 쓸 수 있는지도 읽기 전용으로 확인한다. 선정표에 `skill_id` 말고 기본값 없는 NOT NULL 열(순위 · 용도 묶음 · 시각 등)이 있거나 서버 DB 역할에 권한이 없으면, 트랜잭션이 통째로 되돌려져 공개가 조용히 아무 일도 안 한다(로그 한 줄뿐). 결과의 NOT NULL 열 · 권한을 확인한 뒤 PG 시험의 `skill_archive_selection`을 운영 열 구성으로 맞춘다. 첫 배포 뒤에는 서버 로그에서 '스킬 공개 반영 실패'를 찾는다.
+  ```sh
+  sudo -u postgres psql -d cubespace -At -c "select column_name, is_nullable, column_default from information_schema.columns where table_name = 'skill_archive_selection' order by ordinal_position" -c "select has_table_privilege('<서버 DB 역할>', 'skill_archive_selection', 'INSERT,DELETE'), has_table_privilege('<서버 DB 역할>', 'skill_archive', 'UPDATE')"
+  ```
   컨트롤러가 같은 식을 Mac 내보내기 파일로 계산해 비교한다. 다르면 공개를 멈추고 창업자와 어느 DB를 기준으로 할지 정한다(EC2에 표가 없으면 `storeSkillRelease`는 건너뛰고 서버는 번들만 공개하므로, 그 경우 표를 EC2에 옮기는 작업이 먼저 필요하다).
+- [ ] **PG 시험 실행(사람 작업, 병합 · 배포 전):** 이 환경에서는 `pgRepo.test.ts`가 1 통과 · 18 건너뜀이라 `storeSkillRelease` SQL(unnest 갱신 · `<> all` 삭제 · 롤백 · 여러 파일 `loadSelectedLibrary`)이 실행된 적 없다. 창업자가 `bash <scratchpad>/scripts/pgtest.sh`를 실행하고, 건너뜀 0 결과를 PR에 적는다.
 - [ ] `pnpm --filter @cubespace/server skills:publish` 실행. 확인: 보고의 "공개" 개수 = `archive-releases.json`에 늘어난 항목 수.
 - [ ] `apps/server/test/skillWhen.test.ts`를 고친다: 겹침 11개 · 선정표 205개 고정값을 "공개 전 기준"에서 바꿔, 선정표 크기 = 205 − 대체 후보가 없어 비운 자리 수(보고값), 선정표와 공개 목록이 겹치는 모든 id의 `when`이 같음, 공개 목록의 모든 새 id가 선정표에 있음을 검사한다. 확인: `pnpm --filter @cubespace/server exec vitest run test/skillWhen.test.ts`
 - [ ] 커밋 두 개: `feat: 공개 스킬을 DB 선정표와 맞추는 migrate 추가`, `feat: 검토를 통과한 대표 스킬 공개`
