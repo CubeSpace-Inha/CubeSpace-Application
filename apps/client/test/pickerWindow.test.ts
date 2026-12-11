@@ -30,8 +30,8 @@ vi.mock("electron", () => ({
   },
   screen: {
     getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 1440, height: 900 } }),
-    // 조작 모니터(OK 견본 work = 1920 × 1040)
-    getDisplayMatching: () => ({ workArea: { x: 0, y: 0, width: 1920, height: 1040 } }),
+    // 조작 모니터: 받은 자리(OK 견본 work = 1920 × 1040)가 그대로 그 화면의 작업 영역이다
+    getDisplayMatching: (r: unknown) => ({ workArea: r }),
     screenToDipRect: (_: unknown, r: unknown) => r,
   },
 }));
@@ -121,36 +121,43 @@ const items = [
   { id: "w4", title: "c", sub: "" },
   { id: "none", title: "묶지 않음", sub: "" },
 ];
-const at = (index: number) => ({
+const at = (index: number, work = OK.monitor.work) => ({
   ...OK,
+  monitor: { ...OK.monitor, work },
   picker: { slot: 0 as const, kind: "window" as const, items, index, level: 1 as const, until: Date.now() + 1000 },
 });
 
-test("목록은 지금 가리키는 창의 한가운데에 뜬다", () => {
-  const p = createPickerWindow(vi.fn());
-  p.update(at(0)); // 가운데 (1440, 260)
-  expect(made[0]!.bounds.at(-1)).toEqual({ x: 970, y: 140, width: 940, height: 240 });
-});
-
-test("창이 화면 가장자리에 있으면 목록이 화면 밖으로 나가지 않게 안쪽에 둔다", () => {
-  const p = createPickerWindow(vi.fn());
-  p.update(at(1)); // 가운데 (192, 104)
-  expect(made[0]!.bounds.at(-1)).toEqual({ x: 0, y: 0, width: 940, height: 240 });
-});
-
-test("자리 없는 줄(최소화 창 · 묶지 않음)로 넘어가면 바로 앞 자리에 그대로 둔다", () => {
+test("목록은 고른 모니터 작업 영역의 가운데에 뜬다(#77)", () => {
   const p = createPickerWindow(vi.fn());
   p.update(at(0));
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 490, y: 400, width: 940, height: 240 }); // 1920 × 1040 가운데
+});
+
+test("돌려서 가리키는 창이 바뀌어도(자리 있는 창 · 가장자리 창 · 자리 없는 줄) 목록은 움직이지 않는다(#77)", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(0));
+  const first = made[0]!.bounds.at(-1);
   const n = made[0]!.bounds.length;
-  p.update(at(2));
-  p.update(at(3));
-  expect(made[0]!.bounds.length).toBe(n);
+  for (const i of [1, 2, 3, 0]) p.update(at(i));
+  expect(made[0]!.bounds.length).toBe(n); // 다시 옮기지 않았다
+  expect(made[0]!.bounds.at(-1)).toEqual(first);
 });
 
-test("자리 없는 줄에서 목록이 열리거나 알림만 뜨면 주 화면 가운데에 둔다", () => {
+test("알림만 떠도 같은 가운데에 뜬다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update({ ...OK, picker: null, notice: { slot: 0 as const, kind: "full4" as const, until: Date.now() + 1000 } });
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 490, y: 400, width: 940, height: 240 });
+});
+
+test("모니터를 바꾸면 그 모니터의 가운데로 옮긴다", () => {
   const p = createPickerWindow(vi.fn());
   p.update(at(0));
-  p.update({ ...OK, picker: null });
-  p.update(at(3));
-  expect(made[0]!.bounds.at(-1)).toEqual({ x: 250, y: 330, width: 940, height: 240 });
+  p.update(at(0, [1920, 0, 1280, 720])); // 두 번째 모니터 1280 × 720
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 2090, y: 240, width: 940, height: 240 });
+});
+
+test("작업 영역이 목록보다 작으면 영역에 맞춘다", () => {
+  const p = createPickerWindow(vi.fn());
+  p.update(at(0, [0, 0, 800, 200]));
+  expect(made[0]!.bounds.at(-1)).toEqual({ x: 0, y: 0, width: 800, height: 200 });
 });
