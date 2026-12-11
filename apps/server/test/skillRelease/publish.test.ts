@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LibSkill } from "@cubespace/protocol";
@@ -284,6 +284,31 @@ describe("CLI", () => {
     const before = files.map((f) => readFileSync(f, "utf8"));
     expect(() => runPublish(s.paths, join(s.base, "tmp"), s.fetcher)).toThrow(/pub/);
     expect(files.map((f) => readFileSync(f, "utf8"))).toEqual(before);
+  });
+
+  it("publish는 검토 때의 내려받기 캐시를 읽지 않고 새 폴더로 받는다", () => {
+    const s = setup();
+    runReview(s.paths, join(s.base, "tmp"), s.fetcher);
+    const rows = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
+    for (const r of rows) r.model = model({ packageSha256: r.sha256 });
+    writeFileSync(join(s.lib, "skill-review.json"), JSON.stringify(rows));
+    // 검토 캐시 폴더에 바뀐 원문과 .done이 남아 있는 상황
+    const cache = join(s.base, "cache");
+    mkdirSync(join(cache, "skills/pub"), { recursive: true });
+    mkdirSync(join(cache, "skills/nolic"), { recursive: true });
+    writeFileSync(join(cache, "LICENSE"), "Permission is hereby granted, free of charge, to any person");
+    writeFileSync(join(cache, "skills/pub/SKILL.md"), "# 바뀐 pub\n");
+    writeFileSync(join(cache, "skills/nolic/SKILL.md"), "# nolic\n");
+    writeFileSync(join(cache, "x.done"), "");
+    const dirs: string[] = [];
+    const cached: Fetcher = (_repo, _commit, tmp) => {
+      dirs.push(tmp);
+      return { root: existsSync(join(tmp, "x.done")) ? cache : s.repoRoot, links: [] };
+    };
+    const first = runPublish(s.paths, cache, cached);
+    expect(first["공개"]).toBe(2);
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const d of dirs) expect(d).not.toBe(cache);
   });
 
   it("publish가 성공하면 세 파일을 쓰고 다시 돌려도 같다", () => {

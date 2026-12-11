@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -294,9 +294,12 @@ export function runPublish(paths: Paths, tmp: string, fetcher: Fetcher): Report 
   // 파일을 쓰기 전에 새로 공개할 항목을 고정 커밋 원본에서 다시 계산해 기록과 맞춰 본다
   const had = new Set(releases.map((s) => s.id));
   const bad: string[] = [];
+  // 검토 때의 내려받기 캐시는 바뀌었을 수 있어 읽지 않고, 항상 빈 새 폴더로 받는다
+  mkdirSync(tmp, { recursive: true });
+  const fresh = mkdtempSync(join(tmp, "publish-"));
   for (const item of next.releases.filter((s) => !had.has(s.id))) {
     try {
-      const got = fetcher(item.repo, item.commit, tmp);
+      const got = fetcher(item.repo, item.commit, fresh);
       const spec = linkIn(got.links, item.dir) ? { error: "링크" } : packageSpec(got.root, item.dir);
       // 승인표는 사람이 고치는 파일이라 해시뿐 아니라 license · 실행 파일도 원본에서 다시 확인한다
       if (
