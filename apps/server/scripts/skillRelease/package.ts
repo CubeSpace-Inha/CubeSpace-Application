@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { safePath } from "@cubespace/protocol";
 
@@ -37,7 +37,11 @@ export function extractSafely(tgz: string, into: string, opts: { skipLinks?: boo
   const list = join(dirname(into), `${basename(into)}.list`);
   // -T 항목은 glob 패턴으로 읽히므로 [ ] * ? \ 는 이스케이프한다
   writeFileSync(list, regular.map((n) => n.replace(/[\\*?[\]]/g, "\\$&")).join("\n") + "\n");
-  execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into, "-T", list]);
+  try {
+    execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into, "-T", list]);
+  } finally {
+    rmSync(list, { force: true });
+  }
   return links;
 }
 

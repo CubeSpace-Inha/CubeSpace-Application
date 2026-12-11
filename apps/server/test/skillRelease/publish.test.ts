@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { LibSkill } from "@cubespace/protocol";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { readLibraryFile } from "../helpers";
 import { itemHash, loadLibrary, type Published } from "../../src/library";
 import { packageSpec } from "../../scripts/skillRelease/package";
@@ -17,6 +17,9 @@ import {
   type Replacements,
   type Selection,
 } from "../../scripts/skillRelease/cli";
+
+const made: string[] = [];
+afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 const C1 = "a".repeat(40);
 const C2 = "b".repeat(40);
@@ -219,6 +222,7 @@ describe("publish", () => {
 // 견본 저장소 폴더를 만들어 주는 가짜 내려받기
 function setup() {
   const base = mkdtempSync(join(tmpdir(), "skill-release-"));
+  made.push(base);
   const repoRoot = join(base, "repo");
   mkdirSync(join(repoRoot, "skills/pub"), { recursive: true });
   mkdirSync(join(repoRoot, "skills/nolic"), { recursive: true });

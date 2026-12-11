@@ -1,13 +1,19 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { skillHash } from "../../../core/src/skills";
 import { detectLicense, extractSafely, packageHash, packageSpec } from "../../scripts/skillRelease/package";
 
 const FIX = join(__dirname, "fixtures/repo");
-const tmp = () => mkdtempSync(join(tmpdir(), "skillrel-"));
+const made: string[] = [];
+afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
+const tmp = () => {
+  const d = mkdtempSync(join(tmpdir(), "skillrel-"));
+  made.push(d);
+  return d;
+};
 
 function tgz(build: (d: string) => void): string {
   const d = tmp();
