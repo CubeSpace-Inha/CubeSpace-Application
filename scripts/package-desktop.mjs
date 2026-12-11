@@ -117,11 +117,13 @@ try {
       forceCodeSigning: release,
       afterPack: async ({ appOutDir }) => {
         if (mac && !release) {
+          // 임시 서명(-)은 빌드마다 신원이 바뀌어 macOS가 손쉬운 사용 권한을 이어 주지 않는다.
+          // 키체인의 개발 인증서를 지정하면 다시 빌드해도 같은 앱으로 인식된다.
           run("codesign", [
             "--force",
             "--deep",
             "--sign",
-            "-",
+            process.env.CUBESPACE_MAC_SIGN_IDENTITY || "-",
             "--preserve-metadata=entitlements",
             join(appOutDir, "CubeSpace.app"),
           ]);

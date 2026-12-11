@@ -80,6 +80,8 @@ Windows와 macOS 모두 작업 화면 중앙 상단에 작은 상태 위젯이 �
 
 USB 패드를 연결하고, 새 큐브는 한 번씩 패드 한가운데에 놓는다. 등록되면 큐브 윗면이 깜빡인다. 등록 정보는 패드를 다시 꽂거나 PC에 다시 로그인해도 유지된다. 설정의 **PC를 켤 때 함께 시작**을 끄면 다음 로그인부터 직접 앱을 열어야 한다. 위젯 메뉴의 **종료**는 현재 연결을 끝낸다.
 
+Mac 로컬 시험본은 기본으로 임시 서명이라 다시 빌드할 때마다 macOS가 손쉬운 사용 권한을 다시 묻는다. 키체인의 Apple Development 인증서 이름을 `CUBESPACE_MAC_SIGN_IDENTITY`에 넣으면(`security find-identity -v -p codesigning`으로 확인) 한 번 허용한 권한이 유지된다.
+
 공개용 빌드는 `CUBESPACE_CLOUD_URL`에 인증 정보 없는 공개 HTTPS API 기본 주소를 설정한다. 이 주소만 설치 파일에 들어가며 사용자는 환경 변수 없이 실행한다. macOS 배포 환경에 Developer ID Application 인증서와 Apple 공증 자격을, Windows 배포 환경에 Authenticode 서명 자격을 준비한다. 빌드는 Mac 앱의 공증 티켓과 Windows 설치 파일의 서명을 검사한다. [electron-builder 서명 설정](https://www.electron.build/v26/docs/features/code-signing/)
 
 두 OS에서 설치와 첫 실행을 확인한 뒤 검증한 두 파일을 HTTPS 다운로드 위치에 올리고 랜딩페이지 링크를 연다. 이 저장소의 패키징 명령은 로컬 파일을 생성한다.
