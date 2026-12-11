@@ -28,6 +28,9 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: pnpm package:desktop local
+        env:
+          # 설치 시험은 서버 없이 돈다. 운영 주소는 공개 저장소에 두지 않는다
+          CUBESPACE_CLOUD_URL: https://127.0.0.1:57464
       - name: Verify automatic startup after installation
         shell: pwsh
         run: |

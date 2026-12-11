@@ -69,16 +69,18 @@ macOS는 `drivers/mac-driver/bin/MacDriver --probe`로 앱 없이 창 인식을 
 
 Apple Silicon Mac은 Xcode, Windows x64는 .NET 8 SDK를 준비한 뒤 저장소 루트에서 `pnpm install --frozen-lockfile`을 실행한다. 설치 파일을 받는 PC에는 이 개발 도구가 필요 없다.
 
-| 명령                           | 결과                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------ |
-| `pnpm package:desktop local`   | `dist/desktop/local/`에 로컬 시험본 생성. 기본 API는 `https://127.0.0.1:57464` |
-| `pnpm package:desktop release` | `dist/desktop/release/`에 서명 검증을 마친 공개용 설치 파일 생성               |
+| 명령                           | 결과                                                             |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `pnpm package:desktop local`   | `dist/desktop/local/`에 로컬 시험본 생성                         |
+| `pnpm package:desktop release` | `dist/desktop/release/`에 서명 검증을 마친 공개용 설치 파일 생성 |
 
 Windows에서는 `CubeSpace-windows-x64.exe`, Apple Silicon Mac에서는 `CubeSpace-mac-arm64.pkg`를 실행한다. 설치를 마치면 앱 창을 열지 않아도 패드 연결을 기다린다. Mac에서는 최초 창 제어 때 **개인정보 보호 및 보안 → 손쉬운 사용**을 허용하고, 시스템이 백그라운드 항목 승인을 요청하면 CubeSpace를 허용한다.
 
 Windows와 macOS 모두 작업 화면 중앙 상단에 작은 상태 위젯이 뜬다. 긴 표시등은 패드, 원 여섯 개는 큐브 슬롯이며 연결되면 초록색이다. 마우스를 가까이 가져가면 홈과 같은 장치 모델과 큐브별 배터리가 펼쳐지고 멀어지면 접힌다. 상세 창은 앱을 직접 실행하거나 위젯을 오른쪽 클릭한 메뉴의 **열기**로 연다. 메뉴 막대 · 트레이 아이콘은 없고, 이 위젯 메뉴가 열기 · 종료 · AI 창 다시 열기 · 확장 안내를 맡는다. 큐브로 창을 새로 배치하면 상세 창은 최소화되고, 상세 창이 보이는 동안은 위젯이 숨는다. Windows에서는 위젯 머리줄을 끌어 옮길 수 있다.
 
 USB 패드를 연결하고, 새 큐브는 한 번씩 패드 한가운데에 놓는다. 등록되면 큐브 윗면이 깜빡인다. 등록 정보는 패드를 다시 꽂거나 PC에 다시 로그인해도 유지된다. 설정의 **PC를 켤 때 함께 시작**을 끄면 다음 로그인부터 직접 앱을 열어야 한다. 위젯 메뉴의 **종료**는 현재 연결을 끝낸다.
+
+두 명령 모두 설치본이 접속할 서버 주소가 필요하다. `CUBESPACE_CLOUD_URL` 환경 변수, 없으면 `scripts/desktop/cloud-url.local` 파일(git 제외, 주소 한 줄)을 읽고, 둘 다 없으면 빌드를 멈춘다. 운영 주소를 이 파일에 한 번 적어 두면 설치한 앱이 클라우드 서버에 연결된다.
 
 Mac 로컬 시험본은 기본으로 임시 서명이라 다시 빌드할 때마다 macOS가 손쉬운 사용 권한을 다시 묻는다. 키체인의 Apple Development 인증서 이름을 `CUBESPACE_MAC_SIGN_IDENTITY`에 넣으면(`security find-identity -v -p codesigning`으로 확인) 한 번 허용한 권한이 유지된다.
 
