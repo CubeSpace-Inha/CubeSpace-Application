@@ -1,4 +1,4 @@
-import type { DraftPlan, UsageDraft, WorkSize } from "./api";
+import type { DraftPlan, ReviewItem, UsageDraft, WorkSize } from "./api";
 import type { AiRun } from "./snapshot";
 
 export const PURPOSE_MAX = 500; // 용도 글. core가 잘라 보내고 서버는 넘으면 400
@@ -15,6 +15,8 @@ export type FeedbackReq = {
   frameVersion: number;
   items: FeedbackLine[];
 };
+// 초안이 단계마다 고를 수 있는 모델과 그 모델이 지원하는 생각 세기
+export type DraftModel = { model: string; efforts: string[] };
 export type DraftReq = {
   customStages?: true;
   purpose: string;
@@ -22,6 +24,7 @@ export type DraftReq = {
   log: boolean;
   consent: boolean;
   defaultGuide?: string;
+  models?: DraftModel[];
 };
 export type DraftRes = { planId: string; promptVersion: string; libraryVersion: string; draft: UsageDraft };
 export type InstallRes = { key: string };
@@ -68,5 +71,5 @@ export type ReviseReq = ReviewReq & {
   autoSkills: boolean;
   readOnly: boolean;
 };
-export type ReviewRes = { promptVersion: string; errors: string[]; suggestions: string[] };
+export type ReviewRes = { promptVersion: string; errors: ReviewItem[]; suggestions: ReviewItem[] };
 export type ReviseRes = { promptVersion: string; revision: unknown };

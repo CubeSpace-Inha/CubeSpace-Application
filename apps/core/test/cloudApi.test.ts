@@ -176,6 +176,100 @@ describe("초안과 클라우드", () => {
     });
   });
 
+  describe("단계별 모델과 생각 세기", () => {
+    const catalog = [
+      { model: "gpt-fast", name: "Fast", isDefault: true, defaultEffort: "low", efforts: ["low", "medium"] },
+      { model: "gpt-deep", name: "Deep", isDefault: false, defaultEffort: "high", efforts: ["high", "xhigh"] },
+    ];
+    const staged = (...picks: [string | undefined, string | undefined][]) => {
+      const d = serverDraft(skillId);
+      d.stages = picks.map(([model, effort], i) => ({
+        key: `s${i}`,
+        title: `단계 ${i}`,
+        access: "read",
+        tasks: ["할 일"],
+        skills: [],
+        ...(model && { model }),
+        ...(effort && { effort }),
+      }));
+      return d;
+    };
+    const makeWith = async (d: UsageDraft, list: () => Promise<typeof catalog>) => {
+      const f = fakeCloud({ res: () => Promise.resolve(res(d)) });
+      const r = await rig({}, { cloud: f.cloud, library: () => lib, listAiModels: list });
+      return { ...r, calls: f.calls };
+    };
+
+    it("목록에 없는 모델과 지원하지 않는 세기는 지운다", async () => {
+      const d = staged(["gpt-fast", "medium"], ["gpt-deep", "low"], ["gpt-gone", "high"], [undefined, "high"]);
+      const r = await makeWith(d, () => Promise.resolve(catalog));
+      const out = await r.api.draftUsage("서버 초안", "big");
+      expect(r.calls.draft[0]!.req.models).toEqual([
+        { model: "gpt-fast", efforts: ["low", "medium"] },
+        { model: "gpt-deep", efforts: ["high", "xhigh"] },
+      ]);
+      expect(out.stages.map((s) => [s.model, s.effort])).toEqual([
+        ["gpt-fast", "medium"],
+        ["gpt-deep", undefined],
+        [undefined, undefined],
+        [undefined, undefined],
+      ]);
+    });
+
+    it("서버 한도를 넘는 목록은 버리고 자른 뒤 보낸다", async () => {
+      const many = Array.from({ length: 35 }, (_, i) => ({
+        model: `m${i}`,
+        name: `M${i}`,
+        isDefault: i === 0,
+        defaultEffort: "low",
+        efforts: ["low"],
+      }));
+      const odd = [
+        { model: "has space", name: "a", isDefault: false, defaultEffort: "low", efforts: ["low"] },
+        { model: "x".repeat(81), name: "b", isDefault: false, defaultEffort: "low", efforts: ["low"] },
+        {
+          model: "wide",
+          name: "c",
+          isDefault: false,
+          defaultEffort: "low",
+          efforts: ["minimal", "low", "low", "high", "ultra", "bad word"],
+        },
+      ];
+      const r = await makeWith(staged([undefined, undefined]), () => Promise.resolve([...odd, ...many]));
+      await r.api.draftUsage("서버 초안", "big");
+      const sent = r.calls.draft[0]!.req.models!;
+      expect(sent).toHaveLength(30);
+      expect(sent[0]).toEqual({ model: "wide", efforts: ["low", "high"] });
+      expect(sent.some((m) => /\s/.test(m.model) || m.model.length > 80)).toBe(false);
+    });
+
+    it("목록이 비었거나 조회가 실패하면 models를 빼고 단계 값도 남기지 않는다", async () => {
+      for (const list of [() => Promise.resolve([]), () => Promise.reject(new Error("x"))]) {
+        const r = await makeWith(staged(["gpt-fast", "low"]), list);
+        const out = await r.api.draftUsage("서버 초안", "big");
+        expect(r.calls.draft[0]!.req).not.toHaveProperty("models");
+        expect(out.stages[0]).not.toHaveProperty("model");
+        expect(out.stages[0]).not.toHaveProperty("effort");
+      }
+    });
+
+    it("작업 설정에 모델이나 세기가 있으면 목록을 부르지 않고 models도 보내지 않는다", async () => {
+      const list = vi.fn(() => Promise.resolve(catalog));
+      const r = await makeWith(staged([undefined, undefined]), list);
+      const out = await r.api.draftUsage("서버 초안", "big", { model: "gpt-deep" });
+      expect(list).not.toHaveBeenCalled();
+      expect(r.calls.draft[0]!.req).not.toHaveProperty("models");
+      expect(out.runSettings?.model).toBe("gpt-deep");
+    });
+
+    it("옛 서버가 단계에 값을 주지 않아도 초안이 된다", async () => {
+      const r = await makeWith(staged([undefined, undefined]), () => Promise.resolve(catalog));
+      const out = await r.api.draftUsage("서버 초안", "big");
+      expect(out.from).toBe("server");
+      expect(out.stages[0]).not.toHaveProperty("model");
+    });
+  });
+
   it("판이 같으면 라이브러리를 받지 않는다", async () => {
     const { cloud, calls } = fakeCloud({ res: () => Promise.resolve(res(serverDraft(skillId))) });
     await (await make(cloud)).api.draftUsage("서버 초안", "big");

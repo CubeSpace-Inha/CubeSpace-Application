@@ -9,6 +9,13 @@ export type PresetSettings = {
   autoSkills?: boolean;
 };
 
+// 단계마다 고른 모델 · 생각 세기. 없으면 프리셋 · 큐브 값을 따른다
+export type StageRunSettings = Pick<PresetSettings, "model" | "effort">;
+export const stageRunSettings = (x: StageRunSettings): StageRunSettings => ({
+  ...(x.model !== undefined && { model: x.model }),
+  ...(x.effort !== undefined && { effort: x.effort }),
+});
+
 export type AiRunOptions = Pick<PresetSettings, "model" | "effort"> & { progression?: "auto" | "review" };
 
 export type AiModel = {

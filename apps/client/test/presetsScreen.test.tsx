@@ -2,7 +2,7 @@ import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 import { App } from "../src/renderer/App";
 import { createFakeApi } from "../src/renderer/dev/fakeApi";
 import { FIXTURES } from "../src/renderer/dev/fixtures";
@@ -46,7 +46,6 @@ it("?open=으로 온 프리셋이 열려 있다", async () => {
   renderPresets("good", "/presets?open=u4");
   const sh = await sheet();
   expect(within(sh).getByText("발표 자료")).toBeTruthy();
-  expect(within(sh).getByText("큐브 전환 목록에 추가")).toBeTruthy();
   expect(
     within(await lib())
       .getByRole("button", { name: /^발표 자료 프리셋/ })
@@ -61,9 +60,7 @@ it("목록의 줄을 누르면 그 프리셋이 열린다", async () => {
   fireEvent.click(within(await lib()).getByRole("button", { name: /^웹 앱 개발 프리셋/ }));
   const sh = await sheet();
   expect(within(sh).getByText("웹 앱 개발")).toBeTruthy();
-  expect(within(sh).getByText("보관함으로 이동")).toBeTruthy();
-  expect(within(sh).getByText("개발 틀")).toBeTruthy();
-  expect(within(sh).getByText("2판", { exact: false })).toBeTruthy();
+  expect(within(sh).getByText("개발 틀 · 2판")).toBeTruthy();
 });
 
 it("담으면 사용할 묶음으로 올라가고 알린다", async () => {
@@ -72,7 +69,6 @@ it("담으면 사용할 묶음으로 올라가고 알린다", async () => {
   fireEvent.click(screen.getByRole("button", { name: "큐브 C" }));
   expect(await screen.findByRole("heading", { name: "큐브 전환 목록 5" })).toBeTruthy();
   expect(screen.queryByRole("heading", { name: /보관함/ })).toBeNull();
-  expect(screen.getByText("보관함으로 이동")).toBeTruthy();
   expect(status()).toBe("큐브 C에 ‘발표 자료’ 프리셋을 담았어요. 범위는 기획만");
   expect(screen.getByRole("button", { name: "큐브 C" }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("button", { name: "큐브 C" }).textContent).toContain("기획만");
@@ -90,15 +86,11 @@ it("범위를 고르지 않으면 전체 과정으로 담는다", async () => {
   expect(status()).toBe("큐브 C에 ‘발표 자료’ 프리셋을 담았어요. 범위는 전체 과정");
 });
 
-it("마지막 배정을 해제해도 공유 목록에 남고 보관함 이동과 추가는 별도로 동작한다", async () => {
+it("마지막 배정을 해제해도 공유 목록에 남는다", async () => {
   renderPresets("good", "/presets?open=u5");
   fireEvent.click(await screen.findByRole("button", { name: "큐브 E" }));
   expect(await screen.findByRole("heading", { name: "큐브 전환 목록 4" })).toBeTruthy();
   expect(status()).toBe("큐브 E에서 ‘API 서버’ 프리셋을 뺐어요");
-  fireEvent.click(screen.getByRole("button", { name: "보관함으로 이동" }));
-  expect(await screen.findByRole("heading", { name: "보관함 2" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "큐브 전환 목록에 추가" }));
-  expect(await screen.findByRole("heading", { name: "큐브 전환 목록 4" })).toBeTruthy();
 });
 
 it("같은 프리셋의 다른 범위는 교체하고 같은 범위를 다시 누르면 뺀다", async () => {
@@ -186,7 +178,7 @@ it("과정을 누르면 그 과정의 할 일과 스킬이 보인다", async () 
   // 처음에는 기획: 읽기만 한다
   const sh = await sheet();
   expect(within(sh).getByText("읽기만 해요")).toBeTruthy();
-  expect(within(sh).getByText("GPT가 맡아요")).toBeTruthy();
+  expect(within(sh).getByRole("button", { name: /^미리보기 모델/ })).toBeTruthy();
   expect(within(sh).getByText("스킬 없음")).toBeTruthy();
   fireEvent.click(within(p).getByRole("button", { name: /구현/ }));
   expect(within(sh).getByText("파일을 고쳐요")).toBeTruthy();
@@ -261,7 +253,7 @@ it("저장한 작은 작업 프리셋의 칸에는 과정이 하나이고 범위
   s.usages.push(u);
   renderPresets(s, "/presets?open=u9");
   const sh = await sheet();
-  expect(within(sh).getByText("간단")).toBeTruthy();
+  expect(within(sh).getByText(/^간단 · \d+판$/)).toBeTruthy();
   expect(within(sh).queryByRole("group", { name: "담을 범위" })).toBeNull();
   expect(within(await pipe()).getAllByRole("button")).toHaveLength(1);
 });
@@ -291,22 +283,37 @@ it("스킬 아카이브에서 용도 · 설치 상태 · 검색을 바꾸면 목
   expect(results.scrollTop).toBe(0);
 });
 
-it("시트는 용도 → 일하는 태도 → 과정 → 큐브에 담기 순서이고 이름 줄 단추로 담기에 바로 간다", async () => {
+it("시트는 용도 → 작업 설정 → 일하는 태도 → 과정 → 큐브에 담기 순서이고 이름 줄에는 바로가기가 없다", async () => {
   renderPresets("good", "/presets?open=u4");
   const sh = await sheet();
   const heads = [...sh.querySelectorAll("h4")].map((h) => h.textContent);
   const at = (t: string) => heads.indexOf(t);
   expect(at("용도")).toBeGreaterThanOrEqual(0);
-  expect(at("용도")).toBeLessThan(at("일하는 태도"));
+  expect(at("용도")).toBeLessThan(at("작업 설정"));
+  expect(at("작업 설정")).toBeLessThan(at("일하는 태도"));
   expect(at("일하는 태도")).toBeLessThan(at("과정"));
   expect(at("과정")).toBeLessThan(at("큐브에 담기"));
-  const go = vi.fn();
-  const was = Element.prototype.scrollIntoView;
-  Element.prototype.scrollIntoView = go;
-  try {
-    fireEvent.click(within(sh).getByRole("button", { name: "큐브에 담기로 가기" }));
-    expect(go.mock.contexts[0]).toBe(within(sh).getByRole("group", { name: "큐브에 담기" }));
-  } finally {
-    Element.prototype.scrollIntoView = was;
-  }
+  expect(within(sh).queryByRole("button", { name: "큐브에 담기로 가기" })).toBeNull();
+});
+
+it("이름 줄 아래는 틀과 판만 보인다", async () => {
+  renderPresets("good", "/presets?open=u4");
+  const sh = await sheet();
+  const small = sh.querySelector(".sh small")!;
+  expect(small.textContent).toBe("강의자료 틀 · 1판");
+  expect(small.querySelector("button")).toBeNull();
+  expect(within(sh).queryByRole("button", { name: "보관함으로 이동" })).toBeNull();
+  expect(within(sh).queryByRole("button", { name: "큐브 전환 목록에 추가" })).toBeNull();
+});
+
+it("작업 설정 기본값은 자동으로 보인다", async () => {
+  renderPresets("good", "/presets?open=u4");
+  const sh = await sheet();
+  const dl = within(sh).getByRole("heading", { name: "작업 설정" }).closest(".presetWork")!.querySelector("dl")!;
+  const val = (term: string) => within(dl).getByText(term).nextElementSibling!.textContent;
+  expect(val("모델")).toBe("자동 단계마다 골라요");
+  expect(val("생각 세기")).toBe("자동 단계마다 골라요");
+  expect(val("작업 폴더")).toBe("자동");
+  expect(val("그 밖")).toBe("자동 제한 시간 · 웹 검색 · 스킬 연결");
+  expect(within(sh).queryByRole("button", { name: "바꾸기" })).toBeNull(); // 저장한 프리셋은 고치기 전에는 못 바꾼다
 });

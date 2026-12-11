@@ -1,4 +1,4 @@
-import type { LibFrame, LibSkill, WorkSize } from "@cubespace/protocol";
+import type { DraftModel, LibFrame, LibSkill, WorkSize } from "@cubespace/protocol";
 
 export type DraftAsk = { system: string; user: string; schema: Record<string, unknown> };
 export type Llm = {
@@ -15,5 +15,5 @@ export class LlmError extends Error {
 
 export type DraftPrompt = {
   version: string;
-  ask(purpose: string, size: WorkSize, frames: LibFrame[], skills: LibSkill[]): DraftAsk;
+  ask(purpose: string, size: WorkSize, frames: LibFrame[], skills: LibSkill[], models?: DraftModel[]): DraftAsk;
 };

@@ -1,4 +1,12 @@
-import { TASK_MAX, NAME_MAX, type SampleWhy, type Slot, type Usage, type UsageDraft } from "@cubespace/protocol";
+import {
+  TASK_MAX,
+  NAME_MAX,
+  stageRunSettings,
+  type SampleWhy,
+  type Slot,
+  type Usage,
+  type UsageDraft,
+} from "@cubespace/protocol";
 
 export const LIMITS = { name: NAME_MAX, priority: 16, task: TASK_MAX };
 
@@ -29,12 +37,13 @@ export function toDraft(u: Usage): Draft {
     flags: [...u.flags],
     ...(u.led ? { led: structuredClone(u.led) } : {}),
     ...(u.plan ? { plan: { ...u.plan } } : {}),
-    stages: u.stages.map(({ key, title, access, tasks, skills }) => ({
-      key,
-      title,
-      access,
-      tasks: [...tasks],
-      skills: [...skills],
+    stages: u.stages.map((st) => ({
+      key: st.key,
+      title: st.title,
+      access: st.access,
+      tasks: [...st.tasks],
+      skills: [...st.skills],
+      ...stageRunSettings(st),
     })),
     loads: [],
   };

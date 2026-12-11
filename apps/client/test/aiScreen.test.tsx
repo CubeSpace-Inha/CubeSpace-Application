@@ -74,7 +74,7 @@ it("ready: 안내와 할 일 목록, 입력칸 줄", async () => {
   expect(screen.getByRole("heading", { name: "기획에서 맡기는 일" })).toBeTruthy();
   expect(document.querySelectorAll(".aitasks li").length).toBeGreaterThan(0);
   expect(screen.getByRole("combobox", { name: "이번 작업 모델" })).toBeTruthy();
-  expect(screen.getByText("생각 세기 보통 · 기본")).toBeTruthy();
+  expect(screen.getByText("생각 세기 Medium · 기본")).toBeTruthy();
   expect(screen.getByText("읽기만 해요")).toBeTruthy();
   expect(screen.getByRole("button", { name: "cube-space 폴더" })).toBeTruthy();
 });
@@ -267,7 +267,7 @@ it("세기 표지: 고치는 중이면 aria-current와 안내", async () => {
   s.cubes[1]!.effort = 2;
   s.cubes[1]!.effortEdit = true;
   mount(s);
-  const tag = (await screen.findByText("생각 세기 높음 · 기본")).closest(".tag")!;
+  const tag = (await screen.findByText("생각 세기 High · 기본")).closest(".tag")!;
   expect(tag.getAttribute("aria-current")).toBe("true");
   expect(screen.getByText("다이얼로 바꿔요")).toBeTruthy();
 });
@@ -381,6 +381,27 @@ it("모델 변경 후 지원하는 세기만 골라 이번 작업에 전달하�
   fireEvent.click(screen.getByRole("button", { name: "멈추기" }));
   await waitFor(() => expect(model.value).toBe(""));
   expect(effort.value).toBe("");
+});
+
+it("과정에 모델 · 세기가 있으면 그 값을 보이고, 고르면 고른 값을 전달한다", async () => {
+  const s = structuredClone(OK);
+  const set = s.cubes[1]!.settings[s.cubes[1]!.current]!;
+  const u = s.usages.find((x) => x.id === set.usage)!;
+  const first = set.stage === "all" ? u.stages[0]! : u.stages.find((x) => x.key === set.stage)!;
+  first.model = "preview-fast";
+  first.effort = "low";
+  const { spies } = mount(s);
+  await screen.findByRole("option", { name: "빠른 미리보기 모델" });
+  const model = screen.getByRole("combobox", { name: "이번 작업 모델" }) as HTMLSelectElement;
+  const effort = screen.getByRole("combobox", { name: "이번 작업 생각 세기" }) as HTMLSelectElement;
+  expect(model.value).toBe("preview-fast");
+  expect(effort.value).toBe("low");
+  fireEvent.change(effort, { target: { value: "medium" } });
+  fireEvent.change(await box(), { target: { value: "일" } });
+  fireEvent.click(screen.getByRole("button", { name: "보내기" }));
+  await waitFor(() =>
+    expect(spies.startAi).toHaveBeenCalledWith(1, "일", { model: "preview-fast", effort: "medium" }, undefined, null),
+  );
 });
 
 it("실행창이 저장한 테마와 다른 창에서 바꾼 시스템 설정을 따른다", async () => {

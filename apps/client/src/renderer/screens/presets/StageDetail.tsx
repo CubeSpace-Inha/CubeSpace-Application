@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { Skill, UsageDraft } from "@cubespace/protocol";
+import type { AiModel, PresetSettings, Skill, UsageDraft } from "@cubespace/protocol";
 import { LIMITS } from "../../model/draft";
 import { skillKind } from "../../model/skills";
-import { stageAi } from "../../model/provider";
 import { rise } from "../../parts/motion";
 import { AddInput } from "./AddInput";
 import { useSkillInstall } from "../../hooks/useSkillInstall";
 import { SkillInstallAsk } from "../../parts/SkillInstallAsk";
+import { StageAi } from "./StageAi";
 import { TaskRow } from "./TaskRow";
 
 const X = (
@@ -29,6 +29,8 @@ export function StageDetail({
   skills,
   blockedSkills,
   askInstall,
+  models,
+  base,
   building = false,
   locked = false,
   closeKey,
@@ -42,6 +44,8 @@ export function StageDetail({
   skills: Skill[];
   blockedSkills: string[];
   askInstall: boolean;
+  models: AiModel[];
+  base?: PresetSettings;
   building?: boolean;
   locked?: boolean;
   closeKey?: number;
@@ -91,11 +95,13 @@ export function StageDetail({
   return (
     <div ref={ref} className="sd">
       {editor ?? (
-        <div className="sdh">
-          <b>{stage.title}</b>
-          <i className="tag">{stage.access === "read" ? "읽기만 해요" : "파일을 고쳐요"}</i>
-          <span>{stageAi(stage)}가 맡아요</span>
-        </div>
+        <>
+          <div className="sdh">
+            <b>{stage.title}</b>
+            <i className="tag">{stage.access === "read" ? "읽기만 해요" : "파일을 고쳐요"}</i>
+          </div>
+          <StageAi stage={stage} models={models} base={base} locked onChange={() => {}} />
+        </>
       )}
       <fieldset className="blk stageSection">
         <legend>이 단계의 스킬</legend>

@@ -2,6 +2,7 @@ import {
   aiCell,
   aiRunScope,
   settingLabel,
+  stageRunSettings,
   usageStageAccess,
   type PresetSettings,
   type AiPhase,
@@ -69,6 +70,7 @@ export function aiView(s: Snapshot, slot: Slot): AiView {
           title: first.title,
           access: usageStageAccess(nu, first, s.frames) ?? first.access,
           skills: [...first.skills],
+          ...stageRunSettings(first),
         }
       : null;
 

@@ -1,4 +1,11 @@
-import { draftFrom, isGuideBody, PURPOSE_MAX, type DraftReq, type DraftRes } from "@cubespace/protocol";
+import {
+  checkDraftModels,
+  draftFrom,
+  isGuideBody,
+  PURPOSE_MAX,
+  type DraftReq,
+  type DraftRes,
+} from "@cubespace/protocol";
 import { DRAFT_V2 } from "../prompts/draftV1";
 import type { Ctx, Deps } from "./handler";
 import { dayOf, fail, installOf, json } from "./http";
@@ -12,6 +19,8 @@ function parseReq(body: unknown): DraftReq | null {
   if (b.defaultGuide !== undefined && !isGuideBody(b.defaultGuide)) return null;
   const purpose = b.purpose.trim();
   if (purpose.length < 1 || purpose.length > PURPOSE_MAX) return null;
+  const models = b.models === undefined ? undefined : checkDraftModels(b.models);
+  if (models === null) return null;
   return {
     purpose,
     size: b.size,
@@ -19,6 +28,7 @@ function parseReq(body: unknown): DraftReq | null {
     consent: b.consent,
     defaultGuide: b.defaultGuide,
     ...(b.customStages === true && { customStages: true }),
+    ...(models?.length && { models }),
   };
 }
 
@@ -36,7 +46,13 @@ export async function postDraft(d: Deps, body: unknown, req: Request, ctx: Ctx):
   const prompt = r.customStages ? DRAFT_V2 : d.prompt;
   let answer: { value: unknown; tokens: number };
   try {
-    const ask = prompt.ask(r.purpose, r.size, d.library.frames, d.library.skills);
+    const ask = prompt.ask(
+      r.purpose,
+      r.size,
+      d.library.frames,
+      d.library.skills,
+      r.customStages ? r.models : undefined,
+    );
     answer = await d.llm.ask(
       r.defaultGuide ? { ...ask, user: `${ask.user}\n\n사용자의 기본 작업 지침:\n${r.defaultGuide}` } : ask,
     );

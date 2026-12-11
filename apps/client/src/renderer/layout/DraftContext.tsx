@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
-import type { WorkSize, PresetReview, PresetMessage } from "@cubespace/protocol";
+import type { WorkSize, PresetReview, PresetMessage, ReviewItem } from "@cubespace/protocol";
 import { GREET, type Draft } from "../model/draft";
 
 export type Msg = (PresetMessage & { reviewContext?: string }) | { who: "a"; kind: "draft" };
@@ -15,6 +15,8 @@ export type DraftState = {
   reviewContext?: string;
   pending?: "review" | "revise";
   request?: symbol;
+  answering?: ReviewItem; // 답하기를 눌러 다음 글을 그 질문의 답으로 보내는 중
+  reviewAfter?: symbol; // 이 요청이 첨삭을 끝내면 다시 검토한다
   saving?: boolean;
 };
 

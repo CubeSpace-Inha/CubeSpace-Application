@@ -3,11 +3,13 @@ import { useOutletContext } from "react-router";
 import type { AiTemplate } from "@cubespace/protocol";
 import type { LayoutContext } from "../../layout/AppLayout";
 import { frameLabel } from "../../model/presets";
+import { useAiModels } from "../../hooks/useAiModels";
 import { PresetWorkSettings } from "./PresetWorkSettings";
 import { StagePipe } from "./StagePipe";
 
 export function TemplateOverview({ template }: { template: AiTemplate }) {
-  const { snapshot } = useOutletContext<LayoutContext>();
+  const { api, snapshot } = useOutletContext<LayoutContext>();
+  const { models } = useAiModels(api);
   const [index, setIndex] = useState(0);
   const stages = useRef<HTMLOListElement>(null);
   return (
@@ -35,6 +37,8 @@ export function TemplateOverview({ template }: { template: AiTemplate }) {
         <StagePipe
           stages={template.stages}
           index={index}
+          models={models}
+          base={template.runSettings}
           onPick={(i) => {
             setIndex(i);
             stages.current?.children[i]?.scrollIntoView?.({ block: "nearest" });

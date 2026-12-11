@@ -1,5 +1,13 @@
-import { validPresetSettings } from "./presetSettings";
-import type { CubeSpaceApi, PresetMessage, PresetRevision, PresetReview, UsageDraft, WorkSize } from "./api";
+import { stageRunSettings, validPresetSettings, type AiModel } from "./presetSettings";
+import type {
+  CubeSpaceApi,
+  PresetMessage,
+  PresetRevision,
+  PresetReview,
+  ReviewItem,
+  UsageDraft,
+  WorkSize,
+} from "./api";
 import type { Skill, Snapshot, Usage } from "./snapshot";
 import { checkPic } from "./pic";
 import { cleanPlan } from "./cloud";
@@ -10,6 +18,24 @@ export type PresetAssistant = {
   revise(draft: UsageDraft, messages: PresetMessage[], skills: Skill[]): Promise<PresetRevision>;
   review(draft: UsageDraft, skills: Skill[]): Promise<Pick<PresetReview, "errors" | "suggestions">>;
 };
+
+// 옛 서버는 글자 배열로 답하므로 글자는 답이 필요한 항목으로 읽는다. 알 수 없는 값은 버린다.
+export function reviewItems(raw: unknown): ReviewItem[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((x): ReviewItem[] => {
+    if (typeof x === "string") return x.trim() ? [{ text: x, kind: "ask" }] : [];
+    if (!x || typeof x !== "object") return [];
+    const { text, kind, question } = x as Record<string, unknown>;
+    if (typeof text !== "string" || !text.trim()) return [];
+    return [
+      {
+        text,
+        kind: kind === "apply" ? "apply" : "ask",
+        ...(typeof question === "string" && question.trim() ? { question } : {}),
+      },
+    ];
+  });
+}
 
 // 검토 내용과 저장할 필드를 같은 모양으로 묶는다. 저장본의 실행 지시문이나 클라이언트 전용 값은 받지 않는다.
 export function presetContent(d: UsageDraft): UsageDraft {
@@ -22,7 +48,14 @@ export function presetContent(d: UsageDraft): UsageDraft {
     priorities: d.priorities,
     flags: d.flags,
     ...(d.led ? { led: d.led } : {}),
-    stages: d.stages.map(({ key, title, access, tasks, skills }) => ({ key, title, access, tasks, skills })),
+    stages: d.stages.map((st) => ({
+      key: st.key,
+      title: st.title,
+      access: st.access,
+      tasks: st.tasks,
+      skills: st.skills,
+      ...stageRunSettings(st),
+    })),
   };
 }
 
@@ -30,7 +63,8 @@ export function presetWorkflow(
   snapshot: () => Snapshot,
   assistant: PresetAssistant | undefined,
   persist: (d: UsageDraft, old: Usage | undefined, reviewed: boolean) => string,
-  generate?: (purpose: string, size: WorkSize) => Promise<UsageDraft>,
+  generate?: (purpose: string, size: WorkSize, models: AiModel[]) => Promise<UsageDraft>,
+  listModels?: () => Promise<AiModel[]>,
 ): Pick<CubeSpaceApi, "draftUsage" | "reviseUsage" | "reviewUsage" | "saveUsage"> {
   type Receipt = { content: string; id?: string; version?: number; saved?: string };
   const receipts = new Map<string, Receipt>();
@@ -66,17 +100,30 @@ export function presetWorkflow(
   return {
     async draftUsage(purpose, size, settings) {
       if (!validPresetSettings(settings)) throw new Error("작업 설정을 확인해 주세요.");
-      const result = generate ? await generate(purpose, size) : draftFromSample(snapshot().frames, purpose, size);
+      // 작업 설정이 모델이나 세기를 정했으면 단계에서 고르지 않는다. 목록 조회가 실패해도 초안은 만든다
+      const picks = !settings?.model && !settings?.effort;
+      const models = picks && listModels ? await listModels().catch((): AiModel[] => []) : [];
+      const result = generate
+        ? await generate(purpose, size, models)
+        : draftFromSample(snapshot().frames, purpose, size);
       const catalog = allowedSkills().filter((skill) => skill.source === "list");
       return {
         ...result,
         ...(settings && { runSettings: { ...settings } }),
-        stages: omitBlocked(result).stages.map((st) => {
+        stages: omitBlocked(result).stages.map(({ model, effort, ...st }) => {
           const access = settings?.readOnly ? "read" : st.access;
           const skills = st.skills.filter((id) =>
             catalog.some((k) => k.id === id && (access === "write" || k.access === "read")),
           );
-          return { ...st, access, skills: settings?.autoSkills === false ? [] : [...new Set(skills)] };
+          // 목록에 없는 모델은 모델과 세기를 함께 버리고, 그 모델이 지원하지 않는 세기만 버린다
+          const known = models.find((m) => m.model === model);
+          return {
+            ...st,
+            access,
+            skills: settings?.autoSkills === false ? [] : [...new Set(skills)],
+            ...(known &&
+              stageRunSettings({ model, effort: known.efforts.includes(effort ?? "") ? effort : undefined })),
+          };
         }),
       };
     },
@@ -92,23 +139,14 @@ export function presetWorkflow(
       const writes = d.stages
         .filter((st) => st.access === "write" && base?.stages.find((old) => old.key === st.key)?.access !== "write")
         .map((st) => st.title);
-      const errors = stageIssues(d, snapshot().skills);
-      if (!snapshot().frames.some((f) => f.id === d.frame)) errors.push("작업 틀을 확인해 주세요.");
+      const errors: ReviewItem[] = stageIssues(d, snapshot().skills).map((text) => ({ text, kind: "apply" }));
+      if (!snapshot().frames.some((f) => f.id === d.frame))
+        errors.push({ text: "작업 틀을 확인해 주세요.", kind: "ask" });
       if (errors.length) return { errors, suggestions: [], writes };
       const advice = await connected().review(omitBlocked(d), allowedSkills());
       connected();
       checkVersion(id, version);
-      const installs = d.stages.flatMap((st) => {
-        const missing = st.skills
-          .map((id) => snapshot().skills.find((k) => k.id === id))
-          .filter((k) => k && !k.installed && !snapshot().settings.prefs.blockedSkills.includes(k.id));
-        return missing.length
-          ? [
-              `${st.title} 단계에서 ${missing.map((k) => k!.name).join(", ")} 스킬을 쓰려면 ‘이 단계의 스킬’에서 설치해 주세요.`,
-            ]
-          : [];
-      });
-      const result = { ...advice, suggestions: [...advice.suggestions, ...installs], writes };
+      const result = { ...advice, writes };
       if (result.errors.length) return result;
       const token = crypto.randomUUID();
       if (receipts.size >= 128) receipts.delete(receipts.keys().next().value!);

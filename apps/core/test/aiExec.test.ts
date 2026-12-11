@@ -1141,6 +1141,65 @@ describe("실행기(대역 · 가짜 시계)", () => {
       else expect(t).not.toHaveProperty("effort");
     });
 
+    it("단계 effort가 프리셋 · 큐브 세기보다 먼저다", async () => {
+      make = () => Promise.resolve(remember(server({ models: models("medium") })));
+      r.store.change((s) => {
+        s.cubes[0]!.effort = 2;
+        const u = s.usages.find((x) => x.id === "u1")!;
+        u.runSettings = { effort: "low" };
+        u.stages.find((x) => x.key === "plan")!.effort = "medium";
+        u.stages[1]!.model = "gpt";
+      });
+      setting("u1", "all");
+      await start();
+      await finishTurn(1, "끝");
+      // 첫 단계: 단계 값 medium, 둘째 단계: 단계 값 없음 → 프리셋 low
+      expect(
+        turnsOf()
+          .slice(0, 2)
+          .map((x) => x.effort),
+      ).toEqual(["medium", "low"]);
+      expect(threads()[1]).toMatchObject({ model: "gpt" });
+    });
+
+    it("이번 실행에 고른 모델 · 세기가 단계 값보다 먼저다", async () => {
+      r.store.change((s) => {
+        const st = s.usages.find((x) => x.id === "u1")!.stages.find((x) => x.key === "plan")!;
+        st.model = "stage-model";
+        st.effort = "low";
+      });
+      setting("u1", "plan");
+      await r.api.startAi(0, "일", { model: "chosen", effort: "high" });
+      await flush();
+      expect(threads()[0]).toMatchObject({ model: "chosen" });
+      expect(turnsOf()[0]).toMatchObject({ effort: "high" });
+    });
+
+    it("이번 실행에 고른 값이 없으면 단계 값을 쓴다", async () => {
+      r.store.change((s) => {
+        const st = s.usages.find((x) => x.id === "u1")!.stages.find((x) => x.key === "plan")!;
+        st.model = "stage-model";
+        st.effort = "low";
+      });
+      setting("u1", "plan");
+      await start();
+      expect(threads()[0]).toMatchObject({ model: "stage-model" });
+      expect(turnsOf()[0]).toMatchObject({ effort: "low" });
+    });
+
+    it("단계 effort도 프리셋 effort도 없으면 단계 model로 큐브 세기를 계산한다", async () => {
+      make = () => Promise.resolve(remember(server({ models: models("medium") })));
+      r.store.change((s) => {
+        s.cubes[0]!.effort = 2;
+        s.usages.find((x) => x.id === "u1")!.stages.find((x) => x.key === "plan")!.model = "other";
+      });
+      setting("u1", "plan");
+      await start();
+      // other의 지원 목록이 비어 큐브 세기를 못 올린다(기본 gpt였다면 high)
+      expect(turnsOf()[0]).not.toHaveProperty("effort");
+      expect(threads()[0]).toMatchObject({ model: "other" });
+    });
+
     it("model/list가 거절돼도 세기 없이 작업은 돈다", async () => {
       make = () => Promise.resolve(remember(server({ fail: ["model/list"] })));
       r.store.change((s) => void (s.cubes[0]!.effort = 2));

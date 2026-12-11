@@ -1,23 +1,26 @@
 import { Seg } from "../../parts/Seg";
 import { LedIcon } from "../../parts/LedIcon";
-import { stageAi } from "../../model/provider";
+import type { AiModel } from "@cubespace/protocol";
 import type { Draft } from "../../model/draft";
+import { StageAi } from "./StageAi";
 
 export function StageEditor({
   draft,
   index,
   locked,
+  models,
   onEdit,
   onStage,
 }: {
   draft: Draft;
   index: number;
   locked: boolean;
+  models: AiModel[];
   onEdit: (change: (d: Draft) => Draft) => void;
   onStage: (index: number) => void;
 }) {
   const stage = draft.stages[index]!;
-  const update = (fields: Partial<Pick<typeof stage, "title" | "access">>) =>
+  const update = (fields: Partial<Pick<typeof stage, "title" | "access" | "model" | "effort">>) =>
     onEdit((d) => ({ ...d, stages: d.stages.map((s) => (s.key === stage.key ? { ...s, ...fields } : s)) }));
   const move = (offset: number) => {
     const next = index + offset;
@@ -78,7 +81,7 @@ export function StageEditor({
           </button>
         </div>
       </div>
-      <span className="note">{stageAi(stage)}가 맡아요</span>
+      <StageAi stage={stage} models={models} base={draft.runSettings} locked={locked} onChange={update} />
       <div className="stageAccess">
         <span>파일 접근 권한</span>
         {draft.runSettings?.readOnly && stage.access === "read" ? (

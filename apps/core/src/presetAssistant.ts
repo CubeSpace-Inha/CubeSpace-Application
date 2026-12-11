@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import {
   NAME_MAX,
   TASK_MAX,
+  reviewItems,
+  stageRunSettings,
   type PresetAssistant,
   type PresetRevision,
   type Skill,
@@ -27,6 +29,7 @@ function content({ name, purpose, frame, priorities, stages }: UsageDraft) {
     purpose,
     frame,
     priorities,
+    // 서버 단계 스키마는 모르는 항목을 400으로 거절하므로 model · effort는 보내지 않는다
     stages: stages.map(({ key, title, access, tasks, skills }) => ({ key, title, access, tasks, skills })),
   };
 }
@@ -56,7 +59,14 @@ function applyRevision(d: UsageDraft, raw: unknown, skills: Skill[]): PresetRevi
     const compatible = added.filter((id) => access === "write" || skills.find((s) => s.id === id)?.access !== "write");
     const picked = [...(old?.skills ?? []), ...compatible].filter((id) => !removed.has(id));
     // 새 단계가 예전에 지운 단계의 큐브 배정을 물려받지 않게 실제 키는 앱이 만든다.
-    stages.set(key, { key: old?.key ?? randomUUID(), title, access, tasks, skills: [...new Set(picked)] });
+    stages.set(key, {
+      key: old?.key ?? randomUUID(),
+      title,
+      access,
+      tasks,
+      skills: [...new Set(picked)],
+      ...(old && stageRunSettings(old)),
+    });
   }
   const order = raw.stageOrder === null ? [...stages.keys()] : list(raw.stageOrder);
   if (!order.length) throw new Error("프리셋에는 한 단계 이상 있어야 해요.");
@@ -104,7 +114,8 @@ export function createPresetAssistant(
         },
         Date.now() + 120_000,
       );
-      return { errors: list(result.errors), suggestions: list(result.suggestions) };
+      if (!Array.isArray(result.errors) || !Array.isArray(result.suggestions)) return invalid();
+      return { errors: reviewItems(result.errors), suggestions: reviewItems(result.suggestions) };
     },
   };
 }

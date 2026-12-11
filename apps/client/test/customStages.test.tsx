@@ -116,12 +116,13 @@ it("할 일 입력칸에 쓰는 동안 늦은 첨삭 응답이 도착해도 입�
 
 it("검토에서 받은 모든 오류와 제안 및 쓰기 허용 단계를 확정 전에 보여 준다", async () => {
   const api = await openEditor();
-  const errors = ["기획에서 작성할 파일이 정해지지 않았어요.", "설계와 검토의 지시가 충돌해요."];
-  const suggestions = ["기획에 독자를 적어 주세요.", "검토 범위를 정해 주세요."];
+  const lines = (xs: string[]) => xs.map((text) => ({ text, kind: "ask" as const }));
+  const errors = lines(["기획에서 작성할 파일이 정해지지 않았어요.", "설계와 검토의 지시가 충돌해요."]);
+  const suggestions = lines(["기획에 독자를 적어 주세요.", "검토 범위를 정해 주세요."]);
   api.reviewUsage = async () => ({ errors, suggestions, writes: ["기획", "설계"] });
   press("검토하기");
   const review = within(await screen.findByRole("region", { name: "검토 결과" }));
-  for (const line of [...errors, ...suggestions]) expect(review.getByText(line)).toBeTruthy();
+  for (const line of [...errors, ...suggestions]) expect(review.getByText(line.text)).toBeTruthy();
   expect(review.getByText(/새로 파일을 쓸 수 있는 단계.*기획, 설계/)).toBeTruthy();
   expect(screen.queryByRole("button", { name: "확정" })).toBeNull();
 });

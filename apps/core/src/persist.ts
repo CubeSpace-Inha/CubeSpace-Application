@@ -19,6 +19,7 @@ import {
   type Skill,
   type Slot,
   type Snapshot,
+  stageRunSettings,
   validPresetSettings,
   type Usage,
   validStageList,
@@ -147,13 +148,15 @@ function clean(d: Persisted): Persisted {
       ...u,
       customStages: u.customStages === true || undefined,
       flags: Array.isArray(u.flags) ? u.flags : [], // 켤 때 applyLibrary가 flags를 읽는다
-      stages: u.stages.map(({ key, title, access, provider, tasks, skills }) => ({
+      stages: u.stages.map(({ key, title, access, provider, tasks, skills, model, effort }) => ({
         key,
         title,
         access,
         provider,
         tasks,
         skills,
+        // 틀린 값은 그 단계만 기본값으로 돌린다
+        ...(validPresetSettings({ model, effort }) && stageRunSettings({ model, effort })),
       })),
     }))
     .map((u) => (validPresetSettings(u.runSettings) ? u : { ...u, runSettings: undefined }))

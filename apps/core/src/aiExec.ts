@@ -54,6 +54,7 @@ type Job = {
   workDir: string;
   attachments?: PreparedAiFiles;
   settings?: PresetSettings;
+  override?: AiRun["override"];
   webSearch: boolean;
   priorities: string[];
   stages: Stage[]; // 시작할 때 복사해 쥔다: 도는 중에 프리셋 · 작업 폴더가 바뀌어도 그대로 간다
@@ -368,7 +369,13 @@ export function createAiExec(o: {
       const asked = new Set([...job.task.matchAll(/\$([\w.-]+)/g)].map((m) => m[1]));
       const called = skills.filter((k) => asked.has(k.name) || asked.has(k.id));
       job.ctx.called = new Set(called.map((k) => k.id));
-      const effort = job.settings?.effort ?? (await effortOf(codex, cubeOf(job)?.effort ?? 1, job.settings?.model));
+      // 이번 실행에 고른 값 → 단계 값 → 프리셋 값 → 큐브 세기 순. 모델을 먼저 정해 세기 계산과 대화가 같은 모델을 쓴다
+      const model = job.override?.model ?? st.model ?? job.settings?.model;
+      const effort =
+        job.override?.effort ??
+        st.effort ??
+        job.settings?.effort ??
+        (await effortOf(codex, cubeOf(job)?.effort ?? 1, model));
       if (gone()) return;
       const skillGuide = skills.length
         ? "이번 단계에서는 아래 목록에서 스킬을 선택한다. 할 일에 적힌 사용 조건을 먼저 확인하고 해당 작업에 필요할 때만 사용한다.\n" +
@@ -382,7 +389,7 @@ export function createAiExec(o: {
             sandbox_workspace_write: { exclude_tmpdir_env_var: true, exclude_slash_tmp: true },
           }),
         },
-        ...(job.settings?.model && { model: job.settings.model }),
+        ...(model && { model }),
         sandbox: st.access === "read" ? "read-only" : "workspace-write",
         approvalPolicy: "never",
         developerInstructions: [
@@ -479,6 +486,7 @@ export function createAiExec(o: {
         attachments,
         defaultGuide: s.defaultGuide?.body,
         settings: a.runSettings,
+        override: a.override,
         webSearch: a.runSettings?.webSearch ?? s.settings.prefs.webTools,
         workDir: attachments?.workDir ?? a.workDir, // 시킬 때 작업에 담긴 폴더(설정의 폴더는 그 뒤 바뀔 수 있다)
         priorities: [...(u?.priorities ?? [])],

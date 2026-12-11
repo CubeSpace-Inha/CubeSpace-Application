@@ -250,7 +250,7 @@
 }
 .steps small {
   display: block;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .steps .wait {
@@ -314,7 +314,7 @@
   margin-left: -8px;
   padding: 0 9px 0 10px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -525,7 +525,6 @@
   padding: var(--pane-inset);
   display: grid;
   align-content: start;
-  gap: 24px;
 }
 .sheet:has(> .note:only-child) {
   place-content: center;
@@ -536,6 +535,7 @@
   grid-template-columns: 40px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
+  padding-bottom: 24px;
 }
 .sh .face {
   width: 40px;
@@ -546,7 +546,7 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
   padding-left: 7px;
   white-space: nowrap; /* 단추 · 틀 · 판 정보는 한 줄. 자리가 모자라면 글 쪽이 말줄임으로 줄어든다 */
@@ -573,13 +573,43 @@
 }
 .blk {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
+/* 시트의 섹션: 위에 줄을 긋고 위아래 24px */
+.sheet > .blk,
+.sheet > .presetWork,
+.sheet > .presetReview {
+  padding-block: 24px;
+  border-top: 1px solid var(--line);
+}
+.sheet > .sh ~ .note {
+  padding-top: 16px;
+}
+.sheet > .blk.acts {
+  padding-bottom: 0;
+}
 .blk > h4 {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
+}
+/* 임시(테스트): 큐브 없이 프리셋 실행. 하드웨어 철칙 예외라 출시 전 제거 */
+.devRunHint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.devRunRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.devRunRow .tin {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
 }
 .chips {
   display: flex;
@@ -595,7 +625,7 @@
   padding: 0 5px 0 11px;
   border-radius: 999px;
   background: var(--sunk);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -658,14 +688,14 @@
 .chips .tin {
   width: 110px;
   height: 28px;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .addb {
   height: 28px;
   padding: 0 10px;
   border-radius: 999px;
   border: 1px dashed var(--line2);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
   transition:
@@ -693,7 +723,7 @@
 }
 .stageHeading h4,
 .presetReview > h4 {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -745,11 +775,16 @@
 .stageAccess {
   flex-wrap: wrap;
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .stageAccess .seg {
   background: var(--sunk2);
+}
+.presetPurpose .tin {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
 }
 .presetPurpose p {
   overflow-wrap: anywhere;
@@ -779,12 +814,119 @@
 .presetReview {
   display: grid;
   min-width: 0;
-  gap: 8px;
-  padding-block: 14px;
-  border-block: 1px solid var(--line);
+  gap: 12px;
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+.reviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reviewLegend {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.reviewLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.reviewLegend .lApply {
+  color: var(--accent);
+}
+.reviewLegend .lAsk {
+  color: var(--warn);
+}
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 7px;
+  border-radius: 50%;
+}
+.reviewLegend .dot {
+  margin-top: 0;
+}
+.dot.apply {
+  background: var(--accent);
+}
+.dot.ask {
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+}
+.presetReview ul.reviewList {
+  display: grid;
+  gap: 12px;
+  padding-inline-start: 0;
+  list-style: none;
+}
+.reviewItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.reviewText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+.reviewItem .btn {
+  flex: none;
+  margin-top: -2px;
+}
+.reviewNeed {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--warn);
+}
+.reviewChat {
+  gap: 6px;
+}
+.reviewChat svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.answering {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 6px 4px 10px;
+  border-left: 2px solid var(--warn);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.answering p {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.answering button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.answering svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 .presetReview h5,
 .reviewReady {
@@ -904,7 +1046,7 @@
   color: var(--muted);
 }
 .pn small {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--faint);
   white-space: nowrap;
 }
@@ -923,7 +1065,7 @@
 .stageSection legend {
   margin-bottom: 6px;
   padding: 0;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -935,11 +1077,9 @@
   font-size: 13px;
 }
 .sdh b {
+  font-size: 15px;
   font-weight: 600;
   margin-right: 2px;
-}
-.sdh span {
-  color: var(--muted);
 }
 .sd .tag,
 .sd .chipx {
@@ -1091,14 +1231,49 @@
 }
 
 .presetWork {
+  display: grid;
+  gap: 12px;
   min-width: 0;
+}
+.presetWorkHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.presetWorkHead h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.workSummary {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+.workSummary dt {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.workSummary dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.workSummary .dim {
+  font-size: 12px;
+  color: var(--muted);
 }
 .presetWork fieldset {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
   gap: 10px;
   min-width: 0;
-  margin: 8px 0 0;
+  margin: 0;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1136,6 +1311,20 @@
   flex: 1;
 }
 
+.skillNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.skillNotice svg {
+  flex: none;
+  color: var(--warn);
+}
+.skillNotice span {
+  flex: 1;
+  min-width: 0;
+}
 .stageInstall {
   padding-inline: 4px;
   color: var(--warn);
@@ -1356,4 +1545,189 @@
 .template-save [role="alert"] {
   width: 100%;
   color: var(--bad);
+}
+
+/* 시트 글자 다섯 단계: 18(이름) · 15(단계 제목) · 13(본문) · 12(제목 · 보조 · 칩 · 작은 단추) · 11(꼬리표) */
+.sheet h4,
+.sheet legend,
+.sheet .stageAccess {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sheet .sh small,
+.sheet .note,
+.sheet .reviewWrites,
+.sheet .reviewLegend,
+.sheet .reviewNeed,
+.sheet .chipx,
+.sheet .addb,
+.sheet .btn.sm,
+.sheet .seg button {
+  font-size: 12px;
+}
+.sheet .pn small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* 단계의 모델 줄과 생각 세기 막대. 세기 글자 칸 폭을 고정해 막대를 끌어도 모델 이름 자리가 그대로다 */
+.stageAi {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 0 0 4px;
+}
+.stageModel {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+}
+.stageModel:enabled:hover,
+.stageAiOpen .stageModel {
+  background: var(--sunk2);
+}
+.stageModel:disabled {
+  cursor: default;
+}
+.stageModelName {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.stageEffort {
+  display: inline-block;
+  width: 5.2em;
+  margin-left: 2px;
+  font-size: 13px;
+  color: var(--faint);
+  text-align: left;
+  white-space: nowrap;
+}
+.stageGt {
+  align-self: center;
+  width: 11px;
+  height: 11px;
+  flex: none;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pick.stageMenu {
+  position: absolute;
+  top: 36px;
+  left: 50%;
+  z-index: 5;
+  width: 240px;
+  margin-left: -120px;
+  max-height: none;
+  overflow: visible;
+}
+.pick.stageMenu > button {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  gap: 6px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.pick.stageMenu > button.sub {
+  color: var(--muted);
+}
+.pick.stageMenu > button.on span {
+  font-weight: 600;
+}
+.pick.stageMenu > button:hover:not(:disabled) {
+  color: #fff;
+}
+.stageMenu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.stageCheck {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stageMenu button:hover .stageCheck,
+.stageMenu button:hover .stageGt {
+  stroke: #fff;
+}
+.stageBar {
+  --s: calc((100% - 19px) / var(--n));
+  position: relative;
+  height: 19px;
+}
+.stageBar::before {
+  content: "";
+  position: absolute;
+  inset: 2.5px 0;
+  border-radius: 7px;
+  background: var(--sunk2);
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+.stageBar b {
+  position: absolute;
+  top: 2.5px;
+  left: 0;
+  width: calc(9.5px + var(--s) * var(--i));
+  height: 14px;
+  border-radius: 7px 0 0 7px;
+  background: var(--accent);
+}
+.stageBar i {
+  position: absolute;
+  top: 8px;
+  left: calc(9.5px + var(--s) * var(--k));
+  z-index: 1;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: rgba(142, 142, 147, 0.6);
+}
+.stageBar i.on {
+  background: rgba(255, 255, 255, 0.45);
+}
+.stageBar u {
+  position: absolute;
+  top: 0;
+  left: calc(var(--s) * var(--i));
+  z-index: 2;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.5px solid rgba(0, 0, 0, 0.15);
+  box-shadow:
+    0 0 2px rgba(0, 0, 0, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.stageBar input {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 19px;
+  margin: 0;
+  opacity: 0;
+  cursor: grab;
+}
+.stageBar input:disabled {
+  cursor: default;
+}
+.stageBar:has(input:focus-visible) u {
+  outline: 3px solid color-mix(in srgb, var(--accent-ink) 60%, transparent);
 }

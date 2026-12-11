@@ -1,11 +1,21 @@
-import { KEYWORD_MAX, NAME_MAX, PRIORITY_MAX, TASK_MAX, type LibFrame, type WorkSize } from "@cubespace/protocol";
+import {
+  KEYWORD_MAX,
+  NAME_MAX,
+  PRIORITY_MAX,
+  TASK_MAX,
+  type DraftModel,
+  type LibFrame,
+  type WorkSize,
+} from "@cubespace/protocol";
 import type { DraftAsk, DraftPrompt } from "../src/llm";
 
 // 그 크기의 고를 수 있는 틀(숨긴 틀은 새 초안에 쓰지 않는다)
 const framesOf = (frames: LibFrame[], size: WorkSize) => frames.filter((f) => f.size === size && !f.hidden);
 
 // 구조화 출력은 글자 수 · 개수 제한을 받지 않아 스키마에 쓰지 않고 draftFrom이 자른다
-const schemaOf = (frames: LibFrame[], customStages: boolean): Record<string, unknown> => ({
+const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+
+const schemaOf = (frames: LibFrame[], customStages: boolean, models?: DraftModel[]): Record<string, unknown> => ({
   type: "object",
   properties: {
     name: { type: "string" },
@@ -19,8 +29,17 @@ const schemaOf = (frames: LibFrame[], customStages: boolean): Record<string, unk
           ...(customStages && { title: { type: "string" }, access: { type: "string", enum: ["read", "write"] } }),
           tasks: { type: "array", items: { type: "string" } },
           skills: { type: "array", items: { type: "string" } },
+          ...(models && {
+            model: { type: "string", enum: models.map((m) => m.model) },
+            effort: { type: "string", enum: EFFORTS },
+          }),
         },
-        required: customStages ? ["title", "access", "tasks", "skills"] : ["tasks", "skills"],
+        required: [
+          ...(customStages ? ["title", "access"] : []),
+          "tasks",
+          "skills",
+          ...(models ? ["model", "effort"] : []),
+        ],
         additionalProperties: false,
       },
     },
@@ -40,7 +59,8 @@ const frameLines = (frames: LibFrame[]) =>
 function createDraftPrompt(customStages: boolean): DraftPrompt {
   return {
     version: customStages ? "draft-v2" : "draft-v1",
-    ask(purpose, size, allFrames, allSkills): DraftAsk {
+    ask(purpose, size, allFrames, allSkills, allModels): DraftAsk {
+      const models = allModels?.length ? allModels : undefined;
       const small = !customStages && size === "small";
       const frames = framesOf(allFrames, size);
       const skills = allSkills.filter((s) => s.state !== "hidden" && s.state !== "revoked");
@@ -65,13 +85,22 @@ function createDraftPrompt(customStages: boolean): DraftPrompt {
             ]
           : []),
         "- 스킬(skills)은 사용자 글에 있는 목록의 id만 쓴다. 맞는 것이 없으면 빈 배열로 둔다.",
+        ...(models
+          ? [
+              "- 단계마다 모델(model)과 생각 세기(effort)를 고른다. 단계 난이도에 맞게 고른다. 읽기 · 정리는 빠른 모델과 낮은 세기, 설계 · 검토는 깊은 세기.",
+              "- 모델은 사용자 글의 모델 목록에서만 고르고, 세기는 그 모델 줄에 적힌 것만 쓴다.",
+            ]
+          : []),
         "- 답은 주어진 스키마대로만 한다.",
       ].join("\n");
       const list = skills.length
         ? skills.map((s) => `${s.id} · ${s.name} · ${s.desc}${customStages ? " · " + s.access : ""}`).join("\n")
         : "(없음)";
-      const user = `용도:\n${purpose}\n\n스킬 목록(id · name · desc):\n${list}`;
-      return { system, user, schema: schemaOf(frames, customStages) };
+      const modelList = models
+        ? `\n\n모델 목록(model · 지원 세기):\n${models.map((m) => `${m.model} · ${m.efforts.join(", ") || "(없음)"}`).join("\n")}`
+        : "";
+      const user = `용도:\n${purpose}\n\n스킬 목록(id · name · desc):\n${list}${modelList}`;
+      return { system, user, schema: schemaOf(frames, customStages, models) };
     },
   };
 }

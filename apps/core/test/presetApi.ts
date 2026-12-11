@@ -28,7 +28,7 @@ export function presetTestApi(store: Store) {
   async function reviewAndSave(draft: UsageDraft, id?: string) {
     const version = store.get().usages.find((u) => u.id === id)?.version;
     const review = await api.reviewUsage(draft, id, version);
-    if (!review.token) throw new Error(review.errors.join("\n") || "검토 확인값이 없어요");
+    if (!review.token) throw new Error(review.errors.map((e) => e.text).join("\n") || "검토 확인값이 없어요");
     return api.saveUsage(draft, id, review.token);
   }
   return { ...api, reviewAndSave };

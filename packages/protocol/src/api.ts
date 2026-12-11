@@ -24,7 +24,7 @@ export type CubeSpaceApi = {
   setCubeWindow(slot: Slot, window: string | null): Promise<void>;
   findCube(slot: Slot): Promise<void>; // 그 큐브의 윗면을 깜빡이게 한다. 무선이 끊겼거나 패드가 없으면 거절
   // 용도
-  listAiModels(): Promise<AiModel[]>;
+  listAiModels(refresh?: boolean): Promise<AiModel[]>; // core가 세션 동안 기억한다. refresh면 다시 읽는다
   draftUsage(purpose: string, size: WorkSize, settings?: PresetSettings): Promise<UsageDraft>; // 용도 글로 만든 초안(저장하지 않는다)
   reviseUsage(draft: UsageDraft, messages: PresetMessage[]): Promise<PresetRevision>;
   reviewUsage(draft: UsageDraft, id?: string, version?: number): Promise<PresetReview>;
@@ -122,7 +122,15 @@ export type UsageDraft = {
   priorities: string[];
   flags: UsageFlag[];
   led?: LedPic;
-  stages: { key: string; title: string; access: "read" | "write"; tasks: string[]; skills: string[] }[];
+  stages: {
+    key: string;
+    title: string;
+    access: "read" | "write";
+    tasks: string[];
+    skills: string[];
+    model?: string;
+    effort?: string;
+  }[];
   from?: "server" | "sample"; // 초안 출처. 저장하지 않는다
   why?: SampleWhy; // 견본일 때의 까닭
   plan?: DraftPlan; // 서버 초안일 때만
@@ -130,4 +138,6 @@ export type UsageDraft = {
 
 export type PresetMessage = { who: "a" | "u"; text: string; stageKey?: string };
 export type PresetRevision = { draft: UsageDraft | null; reply: string };
-export type PresetReview = { errors: string[]; suggestions: string[]; writes: string[]; token?: string };
+// apply는 앱이 바로 고칠 수 있는 항목, ask는 사용자의 답이 필요한 항목
+export type ReviewItem = { text: string; kind: "apply" | "ask"; question?: string };
+export type PresetReview = { errors: ReviewItem[]; suggestions: ReviewItem[]; writes: string[]; token?: string };

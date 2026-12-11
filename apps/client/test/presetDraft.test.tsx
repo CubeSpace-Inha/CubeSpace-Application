@@ -1,6 +1,6 @@
 import "./dialogSetup";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import type { Snapshot } from "@cubespace/protocol";
+import type { ReviewItem, Snapshot } from "@cubespace/protocol";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/renderer/App";
@@ -116,7 +116,11 @@ it("용도를 보내면 과정 줄이 0.75초마다 하나씩 끝난다", async 
 it("과정을 맡는 AI는 GPT로 보인다", async () => {
   await finished();
   expect(within(screen.getByRole("list", { name: "만든 과정" })).getAllByText(/GPT가 맡아요/)).toHaveLength(4);
-  expect(within(sheet()).getByText("GPT가 맡아요")).toBeTruthy();
+  expect(
+    within(sheet())
+      .getByRole("button", { name: /^미리보기 모델/ })
+      .getAttribute("aria-haspopup"),
+  ).toBe("listbox");
 });
 
 it("화면을 떠나면 줄 타이머가 멈추고, 돌아오면 이어서 간다", async () => {
@@ -173,7 +177,7 @@ it("기본 설정으로 초안을 만들고 프리셋에서 변경한 설정을 
   await settle();
   await lines(5);
   expect(generate).toHaveBeenCalledWith(PURPOSE, "big");
-  press("작업 설정");
+  press("바꾸기");
   await settle();
   const choose = (name: string, value: string) =>
     fireEvent.change(screen.getByRole("combobox", { name }), { target: { value } });
@@ -197,7 +201,7 @@ it("기본 설정으로 초안을 만들고 프리셋에서 변경한 설정을 
   expect(saved.runSettings).toEqual(settings);
   expect(saved.stages.every((st) => st.access === "read")).toBe(true);
   press("고치기");
-  press("작업 설정");
+  press("바꾸기");
   await settle();
   expect(screen.getByDisplayValue("/workspace/slides")).toBeTruthy();
   await review();
@@ -963,7 +967,7 @@ it("저장한 작은 작업 프리셋을 열면 크기가 작은 작업으로 �
   expect(sizeBtn().disabled).toBe(true);
   expect(sizeBtn().textContent).toBe("작은 작업");
   expect(within(sheet()).queryByRole("group", { name: "담을 범위" })).toBeNull();
-  expect(within(sheet()).getByText("간단")).toBeTruthy();
+  expect(within(sheet()).getByText("간단 · 1판")).toBeTruthy();
   expect(within(lib()).getByRole("button", { name: /^오타 고치기 프리셋, 간단 1판/ })).toBeTruthy();
 });
 
@@ -1436,6 +1440,13 @@ it("검토 결과가 나오면 아래의 검토 결과로 가는 단추가 생�
   }
 });
 
+it("검토 결과는 큐브에 담기보다 앞에 있다", async () => {
+  await finished();
+  const result = screen.getByRole("region", { name: "검토 결과" });
+  const load = screen.getByRole("group", { name: "큐브에 담기" });
+  expect(result.compareDocumentPosition(load) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => {
   const snap = structuredClone(FIXTURES.good!);
   const u4 = snap.usages.find((u) => u.id === "u4")!;
@@ -1447,8 +1458,110 @@ it("과정의 설치 필요 스킬을 한 번에 모두 받는다", async () => 
   const fake = await renderPresets(snap, "/presets?open=u4");
   const install = vi.spyOn(fake.api, "installSkill");
   const want = [...new Set(u4.stages.flatMap((x) => x.skills))].filter((id) => need.includes(id));
-  press(`필요한 스킬 모두 설치 ${want.length}개`);
+  expect(screen.getByText(`받지 않은 스킬 ${want.length}개`)).toBeTruthy();
+  press("받지 않은 스킬 모두 설치");
   await settle();
   expect(install.mock.calls.map(([id]) => id).sort()).toEqual([...want].sort());
-  expect(screen.queryByRole("button", { name: /필요한 스킬 모두 설치/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "받지 않은 스킬 모두 설치" })).toBeNull();
+});
+
+// 검토 결과를 바로 적용하거나 질문에 답하는 시험: 검토는 apply 하나 · ask 하나를 돌려 준다
+const APPLY: ReviewItem = { text: "두 단계를 합치세요.", kind: "apply" };
+const ASK: ReviewItem = { text: "테스트 단계가 없어요.", kind: "ask", question: "Q" };
+async function reviewed(items = { errors: [ASK], suggestions: [APPLY] }) {
+  const fake = await renderPresets();
+  const reviewUsage = vi.spyOn(fake.api, "reviewUsage").mockResolvedValue({ ...items, writes: [], token: "t" });
+  const reviseUsage = vi
+    .spyOn(fake.api, "reviseUsage")
+    .mockImplementation(async (d) => ({ draft: d, reply: "반영했어요." }));
+  press("새 프리셋");
+  type("용도", PURPOSE);
+  press("보내기");
+  await settle();
+  await lines(5);
+  return { reviewUsage, reviseUsage };
+}
+const lastText = (revise: { mock: { calls: unknown[][] } }) =>
+  (revise.mock.calls.at(-1)![1] as { text: string }[]).at(-1)!.text;
+
+it("적용을 누르면 그 문장으로 첨삭하고 끝나면 다시 검토한다", async () => {
+  const { reviewUsage, reviseUsage } = await reviewed();
+  expect(reviewUsage).toHaveBeenCalledTimes(1);
+  press("적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 두 단계를 합치세요.");
+  expect(reviewUsage).toHaveBeenCalledTimes(2);
+});
+
+it("답하기는 질문을 인용하고 답과 함께 보낸다", async () => {
+  const { reviseUsage } = await reviewed();
+  press("답하기");
+  expect(within(screen.getByRole("note", { name: "검토 질문" })).getByText("Q")).toBeTruthy();
+  type("바꿀 것", "A");
+  press("보내기");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 질문: Q\n답: A");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("질문 답하기를 그만두면 인용이 사라진다", async () => {
+  await reviewed();
+  press("답하기");
+  press("질문 답하기 그만두기");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("적용 응답 전에 직접 고치면 다시 검토하지 않는다", async () => {
+  const { reviewUsage, reviseUsage } = await reviewed();
+  let finish!: () => void;
+  reviseUsage.mockImplementationOnce(
+    (d) =>
+      new Promise((r) => {
+        finish = () => r({ draft: d, reply: "늦은 답" });
+      }),
+  );
+  press("적용");
+  fireEvent.change(nameBox(), { target: { value: "직접 고침" } });
+  finish();
+  await settle();
+  expect(reviewUsage).toHaveBeenCalledTimes(1);
+  expect(nameBox().value).toBe("직접 고침");
+});
+
+it("모두 적용은 바로 적용 항목만 보낸다", async () => {
+  const other: ReviewItem = { text: "순서를 바꾸세요.", kind: "apply" };
+  const { reviseUsage } = await reviewed({ errors: [ASK, other], suggestions: [APPLY] });
+  press("모두 적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 순서를 바꾸세요.\n두 단계를 합치세요.");
+});
+
+it("답하기를 열어 둔 채 적용하면 적용 문장만 보내고 인용 줄이 사라진다", async () => {
+  const { reviseUsage } = await reviewed();
+  press("답하기");
+  press("적용");
+  await settle();
+  expect(lastText(reviseUsage)).toBe("검토 의견 적용: 두 단계를 합치세요.");
+  expect(screen.queryByRole("note", { name: "검토 질문" })).toBeNull();
+});
+
+it("답하기 전에 적은 긴 글도 질문과 합쳐 2,000자를 넘기지 않는다", async () => {
+  const { reviseUsage } = await reviewed();
+  type("바꿀 것", "가".repeat(2000));
+  press("답하기");
+  press("보내기");
+  await settle();
+  const sent = lastText(reviseUsage);
+  expect(sent.length).toBe(2000);
+  expect(sent.startsWith("검토 질문: Q\n답: 가")).toBe(true);
+});
+
+it("인용 줄은 항목 문장과 질문을 함께 보여 주고, 질문이 없으면 문장을 한 번만 보여 준다", async () => {
+  await reviewed({ errors: [ASK, { text: "옛 서버 문장", kind: "ask" }], suggestions: [] });
+  fireEvent.click(screen.getAllByRole("button", { name: "답하기" })[0]!);
+  const note = screen.getByRole("note", { name: "검토 질문" });
+  expect(within(note).getByText("테스트 단계가 없어요.")).toBeTruthy();
+  expect(within(note).getByText("Q")).toBeTruthy();
+  fireEvent.click(screen.getAllByRole("button", { name: "답하기" })[1]!);
+  expect(within(screen.getByRole("note", { name: "검토 질문" })).getAllByText("옛 서버 문장")).toHaveLength(1);
 });

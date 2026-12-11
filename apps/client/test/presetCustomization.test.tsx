@@ -132,7 +132,10 @@ it("직접 수정 뒤 여러 차례 보완해도 이전 검토 의견과 선택�
   const { api } = await editSaved();
   vi.spyOn(api, "reviewUsage").mockResolvedValueOnce({
     errors: [],
-    suggestions: ["출처 확인", "날짜 확인"],
+    suggestions: [
+      { text: "출처 확인", kind: "ask" },
+      { text: "날짜 확인", kind: "ask" },
+    ],
     writes: [],
     token: "review",
   });
@@ -233,4 +236,28 @@ it("추천 템플릿을 내 템플릿에 저장하고 같은 단계와 문장으
   const saved = (await api.getSnapshot()).aiTemplates[0]!;
   expect(saved.stages).toHaveLength(3);
   expect(screen.getByDisplayValue(saved.stages[0]!.tasks[0]!)).toBeTruthy();
+});
+
+it("모델 목록을 못 읽으면 작업 설정에 오류와 다시 시도가 보이고 다시 읽으면 모델 이름이 나온다", async () => {
+  const fake = createFakeApi();
+  const real = fake.api.listAiModels.bind(fake.api);
+  let fail = true;
+  const list = vi
+    .spyOn(fake.api, "listAiModels")
+    .mockImplementation(() => (fail ? Promise.reject(new Error("모델 목록 실패")) : real()));
+  render(
+    <MemoryRouter initialEntries={["/presets?open=u4"]}>
+      <App api={fake.api} />
+    </MemoryRouter>,
+  );
+  await screen.findByRole("button", { name: "고치기" });
+  click("고치기");
+  click("바꾸기");
+  expect((await screen.findByRole("alert")).textContent).toContain("모델 목록 실패");
+  fail = false;
+  const calls = list.mock.calls.length;
+  click("다시 시도");
+  expect(await screen.findByRole("option", { name: "미리보기 모델" })).toBeTruthy();
+  expect(list.mock.calls.length).toBeGreaterThan(calls);
+  expect(screen.queryByText("모델 목록 실패")).toBeNull();
 });

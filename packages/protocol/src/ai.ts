@@ -1,7 +1,7 @@
 import { attachmentSize, checkAiAttachments, type AiAttachment } from "./aiAttachment";
 import type { RunArchive } from "./aiHistory";
 import type { AiQueued, AiRun, AiStageRef, Cube, Snapshot } from "./snapshot";
-import { validPresetSettings, type AiRunOptions } from "./presetSettings";
+import { stageRunSettings, validPresetSettings, type AiRunOptions } from "./presetSettings";
 import { usageStageAccess, hasRunnableStages } from "./usage";
 
 // 큐브의 AI 작업 규칙. 스냅샷 초안(store.change 안)의 큐브를 고친다. 화면 가짜 API와 core가 같이 쓴다.
@@ -69,10 +69,12 @@ export function startAi(
       ...(x.tasks && { tasks: [...x.tasks] }),
       access,
       skills: x.skills.filter((id) => !s.settings.prefs.blockedSkills?.includes(id)),
+      ...stageRunSettings(x),
     });
   }
   if (!stages.length) throw new Error("프리셋의 과정이 틀과 달라요");
   const runSettings = u.runSettings || options ? { ...u.runSettings } : undefined;
+  let override: ReturnType<typeof stageRunSettings> = {};
   if (options !== undefined) {
     if (!runSettings || !options || typeof options !== "object" || Array.isArray(options))
       throw new Error("실행 옵션을 확인해 주세요");
@@ -87,6 +89,7 @@ export function startAi(
     if (progression === undefined || Object.keys(modelSettings).length) {
       runSettings.model = modelSettings.model;
       runSettings.effort = modelSettings.effort;
+      override = stageRunSettings(modelSettings);
     }
   }
   checkAiAttachments(files);
@@ -110,6 +113,7 @@ export function startAi(
     flow: [],
     read: [],
     ...(runSettings && { runSettings }),
+    ...(Object.keys(override).length && { override }),
     workDir: u.runSettings?.workDir ?? s.settings.prefs.workDir,
     ...(link && { conversation: link.conversation, ...(link.context && { context: link.context }) }),
   };

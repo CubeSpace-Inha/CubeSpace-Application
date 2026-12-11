@@ -107,6 +107,48 @@ describe("POST /drafts", () => {
     expect(logs).toContain("[server] POST drafts 200 -");
   });
 
+  it("models를 주면 단계마다 model · effort를 받는다", async () => {
+    const models = [
+      { model: "gpt-fast", efforts: ["low", "medium"] },
+      { model: "gpt-deep", efforts: ["high", "xhigh"] },
+    ];
+    const value = answer({
+      stages: [
+        { title: "읽기", access: "read", tasks: ["조사"], skills: [], model: "gpt-fast", effort: "low" },
+        { title: "쓰기", access: "write", tasks: ["작성"], skills: [], model: "gpt-deep", effort: "xhigh" },
+      ],
+    });
+    const s = setup({ value });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/drafts", { body: body({ customStages: true, models }), key });
+    expect(res.status).toBe(200);
+    const schema = JSON.stringify(s.asks[0]!.schema);
+    expect(schema).toContain('"model":{"type":"string","enum":["gpt-fast","gpt-deep"]}');
+    expect(schema).toContain('"effort":{"type":"string","enum":["low","medium","high","xhigh","max"]}');
+    expect(s.asks[0]!.system).toContain("단계 난이도에 맞게 고른다");
+    expect((res.body as DraftRes).draft.stages.map((x) => [x.model, x.effort])).toEqual([
+      ["gpt-fast", "low"],
+      ["gpt-deep", "xhigh"],
+    ]);
+    for (const bad of [
+      Array.from({ length: 31 }, (_, i) => ({ model: `m${i}`, efforts: ["low"] })),
+      [{ model: "m", efforts: Array.from({ length: 11 }, () => "low") }],
+      [{ model: "", efforts: [] }],
+      "gpt",
+    ])
+      expect((await call(s.handler, "POST", "/drafts", { body: body({ models: bad }), key })).status).toBe(400);
+  });
+
+  it("models가 없으면 스키마에 없다", async () => {
+    const s = setup();
+    const key = await withKey(s);
+    await call(s.handler, "POST", "/drafts", { body: body({ customStages: true }), key });
+    const schema = JSON.stringify(s.asks[0]!.schema);
+    expect(schema).not.toContain('"model"');
+    expect(schema).not.toContain('"effort"');
+    expect(s.asks[0]!.system).not.toContain("단계 난이도에 맞게 고른다");
+  });
+
   it("log가 꺼져 있으면 drafts에 아무것도 없고 usage 횟수 · 토큰만 오른다", async () => {
     const s = setup({ tokens: 123 });
     const key = await withKey(s);
@@ -279,6 +321,38 @@ it("새 앱은 서버에서 문장형 사용자 지정 단계를 받고 예전 �
     draft: { stages: [{ ...stages[0], key: "stage-1" }] },
   });
   expect((await call(s.handler, "POST", "/drafts", { body: body(), key })).status).toBe(502);
+});
+
+describe("POST /reviews?v=2", () => {
+  const draft = {
+    name: "편집",
+    purpose: PURPOSE,
+    frame: "dev",
+    priorities: [],
+    stages: [{ key: "a", title: "조사", tasks: ["조사"], skills: [], access: "read" }],
+  };
+  const items = {
+    errors: [{ text: "조사 단계가 비어 있다", kind: "apply", question: "" }],
+    suggestions: [{ text: "검증 단계 추가", kind: "ask", question: "어떤 기준으로 검증할까요?" }],
+  };
+  it("?v=2면 review-v2 항목 객체를 돌려준다", async () => {
+    const s = setup({ value: items });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/reviews?v=2", { body: { draft, skills: [] }, key });
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ promptVersion: "review-v2", ...items });
+  });
+  it("?v=2에서 글자 배열 답은 버린다", async () => {
+    const s = setup({ value: { errors: [], suggestions: ["글자"] } });
+    const key = await withKey(s);
+    expect((await call(s.handler, "POST", "/reviews?v=2", { body: { draft, skills: [] }, key })).status).toBe(502);
+  });
+  it("?v=2가 없으면 지금처럼 review-v1 글자 배열을 쓴다", async () => {
+    const s = setup({ value: { errors: [], suggestions: ["글자"] } });
+    const key = await withKey(s);
+    const res = await call(s.handler, "POST", "/reviews", { body: { draft, skills: [] }, key });
+    expect(res.body).toEqual({ promptVersion: "review-v1", errors: [], suggestions: ["글자"] });
+  });
 });
 
 describe.each(["revisions", "reviews"])("POST /%s", (route) => {

@@ -58,12 +58,22 @@ export type AiFlow =
   | { id: string; kind: "skill"; skill: string; by: "self" | "user"; busy: boolean } // 스킬 파일을 읽음. skill = Skill.id
   | { id: string; kind: "end"; text: string } // 마지막 답
   | { id: string; kind: "prev"; text: string; result?: string }; // 끝난 앞 과정의 이름
-export type AiStageRef = { key: string; title: string; access: "read" | "write"; skills: string[]; tasks?: string[] };
+export type AiStageRef = {
+  key: string;
+  title: string;
+  access: "read" | "write";
+  skills: string[];
+  tasks?: string[];
+  model?: string;
+  effort?: string;
+};
 export type AiRun = {
   id?: string;
   questions?: import("./aiHistory").AiQuestion[];
   attachmentNames?: string[];
   runSettings?: PresetSettings;
+  // 시킬 때 AI 창에서 고른 모델 · 세기. 단계 값보다 먼저 쓴다
+  override?: Pick<PresetSettings, "model" | "effort">;
   phase: AiPhase;
   task: string;
   step: number;
@@ -136,6 +146,8 @@ export type UsageStage = {
   provider: string; // 에이전트: claude-code · codex
   tasks: string[]; // 할 일
   skills: string[]; // 스킬 id
+  model?: string; // 이 단계만의 모델. 없으면 프리셋 · Codex 기본값
+  effort?: string; // 이 단계만의 생각 세기. 없으면 프리셋 · 큐브 세기
 };
 export type Usage = {
   runSettings?: PresetSettings;
