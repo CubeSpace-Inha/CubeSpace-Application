@@ -10,6 +10,7 @@
     "migrate": "node dist/server.cjs migrate",
     "skills:review": "esbuild scripts/skillRelease/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/skill-release.mjs --external:pg-native && node dist/skill-release.mjs review",
     "skills:publish": "esbuild scripts/skillRelease/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/skill-release.mjs --external:pg-native && node dist/skill-release.mjs publish",
+    "skills:text": "esbuild scripts/skillRelease/cli.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/skill-release.mjs --external:pg-native && node dist/skill-release.mjs text",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

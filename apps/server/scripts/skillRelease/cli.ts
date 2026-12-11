@@ -17,6 +17,7 @@ import { itemHash, loadLibrary, type Published } from "../../src/library";
 import { extractSafely, packageSpec, type PackageFile } from "./package";
 import { decide, renderTable, verdictKey, type ReviewEntry } from "./review";
 import { scanPackage } from "./scan";
+import { syncText } from "./text";
 
 type SelSkill = {
   id: string;
@@ -355,6 +356,33 @@ export function runPublish(paths: Paths, tmp: string, fetcher: Fetcher): Report 
   return next.report;
 }
 
+// 선정표의 기능 · 장점 · 한계를 공개 · 번들 항목에 옮기고, 바뀐 항목의 판을 올린다
+export function runText(paths: Paths & { list: string }): string[] {
+  const rel = join(paths.library, "archive-releases.json");
+  const pubPath = join(paths.library, "published.json");
+  const libPath = join(paths.library, "library.json");
+  const lib = readJson<{ frames: unknown[]; skills: LibSkill[] } & Record<string, unknown>>(libPath);
+  const next = syncText({
+    selection: readJson<{ skills: ({ id: string } & Pick<LibSkill, "features" | "strengths" | "limitations">)[] }>(
+      paths.selection,
+    ),
+    releases: readJson<LibSkill[]>(rel),
+    bundled: lib.skills,
+    list: readJson<Omit<LibSkill, "version">[]>(paths.list),
+    published: readJson<Published>(pubPath),
+    frames: lib.frames,
+  });
+  const outs: [string, unknown][] = [
+    [rel, next.releases],
+    [pubPath, next.published],
+    [libPath, { ...lib, skills: next.bundled }],
+    [paths.list, next.list],
+  ];
+  for (const [path, data] of outs) writeJson(`${path}.tmp`, data);
+  for (const [path] of outs) renameSync(`${path}.tmp`, path);
+  return next.changed;
+}
+
 export function parseArgs(argv: string[]): { cmd: string | undefined; tmp: string | undefined; ids: string[] } {
   const [cmd, ...rest] = argv;
   const ti = rest.indexOf("--tmp");
@@ -380,7 +408,10 @@ function main(argv: string[]): void {
     runApprove(paths, ids);
   } else if (cmd === "publish") {
     console.log(JSON.stringify(runPublish(paths, tmp ?? join(tmpdir(), "skill-release"), codeload)));
-  } else throw new Error("사용법: review [--tmp 폴더] | approve <id…> | publish [--tmp 폴더]");
+  } else if (cmd === "text") {
+    const list = fileURLToPath(new URL("../../core/src/skills/list.json", import.meta.url));
+    console.log(JSON.stringify(runText({ ...paths, list })));
+  } else throw new Error("사용법: review [--tmp 폴더] | approve <id…> | publish [--tmp 폴더] | text");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
