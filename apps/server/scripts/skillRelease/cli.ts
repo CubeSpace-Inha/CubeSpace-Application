@@ -123,6 +123,15 @@ export function publish(
       bump("비운 자리");
     }
   }
+  // 머리 개수는 공개로 skills가 바뀐 뒤에 다시 셈한다
+  const sk = outSelection.skills;
+  outSelection = {
+    ...outSelection,
+    uniqueSkills: sk.length,
+    officialSkills: sk.filter((s) => s.selectionKind === "official").length,
+    communitySkills: sk.filter((s) => s.selectionKind === "community").length,
+    purposeGroups: new Set(sk.flatMap((s) => s.rankings.map((r) => r.purposeGroup))).size,
+  };
   return { releases: outReleases, published: outPublished, selection: outSelection, report };
 }
 

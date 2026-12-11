@@ -104,6 +104,21 @@ function sample() {
 }
 
 describe("publish", () => {
+  it("공개 뒤 선정표 머리 개수를 다시 셈한다", () => {
+    const { entries, selection } = sample();
+    const stale = { ...selection, uniqueSkills: 99, officialSkills: 99, communitySkills: 99, purposeGroups: 99 };
+    const r = publish(entries, stale, replacements, [old], emptyPublished, { frames });
+    const skills = r.selection.skills;
+    expect(r.selection).toMatchObject({
+      uniqueSkills: skills.length,
+      officialSkills: skills.filter((s) => s.selectionKind === "official").length,
+      communitySkills: skills.filter((s) => s.selectionKind === "community").length,
+      purposeGroups: new Set(skills.flatMap((s) => s.rankings.map((x) => x.purposeGroup))).size,
+    });
+    expect(r.selection.uniqueSkills).toBe(6);
+    expect(r.selection.purposeGroups).toBe(2); // 그룹A, 대체의 그룹B
+  });
+
   it("공개 항목만 만들고 이력과 선정표를 갱신한다", () => {
     const { entries, selection } = sample();
     const r = publish(entries, selection, replacements, [old], emptyPublished, { frames });
