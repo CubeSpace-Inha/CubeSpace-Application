@@ -23,21 +23,54 @@ const skill = (over: Partial<Skill> = {}): Skill => ({
 });
 const show = (s: Skill) => render(<SkillDetails skill={s} onDismiss={() => {}} />);
 
-it("목록 스킬 상세는 하는 일과 언제 쓰나를 보이고 판정문을 숨긴다", () => {
+const FEATURES = ["회의 내용을 요약해요", "공지문 초안을 써요"];
+const STRENGTHS = ["빠르게 정리해요"];
+const LIMITS = ["녹음 파일은 읽지 못해요"];
+const full = () => skill({ features: FEATURES, strengths: STRENGTHS, limitations: LIMITS });
+
+it("목록 스킬 상세는 하는 일을 리드로, when을 이럴 때 써요 아래에 보이고 판정문을 숨긴다", () => {
   show(skill());
-  expect(screen.getByRole("heading", { name: "하는 일" })).toBeTruthy();
-  expect(screen.getByRole("heading", { name: "언제 쓰나" })).toBeTruthy();
+  expect(screen.getByText("회의 내용을 요약해 공지문으로 바꿔 줘요")).toBeTruthy();
+  expect(screen.queryByRole("heading", { name: "하는 일" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "이럴 때 써요" })).toBeTruthy();
   expect(screen.getByText("회의를 마치고 공지를 쓸 때")).toBeTruthy();
   expect(screen.queryByText(DESC)).toBeNull();
 });
 
-it("when이 없으면 언제 쓰나 칸이 없다", () => {
+it("when이 없으면 이럴 때 써요 칸이 없다", () => {
   show(skill({ when: undefined }));
-  expect(screen.getByRole("heading", { name: "하는 일" })).toBeTruthy();
-  expect(screen.queryByRole("heading", { name: "언제 쓰나" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "이럴 때 써요" })).toBeNull();
 });
 
-it("내 PC 스킬은 desc를 보인다", () => {
+it("세 칸이 있으면 제목과 각 줄이 목록 항목으로 보인다", () => {
+  show(full());
+  for (const name of ["할 수 있는 일", "좋은 점", "알아둘 점"]) {
+    expect(screen.getByRole("heading", { name })).toBeTruthy();
+  }
+  const items = screen.getAllByRole("listitem").map((li) => li.textContent);
+  expect(items).toEqual([...FEATURES, ...STRENGTHS, ...LIMITS]);
+});
+
+it("strengths만 없으면 좋은 점 제목이 없고 나머지 둘은 있다", () => {
+  show(skill({ features: FEATURES, limitations: LIMITS }));
+  expect(screen.queryByRole("heading", { name: "좋은 점" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "할 수 있는 일" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "알아둘 점" })).toBeTruthy();
+});
+
+it("내 PC 스킬은 세 제목이 없고 desc가 보인다", () => {
   show(skill({ source: "pc", purpose: undefined, when: undefined, title: "내 스킬" }));
+  for (const name of ["할 수 있는 일", "좋은 점", "알아둘 점"]) {
+    expect(screen.queryByRole("heading", { name })).toBeNull();
+  }
   expect(screen.getByText(DESC)).toBeTruthy();
+});
+
+it("파일 접근 · 설치 상태 · 라이선스 칩이 보이고 접이 요소가 없다", () => {
+  const { container } = show(skill({ license: "MIT" }));
+  expect(screen.getByText("파일 접근: 읽기만 가능")).toBeTruthy();
+  expect(screen.getByText("설치 상태: 설치됨").getAttribute("data-installed")).toBe("true");
+  expect(screen.getByText("라이선스: MIT")).toBeTruthy();
+  expect(screen.queryByText("상세 설명과 출처")).toBeNull();
+  expect(container.ownerDocument.querySelector("details")).toBeNull();
 });

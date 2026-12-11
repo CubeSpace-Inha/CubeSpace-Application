@@ -24,6 +24,11 @@ export function SkillDetails({
   const source = skill.source === "list" ? catalogSkillSource(skill.url) : undefined;
   const stars = skill.source === "list" ? repositoryStars(githubRepository(skill.url)) : undefined;
   const purpose = skillPurpose(skill);
+  const sections = [
+    { key: "features", title: "할 수 있는 일", items: skill.features },
+    { key: "strengths", title: "좋은 점", items: skill.strengths },
+    { key: "limitations", title: "알아둘 점", items: skill.limitations },
+  ];
 
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -43,10 +48,11 @@ export function SkillDetails({
       }}
     >
       <header>
-        <span className="archiveDetailCategory">
-          <SkillCategoryIcon category={category} />
-          {category}
-        </span>
+        <SkillCategoryIcon category={category} />
+        <div className="archiveDetailTitle">
+          <h2>{skill.name}</h2>
+          <span className="archiveDetailCategory">{category}</span>
+        </div>
         <button type="button" className="archiveClose" aria-label="상세 닫기" onClick={onDismiss}>
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="m5 5 10 10M15 5 5 15" />
@@ -54,14 +60,24 @@ export function SkillDetails({
         </button>
       </header>
       <div className="archiveDetailBody">
-        <h2>{skill.name}</h2>
-        <h3 className="archiveDetailLabel">하는 일</h3>
         <p className="archiveDetailPurpose">{purpose || "등록된 설명이 없어요."}</p>
         {skill.when && (
-          <>
-            <h3 className="archiveDetailLabel">언제 쓰나</h3>
-            <p className="archiveDetailPurpose">{skill.when}</p>
-          </>
+          <div className="archiveWhen">
+            <h3>이럴 때 써요</h3>
+            <p>{skill.when}</p>
+          </div>
+        )}
+        {sections.map(({ key, title, items }) =>
+          items?.length ? (
+            <section key={key} className="archiveSection" data-kind={key}>
+              <h3>{title}</h3>
+              <ul>
+                {items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null,
         )}
         {skill.example && (
           <div className="archiveExample">
@@ -101,48 +117,33 @@ export function SkillDetails({
             </button>
           </div>
         )}
-        <dl className="archiveUsageFacts">
-          <div>
-            <dt>파일 접근</dt>
-            <dd>{skill.access === "read" ? "읽기만 가능" : "읽기와 수정 가능"}</dd>
-          </div>
-          <div>
-            <dt>설치 상태</dt>
-            <dd className="archiveStatus" data-installed={skill.installed}>
-              {skill.source === "pc" ? "설치됨 · 검증 안 됨" : skill.installed ? "설치됨" : "설치 필요"}
-            </dd>
-          </div>
-        </dl>
-        <details className="archiveMore" open>
-          <summary>상세 설명과 출처</summary>
-          {skill.source === "pc" && skill.desc && skill.desc !== purpose && <p>{skill.desc}</p>}
-          <dl>
-            <dt>출처</dt>
-            <dd>{skillOrigin(skill)}</dd>
-            {source?.company && (
-              <>
-                <dt>공식 배포자</dt>
-                <dd>{source.company}</dd>
-              </>
-            )}
-            <dt>라이선스</dt>
-            <dd>{skill.license || "정보 없음"}</dd>
-            {stars !== undefined && (
-              <>
-                <dt>저장소 스타</dt>
-                <dd>
-                  ★ {stars.toLocaleString("ko-KR")}
-                  {source && ` · ${source.checked} 확인`}
-                </dd>
-              </>
-            )}
-          </dl>
-        </details>
-        {source && (
-          <a className="archiveOriginal" href={source.documentUrl} target="_blank" rel="noopener noreferrer">
-            스킬 원문 보기 <span aria-hidden="true">↗</span>
-          </a>
+        <div className="archiveFactChips">
+          <span>파일 접근: {skill.access === "read" ? "읽기만 가능" : "읽기와 수정 가능"}</span>
+          <span className="archiveStatus" data-installed={skill.installed}>
+            설치 상태: {skill.source === "pc" ? "설치됨 · 검증 안 됨" : skill.installed ? "설치됨" : "설치 필요"}
+          </span>
+          <span>라이선스: {skill.license || "정보 없음"}</span>
+          {stars !== undefined && <span>★ {stars.toLocaleString("ko-KR")}</span>}
+        </div>
+        {skill.source === "pc" && skill.desc && skill.desc !== purpose && (
+          <p className="archiveDetailDesc">{skill.desc}</p>
         )}
+        <div className="archiveSourceLine">
+          <span>
+            {[
+              skillOrigin(skill),
+              source?.company,
+              stars !== undefined && source ? `스타 ${source.checked} 확인` : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+          {source && (
+            <a href={source.documentUrl} target="_blank" rel="noopener noreferrer">
+              원문 보기 <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </div>
       </div>
     </dialog>
   );
