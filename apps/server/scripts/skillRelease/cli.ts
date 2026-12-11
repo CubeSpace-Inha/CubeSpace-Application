@@ -305,11 +305,18 @@ export function runPublish(paths: Paths, tmp: string, fetcher: Fetcher): Report 
   return next.report;
 }
 
-function main(argv: string[]): void {
+export function parseArgs(argv: string[]): { cmd: string | undefined; tmp: string | undefined; ids: string[] } {
   const [cmd, ...rest] = argv;
   const ti = rest.indexOf("--tmp");
   const tmp = ti >= 0 ? rest[ti + 1] : undefined;
-  const ids = rest.filter((_, i) => i !== ti && i !== ti + 1);
+  // --tmp가 없을 때 ti+1이 0이 되어 첫 id를 버리지 않게 한다
+  const ids = ti >= 0 ? rest.filter((_, i) => i !== ti && i !== ti + 1) : rest;
+  if (cmd === "approve" && ids.length === 0) throw new Error("승인할 스킬 id를 적어 주세요");
+  return { cmd, tmp, ids };
+}
+
+function main(argv: string[]): void {
+  const { cmd, tmp, ids } = parseArgs(argv);
   const paths: Paths = {
     library: fileURLToPath(new URL("../library/", import.meta.url)),
     selection: fileURLToPath(new URL("../../../docs/skill-archive-selection.json", import.meta.url)),
