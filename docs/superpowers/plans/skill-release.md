@@ -186,3 +186,10 @@
 - [ ] 루트 검사: `./node_modules/.bin/prettier --check . '!apps/core/.env.example'`, 패키지별 `pnpm --filter @cubespace/<pkg> check` (소켓 `listen EPERM`은 sandbox 한계로 보고).
 - [ ] `pnpm dev`로 아카이브에서 새 스킬 하나를 설치 · 상세 확인(창업자 화면 확인).
 - [ ] `/codex review`.
+
+### 작업 8: 표가 없을 때 레포 파일 기준 공개 (sonnet, 리뷰 opus)
+
+- `apps/server/src/selectedLibrary.ts`: 표가 없을 때 `selectLibrary(library, bundled.skills)` 대신, 번들 스킬 + `archive-releases.json` 중 선정 파일 id에 있는 항목을 각자의 `commit` · `sha256`으로 넘긴다. 표가 있을 때의 경로는 그대로.
+- 시험(`apps/server/test/` 기존 selectedLibrary · pgRepo 시험 방식, Postgres 없이 가짜 pool로): 표 없음 → 선정 파일에 있는 공개 항목은 `state` 없음, 선정 파일에 없는 공개 항목은 `hidden`, 번들은 그대로, 철회 항목은 철회 유지. 표 있음 → 기존 동작 그대로.
+- README §프리셋 추천 스킬에 표가 없을 때의 기준을 적는다.
+- 커밋: `feat: 아카이브 표가 없으면 레포 선정 파일로 공개`
