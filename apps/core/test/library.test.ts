@@ -65,6 +65,17 @@ describe("기본본", () => {
     expect(server).not.toBeNull();
     expect(compatible(DEFAULT_LIBRARY, server!)).toBe(true);
   });
+
+  // 구현 단계는 한 번만 돈다. "단위 하나"만 시키면 설계의 나머지 단위가 영영 구현되지 않는다(비교 실험에서 3회 모두 1/5만 구현)
+  it("dev 구현 단계는 설계의 작은 단위를 모두 구현하게 시킨다", () => {
+    const server = parseLibrary({ version: "x", ...serverLibrary })!;
+    for (const lib of [DEFAULT_LIBRARY, server]) {
+      const st = lib.frames.find((f) => f.id === "dev")!.stages.find((s) => s.key === "implement")!;
+      const text = [st.role, ...st.dont, ...st.result.flat()].join("\n");
+      expect(text).not.toMatch(/단위 하나|이번에 구현한 단위|한 번에 묶어 구현하지/);
+      expect(st.role).toMatch(/모두 구현/);
+    }
+  });
 });
 
 describe("저장본", () => {

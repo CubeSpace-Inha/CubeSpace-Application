@@ -42,7 +42,7 @@ test("DEFAULT_FRAMES는 옛 FRAMES와 과정이 같다", () => {
     quick: ["do"],
   });
   expect(DEFAULT_FRAMES.map((f) => [f.id, f.size, f.version])).toEqual([
-    ["dev", "big", 1],
+    ["dev", "big", 2],
     ["lecture", "big", 1],
     ["quick", "small", 1],
   ]);
@@ -88,7 +88,7 @@ describe("틀", () => {
       id: "dev",
       name: "개발",
       size: "big",
-      version: 1,
+      version: 2,
       hidden: false,
       stages: [
         { key: "plan", title: "기획", access: "read" },
