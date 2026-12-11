@@ -68,6 +68,7 @@ it("그림이 있어도 지금 색과 상관없이 이미지 색으로 만들고
   const { insert } = setup(base, [file]);
   await screen.findByLabelText("담을 위치");
   expect(screen.getByText("지금 그림은 지워지고 이 이미지로 바뀌어요")).toBeTruthy();
+  expect(screen.getByTitle("red.png").textContent).toBe("red.png"); // 이름이 줄어 보여도 전체 이름은 툴팁으로
   expect(slider("색 수").disabled).toBe(false);
   fireEvent.click(btn("넣기"));
   expect(insert.mock.calls[0][0].c.palette).toEqual(["#FF0000"]);

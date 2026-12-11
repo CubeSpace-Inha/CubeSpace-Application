@@ -309,7 +309,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
             </div>
             {has ? (
               <div className="importInfo">
-                <span>
+                <span title={batch.names.join("\n")}>
                   {batch.names[0]}
                   {batch.names.length > 1 && ` 외 ${batch.names.length - 1}개`}
                 </span>
