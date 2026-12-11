@@ -1040,6 +1040,35 @@ it("단계의 스킬 선택 창에서 많은 후보를 설명과 상태로 좁�
   expect(within(sheet()).getByText("리포트 99")).toBeTruthy();
 });
 
+it("목록 스킬 200개짜리 아카이브를 열고 용도·쓸 때로 찾는다", async () => {
+  const s = structuredClone(FIXTURES.good!);
+  const original = s.skills[0]!;
+  const categories = ["문서 작성", "데이터 분석", "화면 디자인", "코드 검토"];
+  s.skills.push(
+    ...Array.from({ length: 200 }, (_, i) => ({
+      ...original,
+      id: `list-${i}`,
+      name: `list-skill-${i}`,
+      category: categories[i % categories.length],
+      purpose: i === 150 ? "회의록을 한 장으로 정리" : "문서를 읽기 쉽게 다듬기",
+      when: i === 151 ? "분기 정산서를 검토할 때" : "초안을 받아 손볼 때",
+    })),
+  );
+  await renderPresets(s);
+  press("스킬 아카이브");
+  const archive = within(screen.getByRole("dialog", { name: "스킬 아카이브" }));
+  expect(archive.getByRole("checkbox", { name: "list-skill-0 선택" })).toBeTruthy();
+  const search = archive.getByRole("searchbox", { name: "스킬 검색" });
+  fireEvent.change(search, { target: { value: "회의록" } });
+  expect(archive.getByRole("checkbox", { name: "list-skill-150 선택" })).toBeTruthy();
+  expect(archive.queryByRole("checkbox", { name: "list-skill-0 선택" })).toBeNull();
+  fireEvent.change(search, { target: { value: "정산서" } });
+  expect(archive.getByRole("checkbox", { name: "list-skill-151 선택" })).toBeTruthy();
+  expect(archive.queryByRole("checkbox", { name: "list-skill-150 선택" })).toBeNull();
+  fireEvent.change(search, { target: { value: "없는말없는말" } });
+  expect(archive.getByText("조건에 맞는 스킬이 없어요.")).toBeTruthy();
+});
+
 it("AI의 스킬 아카이브에서 용도·출처·권한으로 찾아 선택한 프리셋 단계에 넣는다", async () => {
   const fake = await renderPresets();
   press("스킬 아카이브");
