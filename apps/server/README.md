@@ -50,7 +50,9 @@ select name, animation from cube_led_archive where id = 'app-rgb-v1/Chrome';
 
 ## 프리셋 추천 스킬
 
-서버는 시작할 때 `skill_archive_selection`에 선정된 스킬을 `skill_archive`의 원문과 배포 명세의 고정 커밋·패키지 해시에 대조한다. 일치한 스킬을 앱 라이브러리와 초안 추천에 제공한다. 선정표 변경은 서버를 다시 시작할 때 반영된다. 아카이브를 아직 구성하지 않은 설치에서는 기본 번들을 사용한다.
+서버는 시작할 때 `skill_archive_selection`에 선정된 스킬을 `skill_archive`의 원문과 배포 명세의 고정 커밋·패키지 해시에 대조한다. 일치한 스킬을 앱 라이브러리와 초안 추천에 제공한다. 선정표 변경은 서버를 다시 시작할 때 반영된다. `skill_archive` · `skill_archive_selection` 표가 없는 설치(운영 DB)에서는 표 대신 레포 파일을 기준으로 한다. 번들 스킬과, `archive-releases.json` 중 id가 `docs/skill-archive-selection.json`에 있는 스킬을 각자의 고정 커밋 · 패키지 해시 그대로 공개하고, 선정 파일에 없는 공개 항목은 숨긴다(기존 프리셋 참조 보존). 철회는 파일에서 빼거나 `state: "revoked"`로 바꿔 다시 배포한다.
+
+선정의 기준은 `docs/skill-archive-selection.json`과 `apps/server/library/archive-releases.json`이다. 서버는 시작할 때 `skill_archive_selection`을 이 파일들과 같게 맞춘다(없는 선정은 지운다). 스킬을 철회하려면 DB를 고치지 말고 이 파일들을 고쳐 다시 배포한다.
 
 ## AI 기본 지침
 

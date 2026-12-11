@@ -92,6 +92,19 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("pgRepo", () => {
     }
   });
 
+  it("공개 반영이 실패해도 migrate는 끝난다", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    try {
+      await pool.query("create table skill_archive(id text, metadata json)");
+      await pool.query("create table skill_archive_selection(skill_id text)");
+      await expect(migrate(pool)).resolves.toBeUndefined();
+      expect(spy).toHaveBeenCalledWith(expect.stringContaining("스킬 공개 반영 실패"));
+    } finally {
+      spy.mockRestore();
+      await pool.query("drop table if exists skill_archive_selection, skill_archive");
+    }
+  });
+
   it("기존 사본의 가져오기 기록을 설치별로 이전한다", async () => {
     const client = await pool.connect();
     try {

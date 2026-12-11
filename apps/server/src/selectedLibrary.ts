@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import bundled from "../library/library.json";
+import selection from "../../../docs/skill-archive-selection.json";
 import archiveReleases from "../library/archive-releases.json";
 import { readAppIcons } from "./readAppIcons";
 import { loadLibrary, type ServerLibrary } from "./library";
@@ -19,6 +20,11 @@ export function selectLibrary(library: ServerLibrary, rows: SelectedRelease[]): 
   });
 }
 
+// 번들 스킬과 선정 파일 id에 있는 공개 항목을 각자의 커밋 · 해시로 선정된 것으로 본다.
+export function repoSelectionRows(skills: SelectedRelease[], ids: Set<string>): SelectedRelease[] {
+  return skills.filter((s) => ids.has(s.id));
+}
+
 export async function loadSelectedLibrary(pool: Pick<Pool, "query">): Promise<ServerLibrary> {
   const {
     rows: [tables],
@@ -31,8 +37,9 @@ export async function loadSelectedLibrary(pool: Pick<Pool, "query">): Promise<Se
     appIcons: tables.leds ? await readAppIcons(pool) : undefined,
   });
   if (!tables.archive || !tables.selection) {
-    // 아카이브 도입 전의 설치에서도 기존 프리셋과 캐시가 참조하는 id를 보존한다.
-    return selectLibrary(library, bundled.skills);
+    // 표가 없는 설치(운영)는 번들과 선정 파일의 공개 항목만 공개하고, 나머지는 숨겨 기존 프리셋 참조를 보존한다.
+    const ids = new Set([...bundled.skills, ...selection.skills].map((s) => s.id));
+    return selectLibrary(library, repoSelectionRows(library.skills, ids));
   }
   const { rows } = await pool.query<SelectedRelease>(
     `select a.id, a.metadata->>'commit' as commit, a.metadata->>'sha256' as sha256
