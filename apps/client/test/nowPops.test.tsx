@@ -256,7 +256,7 @@ it("패드를 누르면 연결과 센서, 밝기가 뜨고 패드 설정은 설�
   expect(within(pop).getByText("USB로 PC에 연결됨")).toBeTruthy();
   expect(within(pop).getByText("큐브 연결").nextElementSibling!.textContent).toBe("6 / 6");
   expect(within(pop).getByText("모두 정상")).toBeTruthy();
-  expect(within(pop).getByText("24 × 16칸, 밝기 25%")).toBeTruthy();
+  expect(within(pop).getByText("24 × 16칸, 밝기 20%")).toBeTruthy();
   fireEvent.click(within(pop).getByRole("button", { name: "패드 설정" }));
   expect(screen.getByLabelText("경로").textContent).toBe("/settings?group=device");
   expect(await screen.findByRole("heading", { level: 3, name: "등록한 큐브" })).toBeTruthy(); // 장치 묶음이 열려 있다
