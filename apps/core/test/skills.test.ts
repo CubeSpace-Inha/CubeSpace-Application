@@ -259,6 +259,23 @@ it("동시에 받는 파일은 8개를 넘지 않는다", async () => {
   expect(peak).toBe(8);
 });
 
+it("파일 하나가 실패하면 남은 파일은 더 받으러 가지 않는다", async () => {
+  const { it: big, files } = bigItem(40);
+  lib.skills.push(big);
+  let calls = 0;
+  fetchText = async (u) => {
+    calls++;
+    const i = Number(/f\/(\d+)\.md/.exec(u)![1]);
+    await new Promise((r) => setImmediate(r));
+    if (i === 0) throw new Error("404");
+    return files[i]!.text;
+  };
+  const { skills } = make();
+  await expect(skills.install(big.id)).rejects.toThrow("지금은 받을 수 없어요");
+  await new Promise((r) => setTimeout(r, 20));
+  expect(calls).toBeLessThanOrEqual(16); // 처음 8개와, 실패가 알려지기 전 이미 시작한 몇 개까지만
+});
+
 it("파일 300개 스킬도 빠르게 받으면 설치된다", async () => {
   const { it: big, files } = bigItem(300);
   lib.skills.push(big);

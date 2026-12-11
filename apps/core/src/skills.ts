@@ -105,6 +105,8 @@ export function createSkills(o: {
         }),
       ]);
     } catch {
+      // 한 파일이 실패해도 나머지 작업자가 남은 파일을 계속 받지 않게 멈춘다
+      expired = true;
       throw new Error(CANT);
     } finally {
       clearTimeout(timer);
