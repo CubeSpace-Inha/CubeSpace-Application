@@ -80,8 +80,9 @@ describe("extractSafely", () => {
     mkdirSync(join(d, "in"));
     writeFileSync(join(d, "x.txt"), "hi");
     const out = join(tmp(), "x.tgz");
-    execFileSync("tar", ["-czf", out, "-C", join(d, "in"), "../x.txt"]);
-    expect(() => extractSafely(out, tmp())).toThrow();
+    // GNU tar는 -P 없이 만들면 앞의 ../를 떼어 내 위험한 묶음이 만들어지지 않는다
+    execFileSync("tar", ["-czPf", out, "-C", join(d, "in"), "../x.txt"]);
+    expect(() => extractSafely(out, tmp())).toThrow(/위험한 경로/);
   });
   it("절대 경로가 있으면 던진다", () => {
     const d = tmp();
