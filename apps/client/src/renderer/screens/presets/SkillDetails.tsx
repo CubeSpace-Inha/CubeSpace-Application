@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { TASK_MAX, type Skill } from "@cubespace/protocol";
-import { catalogSkillSource, githubRepository, repositoryStars } from "../../../skillSources";
+import { catalogSkillSource, githubRepository, repositoryStars, skillDocumentUrl } from "../../../skillSources";
 import { skillCategory, skillOrigin, skillPurpose } from "../../model/skills";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 
@@ -22,6 +22,7 @@ export function SkillDetails({
   const dialog = useRef<HTMLDialogElement>(null);
   const category = skillCategory(skill);
   const source = skill.source === "list" ? catalogSkillSource(skill.url) : undefined;
+  const documentUrl = skill.source === "list" ? skillDocumentUrl(skill.url) : undefined;
   const stars = skill.source === "list" ? repositoryStars(githubRepository(skill.url)) : undefined;
   const purpose = skillPurpose(skill);
   const sections = [
@@ -138,8 +139,8 @@ export function SkillDetails({
               .filter(Boolean)
               .join(" · ")}
           </span>
-          {source && (
-            <a href={source.documentUrl} target="_blank" rel="noopener noreferrer">
+          {documentUrl && (
+            <a href={documentUrl} target="_blank" rel="noopener noreferrer">
               원문 보기 <span aria-hidden="true">↗</span>
             </a>
           )}

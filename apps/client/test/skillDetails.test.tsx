@@ -74,3 +74,17 @@ it("파일 접근 · 설치 상태 · 라이선스 칩이 보이고 접이 요�
   expect(screen.queryByText("상세 설명과 출처")).toBeNull();
   expect(container.ownerDocument.querySelector("details")).toBeNull();
 });
+
+const VALIDATE =
+  "https://github.com/anthropics/knowledge-work-plugins/tree/8f8779a1681ea2f8dc697a6b3063d5e3e7f7460c/data/skills/validate-data";
+
+it("목록 스킬은 어느 저장소든 원문 보기 링크가 SKILL.md를 가리킨다", () => {
+  show(skill({ url: VALIDATE }));
+  const link = screen.getByRole("link", { name: /원문 보기/ });
+  expect(link.getAttribute("href")).toBe(VALIDATE.replace("/tree/", "/blob/") + "/SKILL.md");
+});
+
+it("주소가 없는 목록 스킬에는 원문 보기 링크가 없다", () => {
+  show(skill({ url: null }));
+  expect(screen.queryByRole("link", { name: /원문 보기/ })).toBeNull();
+});
