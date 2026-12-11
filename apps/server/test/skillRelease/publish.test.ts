@@ -174,6 +174,29 @@ describe("publish", () => {
     expect(b.report["공개"]).toBe(0);
   });
 
+  it("자리를 비운 뒤 나중에 공개한 대체 스킬도 선정표에 넣는다", () => {
+    const nolic = entry("nolic", { license: null, replacedBy: "repl" });
+    const repl = (over: Partial<ReviewEntry>) =>
+      entry("repl", { repo: "o/r2", commit: C2, dir: "skills/repl", replaces: "nolic", ...over });
+    const selection: Selection = { skills: ["a", "nolic", "z"].map(sel) };
+    // 첫 번째: 대체가 아직 검토 전이라 원래 자리만 비운다
+    const a = publish([nolic, repl({ model: null })], selection, replacements, [], emptyPublished, { frames });
+    expect(a.selection.skills.map((s) => s.id)).toEqual(["a", "z"]);
+    // 두 번째: 대체가 승인돼 공개되면 선정표에 들어간다
+    const b = publish([nolic, repl({})], a.selection, replacements, a.releases, a.published, { frames });
+    expect(b.releases.map((s) => s.id)).toEqual(["repl"]);
+    const added = b.selection.skills.find((s) => s.id === "repl");
+    expect(added).toMatchObject({
+      purpose: "대체 목적",
+      when: "대체를 쓸 때",
+      rankings: [{ purposeGroup: "그룹B", task: "대체 작업" }],
+    });
+    expect(b.selection.uniqueSkills).toBe(3);
+    // 세 번째: 다시 돌려도 중복되지 않는다
+    const c = publish([nolic, repl({})], b.selection, replacements, b.releases, b.published, { frames });
+    expect(c.selection).toEqual(b.selection);
+  });
+
   it("library.json에 있는 id(skip)는 건너뛴다", () => {
     const { selection } = sample();
     const r = publish([entry("pub")], selection, replacements, [], emptyPublished, { frames, skip: new Set(["pub"]) });

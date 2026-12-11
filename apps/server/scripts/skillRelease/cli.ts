@@ -107,8 +107,9 @@ export function publish(
     const repl = orig ? replacements[orig] : undefined;
     if (!orig || !repl || !have.has(e.id)) continue;
     const i = outSelection.skills.findIndex((s) => s.id === orig);
-    if (i < 0) continue;
-    const old = outSelection.skills[i]!;
+    // 원래 자리가 이미 비워졌어도(앞서 빠짐) 나중에 공개된 대체는 선정표에 넣는다
+    if (i < 0 && outSelection.skills.some((s) => s.id === repl.id)) continue;
+    const old = outSelection.skills[i];
     const next: SelSkill = {
       id: repl.id,
       name: repl.name,
@@ -116,10 +117,11 @@ export function publish(
       purpose: repl.purpose,
       when: repl.when,
       source: { repo: repl.repo, commit: repl.commit, path: repl.path },
-      rankings: [{ purposeGroup: repl.purposeGroup, rank: old.rankings[0]?.rank ?? 1, task: repl.task }],
+      rankings: [{ purposeGroup: repl.purposeGroup, rank: old?.rankings[0]?.rank ?? 1, task: repl.task }],
     };
     const skills = [...outSelection.skills];
-    if (skills.some((s) => s.id === repl.id)) skills.splice(i, 1);
+    if (i < 0) skills.push(next);
+    else if (skills.some((s) => s.id === repl.id)) skills.splice(i, 1);
     else skills[i] = next;
     outSelection = { ...outSelection, skills };
     bump("대체");
