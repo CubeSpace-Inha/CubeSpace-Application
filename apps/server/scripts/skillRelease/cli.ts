@@ -1,5 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -58,6 +67,13 @@ export function publish(
   const report: Report = { 공개: 0 };
   const mismatch: string[] = [];
   const bump = (k: string) => (report[k] = (report[k] ?? 0) + 1);
+
+  // 앞서 쓰기가 중간에 끊겨 릴리스에만 있는 id는 이력 줄을 채워 맞춘다
+  const logged = new Set(published.skills.map((s) => s.id));
+  for (const r of releases.filter((r) => !logged.has(r.id))) {
+    const norm = loadLibrary({ frames: ctx.frames, skills: [r] }).skills[0]!;
+    outPublished.skills.push({ id: r.id, history: [{ version: 1, hash: itemHash(norm) }] });
+  }
 
   for (const e of entries) {
     const status = decide(e).status;
@@ -328,9 +344,14 @@ export function runPublish(paths: Paths, tmp: string, fetcher: Fetcher): Report 
   }
   if (bad.length > 0) throw new Error(`공개를 멈췄어요. 아무 파일도 쓰지 않았어요.\n${bad.join("\n")}`);
 
-  writeJson(join(paths.library, "archive-releases.json"), next.releases);
-  writeJson(join(paths.library, "published.json"), next.published);
-  writeJson(paths.selection, next.selection);
+  // 임시 파일에 모두 쓴 뒤 바꿔, 쓰다 실패해도 원본이 반쯤 바뀌지 않게 한다
+  const outs: [string, unknown][] = [
+    [join(paths.library, "archive-releases.json"), next.releases],
+    [join(paths.library, "published.json"), next.published],
+    [paths.selection, next.selection],
+  ];
+  for (const [path, data] of outs) writeJson(`${path}.tmp`, data);
+  for (const [path] of outs) renameSync(`${path}.tmp`, path);
   return next.report;
 }
 

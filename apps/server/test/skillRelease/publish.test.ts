@@ -143,8 +143,11 @@ describe("publish", () => {
     // 새 항목이 서버 라이브러리 검증을 통과한다
     const lib = loadLibrary({ frames, skills: r.releases });
     const norm = lib.skills.find((s) => s.id === "pub")!;
-    expect(r.published.skills[0]).toEqual({ id: "pub", history: [{ version: 1, hash: itemHash(norm) }] });
-    expect(r.published.skills).toHaveLength(2);
+    expect(r.published.skills.find((x) => x.id === "pub")).toEqual({
+      id: "pub",
+      history: [{ version: 1, hash: itemHash(norm) }],
+    });
+    expect(r.published.skills.map((x) => x.id)).toEqual(["old", "pub", "repl"]);
     expect(r.selection.skills.map((s) => s.id)).toEqual(["a", "pub", "need", "old", "repl", "z"]);
     expect(r.report).toMatchObject({ 공개: 2, "승인 필요": 1, "이미 공개": 1, "라이선스 없음": 1, 대체: 1 });
   });
@@ -195,6 +198,15 @@ describe("publish", () => {
     // 세 번째: 다시 돌려도 중복되지 않는다
     const c = publish([nolic, repl({})], b.selection, replacements, b.releases, b.published, { frames });
     expect(c.selection).toEqual(b.selection);
+  });
+
+  it("릴리스에는 있고 published.json에 없는 id는 이력 줄을 채운다", () => {
+    const { selection } = sample();
+    const r = publish([], selection, replacements, [old], emptyPublished, { frames });
+    const norm = loadLibrary({ frames, skills: [old] }).skills[0]!;
+    expect(r.published.skills).toEqual([{ id: "old", history: [{ version: 1, hash: itemHash(norm) }] }]);
+    const again = publish([], selection, replacements, r.releases, r.published, { frames });
+    expect(again.published).toEqual(r.published);
   });
 
   it("library.json에 있는 id(skip)는 건너뛴다", () => {
@@ -346,6 +358,20 @@ describe("CLI", () => {
     const files = [join(s.lib, "archive-releases.json"), join(s.lib, "published.json"), s.paths.selection];
     const before = files.map((f) => readFileSync(f, "utf8"));
     expect(() => runPublish(s.paths, join(s.base, "tmp"), s.fetcher)).toThrow(/pub/);
+    expect(files.map((f) => readFileSync(f, "utf8"))).toEqual(before);
+  });
+
+  it("publish는 임시 파일을 못 쓰면 세 파일 모두 그대로 둔다", () => {
+    const s = setup();
+    runReview(s.paths, join(s.base, "tmp"), s.fetcher);
+    const rows = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
+    for (const r of rows) r.model = model({ packageSha256: r.sha256 });
+    writeFileSync(join(s.lib, "skill-review.json"), JSON.stringify(rows));
+    // 선정표의 임시 파일 자리를 폴더로 막아 쓰기를 실패시킨다
+    mkdirSync(`${s.paths.selection}.tmp`);
+    const files = [join(s.lib, "archive-releases.json"), join(s.lib, "published.json"), s.paths.selection];
+    const before = files.map((f) => readFileSync(f, "utf8"));
+    expect(() => runPublish(s.paths, join(s.base, "tmp"), s.fetcher)).toThrow();
     expect(files.map((f) => readFileSync(f, "utf8"))).toEqual(before);
   });
 
