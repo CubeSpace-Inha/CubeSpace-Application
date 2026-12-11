@@ -1,46 +1,71 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { safePath } from "@cubespace/protocol";
 
 export type PackageFile = { path: string; text: string };
 
 const EXEC_EXT = /\.(py|sh|js|mjs|ts|rb|ps1)$/;
-const TAR_OPTS = { encoding: "utf8", maxBuffer: 1 << 28 } as const;
+
+type TarEntry = { name: string; type: string; data: Buffer };
+
+// 시스템 tar는 bsdtar(macOS)와 GNU tar(Linux)의 목록 형식 · -T 해석이 달라 묶음을 직접 읽는다.
+// ustar 헤더에 pax(x) · GNU 긴 이름(L) 항목만 이름 보정에 쓰고, 나머지 메타 항목은 건너뛴다
+function readTar(tgz: string): TarEntry[] {
+  const buf = gunzipSync(readFileSync(tgz));
+  const field = (h: Buffer, start: number, len: number) => {
+    const end = h.indexOf(0, start);
+    return h.toString("utf8", start, end >= start && end < start + len ? end : start + len);
+  };
+  const entries: TarEntry[] = [];
+  let longName: string | undefined;
+  let paxPath: string | undefined;
+  for (let off = 0; off + 512 <= buf.length;) {
+    const h = buf.subarray(off, off + 512);
+    if (h.every((b) => b === 0)) break;
+    const size = parseInt(field(h, 124, 12).trim() || "0", 8);
+    const type = String.fromCharCode(h[156] || 48);
+    const data = buf.subarray(off + 512, off + 512 + size);
+    off += 512 + Math.ceil(size / 512) * 512;
+    if (type === "L") {
+      longName = data.toString("utf8").replace(/\0+$/, "");
+      continue;
+    }
+    if (type === "x") {
+      paxPath = /(?:^|\n)\d+ path=([^\n]*)\n/.exec(data.toString("utf8"))?.[1];
+      continue;
+    }
+    if (type === "g") continue;
+    const prefix = field(h, 345, 155);
+    const name = longName ?? paxPath ?? (prefix ? `${prefix}/${field(h, 0, 100)}` : field(h, 0, 100));
+    longName = paxPath = undefined;
+    entries.push({ name, type, data });
+  }
+  return entries;
+}
 
 // 풀기 전에 목록을 먼저 읽는다: 링크 · 장치 파일 · 밖으로 나가는 경로가 하나라도 있으면 아무것도 풀지 않는다
 // skipLinks: 링크는 풀지 않고 이름만 돌려준다(저장소 어딘가의 링크 때문에 묶음 전체를 버리지 않으려는 용도)
 export function extractSafely(tgz: string, into: string, opts: { skipLinks?: boolean } = {}): string[] {
-  const names = execFileSync("tar", ["-tzf", tgz], TAR_OPTS).split("\n").filter(Boolean);
-  const kinds = execFileSync("tar", ["-tvzf", tgz], TAR_OPTS)
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => l[0]);
-  if (names.length !== kinds.length) throw new Error("묶음 목록을 읽을 수 없어요");
+  const entries = readTar(tgz);
   const links: string[] = [];
-  const regular: string[] = [];
-  names.forEach((name, i) => {
-    const k = kinds[i];
-    if (opts.skipLinks && (k === "l" || k === "h")) links.push(name);
-    else if (k !== "-" && k !== "d") throw new Error(`묶음에 파일이 아닌 항목이 있어요: ${name}`);
-    else if (k === "-") regular.push(name);
-    if (name.startsWith("/") || name.includes("\\") || name.split("/").includes("..")) {
-      throw new Error(`묶음에 위험한 경로가 있어요: ${name}`);
+  for (const e of entries) {
+    if (e.name.startsWith("/") || e.name.includes("\\") || e.name.split("/").includes("..")) {
+      throw new Error(`묶음에 위험한 경로가 있어요: ${e.name}`);
     }
-  });
-  if (!opts.skipLinks) {
-    execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into]);
-    return links;
+    const isLink = e.type === "1" || e.type === "2";
+    if (isLink && opts.skipLinks) links.push(e.name);
+    else if (e.type !== "0" && e.type !== "5") throw new Error(`묶음에 파일이 아닌 항목이 있어요: ${e.name}`);
   }
-  // 링크를 뺀 일반 파일만 목록으로 풀어 링크를 따라 밖에 쓰는 일을 막는다
-  const list = join(dirname(into), `${basename(into)}.list`);
-  // -T 항목은 glob 패턴으로 읽히므로 [ ] * ? \ 는 이스케이프한다
-  writeFileSync(list, regular.map((n) => n.replace(/[\\*?[\]]/g, "\\$&")).join("\n") + "\n");
-  try {
-    execFileSync("tar", ["-xzf", tgz, "--no-same-owner", "-C", into, "-T", list]);
-  } finally {
-    rmSync(list, { force: true });
+  // 링크는 만들지 않으므로 풀린 경로를 따라 밖으로 쓰는 일이 없다
+  for (const e of entries) {
+    const target = join(into, e.name);
+    if (e.type === "5") mkdirSync(target, { recursive: true });
+    else if (e.type === "0") {
+      mkdirSync(dirname(target), { recursive: true });
+      writeFileSync(target, e.data);
+    }
   }
   return links;
 }

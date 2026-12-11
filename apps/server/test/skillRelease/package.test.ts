@@ -30,6 +30,22 @@ describe("extractSafely", () => {
     extractSafely(f, into);
     expect(readFileSync(join(into, "a.txt"), "utf8")).toBe("hi");
   });
+  it("시스템 tar 없이 풀어 bsdtar · GNU tar 출력 차이에 기대지 않는다", () => {
+    const f = tgz((d) => {
+      mkdirSync(join(d, "sub"));
+      writeFileSync(join(d, "sub", "[id].tsx"), "x");
+      symlinkSync("/etc/passwd", join(d, "l"));
+    });
+    const into = tmp();
+    const path = process.env.PATH;
+    process.env.PATH = "";
+    try {
+      expect(extractSafely(f, into, { skipLinks: true })).toEqual(["./l"]);
+    } finally {
+      process.env.PATH = path;
+    }
+    expect(readFileSync(join(into, "sub", "[id].tsx"), "utf8")).toBe("x");
+  });
   it("심볼릭 링크가 있으면 던지고 풀지 않는다", () => {
     const f = tgz((d) => {
       writeFileSync(join(d, "a.txt"), "hi");
