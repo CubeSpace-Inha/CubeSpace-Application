@@ -90,7 +90,7 @@ it("앱 목록과 서버 번들 스킬은 purpose · when이 비지 않고 서�
   const bundle = [...(readLibraryFile("library.json") as Raw).skills, ...releases];
   const shared = ["title", "category", "purpose", "example", "options", "when"] as const;
   const targets = [...appSkills, ...releases];
-  expect(targets).toHaveLength(18);
+  expect(targets).toHaveLength(184);
   for (const a of targets) {
     expect(a.purpose?.trim(), a.id).toBeTruthy();
     expect(checkWhen(a.when ?? ""), a.id).toBe(true);

@@ -91,7 +91,7 @@ describe("GET /library", () => {
     expect(logs).toEqual(["[server] GET library 200 -"]);
   });
 
-  it("GET /library 응답의 앱 스킬 18개에는 purpose · when이 있다", async () => {
+  it("GET /library 응답의 앱 스킬 184개에는 purpose · when이 있다", async () => {
     // 실제 서버처럼 library.json에 archive-releases.json을 얹은 라이브러리로 연다
     const full = loadLibrary({
       ...(readLibraryFile("library.json") as object),
@@ -107,7 +107,7 @@ describe("GET /library", () => {
     const ids = [...read("../../core/src/skills/list.json"), ...read("../library/archive-releases.json")].map(
       (s) => s.id,
     );
-    expect(ids).toHaveLength(18);
+    expect(ids).toHaveLength(184);
     for (const id of ids) {
       const s = skills.find((x) => x.id === id);
       expect(s?.purpose, id).toBeTruthy();

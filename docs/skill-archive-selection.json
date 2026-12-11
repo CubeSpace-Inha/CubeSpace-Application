@@ -249,64 +249,40 @@
       ]
     },
     {
-      "id": "anthropics-skills-skills-canvas-design",
-      "name": "canvas-design",
+      "id": "anthropics-skills-skills-slack-gif-creator",
+      "name": "slack-gif-creator",
       "selectionKind": "official",
-      "purpose": "포스터나 표지 같은 정적 시각물을 PNG·PDF로 만든다.",
-      "when": "포스터나 한 장짜리 디자인 작품을 파일로 받고 싶을 때",
-      "features": ["시각적 의도를 정리한 뒤 타이포그래피와 그래픽을 조합해 PNG·PDF 작품을 제작한다."],
-      "strengths": ["포스터처럼 한 화면에서 인상이 중요한 정적 작업에 적합하다."],
-      "limitations": ["상호작용이나 반응형 화면은 별도로 구현해야 한다."],
-      "repositoryStars": 205615,
-      "starsCheckedAt": "2026-12-08T05:48:46.665Z",
+      "purpose": "Slack 이모지나 메시지에 쓸 짧은 GIF 애니메이션을 만든다.",
+      "when": "Slack에 올릴 움직이는 GIF나 이모지가 필요할 때",
       "source": {
         "repo": "anthropics/skills",
         "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
-        "path": "skills/canvas-design/SKILL.md",
-        "url": "https://github.com/anthropics/skills/blob/dbd4588f9e1033efb41dad4bef2f7947c8993d44/skills/canvas-design/SKILL.md",
-        "sha256": "a1f288079624402f30682753c1d43920b6664785698d21d3e7aa197450a6448b"
+        "path": "skills/slack-gif-creator/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "디자인·시각화",
           "rank": 2,
-          "task": "포스터와 정적 그래픽 제작"
+          "task": "Slack용 움직이는 GIF 제작"
         }
       ]
     },
     {
-      "id": "anthropics-skills-skills-doc-coauthoring",
-      "name": "doc-coauthoring",
+      "id": "catalog-41af3b1755fc79bfa9771da09f4f8eb8",
+      "name": "claude-api",
       "selectionKind": "official",
-      "purpose": "제안서·기술 명세 등 여러 사람이 읽을 문서를 단계별로 함께 작성한다.",
-      "when": "제안서나 기술 명세를 맥락 정리부터 독자 검증까지 함께 쓸 때",
-      "features": ["맥락 수집, 섹션별 다듬기, 배경을 모르는 독자의 관점에서 읽기를 순서대로 진행한다."],
-      "strengths": ["작성자는 알고 독자는 모르는 전제를 발행 전에 찾기 쉽다."],
-      "limitations": ["피드백을 주고받기 어려운 짧은 작업에는 긴 절차가 될 수 있다."],
-      "repositoryStars": 205615,
-      "starsCheckedAt": "2026-12-08T05:48:46.665Z",
+      "purpose": "Claude API와 Anthropic SDK의 모델·가격·스트리밍·도구 사용·캐싱을 공식 자료 기준으로 안내한다.",
+      "when": "Claude API로 기능을 만들거나 모델을 고를 때",
       "source": {
         "repo": "anthropics/skills",
-        "commit": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
-        "path": "skills/doc-coauthoring/SKILL.md",
-        "url": "https://github.com/anthropics/skills/blob/dbd4588f9e1033efb41dad4bef2f7947c8993d44/skills/doc-coauthoring/SKILL.md",
-        "sha256": "2e47d78846faeea4a56e9809c52700087a15a2155a3f293a3efbaded81398ef4"
+        "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+        "path": "skills/claude-api/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "API·개발자 문서",
           "rank": 1,
-          "task": "기술 명세와 개발자 안내서 초안 작성"
-        },
-        {
-          "purposeGroup": "마케팅·문서",
-          "rank": 1,
-          "task": "제안서와 독자용 문서 공동 작성"
-        },
-        {
-          "purposeGroup": "제품 요구사항·인수 기준",
-          "rank": 1,
-          "task": "요구사항과 기술 명세를 공동 작성"
+          "task": "Claude API 사용법 참고"
         }
       ]
     },
@@ -504,33 +480,6 @@
       ]
     },
     {
-      "id": "catalog-019a68430110452981f67743acf9a012",
-      "name": "phaser-2d-game",
-      "selectionKind": "official",
-      "purpose": "Implement 2D browser games with Phaser. Use when the user wants a Phaser, TypeScript, and Vite stack for scenes, gameplay systems, cameras, sprite animation, and DOM-overlay HUD patterns.",
-      "when": "Phaser로 브라우저에서 돌아가는 2D 게임을 만들 때",
-      "features": ["고정 커밋의 phaser-2d-game 패키지는 SKILL.md와 부속 파일 1개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/game-studio/skills/phaser-2d-game/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/game-studio/skills/phaser-2d-game/SKILL.md",
-        "sha256": "f740df62cb4c6c0f7f5457be4f860d9d163f4cd1df78326c5a61de03d9d7efb8"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "게임 설계·제작",
-          "rank": 2,
-          "task": "Phaser 기반 2D 게임 구현"
-        }
-      ]
-    },
-    {
       "id": "catalog-01b6dacf0084c7b1696231d49accc153",
       "name": "daily-meeting-update",
       "selectionKind": "community",
@@ -704,36 +653,6 @@
       ]
     },
     {
-      "id": "catalog-041274348ab0fcef36a7b9f31b41631b",
-      "name": "game-studio",
-      "selectionKind": "official",
-      "purpose": "Route early browser-game work. Use when the user needs stack selection and workflow planning across design, implementation, assets, and playtesting before moving to a specialist skill.",
-      "when": "브라우저 게임을 막 시작해 기술과 작업 순서를 정해야 할 때",
-      "features": [
-        "고정 커밋의 game-studio 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 작업 순서, 출력 형식, 사용 예시 항목이 있다."
-      ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/game-studio/skills/game-studio/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/game-studio/skills/game-studio/SKILL.md",
-        "sha256": "87c32773f787b338064e3b7cf5e237a46b5c12e9ffe082927349ebb9584fd15b"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "게임 설계·제작",
-          "rank": 1,
-          "task": "브라우저 게임의 기술 선택과 제작 순서 설계"
-        }
-      ]
-    },
-    {
       "id": "catalog-048f37432db69b73b1d07d0b88dbf646",
       "name": "animation-performance",
       "selectionKind": "community",
@@ -841,36 +760,21 @@
       ]
     },
     {
-      "id": "catalog-0a88e52a203459d311254304c135e84d",
-      "name": "speech",
+      "id": "catalog-6fc9ab505fb2281f57113d3b34c839ed",
+      "name": "azure-ai-transcription-py",
       "selectionKind": "official",
-      "purpose": "Use when the user asks for text-to-speech narration or voiceover, accessibility reads, audio prompts, or batch speech generation via the OpenAI Audio API; run the bundled CLI (`scripts/text_to_speech.py`) with built-in voices and require `OPENAI_API_KEY` for live calls. Custom voice creation is out of scope.",
-      "when": "OpenAI 음성 API로 글을 읽어 주는 음성 파일을 만들 때",
-      "features": [
-        "고정 커밋의 speech 패키지는 SKILL.md와 부속 파일 15개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 10개, 예제·견본 1개, 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 출력 형식, 사전 요건, 사용 예시 항목이 있다."
-      ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
-      "limitations": ["배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Azure AI Transcription Python SDK로 타임스탬프와 화자 구분이 있는 실시간·일괄 음성 전사를 구현한다.",
+      "when": "Python 앱에 음성 전사 기능을 넣을 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/speech/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/speech/SKILL.md",
-        "sha256": "d6120efc03ea0e80204f687801cfaec8efc4519a3430b68e13e4ebd8e1c69b52"
+        "repo": "microsoft/skills",
+        "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+        "path": ".github/plugins/azure-sdk-python/skills/azure-ai-transcription-py/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "음성·자막 제작",
           "rank": 2,
-          "task": "내레이션과 보이스오버 생성"
+          "task": "Azure로 음성을 텍스트로 전사"
         }
       ]
     },
@@ -1010,36 +914,6 @@
           "purposeGroup": "음성·자막 제작",
           "rank": 5,
           "task": "내레이션 제작"
-        }
-      ]
-    },
-    {
-      "id": "catalog-129f414b33c2419c92fad97f4b69dcdc",
-      "name": "game-playtest",
-      "selectionKind": "official",
-      "purpose": "Run browser-game playtests and frontend QA. Use when the user asks for smoke tests, screenshot-based verification, browser automation, HUD or overlay review, or structured issue-finding in a browser game.",
-      "when": "브라우저 게임을 직접 돌려 보며 화면 문제를 찾아야 할 때",
-      "features": [
-        "고정 커밋의 game-playtest 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 작업 순서 항목이 있다."
-      ],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/game-studio/skills/game-playtest/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/game-studio/skills/game-playtest/SKILL.md",
-        "sha256": "413f2453c602678962fab62446144f2929fcd5b9239f209c7889cc592d2b5be8"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "게임 설계·제작",
-          "rank": 3,
-          "task": "브라우저 게임 플레이와 화면 동작 검사"
         }
       ]
     },
@@ -1218,37 +1092,6 @@
           "purposeGroup": "소프트웨어 테스트·QA",
           "rank": 5,
           "task": "사용자 흐름 회귀 테스트"
-        }
-      ]
-    },
-    {
-      "id": "catalog-1e88596c9ed7e7f57b3b497cd240558a",
-      "name": "accessibility-and-inclusive-visualization",
-      "selectionKind": "official",
-      "purpose": "Make data visualizations accessible and inclusive. Use when the user needs chart or diagram accessibility guidance, text alternatives for complex visuals, color and contrast review, keyboard support, reduced-motion behavior for animation or parallax, or an accessibility QA workflow for exported figures, UML-like diagrams, and dashboards.",
-      "when": "차트·다이어그램·대시보드를 누구나 쓰도록 접근성을 점검할 때",
-      "features": [
-        "고정 커밋의 accessibility-and-inclusive-visualization 패키지는 SKILL.md와 부속 파일 5개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 4개를 확인했다.",
-        "본문에 출력 형식 항목이 있다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/build-web-data-visualization/skills/accessibility-and-inclusive-visualization/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/build-web-data-visualization/skills/accessibility-and-inclusive-visualization/SKILL.md",
-        "sha256": "4b027cdceb71903dc24f9b4323344a77390fdf312fe4aeb0d2d4dd0f9628742a"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "접근성 점검",
-          "rank": 2,
-          "task": "차트·도표의 대체 설명과 접근성 점검"
         }
       ]
     },
@@ -1502,29 +1345,21 @@
       ]
     },
     {
-      "id": "catalog-377e046d971c01ad90a30ef070e30471",
-      "name": "writing-guidelines",
+      "id": "catalog-a9eaba0a8aad8f37b5d22b6a690e19c8",
+      "name": "api-gateway-openapi-spec-authoring",
       "selectionKind": "official",
-      "purpose": "Review docs/prose for Writing Guidelines compliance. Use when asked to \"review my docs\", \"check writing style\", \"audit prose\", \"review docs voice and tone\", or \"check this page against the writing handbook\".",
-      "when": "Vercel 글쓰기 지침에 문서 문체가 맞는지 볼 때",
-      "features": ["writing-guidelines의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
+      "purpose": "Google Cloud API Gateway에 쓸 OpenAPI 명세를 새로 쓰거나 2.0에서 3.x로 옮기고 오류를 고친다.",
+      "when": "API Gateway에 올릴 OpenAPI 명세를 쓰거나 고칠 때",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/writing-guidelines/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/writing-guidelines/SKILL.md",
-        "sha256": "89a5f581193289b80af58b980090aeed535047c8df2b55ccbaae0de40283a99d"
+        "repo": "google/skills",
+        "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+        "path": "skills/cloud/api-gateway-openapi-spec-authoring/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "API·개발자 문서",
           "rank": 2,
-          "task": "개발자 문서의 문체와 가독성 검토"
+          "task": "API Gateway용 OpenAPI 명세 작성"
         }
       ]
     },
@@ -1556,35 +1391,21 @@
       ]
     },
     {
-      "id": "catalog-39a41254154d52b1aea47ffdc1186ae8",
-      "name": "email",
+      "id": "catalog-ffd3750ea995c5705c46b88030b0a06c",
+      "name": "cloudflare-email-service",
       "selectionKind": "official",
-      "purpose": "Email sending integration guidance — Resend (native Vercel Marketplace) with React Email templates. Covers API setup, transactional emails, domain verification, and template patterns. Use when sending emails from a Vercel-deployed application.",
-      "when": "Vercel 앱에서 Resend로 가입 확인·알림 메일을 보내야 할 때",
-      "features": [
-        "고정 커밋의 email 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 검증, 사용 예시 항목이 있다."
-      ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
+      "purpose": "Cloudflare Email Sending과 Email Routing으로 트랜잭션 메일 발송과 수신 라우팅을 구현하고 문제를 고친다.",
+      "when": "Cloudflare에서 앱 메일 발송이나 수신을 설정할 때",
       "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/vercel/skills/email/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/vercel/skills/email/SKILL.md",
-        "sha256": "bd601c2f88f5879ce01fc235efb902a8f50575eb0b24f445fe827ae0b909248c"
+        "repo": "cloudflare/skills",
+        "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+        "path": "skills/cloudflare-email-service/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "이메일·뉴스레터 제작",
           "rank": 2,
-          "task": "React Email 템플릿과 발송 연동 구성"
+          "task": "Cloudflare 이메일 발송·수신 연동"
         }
       ]
     },
@@ -1615,66 +1436,40 @@
       ]
     },
     {
-      "id": "catalog-3d62301f57e5f04d45f8c211d9bd0ecd",
-      "name": "vercel-react-best-practices",
+      "id": "catalog-c0fb5bc899057b239035bae48f55b70e",
+      "name": "google-cloud-waf-performance-optimization",
       "selectionKind": "official",
-      "purpose": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
-      "when": "React나 Next.js 코드를 작성하거나 고치며 속도를 챙겨야 할 때",
-      "features": ["고정 커밋의 vercel-react-best-practices 패키지는 SKILL.md와 부속 파일 75개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
+      "purpose": "Google Cloud Well-Architected Framework의 성능 원칙으로 워크로드를 평가하고 자원 배분·확장 개선안을 낸다.",
+      "when": "Google Cloud 워크로드의 성능을 점검하고 개선할 때",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/react-best-practices/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-best-practices/SKILL.md",
-        "sha256": "71ed7794962fa6e803ee83030517b5b93a9f70fbfeb431ec4535c5480a8d8355"
+        "repo": "google/skills",
+        "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+        "path": "skills/cloud/google-cloud-waf-performance-optimization/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "성능 측정·최적화",
           "rank": 1,
-          "task": "React 및 Next.js 성능 병목 점검"
+          "task": "Google Cloud 워크로드 성능 점검"
         }
       ]
     },
     {
-      "id": "catalog-3e570c6e9cdd4f037623b4e670b4a91a",
-      "name": "vercel-optimize",
+      "id": "catalog-a2a39e28e29c49633404deaae37bfc52",
+      "name": "web-perf",
       "selectionKind": "official",
-      "purpose": "Use for Vercel cost and performance optimization on deployed projects, especially Next.js, SvelteKit, Nuxt, and limited Astro apps. Collect Vercel metrics, usage, project config, and code scan results first; investigate only metric-backed candidates; produce ranked recommendations grounded in verified files and version-aware Vercel/framework docs. Trigger for Vercel bill reduction, slow or expensive routes, caching opportunities, Function Invocations, Build Minutes, Fast Data Transfer, Core Web Vitals, Bot Management, Fluid compute, or cost breakdown requests.",
-      "when": "Vercel에 올린 프로젝트의 비용과 속도를 줄이고 싶을 때",
-      "features": [
-        "고정 커밋의 vercel-optimize 패키지는 SKILL.md와 부속 파일 155개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 61개, 코드·스크립트 파일 90개를 확인했다.",
-        "본문에 사전 요건, 검증 항목이 있다."
-      ],
-      "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
-      "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
-      ],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
+      "purpose": "웹사이트의 로딩·상호작용 성능과 Core Web Vitals, Lighthouse 점수를 진단하고 개선한다.",
+      "when": "웹페이지가 느리거나 Lighthouse 성능 점수가 낮을 때",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/vercel-optimize/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/vercel-optimize/SKILL.md",
-        "sha256": "95ae2683b30d892d165af92a350c5628b68106f395a59b448857b654e306ed91"
+        "repo": "cloudflare/skills",
+        "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+        "path": "skills/web-perf/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "성능 측정·최적화",
           "rank": 2,
-          "task": "Vercel 프로젝트의 구성과 자원 사용 최적화"
+          "task": "웹 로딩 성능과 Core Web Vitals 점검"
         }
       ]
     },
@@ -1804,29 +1599,21 @@
       ]
     },
     {
-      "id": "catalog-417fd30955fa1387b4954c48a73dbfd1",
-      "name": "remotion-captions",
+      "id": "catalog-dca4afe33a695dc5c7ab700d81d6fe40",
+      "name": "podcast-generation",
       "selectionKind": "official",
-      "purpose": "Transcribing, displaying and animating captions",
-      "when": "Remotion 영상에 자막을 만들어 넣고 말에 맞춰 움직이게 해야 할 때",
-      "features": ["고정 커밋의 remotion-captions 패키지는 SKILL.md와 부속 파일 5개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
+      "purpose": "Azure OpenAI Realtime API로 텍스트에서 팟캐스트식 오디오 내레이션을 만드는 기능을 구현한다.",
+      "when": "콘텐츠를 팟캐스트 같은 음성으로 만드는 기능이 필요할 때",
       "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/remotion/skills/remotion-captions/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/remotion/skills/remotion-captions/SKILL.md",
-        "sha256": "a246e7031765a7c85dd9fd6d311592d3bf6fc990b53c63bb7142e7734d8ffd2b"
+        "repo": "microsoft/skills",
+        "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+        "path": ".github/skills/podcast-generation/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "음성·자막 제작",
           "rank": 3,
-          "task": "영상 자막을 배치하고 애니메이션 적용"
+          "task": "텍스트로 팟캐스트 오디오 생성"
         }
       ]
     },
@@ -1963,33 +1750,21 @@
       ]
     },
     {
-      "id": "catalog-542b4c3b861b9afbee20f8afe1d4b2b1",
-      "name": "uml-and-software-architecture-visualization",
+      "id": "catalog-aa2312594aa0cb5279b0edd7370cce82",
+      "name": "azure-resource-visualizer",
       "selectionKind": "official",
-      "purpose": "Design, critique, read, write, render, and implement UML and UML-like software diagrams. Use when the user mentions UML, sequence diagrams, class diagrams, activity diagrams, state machines, use case diagrams, component diagrams, deployment diagrams, object diagrams, package diagrams, profile diagrams, timing diagrams, communication diagrams, interaction overview diagrams, composite structure diagrams, ERDs, database schema diagrams, C4, BPMN, swimlanes, flowcharts, network diagrams, application architecture diagrams, software architecture diagrams, diagram-as-code, model-as-code, XMI, UMLDI, PlantUML, Mermaid, Graphviz DOT, D2, Structurizr, DBML, diagrams.net/draw.io, Kroki, or interactive diagram editors and explorers.",
-      "when": "UML이나 시퀀스, 클래스 다이어그램을 그리거나 읽어야 할 때",
-      "features": [
-        "고정 커밋의 uml-and-software-architecture-visualization 패키지는 SKILL.md와 부속 파일 6개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 5개를 확인했다.",
-        "본문에 작업 순서, 출력 형식 항목이 있다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
+      "purpose": "Azure 리소스 그룹을 분석해 리소스 사이 관계를 Mermaid 아키텍처 다이어그램으로 그린다.",
+      "when": "Azure 리소스가 어떻게 이어지는지 그림으로 볼 때",
       "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/build-web-data-visualization/skills/uml-and-software-architecture-visualization/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/build-web-data-visualization/skills/uml-and-software-architecture-visualization/SKILL.md",
-        "sha256": "66c7aa61b25c2e68835f8a7eda725a2a232ba25c0631702a5668879aa760460e"
+        "repo": "microsoft/skills",
+        "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+        "path": ".github/plugins/azure-skills/skills/azure-resource-visualizer/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "업무 흐름·구조 도식화",
           "rank": 3,
-          "task": "소프트웨어 구조를 UML로 표현"
+          "task": "Azure 리소스 구조 다이어그램 작성"
         }
       ]
     },
@@ -2107,33 +1882,6 @@
       ]
     },
     {
-      "id": "catalog-599273e4b26a4840b1d06e7a12719edc",
-      "name": "changelog-generator",
-      "selectionKind": "community",
-      "purpose": "커밋에서 변경 기록 작성",
-      "when": "릴리스에 맞춰 고객이 읽을 변경 내역을 정리해야 할 때",
-      "features": ["changelog-generator의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 81196,
-      "starsCheckedAt": "2026-12-07T18:19:55.150Z",
-      "source": {
-        "repo": "ComposioHQ/awesome-claude-skills",
-        "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
-        "path": "changelog-generator/SKILL.md",
-        "url": "https://github.com/ComposioHQ/awesome-claude-skills/blob/be2a406907dbc61b73e6827ded415c96139d13a2/changelog-generator/SKILL.md",
-        "sha256": "0fdde1fc7ed062a82fd7ba98057f5d471c5d1905bfe2ddc4eeb213450cb00c18"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "출시·변경 공지",
-          "rank": 5,
-          "task": "커밋에서 변경 기록 작성"
-        }
-      ]
-    },
-    {
       "id": "catalog-59cab49f58310d9c36a746f2384e7fe4",
       "name": "text-translator",
       "selectionKind": "community",
@@ -2156,33 +1904,6 @@
           "purposeGroup": "번역·현지화",
           "rank": 3,
           "task": "원문을 지정 언어나 지역 표현에 맞게 옮긴다."
-        }
-      ]
-    },
-    {
-      "id": "catalog-5ac7fef4dcc19523bcb3acb544d318e4",
-      "name": "canva-brand-check",
-      "selectionKind": "official",
-      "purpose": "Check a Canva design against a brand kit and report where it diverges — off-palette colors, non-brand fonts, logo misuse, and off-tone copy. Read-only; makes no changes. Use when the user asks \"is this on brand\", \"check this against our brand kit\", \"do a brand review\", \"does this match our brand guidelines\", or \"brand-check my design\".",
-      "when": "Canva 디자인이 우리 브랜드 규칙에 맞는지 확인하고 싶을 때",
-      "features": ["canva-brand-check의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서 항목이 있다."],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/canva/skills/canva-brand-check/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/canva/skills/canva-brand-check/SKILL.md",
-        "sha256": "b292189744392db22b9e72481056a0db94781bd64892480abe2ce50c76efbb73"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "브랜드 가이드·제작물",
-          "rank": 3,
-          "task": "Canva 제작물의 브랜드 가이드 준수 검토"
         }
       ]
     },
@@ -2214,36 +1935,21 @@
       ]
     },
     {
-      "id": "catalog-5e55ba13d50a53a2bacebbe26b21cadf",
-      "name": "figma-create-design-system-rules",
+      "id": "catalog-94b62cac36f26b94c34a310a40809495",
+      "name": "taste-design",
       "selectionKind": "official",
-      "purpose": "Generates custom design system rules for the user's codebase. Use when user says \"create design system rules\", \"generate rules for my project\", \"set up design rules\", \"customize design system guidelines\", or wants to establish project-specific conventions for Figma-to-code workflows. Requires Figma MCP server connection.",
-      "when": "Figma 디자인을 코드로 옮길 프로젝트 규칙을 정해야 할 때",
-      "features": [
-        "고정 커밋의 figma-create-design-system-rules 패키지는 SKILL.md와 부속 파일 7개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개, 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 사전 요건, 검증, 사용 예시 항목이 있다."
-      ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
-      ],
-      "limitations": ["배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Stitch가 흔하지 않은 화면을 만들도록 색·서체·레이아웃·모션 규칙을 DESIGN.md로 만든다.",
+      "when": "Stitch로 흔하지 않은 고급 화면을 만들고 싶을 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/figma-create-design-system-rules/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/figma-create-design-system-rules/SKILL.md",
-        "sha256": "1f4d7e16ba5325a80da32e2e6bde0ea850ba9287f35f4675d51d55d2f0dc6e2a"
+        "repo": "google-labs-code/stitch-skills",
+        "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+        "path": "plugins/stitch-utilities/skills/taste-design/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "디자인 토큰·컴포넌트 체계",
           "rank": 2,
-          "task": "디자인 시스템 적용 규칙 작성"
+          "task": "Stitch용 고급 UI 디자인 규칙 작성"
         }
       ]
     },
@@ -2428,36 +2134,6 @@
           "purposeGroup": "UI 모션·애니메이션",
           "rank": 3,
           "task": "Figma에서 키프레임과 이징 설계"
-        }
-      ]
-    },
-    {
-      "id": "catalog-6b6433d0cd72826711761c76a937d8a5",
-      "name": "adobe-design-from-template",
-      "selectionKind": "official",
-      "purpose": "Create any visual design using Adobe Express templates — flyers, posters, social media posts (Instagram, Facebook, LinkedIn), business cards, invitations, greeting cards, resumes, cover letters, brochures, newsletters, certificates, presentations, YouTube thumbnails, email headers, logos, menus, and labels. Use this skill whenever the user wants to make, design, or build any visual — even if they just say \"make me a flyer\", \"design a poster\", \"I need something for Instagram\", \"create an event invite\", or \"make a business card\". Also handles browsing templates, editing text, replacing images, changing backgrounds, animating, and exporting designs. Access: 🔐 Signed-In required | Gen AI: ❌ by default — image replacement only where the surface permits generative AI (e.g. Codex); none on Claude",
-      "when": "Adobe Express 템플릿으로 전단지나 SNS 글을 만들 때",
-      "features": [
-        "고정 커밋의 adobe-design-from-template 패키지는 SKILL.md와 부속 파일 3개로 구성된다.",
-        "본문에 작업 순서 항목이 있다."
-      ],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/adobe/skills/adobe-design-from-template/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/adobe/skills/adobe-design-from-template/SKILL.md",
-        "sha256": "11d9eaed34c526b350185c298d8dd3c764d3cebeb111905f59230d3b3c291207"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "취업·면접 준비",
-          "rank": 3,
-          "task": "Adobe Express의 이력서 템플릿으로 지원서 디자인"
         }
       ]
     },
@@ -2726,33 +2402,21 @@
       ]
     },
     {
-      "id": "catalog-7b2477b6bfb39e1b1b6ed412ad215c96",
-      "name": "vercel-react-view-transitions",
+      "id": "catalog-2a95f3730ae244234a6def6dbd795393",
+      "name": "expo-animation",
       "selectionKind": "official",
-      "purpose": "Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page transitions, animate route changes, create shared element animations, animate enter/exit of components, animate list reorder, implement directional (forward/back) navigation animations, or integrate view transitions in Next.js. Also use when the user mentions view transitions, `startViewTransition`, `ViewTransition`, transition types, or asks about animating between UI states in React without third-party animation libraries.",
-      "when": "React 앱에서 페이지 전환이나 요소 이동 애니메이션을 넣어야 할 때",
-      "features": [
-        "고정 커밋의 vercel-react-view-transitions 패키지는 SKILL.md와 부속 파일 8개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 5개를 확인했다.",
-        "본문에 작업 순서 항목이 있다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
+      "purpose": "Reanimated·Gesture Handler로 Expo 앱의 애니메이션과 제스처, 화면 전환을 구현한다.",
+      "when": "Expo 앱에 애니메이션이나 제스처를 넣을 때",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/react-view-transitions/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/react-view-transitions/SKILL.md",
-        "sha256": "693acbddd1d2dcf774286867efbc9a5c09dce2da6f21f8e12618187a92f2106a"
+        "repo": "expo/skills",
+        "commit": "73052129b6d06f19b5687235cda582ab8d085cf3",
+        "path": "plugins/expo/skills/expo-animation/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "UI 모션·애니메이션",
           "rank": 1,
-          "task": "React 화면 간 전환 구현"
+          "task": "Expo 앱 애니메이션 구현"
         }
       ]
     },
@@ -2785,40 +2449,6 @@
           "purposeGroup": "교육·강의 설계",
           "rank": 2,
           "task": "강의 모듈 구성"
-        }
-      ]
-    },
-    {
-      "id": "catalog-7cc0bfcb1e739aef1b4b1e2773223ed6",
-      "name": "shopify-hydrogen",
-      "selectionKind": "official",
-      "purpose": "Hydrogen storefront implementation cookbooks. Some of the available recipes are: B2B Commerce, Bundles, Combined Listings, Custom Cart Method, Dynamic Content with Metaobjects, Express Server, Google Tag Manager Integration, Infinite Scroll, Legacy Customer Account Flow, Markets, Partytown + Google Tag Manager, Subscriptions, Third-party API Queries and Caching. MANDATORY: Use this API for ANY Hydrogen storefront question - do NOT use Storefront GraphQL when 'Hydrogen' is mentioned.",
-      "when": "Hydrogen으로 만든 쇼핑몰에 기능을 구현하거나 고칠 때",
-      "features": [
-        "고정 커밋의 shopify-hydrogen 패키지는 SKILL.md와 부속 파일 4개로 구성된다.",
-        "파일 경로를 기준으로 코드·스크립트 파일 2개를 확인했다.",
-        "본문에 사전 요건, 검증 항목이 있다."
-      ],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
-      ],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/shopify/skills/shopify-hydrogen/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/shopify/skills/shopify-hydrogen/SKILL.md",
-        "sha256": "0d7f8b77d5ab9f60da30d3fe6ce7c804bce1dbe330076fd96989222d58ddd6b6"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "검색 유입·SEO",
-          "rank": 3,
-          "task": "Hydrogen 상점의 검색 메타데이터 설정"
         }
       ]
     },
@@ -2980,33 +2610,6 @@
       ]
     },
     {
-      "id": "catalog-86aab57749967bfc9521510741f5d1ae",
-      "name": "meeting-insights-analyzer",
-      "selectionKind": "community",
-      "purpose": "회의 대화 분석",
-      "when": "회의 녹취를 보고 내 말버릇과 소통 방식을 돌아봐야 할 때",
-      "features": ["meeting-insights-analyzer의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 81196,
-      "starsCheckedAt": "2026-12-07T18:19:55.150Z",
-      "source": {
-        "repo": "ComposioHQ/awesome-claude-skills",
-        "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
-        "path": "meeting-insights-analyzer/SKILL.md",
-        "url": "https://github.com/ComposioHQ/awesome-claude-skills/blob/be2a406907dbc61b73e6827ded415c96139d13a2/meeting-insights-analyzer/SKILL.md",
-        "sha256": "c639c0fc10a84225ba117ec5561f8cca1325c8d739fd0ac169b5a6dca6a0d071"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "회의·협업 기록",
-          "rank": 2,
-          "task": "회의 대화 분석"
-        }
-      ]
-    },
-    {
       "id": "catalog-8729fce6087b9609231de3834a60de08",
       "name": "seo-content-planner",
       "selectionKind": "community",
@@ -3033,36 +2636,6 @@
           "purposeGroup": "검색 유입·SEO",
           "rank": 4,
           "task": "검색 콘텐츠 기획"
-        }
-      ]
-    },
-    {
-      "id": "catalog-879523ca4ba9507c1db691f78dc09232",
-      "name": "twilio-email-deliverability-advisor",
-      "selectionKind": "official",
-      "purpose": "Deliverability advisor for the Twilio Email API specifically. Use ONLY when the developer explicitly mentions Twilio Email, comms.twilio.com, or a Twilio (non-SendGrid) email program. For all other deliverability questions — including generic ones — use twilio-sendgrid-deliverability-advisor.",
-      "when": "Twilio 이메일이 스팸함으로 가거나 전달이 안 되어 원인을 찾을 때",
-      "features": [
-        "고정 커밋의 twilio-email-deliverability-advisor 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 출력 형식, 검증 항목이 있다."
-      ],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
-      "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/twilio-developer-kit/skills/twilio-email-deliverability-advisor/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/twilio-developer-kit/skills/twilio-email-deliverability-advisor/SKILL.md",
-        "sha256": "c5dd0746175e946d0132db514795412ed84402f9a7f1ee339e4fb86c6e8adf4c"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "이메일·뉴스레터 제작",
-          "rank": 3,
-          "task": "Twilio 이메일의 전달률 문제 점검"
         }
       ]
     },
@@ -3527,29 +3100,21 @@
       ]
     },
     {
-      "id": "catalog-a8acbec5372b312218dfab059af13d94",
-      "name": "vercel-composition-patterns",
+      "id": "catalog-7a060321eb0462deca753b6d5fb0d5ec",
+      "name": "design-md",
       "selectionKind": "official",
-      "purpose": "React composition patterns that scale. Use when refactoring components with boolean prop proliferation, building flexible component libraries, or designing reusable APIs. Triggers on tasks involving compound components, render props, context providers, or component architecture. Includes React 19 API changes.",
-      "when": "불리언 속성이 늘어난 React 컴포넌트를 정리해야 할 때",
-      "features": ["고정 커밋의 vercel-composition-patterns 패키지는 SKILL.md와 부속 파일 13개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
+      "purpose": "Stitch 프로젝트 화면을 분석해 색·서체·구성요소 규칙을 DESIGN.md로 정리한다.",
+      "when": "Stitch 새 화면을 기존 디자인에 맞추고 싶을 때",
       "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/composition-patterns/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/composition-patterns/SKILL.md",
-        "sha256": "e38e0eaa609316b10423a9a138ed95e35099accd3f735585295c8a8f165c28a3"
+        "repo": "google-labs-code/stitch-skills",
+        "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+        "path": "plugins/stitch-utilities/skills/design-md/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "디자인 토큰·컴포넌트 체계",
           "rank": 1,
-          "task": "재사용할 React 컴포넌트 구조 설계"
+          "task": "Stitch 프로젝트의 디자인 규칙 정리"
         }
       ]
     },
@@ -3591,36 +3156,21 @@
       ]
     },
     {
-      "id": "catalog-ac528e52e88df3b9cefd94f1639d895f",
-      "name": "notion-research-documentation",
+      "id": "catalog-7017c28d30e9cbffbe00c73c195daa2e",
+      "name": "egm-in-chat",
       "selectionKind": "official",
-      "purpose": "Research across Notion and synthesize into structured documentation; use when gathering info from multiple Notion sources to produce briefs, comparisons, or reports with citations.",
-      "when": "흩어진 Notion 페이지를 모아 출처가 달린 보고서로 만들 때",
-      "features": [
-        "고정 커밋의 notion-research-documentation 패키지는 SKILL.md와 부속 파일 22개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 11개, 예제·견본 4개를 확인했다.",
-        "본문에 작업 순서, 사용 예시 항목이 있다."
-      ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "터미널 없이 대화에 붙인 자료만으로 아이디어를 다듬고 계획이나 제안서를 검토한다.",
+      "when": "코딩 없이 아이디어나 계획, 제안서를 다듬고 싶을 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/notion-research-documentation/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/notion-research-documentation/SKILL.md",
-        "sha256": "e88a46da978cf6f088a788fa92ee736df699a355a72f41f14bdc258bf3ef57e7"
+        "repo": "google/elephant-goldfish-model",
+        "commit": "ca1b27a90d5a55d5d1f4091833b7919f3789c8f7",
+        "path": "openai/skills/egm-in-chat/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "기획·조사",
           "rank": 3,
-          "task": "Notion 조사 기록을 출처가 있는 문서로 구성"
+          "task": "대화 속 아이디어·계획 검토"
         }
       ]
     },
@@ -3705,36 +3255,6 @@
           "purposeGroup": "지식 관리·위키",
           "rank": 3,
           "task": "보관함의 노트·태그·속성 관리"
-        }
-      ]
-    },
-    {
-      "id": "catalog-b2278f09dec95f5a35f3f05730feedbc",
-      "name": "web-design-guidelines",
-      "selectionKind": "official",
-      "purpose": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\".",
-      "when": "UI 코드가 웹 인터페이스 지침과 접근성에 맞는지 검토받을 때",
-      "features": [
-        "고정 커밋의 web-design-guidelines 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 35633,
-      "starsCheckedAt": "2026-12-08T05:48:52.559Z",
-      "source": {
-        "repo": "vercel-labs/agent-skills",
-        "commit": "5a37a6329fbad3666c3207392a6a7c0110e92efb",
-        "path": "skills/web-design-guidelines/SKILL.md",
-        "url": "https://github.com/vercel-labs/agent-skills/blob/5a37a6329fbad3666c3207392a6a7c0110e92efb/skills/web-design-guidelines/SKILL.md",
-        "sha256": "360b1240acfffa95e76373db9f837a1f28aba8f6d4c361e3d588be0eaefaa070"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "접근성 점검",
-          "rank": 1,
-          "task": "웹 인터페이스의 접근성과 UI 규칙 검토"
         }
       ]
     },
@@ -4083,36 +3603,21 @@
       ]
     },
     {
-      "id": "catalog-cbd21553154e481aa47aae74551ee7e9",
-      "name": "figma-generate-library",
+      "id": "catalog-a06be406b4515db09cc2d007f21f9e0d",
+      "name": "stitch::extract-design-md",
       "selectionKind": "official",
-      "purpose": "Build or update a professional-grade design system in Figma from a codebase. Use when the user wants to create variables/tokens, build component libraries, set up theming (light/dark modes), document foundations, or reconcile gaps between code and Figma. This skill teaches WHAT to build and in WHAT ORDER — it complements the `figma-use` skill which teaches HOW to call the Plugin API. Both skills should be loaded together.",
-      "when": "코드의 토큰과 컴포넌트를 Figma 디자인 시스템으로 옮길 때",
-      "features": [
-        "고정 커밋의 figma-generate-library 패키지는 SKILL.md와 부속 파일 22개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 7개, 코드·스크립트 파일 9개를 확인했다.",
-        "본문에 작업 순서 항목이 있다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
-      ],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "프런트엔드 소스 코드나 웹사이트에서 색·서체·간격·구성요소 규칙을 뽑아 DESIGN.md로 정리한다.",
+      "when": "기존 앱 코드나 사이트의 디자인 규칙을 뽑아 볼 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/figma-generate-library/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/figma-generate-library/SKILL.md",
-        "sha256": "7f42103c59fc181d7081404a56545f321c458d97f5ee7f7a0ab2af75ea69a85f"
+        "repo": "google-labs-code/stitch-skills",
+        "commit": "7a82e1be1659aa5c1f3d99fdb5b4b34f4664e71a",
+        "path": "plugins/stitch-design/skills/extract-design-md/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "디자인 토큰·컴포넌트 체계",
           "rank": 3,
-          "task": "Figma 컴포넌트 라이브러리 구성"
+          "task": "프런트엔드 코드에서 디자인 시스템 추출"
         }
       ]
     },
@@ -4169,36 +3674,6 @@
           "purposeGroup": "실험·측정",
           "rank": 2,
           "task": "평가 기준과 중단 조건 설계"
-        }
-      ]
-    },
-    {
-      "id": "catalog-cece5c07583b58dcb9c2e09a803550d6",
-      "name": "tailored-resume-generator",
-      "selectionKind": "community",
-      "purpose": "공고별 이력서 작성",
-      "when": "지원할 채용 공고에 맞춰 이력서 내용을 새로 맞춰야 할 때",
-      "features": [
-        "tailored-resume-generator의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 사전 요건, 사용 예시 항목이 있다."
-      ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 81196,
-      "starsCheckedAt": "2026-12-07T18:19:55.150Z",
-      "source": {
-        "repo": "ComposioHQ/awesome-claude-skills",
-        "commit": "be2a406907dbc61b73e6827ded415c96139d13a2",
-        "path": "tailored-resume-generator/SKILL.md",
-        "url": "https://github.com/ComposioHQ/awesome-claude-skills/blob/be2a406907dbc61b73e6827ded415c96139d13a2/tailored-resume-generator/SKILL.md",
-        "sha256": "7a64d9aa79a21a24f50c90a10d1a30f3c8a686d4869648e976ef69a784ba16e6"
-      },
-      "rankings": [
-        {
-          "purposeGroup": "취업·면접 준비",
-          "rank": 2,
-          "task": "공고별 이력서 작성"
         }
       ]
     },
@@ -4473,35 +3948,21 @@
       ]
     },
     {
-      "id": "catalog-de21d35456324ce57e8e291a6bb3dc8c",
-      "name": "playwright-interactive",
+      "id": "catalog-81ac586c3a8833503a478fd80192d074",
+      "name": "azure-microsoft-playwright-testing-ts",
       "selectionKind": "official",
-      "purpose": "Persistent browser and Electron interaction through `js_repl` for fast iterative UI debugging.",
-      "when": "Codex js_repl로 브라우저·Electron 화면을 띄워 디버깅할 때",
-      "features": [
-        "고정 커밋의 playwright-interactive 패키지는 SKILL.md와 부속 파일 5개로 구성된다.",
-        "본문에 작업 순서, 검증, 사용 예시 항목이 있다."
-      ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Azure Playwright Workspaces의 클라우드 브라우저에서 Playwright 테스트를 대규모로 돌리고 결과를 Azure 포털에 올린다.",
+      "when": "Playwright 테스트를 클라우드 브라우저로 크게 돌릴 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/playwright-interactive/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/playwright-interactive/SKILL.md",
-        "sha256": "f6c1155d923e6ae3ccc12abfef2266f119f8e9546df2ddeee1f5eb369845a0a1"
+        "repo": "microsoft/skills",
+        "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+        "path": ".github/plugins/azure-sdk-typescript/skills/azure-microsoft-playwright-testing-ts/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "소프트웨어 테스트·QA",
           "rank": 3,
-          "task": "브라우저·Electron 동작을 대화형으로 진단"
+          "task": "클라우드 브라우저로 Playwright 테스트 확장"
         }
       ]
     },
@@ -4702,67 +4163,40 @@
       ]
     },
     {
-      "id": "catalog-e8c83f8bbf17d27a89f50a8435795812",
-      "name": "canva-translate-design",
+      "id": "catalog-e673dd6da39c7698b643be9a97f2e2ab",
+      "name": "azure-ai-translation-ts",
       "selectionKind": "official",
-      "purpose": "Translate all text in a Canva design to another language, creating a translated copy. Faster than manually copying and editing each text box in Canva's editor. Use when users say \"translate my design to [language]\", \"make a Spanish/French/etc version\", or \"localize my Canva design\".",
-      "when": "Canva 디자인의 글을 다른 언어 버전으로 만들어야 할 때",
-      "features": [
-        "canva-translate-design의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 작업 순서, 사용 예시 항목이 있다."
-      ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
+      "purpose": "JavaScript·TypeScript 앱에 Azure 번역 SDK로 텍스트·문서 번역과 언어 감지를 넣는다.",
+      "when": "TypeScript 앱에 텍스트나 문서 번역 기능을 넣을 때",
       "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/canva/skills/canva-translate-design/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/canva/skills/canva-translate-design/SKILL.md",
-        "sha256": "c10b609033f5727c53d3c05dddd61c4e3d0de9a314b78420b2109dc6629192eb"
+        "repo": "microsoft/skills",
+        "commit": "47eb3888eb42aef074fcb617931bf6e5934e45d9",
+        "path": ".github/plugins/azure-sdk-typescript/skills/azure-ai-translation-ts/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "번역·현지화",
           "rank": 1,
-          "task": "Canva 디자인의 다국어판 제작"
+          "task": "Azure 번역 SDK로 텍스트·문서 번역 구현"
         }
       ]
     },
     {
-      "id": "catalog-e9711666d8cbf013cb1308fb4cbb288f",
-      "name": "web-perf",
+      "id": "catalog-b643a84bc1511ae05b085be82d64a955",
+      "name": "workers-profiling",
       "selectionKind": "official",
-      "purpose": "Analyzes web performance using Chrome DevTools MCP. Measures Core Web Vitals (FCP, LCP, TBT, CLS, Speed Index), identifies render-blocking resources, network dependency chains, layout shifts, caching issues, and accessibility gaps. Use when asked to audit, profile, debug, or optimize page load performance, Lighthouse scores, or site speed. Biases towards retrieval from current documentation over pre-trained knowledge.",
-      "when": "페이지 로딩이 느려 Lighthouse 점수와 로딩 지표를 개선해야 할 때",
-      "features": [
-        "고정 커밋의 web-perf 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 작업 순서, 출력 형식, 검증 항목이 있다."
-      ],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 8596,
-      "starsCheckedAt": "2026-12-08T05:48:50.007Z",
+      "purpose": "배포된 Cloudflare Workers와 Durable Objects의 CPU·메모리 사용을 프로파일링해 비싼 코드를 찾아 고친다.",
+      "when": "배포한 Workers의 CPU나 메모리 사용이 클 때",
       "source": {
-        "repo": "openai/plugins",
-        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
-        "path": "plugins/cloudflare/skills/web-perf/SKILL.md",
-        "url": "https://github.com/openai/plugins/blob/981b02c0c44058b595f3b4180002c3ae3c806d40/plugins/cloudflare/skills/web-perf/SKILL.md",
-        "sha256": "746b3490d401c8020900f0a62ece846c22d3df15782ee843c082acfa89f26703"
+        "repo": "cloudflare/skills",
+        "commit": "47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+        "path": "skills/workers-profiling/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "성능 측정·최적화",
           "rank": 3,
-          "task": "웹 핵심 지표와 렌더링 병목 측정"
-        },
-        {
-          "purposeGroup": "접근성 점검",
-          "rank": 3,
-          "task": "브라우저 측정으로 접근성 문제와 웹 성능을 함께 점검"
+          "task": "Cloudflare Workers CPU·메모리 프로파일링"
         }
       ]
     },
@@ -4862,36 +4296,21 @@
       ]
     },
     {
-      "id": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960",
-      "name": "openai-docs",
+      "id": "catalog-cd385f96ca3fdb6c09c36661d913cfb3",
+      "name": "retrieving-developer-knowledge",
       "selectionKind": "official",
-      "purpose": "Use when the user asks how to build with OpenAI products or APIs, asks about Codex itself or choosing Codex surfaces, needs up-to-date official documentation with citations, help choosing the latest model for a use case, or model upgrade and prompt-upgrade guidance; use OpenAI docs MCP tools for non-Codex docs questions, use the Codex manual helper first for broad Codex self-knowledge, and restrict fallback browsing to official OpenAI domains.",
-      "when": "OpenAI API나 Codex 사용법과 최신 모델 선택을 공식 문서로 확인해야 할 때",
-      "features": [
-        "고정 커밋의 openai-docs 패키지는 SKILL.md와 부속 파일 9개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 3개, 코드·스크립트 파일 2개를 확인했다.",
-        "본문에 작업 순서, 출력 형식 항목이 있다."
-      ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
-      ],
-      "reviewBasis": "pinned_package_static",
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Google Cloud·Android·Firebase 등 Google 개발자 공식 문서를 찾아 근거로 종합한다.",
+      "when": "Google 개발 도구 사용법을 공식 문서로 확인할 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.system/openai-docs/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.system/openai-docs/SKILL.md",
-        "sha256": "669a42ccf3323fe0ceda6e466730bcb05dddf1e0c220d6523ea504909fc49165"
+        "repo": "google/skills",
+        "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+        "path": "plugins/cloud/google-cloud-developer/skills/retrieving-developer-knowledge/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "API·개발자 문서",
           "rank": 3,
-          "task": "OpenAI API 사용법을 공식 문서와 대조"
+          "task": "Google 개발자 공식 문서 검색"
         }
       ]
     },
@@ -5641,54 +5060,40 @@
       ]
     },
     {
-      "id": "openai-skills-skills-.curated-gh-fix-ci",
-      "name": "gh-fix-ci",
+      "id": "catalog-434f2481b05bdec83d493210ffacced0",
+      "name": "google-cicd-pipeline-design",
       "selectionKind": "official",
-      "purpose": "PR에서 실패한 GitHub Actions 검사를 진단하고 수정한다.",
-      "when": "PR의 GitHub Actions 검사가 실패해 원인을 찾아 고쳐야 할 때",
-      "features": ["실패한 GitHub Actions 검사와 로그를 확인해 실패 지점과 수정 계획을 정리한다."],
-      "strengths": ["PR에 표시된 여러 실패 중 조사할 작업을 좁히기 쉽다."],
-      "limitations": ["외부 CI 제공자의 상세 로그는 해당 서비스에서 확인해야 한다."],
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Google Cloud 기반 CI/CD 파이프라인을 설계하고 구현한다.",
+      "when": "Google Cloud에 CI/CD 파이프라인을 만들거나 옮길 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/gh-fix-ci/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/gh-fix-ci/SKILL.md",
-        "sha256": "7b326b4a2f0f5f85122144628ec02077e48841e0e0e82efce88b3415bcfb7c26"
+        "repo": "google/skills",
+        "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+        "path": "skills/cloud/google-cicd-pipeline-design/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "개발·작업 관리",
           "rank": 3,
-          "task": "GitHub Actions의 실패 검사 진단"
+          "task": "Google Cloud CI/CD 파이프라인 설계"
         }
       ]
     },
     {
-      "id": "openai-skills-skills-.curated-jupyter-notebook",
-      "name": "jupyter-notebook",
+      "id": "catalog-1fc053f5687362674f7deb08b98dec47",
+      "name": "google-analytics-data-api-basics",
       "selectionKind": "official",
-      "purpose": "실험이나 교육에 쓸 Jupyter 노트북을 만들고 편집한다.",
-      "when": "실험이나 튜토리얼용 .ipynb 노트북을 새로 만들거나 고칠 때",
-      "features": ["실험용과 튜토리얼용 템플릿을 구분하고 셀 단위로 노트북을 구성한다."],
-      "strengths": ["실험 과정과 설명을 재실행 가능한 순서로 남기기 좋다."],
-      "limitations": ["커널과 데이터 의존성이 다르면 다른 환경에서 결과가 달라질 수 있다."],
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "Google Analytics Data API로 측정기준과 지표를 골라 맞춤 보고서를 만들고 조회한다.",
+      "when": "Google Analytics 지표를 코드로 뽑아 보고서를 만들 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/jupyter-notebook/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/jupyter-notebook/SKILL.md",
-        "sha256": "62f102e8554b25716dccef0ffab4572d4e3eaf05ccc76562d33a065bc9c521fb"
+        "repo": "google/skills",
+        "commit": "b5d651005c60b72c941ef0e1d40e89e62dd98658",
+        "path": "skills/analytics/google-analytics-data-api-basics/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "실험·측정",
           "rank": 3,
-          "task": "재현할 수 있는 실험 노트북 작성"
+          "task": "Google Analytics 보고서 데이터 조회"
         }
       ]
     },
@@ -5719,28 +5124,21 @@
       ]
     },
     {
-      "id": "openai-skills-skills-.curated-playwright",
-      "name": "playwright",
+      "id": "catalog-aeb37d9327248b839c2234c8992be484",
+      "name": "android-emulator-qa",
       "selectionKind": "official",
-      "purpose": "웹 브라우저에서 클릭과 입력을 자동화해 사용자 흐름을 확인한다.",
-      "when": "터미널에서 브라우저를 조작해 화면 흐름을 점검할 때",
-      "features": ["터미널에서 브라우저를 조작하고 페이지 상태가 바뀔 때 스냅샷을 다시 읽는다."],
-      "strengths": ["실제 클릭·입력 순서를 재현하며 화면 상태를 확인할 수 있다."],
-      "limitations": ["동적으로 바뀌는 페이지에서는 이전 요소 참조를 다시 찾아야 한다."],
-      "repositoryStars": 29373,
-      "starsCheckedAt": "2026-12-08T05:48:50.587Z",
+      "purpose": "adb로 에뮬레이터에서 앱을 실행·조작하며 화면 캡처와 logcat으로 기능 흐름을 검증한다.",
+      "when": "Android 앱 기능을 에뮬레이터에서 직접 확인할 때",
       "source": {
-        "repo": "openai/skills",
-        "commit": "49f948faa9258a0c61caceaf225e179651397431",
-        "path": "skills/.curated/playwright/SKILL.md",
-        "url": "https://github.com/openai/skills/blob/49f948faa9258a0c61caceaf225e179651397431/skills/.curated/playwright/SKILL.md",
-        "sha256": "0ffaabcc8e0990627c4725f18bf1c7955534a796c1c199e872909de2013ce6a8"
+        "repo": "openai/plugins",
+        "commit": "981b02c0c44058b595f3b4180002c3ae3c806d40",
+        "path": "plugins/test-android-apps/skills/android-emulator-qa/SKILL.md"
       },
       "rankings": [
         {
           "purposeGroup": "소프트웨어 테스트·QA",
           "rank": 2,
-          "task": "브라우저 회귀 시나리오 자동화"
+          "task": "Android 에뮬레이터 기능 흐름 검증"
         }
       ]
     },
