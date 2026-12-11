@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { loadLibrary } from "../src/library";
-import { selectLibrary } from "../src/selectedLibrary";
+import { loadSelectedLibrary, repoSelectionRows, selectLibrary } from "../src/selectedLibrary";
 import { readLibraryFile } from "./helpers";
 
 const base = loadLibrary(readLibraryFile("library.json"));
@@ -21,4 +22,42 @@ it("철회 또는 숨긴 스킬은 선정되어도 활성화하지 않는다", (
     const lib = loadLibrary({ frames: base.frames, skills: [{ ...first, state }] });
     expect(selectLibrary(lib, [match]).skills[0]?.state).toBe(state);
   }
+});
+
+const noTables = { query: async () => ({ rows: [{ archive: false, selection: false, leds: false }] }) } as never;
+
+it("표가 없으면 선정 파일에 있는 공개 항목만 공개하고 번들과 철회는 그대로 둔다", () => {
+  const bundledSkill = { ...first!, id: "bundled" };
+  const rel = (id: string, extra = {}) => ({ ...first!, id, ...extra });
+  const releases = [rel("in"), rel("out"), rel("gone", { state: "revoked" })];
+  const skills = [bundledSkill, ...releases];
+  const out = selectLibrary(
+    loadLibrary({ frames: base.frames, skills }),
+    repoSelectionRows(skills, new Set(["bundled", "in", "gone"])),
+  );
+  const state = Object.fromEntries(out.skills.map((s) => [s.id, s.state]));
+  expect(state).toEqual({ bundled: undefined, in: undefined, out: "hidden", gone: "revoked" });
+});
+
+it("표가 없을 때 실제 파일로는 선정된 공개 168개와 번들만 공개하고 보류 12개는 숨긴다", async () => {
+  const bundled = readLibraryFile("library.json") as { skills: { id: string }[] };
+  const releases = readLibraryFile("archive-releases.json") as { id: string }[];
+  const selection = JSON.parse(
+    readFileSync(new URL("../../../docs/skill-archive-selection.json", import.meta.url), "utf8"),
+  );
+  const review = JSON.parse(readFileSync(new URL("../library/skill-review.json", import.meta.url), "utf8")) as {
+    id: string;
+    model: unknown;
+  }[];
+  const selected = new Set<string>(selection.skills.map((s: { id: string }) => s.id));
+  const released = new Set(releases.map((r) => r.id));
+  const held = review.filter((r) => r.model && selected.has(r.id) && !released.has(r.id)).map((r) => r.id);
+  expect(held).toHaveLength(12);
+
+  const lib = await loadSelectedLibrary(noTables);
+  const served = new Set(lib.skills.filter((s) => !s.state).map((s) => s.id));
+  const releasedSelected = releases.filter((r) => selected.has(r.id));
+  expect(releasedSelected).toHaveLength(168);
+  expect(served).toEqual(new Set([...releasedSelected.map((r) => r.id), ...bundled.skills.map((s) => s.id)]));
+  expect(held.some((id) => served.has(id))).toBe(false);
 });
