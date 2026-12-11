@@ -106,6 +106,7 @@ export type DiagKey = "padPipe" | "winPipe" | "usb" | "react" | "layout" | "plac
 export type Diag = {
   stats: Record<DiagKey, DiagStat | null>;
   sensors: number[] | null; // 패드 적외선 센서 7 × 11칸(mV, 행 우선). 센서 테스트를 켠 동안만
+  sensorPeak: number[] | null; // 센서 테스트를 켠 뒤 칸마다 최댓값. 패드의 모든 프레임(50 ms)을 반영한다
 };
 // LED 테스트: colors = 패드에 여섯 색 띠, cycle = 패드 전체가 1초마다 색을 바꿈, white = 흰색 숨쉬기, cubes = 연결된 큐브 윗면 8 × 8칸 전체 흰색
 export type LedTest = "off" | "colors" | "cycle" | "white" | "cubes";

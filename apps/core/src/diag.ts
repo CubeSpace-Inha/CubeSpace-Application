@@ -11,6 +11,7 @@ export type DiagStore = ReturnType<typeof createDiag>;
 export function createDiag(now: () => number = () => performance.now()) {
   const samples = new Map<DiagKey, number[]>(KEYS.map((k) => [k, []]));
   let sensors: number[] | null = null;
+  let sensorPeak: number[] | null = null;
   let moveAt: number | null = null; // 마지막 큐브 자리 알림을 받은 때
   let doneAt: number | null = null; // 마지막 창 배치 답을 받은 때
 
@@ -51,18 +52,20 @@ export function createDiag(now: () => number = () => performance.now()) {
       if (doneAt !== null && now() - doneAt <= REACT_MAX_MS) add("padLed", now() - doneAt);
       doneAt = null;
     },
-    setSensors(mv: number[] | null) {
+    setSensors(mv: number[] | null, peak: number[] | null) {
       sensors = mv;
+      sensorPeak = peak;
     },
     // 패드가 끊기면 그 연결의 값은 버린다
     clear(keys: DiagKey[]) {
       for (const k of keys) samples.set(k, []);
-      if (keys.includes("usb")) sensors = null;
+      if (keys.includes("usb")) sensors = sensorPeak = null;
     },
     get(): Diag {
       return {
         stats: Object.fromEntries(KEYS.map((k) => [k, stat(samples.get(k)!)])) as Diag["stats"],
         sensors,
+        sensorPeak,
       };
     },
   };
