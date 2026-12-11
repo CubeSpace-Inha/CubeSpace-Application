@@ -37,9 +37,9 @@ describe("createDiag", () => {
     const d = createDiag();
     d.add("usb", 5);
     d.add("winPipe", 1);
-    d.setSensors([1, 2]);
+    d.setSensors([1, 2], [3, 4]);
     d.clear(["usb"]);
-    expect(d.get()).toMatchObject({ stats: { usb: null, winPipe: { n: 1 } }, sensors: null });
+    expect(d.get()).toMatchObject({ stats: { usb: null, winPipe: { n: 1 } }, sensors: null, sensorPeak: null });
   });
 });
 
@@ -95,14 +95,14 @@ describe("패드 링크 테스트 모드", () => {
     ).not.toMatchObject({ glyph: Array(8).fill("########") });
   });
 
-  it("센서 테스트를 켜면 패드에 알리고, 받은 값을 진단에 둔다. 끄면 버린다", () => {
+  it("센서 테스트를 켜면 패드에 알리고, 받은 값과 최댓값을 진단에 둔다. 끄면 버린다", () => {
     r.link.setTest({ led: "off", sensors: true });
     expect(r.pad.sent("sensors").at(-1)).toEqual({ on: true });
-    r.pad.send("sensors", { mv: [7, 8, 9] });
-    expect(diag.get().sensors).toEqual([7, 8, 9]);
+    r.pad.send("sensors", { mv: [7, 8, 9], peak: [70, 8, 90] });
+    expect(diag.get()).toMatchObject({ sensors: [7, 8, 9], sensorPeak: [70, 8, 90] });
     r.link.setTest({ led: "off", sensors: false });
     expect(r.pad.sent("sensors").at(-1)).toEqual({ on: false });
-    expect(diag.get().sensors).toBeNull();
+    expect(diag.get()).toMatchObject({ sensors: null, sensorPeak: null });
   });
 
   it("USB 왕복과 큐브 이동 → 배치 반응을 잰다", async () => {

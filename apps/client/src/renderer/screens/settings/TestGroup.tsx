@@ -5,9 +5,10 @@ import { Choice } from "./Choice";
 import { Switch } from "../../parts/Switch";
 import type { GroupProps } from "./GroupProps";
 
-// 설정 > 테스트: 지연 시간, LED 테스트, 패드 적외선 센서. 측정은 이 화면이 열린 동안만 묻고(0.5초마다),
-// 화면을 떠나면 LED · 센서 테스트를 끈다
+// 설정 > 테스트: 지연 시간, LED 테스트, 패드 적외선 센서. 측정은 이 화면이 열린 동안만 묻고(0.5초마다,
+// 센서를 보는 동안은 패드 프레임에 맞춰 50 ms마다), 화면을 떠나면 LED · 센서 테스트를 끈다
 export const POLL_MS = 500;
+export const SENSOR_POLL_MS = 50;
 const ROWS = 7;
 const COLS = 11;
 
@@ -45,12 +46,12 @@ export function TestGroup({ s, api, fail }: GroupProps) {
         () => {},
       );
     void read();
-    const t = setInterval(read, POLL_MS);
+    const t = setInterval(read, sensors ? SENSOR_POLL_MS : POLL_MS);
     return () => {
       alive = false;
       clearInterval(t);
     };
-  }, [api]);
+  }, [api, sensors]);
 
   // 화면을 떠나면 테스트를 끈다(패드가 테스트 그림에 남지 않게)
   useEffect(() => () => void api.setTest({ led: "off", sensors: false }).catch(() => {}), [api]);
@@ -79,18 +80,31 @@ export function TestGroup({ s, api, fail }: GroupProps) {
       <Row title="패드 센서 보기" desc="큐브를 올리면 그 자리 칸이 밝아져요(7 × 11칸, mV)">
         <Switch label="패드 센서 보기" checked={sensors} onChange={(v) => set({ led, sensors: v })} />
       </Row>
-      {sensors && <SensorGrid mv={diag?.sensors ?? null} />}
+      {sensors && (
+        <div className="sensor-pair">
+          <div>
+            <h3>실시간</h3>
+            <p className="note">지금 들어오는 값이에요(0.5초마다).</p>
+            <SensorGrid mv={diag?.sensors ?? null} />
+          </div>
+          <div>
+            <h3>누적 최댓값</h3>
+            <p className="note">센서 보기를 켠 뒤로 칸마다 가장 컸던 값이에요. 끄면 지워져요.</p>
+            <SensorGrid mv={diag?.sensorPeak ?? null} label="패드 적외선 센서 최댓값" />
+          </div>
+        </div>
+      )}
     </>
   );
 }
 
 // 칸마다 값과 밝기. 밝기는 이번 판의 가장 작은 값 ~ 가장 큰 값으로 나눈다
-export function SensorGrid({ mv }: { mv: number[] | null }) {
+export function SensorGrid({ mv, label = "패드 적외선 센서 값" }: { mv: number[] | null; label?: string }) {
   if (!mv || mv.length !== ROWS * COLS) return <p className="note">센서 값을 기다리고 있어요.</p>;
   const lo = Math.min(...mv);
   const span = Math.max(...mv) - lo || 1;
   return (
-    <div className="sensors" role="img" aria-label="패드 적외선 센서 값">
+    <div className="sensors" role="img" aria-label={label}>
       {mv.map((v, i) => (
         <span key={i} style={{ "--a": ((v - lo) / span).toFixed(2) } as React.CSSProperties}>
           {v}

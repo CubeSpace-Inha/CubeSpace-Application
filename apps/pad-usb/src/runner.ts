@@ -10,7 +10,6 @@ import { createPicQueue } from "./picQueue";
 import { createTracker, type TrackerOpts } from "./tracker";
 
 const FIND_MS = 2000;
-const SENSORS_MS = 200; // 센서 테스트 중 core로 보내는 간격
 const STILL_FRAMES = 3; // 빛이 이만큼 프레임 동안 2 mm 안 움직이면 멈춘 것
 const KEEP_A_MS = 5000;
 const KEEP_POINTS = 200;
@@ -41,7 +40,7 @@ export function createRunner(
   let gotFrame = false;
   let lastFrame: string | null = null;
   let sensorsOn = false; // 설정 > 테스트: 센서 값을 core로 보낸다
-  let sensorsAt = -Infinity;
+  let sensorPeak: number[] | null = null; // 켠 뒤 칸마다 최댓값. core까지 가며 솎이지 않게 모든 프레임을 여기서 모은다
   let lastCubeBright: number | null = null; // 큐브 윗면 밝기 단계. 큐브는 다시 켜면 원래 밝기라 붙을 때마다 보낸다
   let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
@@ -165,9 +164,10 @@ export function createRunner(
   function handle(l: Exclude<PadLine, { k: "H" | "#" }>, now: number) {
     switch (l.k) {
       case "F":
-        if (sensorsOn && now - sensorsAt >= SENSORS_MS) {
-          sensorsAt = now;
-          send({ to: "core", type: "sensors", payload: { mv: l.mv } });
+        if (sensorsOn) {
+          const prev = sensorPeak;
+          sensorPeak = prev ? l.mv.map((v, i) => Math.max(v, prev[i]!)) : l.mv;
+          send({ to: "core", type: "sensors", payload: { mv: l.mv, peak: sensorPeak } });
         }
         emit(identity.frame(l.ms, l.mv), true);
         emit(identity.tick(l.ms), false);
@@ -305,7 +305,7 @@ export function createRunner(
     },
     sensors(on: boolean) {
       sensorsOn = on;
-      sensorsAt = -Infinity;
+      sensorPeak = null;
     },
     cubeBright(step: number) {
       lastCubeBright = step;

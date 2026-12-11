@@ -226,6 +226,9 @@ export function createFakeApi(
           padLed: st(140),
         },
         sensors: fakeTest.sensors ? Array.from({ length: 77 }, (_, i) => 40 + (i === 38 ? 900 : (i * 7) % 30)) : null,
+        sensorPeak: fakeTest.sensors
+          ? Array.from({ length: 77 }, (_, i) => 60 + (i === 38 ? 950 : (i * 7) % 30))
+          : null,
       };
     },
     async setTest(t) {
