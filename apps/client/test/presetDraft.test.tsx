@@ -370,7 +370,7 @@ it("넣을 목록은 그 과정에 없는 스킬 전부이고 표지가 있다",
   const rows = within(screen.getByRole("group", { name: "넣을 스킬" })).getAllByRole("button", { name: /상세 보기$/ });
   expect(rows).toHaveLength(4);
   const by = (n: string) => rows.find((r) => r.getAttribute("aria-label")!.startsWith(n))!.closest("article")!;
-  expect(by("theme-factory").textContent).toContain("205,413");
+  expect(by("theme-factory").textContent).toContain("206,939");
   expect(within(by("theme-factory")).getByRole("img", { name: "Anthropic 공식 저장소" })).toBeTruthy();
   expect(by("theme-factory").textContent).not.toContain("anthropics/skills");
   expect(by("my-notes").textContent).toContain("내 PC");
@@ -1130,7 +1130,7 @@ it("공식 자료와 용도로 함께 검색하고 추가 전에 스타 출처�
   expect(archive.getByRole("img", { name: "Anthropic 공식 저장소" })).toBeTruthy();
   press("theme-factory 상세 보기");
   const details = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
-  expect(details.getByText(/205,413/)).toBeTruthy();
+  expect(details.getByText(/206,939/)).toBeTruthy();
   expect(details.getByRole("link", { name: "원문 보기" }).getAttribute("href")).toContain("/blob/");
   press("상세 닫기");
   fireEvent.change(search, { target: { value: "" } });
@@ -1166,14 +1166,14 @@ it("공식 회사와 GitHub 최소 스타 조건을 독립적으로 적용하고
   expect(check("team-skill")).toBeTruthy();
   expect(check("old-skill")).toBeNull();
   expect(check("my-notes")).toBeNull();
-  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29366" } });
+  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29441" } });
   expect(check("define-goal")).toBeTruthy();
   expect(check("team-skill")).toBeNull();
-  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29367" } });
+  fireEvent.change(archive.getByRole("slider", { name: "최소 스타 수" }), { target: { value: "29442" } });
   expect(check("define-goal")).toBeNull();
   expect(check("theme-factory")).toBeTruthy();
   const stars = archive.getByRole("spinbutton", { name: "최소 스타 직접 입력" }) as HTMLInputElement;
-  expect(stars.value).toBe("29367");
+  expect(stars.value).toBe("29442");
   fireEvent.change(stars, { target: { value: "10000" } });
   const gauge = archive.getByRole("slider", { name: "최소 스타 수" }) as HTMLInputElement;
   expect(gauge.value).toBe("10000");
