@@ -89,6 +89,30 @@ describe("피하기", () => {
     expect(count(0)).toBeLessThan(count(2));
   });
 
+  it("쉬움은 보통보다 불빛이 확실히 덜 나오고 느리게 떨어진다(#71)", () => {
+    const run = (level: number) => {
+      const g = newGame(level);
+      tap(g);
+      let n = 0;
+      let seed = 7;
+      let fastest = 0;
+      const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 600; i++) {
+        // 30초
+        const before = g.drops.length;
+        step(g, [100, 5], rand);
+        n += Math.max(0, g.drops.length - before);
+        fastest = Math.max(fastest, ...g.drops.map((d) => d.v));
+        g.over = false;
+      }
+      return { n, fastest };
+    };
+    const easy = run(0);
+    const normal = run(1);
+    expect(easy.n).toBeLessThan(normal.n * 0.5);
+    expect(easy.fastest).toBeLessThan(normal.fastest * 0.7);
+  });
+
   it("패드 그림: 불빛은 주황, 시작 화면에는 난이도 칸 묶음", () => {
     const g = newGame(1);
     expect(cells(g)).toHaveLength(COLS * ROWS);

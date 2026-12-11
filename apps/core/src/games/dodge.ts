@@ -14,11 +14,11 @@ const DROP = "4"; // 패드 고정색(주황)
 const BAR = "2";
 const MAX_SPEED = 0.9; // 한 틱에 한 칸을 크게 넘지 않게
 
-// 난이도(GAME_LEVELS 순서): 불빛이 나오는 빈도(base에서 시간이 갈수록 grow씩 늘어 max까지) · 떨어지는 속도(칸 / 틱)
+// 난이도(GAME_LEVELS 순서): 불빛이 나오는 빈도(base에서 시간이 갈수록 grow씩 늘어 max까지) · 떨어지는 속도(칸 / 틱, 틱마다 accel씩 빨라진다)
 const TUNING = [
-  { base: 0.09, grow: 0.0003, max: 0.32, lo: 0.17, hi: 0.28 },
-  { base: 0.14, grow: 0.0004, max: 0.5, lo: 0.22, hi: 0.38 },
-  { base: 0.2, grow: 0.0006, max: 0.65, lo: 0.3, hi: 0.5 },
+  { base: 0.04, grow: 0.0001, max: 0.14, lo: 0.1, hi: 0.17, accel: 0.0001 },
+  { base: 0.14, grow: 0.0004, max: 0.5, lo: 0.22, hi: 0.38, accel: 0.0004 },
+  { base: 0.2, grow: 0.0006, max: 0.65, lo: 0.3, hi: 0.5, accel: 0.0004 },
 ] as const;
 
 type Drop = { c: number; y: number; v: number };
@@ -62,7 +62,7 @@ export function step(g: Dodge, xy: Xy | null, rand: () => number = Math.random):
   g.t++;
   g.score = Math.floor(g.t / TICKS_PER_SEC);
   if (rand() < Math.min(k.max, k.base + g.t * k.grow))
-    g.drops.push({ c: Math.floor(rand() * COLS), y: -0.5, v: k.lo + rand() * (k.hi - k.lo) + g.t * 0.0004 });
+    g.drops.push({ c: Math.floor(rand() * COLS), y: -0.5, v: k.lo + rand() * (k.hi - k.lo) + g.t * k.accel });
   const f = footprint(xy);
   g.drops = g.drops.filter((d) => {
     const from = Math.floor(d.y);
