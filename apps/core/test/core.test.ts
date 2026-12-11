@@ -46,7 +46,7 @@ describe("core", () => {
       autoStart: true,
       tray: true,
       usageLog: false,
-      padLed: 25,
+      padLed: 20,
       cubeLed: 38,
       workDir: "",
       gameLevel: 1,

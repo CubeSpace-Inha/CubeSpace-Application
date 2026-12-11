@@ -3,6 +3,7 @@ import type { UsageDraft } from "../src/api";
 import { DEFAULT_FRAMES, stagesOf } from "../src/library";
 import type { Skill, Usage } from "../src/snapshot";
 import {
+  DEFAULT_PREFS,
   buildStages,
   reviewedRunMd,
   stageIssues,
@@ -158,5 +159,11 @@ describe("사용자 지정 과정 검토", () => {
       skills,
     ).join(" ");
     for (const word of ["이름", "할 일", "교정", "문서 편집", "missing"]) expect(issues).toContain(word);
+  });
+});
+
+describe("DEFAULT_PREFS", () => {
+  it("패드 LED 밝기 기본값은 20%다(#75)", () => {
+    expect(DEFAULT_PREFS.padLed).toBe(20);
   });
 });
