@@ -41,6 +41,14 @@ it("진행 중 AI 창 닫기는 작업을 멈추지 않는다", async () => {
   expect(spies.stopAi).not.toHaveBeenCalled();
 });
 
+it("macOS에서는 제목 줄의 기본 창 단추로 닫으므로 머리의 ✕를 뺀다", async () => {
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  mount(FIXTURES.aiRun!);
+  await screen.findByRole("banner");
+  expect(screen.queryByRole("button", { name: "AI 창 닫기" })).toBeNull();
+  vi.restoreAllMocks();
+});
+
 it("진행 중에는 프리셋과 전체 단계가 펼쳐져 있고 본문에 요청과 기록이 보인다", async () => {
   mount(FIXTURES.aiRun!);
   const head = await screen.findByRole("banner");

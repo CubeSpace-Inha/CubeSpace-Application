@@ -1,4 +1,5 @@
 import type { AiView } from "../../model/aiWindow";
+import { onMac } from "../../parts/LedActions";
 import { AiWindowClose } from "./AiWindowClose";
 
 const phaseLabel = { run: "진행 중", ask: "승인 대기", halt: "중지", done: "완료", fail: "실패" };
@@ -6,6 +7,7 @@ const phaseLabel = { run: "진행 중", ask: "승인 대기", halt: "중지", do
 export function AiHead({ view, onClose, onList }: { view: AiView; onClose(): void; onList(): void }) {
   const { ai, stage } = view;
   const location = [view.cube && `큐브 ${view.cube.name}`, view.scope, view.cell].filter(Boolean).join(", ");
+  const mac = onMac(); // macOS는 제목 줄의 기본 창 단추(닫기 · 최소화 · 확대)로 닫아서 ✕를 따로 두지 않는다
   return (
     <header className="aih">
       <button type="button" className="ib hb" aria-label="대화 목록 열기" onClick={onList}>
@@ -43,7 +45,7 @@ export function AiHead({ view, onClose, onList }: { view: AiView; onClose(): voi
           </div>
         </details>
       )}
-      <AiWindowClose onClose={onClose} />
+      {!mac && <AiWindowClose onClose={onClose} />}
     </header>
   );
 }

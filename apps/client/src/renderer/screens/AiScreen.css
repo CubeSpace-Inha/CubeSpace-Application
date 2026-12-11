@@ -16,7 +16,6 @@ html.aihost #root {
   container: aiw / size;
 }
 .aiWorkspace {
-  --gutter: clamp(14px, 4cqw, 44px);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -48,7 +47,8 @@ html.aihost #root {
   background: var(--bg);
 }
 
-.aih > div:first-child {
+/* 첫 자식은 숨길 수 있는 대화 목록 단추라 제목 칸은 첫 div로 고른다 */
+.aih > div:first-of-type {
   flex: 1;
   min-width: 0;
 }
@@ -1187,6 +1187,11 @@ button.skr:focus-visible {
   margin: 0;
   scrollbar-width: thin;
 }
+/* 머리 줄과 과정 줄의 좌우 끝을 본문(.aiDesk 최대 820px 가운데 + --gutter)과 같은 선에 맞춘다 */
+.aiMain > .aih,
+.aiMain > .aip {
+  padding-inline: max(var(--gutter), calc((100% - 820px) / 2 + var(--gutter)));
+}
 /* 다음 할 일 알약 줄(시안 .sugBar · .pill) */
 .sugBar {
   display: flex;
@@ -1448,6 +1453,7 @@ button.skr:focus-visible {
   min-height: 0;
 }
 .aiMain {
+  --gutter: clamp(14px, 4cqw, 44px);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -1735,7 +1741,7 @@ button.skr:focus-visible {
 
 /* 대화의 한 차례(시안 .turn): 말풍선 없이 작업 제목 · 메타 · 접힌 과정 · 답. 차례 사이는 선 없이 30px */
 .aim {
-  padding-inline: 28px;
+  padding-inline: var(--gutter); /* 현재 작업 카드 · 입력창과 같은 좌우 선 */
 }
 .turn {
   display: flex;

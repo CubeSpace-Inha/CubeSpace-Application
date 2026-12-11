@@ -70,7 +70,7 @@ describe("견본 흐름", () => {
       stage: "implement",
       name: "웹 앱 개발",
       frame: "dev",
-      frameVersion: 1,
+      frameVersion: 2,
       stages: [
         {
           tasks: expect.any(Array),

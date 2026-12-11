@@ -707,7 +707,7 @@ export function createPadLink(
           if (e.payload.placeMs !== undefined) side.diag?.add("place", e.payload.placeMs);
           break;
         case "sensors":
-          if (test.sensors) side.diag?.setSensors(e.payload.mv);
+          if (test.sensors) side.diag?.setSensors(e.payload.mv, e.payload.peak);
           break;
         case "padButton":
           // 패드 옆 버튼. 두 번 빠르게 누르면(더블클릭) 게임 모드를 켜고, 게임 중이면 끈다.
@@ -790,7 +790,8 @@ export function createPadLink(
   function setTest(next: DiagTest) {
     if (next.sensors !== test.sensors) {
       padConn?.send("sensors", { on: next.sensors });
-      if (!next.sensors) side.diag?.setSensors(null);
+      // 끌 때 버리고, 다시 켤 때 앞서 모은 최댓값이 잠깐 보이지 않게 한다
+      side.diag?.setSensors(null, null);
     }
     test = { ...next };
     clearInterval(cycle);

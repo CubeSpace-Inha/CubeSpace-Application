@@ -272,6 +272,9 @@
   .steps3 {
     grid-template-columns: 1fr;
   }
+  .sensor-pair {
+    grid-template-columns: 1fr;
+  }
   .row {
     flex-wrap: wrap;
     gap: 8px 16px;
@@ -282,7 +285,15 @@
   }
 }
 
-/* 설정 > 테스트: 패드 적외선 센서 7 × 11칸 */
+/* 설정 > 테스트: 패드 적외선 센서 7 × 11칸. 실시간과 누적 최댓값을 좌우로 나란히 */
+.sensor-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.sensor-pair .note {
+  padding: 0 16px;
+}
 .sensors {
   display: grid;
   grid-template-columns: repeat(11, 1fr);

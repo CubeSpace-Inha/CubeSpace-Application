@@ -465,6 +465,25 @@ it("테스트 묶음은 지연 시간을 보이고, LED · 센서 테스트를 �
   expect(setTest).toHaveBeenLastCalledWith({ led: "off", sensors: false });
 });
 
+it("센서 보기는 실시간 값과 누적 최댓값을 나란히 보이고, 보는 동안은 50 ms마다 읽는다", async () => {
+  const t = renderSettings("good", "/settings?group=test");
+  const diag = await t.api.getDiag();
+  const cells = (first: number) => Array.from({ length: 77 }, (_, i) => (i === 0 ? first : 5));
+  const read = vi
+    .spyOn(t.api, "getDiag")
+    .mockImplementation(async () => ({ ...diag, sensors: cells(30), sensorPeak: cells(100) }));
+  fireEvent.click(await screen.findByRole("switch", { name: "패드 센서 보기" }));
+  // 실시간과 누적은 따로 제목을 단 두 칸으로 나뉜다
+  expect(screen.getByRole("heading", { level: 3, name: "실시간" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 3, name: "누적 최댓값" })).toBeTruthy();
+  const first = async (name: string) => (await screen.findByRole("img", { name })).querySelector("span")?.textContent;
+  await waitFor(async () => expect(await first("패드 적외선 센서 값")).toBe("30"));
+  expect(await first("패드 적외선 센서 최댓값")).toBe("100");
+  const n = read.mock.calls.length;
+  await new Promise((r) => setTimeout(r, 300));
+  expect(read.mock.calls.length - n).toBeGreaterThanOrEqual(3); // 0.5초 주기라면 0 ~ 1번
+});
+
 it("게임 묶음: 난이도를 고르면 setPrefs로 저장되고, 최고 기록을 난이도별로 보이며, 기록 지우기는 한 번 더 눌러야 한다", async () => {
   const t = renderSettings("good", "/settings?group=game");
   expect(await screen.findByRole("heading", { level: 2, name: "게임" })).toBeTruthy();

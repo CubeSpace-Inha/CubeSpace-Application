@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { isAiCell, type Slot, type Snapshot } from "@cubespace/protocol";
 
 // AI 모드 큐브가 맡은 칸(layout의 ai:<mac4>)마다 뜨는 창. 글을 입력받으므로 초점도 마우스도 받는다
+// macOS는 다른 앱 창처럼 기본 제목 줄(닫기 · 최소화 · 확대)을 맨 위에 두고 그 아래에 화면을 붙인다.
+// Windows는 테두리 없이 두고 머리의 ✕로 닫는다. 확대 단추는 크기 변경이 켜져 있어야 눌린다
 export const AI_WINDOW_OPTS: BrowserWindowConstructorOptions = {
-  frame: false,
-  resizable: false,
-  minimizable: false,
-  maximizable: false,
+  frame: process.platform === "darwin",
+  resizable: true,
+  minimizable: true,
+  maximizable: true,
   closable: true,
   fullscreenable: false,
   skipTaskbar: true,
@@ -54,6 +56,7 @@ export function createAiWindows(
   function reopen(entry: AiWindow) {
     entry.hidden = false;
     entry.lifted = false;
+    if (entry.win.isMinimized()) entry.win.restore(); // 창 단추로 최소화한 창도 되살린다
     entry.win.show();
     publishHidden();
   }

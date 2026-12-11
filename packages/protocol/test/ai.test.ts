@@ -61,7 +61,7 @@ describe("startAi", () => {
       stage: "implement",
       name: "이름 u1",
       frame: "dev",
-      frameVersion: 1,
+      frameVersion: 2,
       stages: [{ key: "implement", title: "제목 implement", access: "write", skills: ["k1"] }],
       at: 0,
       flow: [],
@@ -93,7 +93,7 @@ describe("startAi", () => {
   it("startAi는 틀 id와 틀 판을 남긴다", () => {
     const ai = begun({ settings: [{ usage: "u3", stage: "all" }] }).ai!;
     expect(ai.frame).toBe("dev");
-    expect(ai.frameVersion).toBe(1);
+    expect(ai.frameVersion).toBe(2);
     const newer = { ...s, frames: s.frames.map((f) => (f.id === "dev" ? { ...f, version: 3 } : f)) };
     const c = cube();
     startAi(newer, c, "일");
