@@ -6,7 +6,17 @@ export type SkillText = { purpose?: string; features?: string[]; strengths?: str
 const FIELDS = ["features", "strengths", "limitations"] as const;
 const LIMITS = { features: [1, 3], strengths: [1, 2], limitations: [1, 2] } as const;
 const LABEL = { features: "기능", strengths: "장점", limitations: "한계" } as const;
-const BANNED = ["SKILL.md", "패키지", "배포 단위", "배포본", "본문에", "고정 커밋", "부속 파일", "파일 경로", "검증 대상"];
+const BANNED = [
+  "SKILL.md",
+  "패키지",
+  "배포 단위",
+  "배포본",
+  "본문에",
+  "고정 커밋",
+  "부속 파일",
+  "파일 경로",
+  "검증 대상",
+];
 
 // 위반 설명 목록. 비어 있으면 통과
 export function checkSkillText(t: SkillText): string[] {
@@ -14,7 +24,8 @@ export function checkSkillText(t: SkillText): string[] {
   for (const f of FIELDS) {
     const lines = t[f] ?? [];
     const [min, max] = LIMITS[f];
-    if (lines.length < min || lines.length > max) out.push(`${LABEL[f]}은 ${min}~${max}줄이어야 해요(${lines.length}줄)`);
+    if (lines.length < min || lines.length > max)
+      out.push(`${LABEL[f]}은 ${min}~${max}줄이어야 해요(${lines.length}줄)`);
     for (const line of lines) {
       const at = `${LABEL[f]} "${line}"`;
       const len = [...line].length;

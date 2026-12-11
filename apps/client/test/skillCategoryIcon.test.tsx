@@ -4,7 +4,10 @@ import { expect, it } from "vitest";
 import { MARKS, SkillCategoryIcon } from "../src/renderer/screens/presets/SkillCategoryIcon";
 
 const read = (url: string) => JSON.parse(readFileSync(new URL(url, import.meta.url), "utf8")) as { category: string }[];
-const pathOf = (category: string) => render(<SkillCategoryIcon category={category} />).container.querySelector("path")!.getAttribute("d");
+const pathOf = (category: string) =>
+  render(<SkillCategoryIcon category={category} />)
+    .container.querySelector("path")!
+    .getAttribute("d");
 
 it("공개 스킬의 모든 분류에 아이콘이 있다", () => {
   const all = [...read("../../server/library/archive-releases.json"), ...read("../../core/src/skills/list.json")];
