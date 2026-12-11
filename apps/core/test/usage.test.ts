@@ -505,7 +505,7 @@ describe("저장 파일", () => {
     const store2 = createStore();
     attachPersist(store2, dir);
     expect(store2.get().settings.prefs.padLed).toBe(40);
-    expect(store2.get().settings.prefs.cubeLed).toBe(100);
+    expect(store2.get().settings.prefs.cubeLed).toBe(38);
   });
 
   it("스킬은 내 PC에서 불러온 것만 싣고 사용 안 함 설정도 다시 켜면 되살린다", async () => {

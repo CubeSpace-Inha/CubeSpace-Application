@@ -47,7 +47,7 @@ describe("core", () => {
       tray: true,
       usageLog: false,
       padLed: 25,
-      cubeLed: 100,
+      cubeLed: 38,
       workDir: "",
       gameLevel: 1,
       gameBest: {},
