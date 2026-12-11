@@ -13,6 +13,7 @@ vi.mock("electron", () => ({
     calls: unknown[][] = [];
     denied = false;
     destroyed = false;
+    minimized = false;
     webContents = {
       ipc: new EventEmitter(),
       setWindowOpenHandler: (fn: () => { action: string }) => {
@@ -40,6 +41,13 @@ vi.mock("electron", () => ({
     }
     focus() {
       this.calls.push(["focus"]);
+    }
+    isMinimized() {
+      return this.minimized;
+    }
+    restore() {
+      this.minimized = false;
+      this.calls.push(["restore"]);
     }
     destroy() {
       this.destroyed = true;
@@ -96,12 +104,13 @@ test("aiSlots는 ai 칸만 고르고, 그 큐브가 없거나 창 모드이거�
   expect(aiSlots({ ...OK, layout: [{ window: aiCell("ZZ:ZZ"), rect: [0, 0, 1, 1] }] })).toEqual([]);
 });
 
-test("창 옵션: 닫기는 허용하고 크기·최소화·최대화·전체 화면 변경은 막는다", () => {
+test("창 옵션: macOS는 다른 앱처럼 제목 줄(닫기 · 최소화 · 확대) 아래에 화면을 붙이고, Windows는 테두리 없이 두며, 전체 화면은 막는다", () => {
+  expect(AI_WINDOW_OPTS.frame).toBe(process.platform === "darwin");
+  expect(AI_WINDOW_OPTS.titleBarStyle).toBeUndefined();
   expect(AI_WINDOW_OPTS).toMatchObject({
-    frame: false,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
+    resizable: true,
+    minimizable: true,
+    maximizable: true,
     closable: true,
     fullscreenable: false,
     skipTaskbar: true,
@@ -290,6 +299,15 @@ test("open은 숨긴 창을 다시 보이고, 떠 있는 창은 앞으로 가져
   expect(a.open(1)).toBe(true); // 이미 떠 있다
   expect(made[0]!.calls).toEqual([["reopen"], ["focus"]]);
   expect(made).toHaveLength(1);
+});
+
+test("open은 최소화한 창을 되살린다", () => {
+  const a = createAiWindows(vi.fn());
+  a.update(OK);
+  (made[0] as unknown as { minimized: boolean }).minimized = true;
+  made[0]!.calls.length = 0;
+  expect(a.open(1)).toBe(true);
+  expect(made[0]!.calls).toEqual([["restore"], ["reopen"], ["focus"]]);
 });
 
 test("open은 창이 없는 슬롯(AI 모드가 아니거나 패드 밖)이면 아무것도 열지 않고 false", () => {
