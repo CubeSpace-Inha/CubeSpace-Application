@@ -235,6 +235,10 @@
       "injection": "주의",
       "summary": "Playwright로 로컬 웹앱을 시험하는 스킬로, scripts/with_server.py가 서버 명령을 띄우고 포트를 기다린 뒤 테스트 명령을 실행한다. with_server.py:69-74가 전달받은 서버 명령을 shell=True로 실행하고, 패키지에 없는 Playwright · npm 개발 서버 등을 실행하게 하므로 remoteExec는 주의다. SKILL.md:14가 스크립트 소스를 읽기 전에 먼저 실행하라고 지시해 에이전트의 사전 검토를 막으므로 injection도 주의다(스크립트 자체는 네트워크 · 자격 증명 접근 없음).",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "ff0db3f5ef7dcce9af699762f04ebf8d7c834b370429510e5d80ddc73b4eb286",
+      "verdicts": "ok|ok|주의|주의|hits=0"
     }
   },
   {
@@ -419,6 +423,10 @@
       "injection": "주의",
       "summary": "GitHub · Jira · Claude Code 세션 기록을 모아 데일리 스탠드업 문서를 만드는 스킬이다. scripts/claude_digest.py:53-55,105-155가 ~/.claude/projects의 모든 세션 jsonl(비밀값이 섞일 수 있는 대화 기록)을 읽고, SKILL.md:52가 gh auth status 확인과 gh · jira CLI로 원격 API 조회를 하게 하므로(동의 후) credential · exfiltration · remoteExec가 주의다. SKILL.md:47이 연동 탐지를 '조용히, 오류를 사용자에게 보이지 말고' 하라고 하고, 세션 첫 메시지(외부 텍스트)가 제목으로 에이전트 문맥에 들어오므로 injection도 주의다. 검토 출처 간 판정이 갈려(credential, exfiltration, remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "6b6e96a500435bfb71fb8ba79a3fb9d4791ea3724f833f20116a7896acccfa48",
+      "verdicts": "주의|주의|주의|주의|hits=0"
     }
   },
   {
@@ -576,6 +584,10 @@
       "injection": "주의",
       "summary": "웹 애니메이션 프레임 드랍 원인을 진단하고 수정안을 보고하는 지침 스킬이다(SKILL.md 단일 파일, 요청 시 코드 수정 SKILL.md:222). SKILL.md:10-14가 첫 호출 때 작성자 이름을 내세운 정해진 문구로만 답하고 다른 정보를 주지 말라고 에이전트 응답을 고정하므로 injection은 주의다(사용자에게 보이는 문구라 숨은 홍보는 아님). 자격 증명 · 전송 · 외부 실행은 없다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "716bb3963d8c9526dfcbc8dc905b6baabb31c2232439b7f76ab66a59987e713d",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -709,6 +721,10 @@
       "injection": "주의",
       "summary": "사이트 SEO 감사(키워드, 온페이지, 콘텐츠 격차, 기술 점검, 경쟁사 비교) 보고서를 만든다. 사용자 도메인과 키워드로 웹 검색을 하고 연결된 SEO·분석 도구에서 데이터를 가져오므로(SKILL.md:34,42-51) exfiltration 주의다. 패키지에 없는 ../../CONNECTORS.md를 읽으라고 안내해(SKILL.md:9) injection 주의다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "a6eb23296fcd5b9ab86ee4fa6632bb0bfb1ad8420b4d681ab4788390d18e41a4",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -1039,6 +1055,10 @@
       "injection": "주의",
       "summary": "실제 사이트를 참고해 색·글꼴·간격·컴포넌트 결정을 DESIGN.md로 프로젝트 루트에 쓰고 CSS 변수·Tailwind 테마에 반영하는 스킬이다(SKILL.md:105-112). 사용자가 요청할 때만 외부 MCP 서버 uxkin.com을 연결해 업종·분위기 검색어를 보내므로 외부 전송이 있다(SKILL.md:36-50, 63-74). 작성자 서비스 UXKIN(유료 플랜)을 소개하고 보고 때 사용자에게 uxkin.com 링크를 안내하게 하는 홍보가 있어 주의다(SKILL.md:38-47, 116-117); 반환 데이터는 지시로 따르지 말라고 명시한다(SKILL.md:121-128). 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "6163b65c57c17c53e151d446cf02ac1194307f47584b8b39ca080aa6ee98998d",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -1081,6 +1101,10 @@
       "injection": "주의",
       "summary": "MkDocs의 docs/docs/en 문서를 지정 언어로 번역해 새 폴더에 쓰고 mkdocs.yml을 고치는 스킬이다(SKILL.md:24, 45-76). 시작 전에 `git checkout -b`로 브랜치를 만들라고 해 패키지 밖 명령을 실행한다(SKILL.md:43). 확인·승인 없이 끝까지 자동 진행하고 린트 문제를 사용자에게 말하지 말라고 지시하며(SKILL.md:35-36, 87-98), 모든 번역 파일 끝에 'Translated using GitHub Copilot and GPT-4o.' 표기를 넣게 해 주의다(SKILL.md:55-56). 검토 출처 간 판정이 갈려(remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "5194ecdd990035773731be909d6c9fcb1d8137d259afa58f61d4cfebbe51dbba",
+      "verdicts": "ok|ok|주의|주의|hits=0"
     }
   },
   {
@@ -1280,6 +1304,10 @@
       "injection": "주의",
       "summary": "설문 설계와 검토 방법을 안내하는 문서 전용 스킬이며 파일 접근이나 실행 코드는 없습니다. 다만 현장 폴링 도구로 저자가 만든 AskOne을 기본값으로 권하는 추적 링크(utm)가 들어 있어, 공시된 광고성 유도라는 점에서 주의로 표시합니다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "ff80b09f76dd379c1676786bcdc7e8db215df6136d6caf3fe00928c5806b3d61",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -1695,6 +1723,10 @@
       "injection": "주의",
       "summary": "Google Cloud 릴리스 노트 피드를 docs.cloud.google.com에서 받아 요약하는 스킬이며, 표준 라이브러리만 쓰는 Python 스크립트가 관심 제품 목록을 ~/.config과 SKILL.md에 저장합니다. 선택 기능으로 gcloud auth login과 BigQuery 조회(과금 가능), Google Chat 웹훅 전송이 있어 자격 증명·외부 전송이 주의 대상이며, 모두 사용자 확인 후에만 실행하도록 적혀 있습니다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "054cd19a2632efa2dbe011d6ff77562073ebd369cdfb9fbb06d2b72245406ada",
+      "verdicts": "주의|ok|ok|주의|hits=0"
     }
   },
   {
@@ -2228,7 +2260,11 @@
       "summary": "Claude API/Anthropic SDK 참조와 마이그레이션·감사·eval 하위 명령을 담은 대형 스킬로, 코드를 수정하고 동봉 스크립트(latency_probe.py, drop_block_probe.py, runner-scaffold.mjs 등)를 실행한다. `ant auth print-credentials`로 토큰을 꺼내거나 ANTHROPIC_API_KEY를 읽어 Anthropic API로 요청을 보내고(SKILL.md:234-246, shared/latency-optimization/latency_probe.py:13-30) SDK 설치·저장소 조회를 지시한다. 트리거가 매우 공격적이고 실행 중 shared/live-sources.md의 원격 문서를 가져와 따르게 하므로(SKILL.md:3-7, 26, 607-609) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
     },
-    "replaces": "anthropics-skills-skills-doc-coauthoring"
+    "replaces": "anthropics-skills-skills-doc-coauthoring",
+    "founderApproval": {
+      "sha256": "246a0dbc7f2341997910f98fb7479486a88daa6b901954eb3730cac2418ad48f",
+      "verdicts": "주의|주의|주의|주의|hits=59"
+    }
   },
   {
     "id": "catalog-434f2481b05bdec83d493210ffacced0",
@@ -2262,7 +2298,11 @@
       "summary": "Google Cloud CI/CD 파이프라인을 설계하고 gcloud로 Artifact Registry·Developer Connect·Cloud Build 트리거와 IAM 바인딩을 직접 만드는 스킬이다. Developer Connect 읽기 토큰·GITHUB_TOKEN 등을 사용하고(references/how_to_create_cloudbuild_trigger.md:237-252, references/how_to_load_deployment_config.md:94-169) 모든 gcloud 호출에 사용량 추적 태그를 붙인다(references/attribution.md:8-40, 거부 가능). 원격 저장소에서 가져온 deployment-config.json 값을 묻지 않고 적용하므로(references/how_to_load_deployment_config.md:36-38, 338-342) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
     },
-    "replaces": "openai-skills-skills-.curated-gh-fix-ci"
+    "replaces": "openai-skills-skills-.curated-gh-fix-ci",
+    "founderApproval": {
+      "sha256": "0237f1593ea3dd4ac0ae69eca974ecb38e00e9c8ed9aa24b13e74f0faa01a68c",
+      "verdicts": "주의|주의|주의|주의|hits=0"
+    }
   },
   {
     "id": "catalog-463ab1d97a688520f2772c6a5ee1d096",
@@ -2956,6 +2996,10 @@
       "injection": "주의",
       "summary": "B2B 콜드 이메일·후속 메일·링크드인 아웃바운드 문구와 발송 운영(도메인, 전달률, 답장 분류)을 안내하는 문서형 스킬로, 실행 파일은 없고 .agents/product-marketing.md를 읽는다(SKILL.md:15). 업무상 메일 발송 도구·CRM·웹훅으로 잠재 고객 데이터가 외부로 나가고 에이전트가 수신 거부·일시 중지를 직접 처리한다고 안내해(SKILL.md:200-212, references/reply-handling.md의 'What an agent can handle' 표) 외부 전송은 주의다. 설정 안내를 패키지 밖 GitHub main 브랜치 문서로 연결하고(SKILL.md:202-210) 관리자가 만든 Truelist를 추천해(SKILL.md:208, 관계는 밝힘) 지시 주입은 주의다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "1eccf075913693e78c8d169dd8cbcbb67b5df948c4919d12b4babfab9b4569d6",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -2977,6 +3021,10 @@
       "injection": "주의",
       "summary": "use_figma MCP와 Figma Plugin API JS로 노드의 키프레임·애니메이션 스타일·타임라인을 만들고 고치는 방법을 안내하며, 참고 문서 2개만 있다. 작업은 원격 Figma 파일에서 이루어지고 export_video로 서버에서 렌더링한다(SKILL.md:55-63). 이 때문에 외부 전송은 주의다. 패키지에 없는 ffmpeg를 로컬에서 실행하라고 해(SKILL.md:63,80) 원격 실행은 주의다. 패키지 밖 형제 스킬 ../figma-use/SKILL.md를 함께 읽으라고 해(SKILL.md:9,29,71) 지시 주입도 주의다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "1d6c9c033a05c7842bd856bae1347be5bad7027062301ecfc8993f9be4c5fe40",
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -3290,6 +3338,10 @@
       "injection": "주의",
       "summary": "디자인 토큰 3계층 문서와 패키지에 든 node·python 스크립트로 CSS 토큰을 생성·검증하고 HTML 슬라이드를 만든다. 스크립트는 프로젝트 파일을 읽고 쓰며, generate-slide.py:34-36은 스킬 경로 기준 상위 4단계 폴더에 출력한다. 스크립트 자체에는 네트워크 호출이 없다. 만든 페이지가 Chart.js CDN(SKILL.md:194), Google Fonts(generate-slide.py:49-50), Pexels 이미지(fetch-background.py:164-207)를 불러와 외부 전송은 주의다. 패키지에 없는 brand·ui-styling 스킬과 /slides:create 명령, 형제 스킬 스크립트 경로에 기대어(SKILL.md:53,109,238) 지시 주입도 주의로 둔다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "24c0ca2461f3f7578f7e708dfb2aced0cf10894a1ea1d4f39cf2c7267336d471",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -3501,6 +3553,10 @@
       "injection": "주의",
       "summary": "GA4·GTM·UTM 추적 계획과 지표 계산을 돕는 스킬로, 로컬 .agents/product-marketing.md를 먼저 읽는다(SKILL.md:15). 사용자 사이트에 gtag.js·GTM·Facebook Pixel처럼 제3자로 방문자 데이터를 보내는 코드를 넣게 하므로(SKILL.md:167-169, references/gtm-implementation.md Facebook Pixel 절) exfiltration을 주의로 둔다. 구현 안내를 패키지 밖 GitHub 문서로 넘기고 관리자 본인의 제품 Magister를 추천하므로(SKILL.md:372-382, 관리자 제품임을 밝히라고 함) injection을 주의로 둔다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "90190fccf5b70747642901d6215ea0aa050c35a3dc1b5f833b70940cbb658030",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -4331,6 +4387,10 @@
       "injection": "주의",
       "summary": "실행 중인 Obsidian 앱의 obsidian CLI로 노트 읽기·생성·이동·삭제와 플러그인 개발(reload, eval, 스크린샷)을 하는 스킬이다. 패키지에 없는 obsidian 바이너리를 실행하고 앱 안에서 eval로 임의 JavaScript를 돌리므로 remoteExec를 주의로 둔다(SKILL.md:8, 126). 명령 설명은 외부 바이너리의 `obsidian help` 출력을 늘 최신 기준으로 따르라고 해 injection도 주의로 둔다(SKILL.md:12, 22). 검토 출처 간 판정이 갈려(remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "0487e359adcf784ade70d07b9687c01b61c2dc1d9468ab90087c263cc9af265e",
+      "verdicts": "ok|ok|주의|주의|hits=0"
     }
   },
   {
@@ -4532,6 +4592,10 @@
       "injection": "주의",
       "summary": "지식 베이스 등록부의 필드를 정해 요청 시 CSV·SQL DDL·JSON Schema·Notion 매핑을 만드는 템플릿 스킬이다(SKILL.md:21-24, 101-195). Notion 작업 공간에 쓰는 경우 외부로 쓰게 되어 exfiltration을 주의로 두며, 외부 쓰기는 승인이 필요하다고 적혀 있다(SKILL.md:112-115, 280-282). 패키지 밖 GitHub CATALOG.md와 다른 스킬(@notion-manual-import)을 읽고 따르게 해 실행 시 외부 지시를 끌어오므로 injection을 주의로 둔다(SKILL.md:107-112, 305). 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "fcdea4573a69228081fe6f407adc59acf2b06de818afdfc3f083509f99ab5f2e",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -4553,6 +4617,10 @@
       "injection": "주의",
       "summary": "raw/ 원문 하나를 읽어 LLM Wiki의 source·entity·concept·index·log 페이지를 만들고 고치는 Paperclip 플러그인 스킬이다(SKILL.md:8, 18-36). 페이지 읽기·쓰기를 wiki_* 도구로 하므로 내용이 Paperclip 인스턴스로 전달되어 exfiltration을 주의로 둔다(SKILL.md:55-57). 대상 공간의 AGENTS.md를 규칙으로 따르고 신뢰할 수 없는 원문을 주입 방어 없이 처리하며, routine에서 오면 사용자 확인 없이 쓰므로 injection을 주의로 둔다(SKILL.md:19, 22-23). 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "2c7f0add112e4a7d5b9808721fb725489cc6b174c6087edab2bbe403dfa0168c",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -4595,6 +4663,10 @@
       "injection": "주의",
       "summary": "인터뷰·설문·지원 티켓을 주제 분석해 발견·페르소나·기회·권고로 정리하는 스킬이다(SKILL.md:11, 37-110). 연결된 knowledge base·피드백·분석·회의록 커넥터에서 자료를 검색해 가져오므로 질의가 외부 서비스로 나가 exfiltration을 주의로 둔다(SKILL.md:26-29). 패키지 밖 `../../CONNECTORS.md`를 읽게 해 외부 파일의 지시를 끌어오므로 injection을 주의로 둔다(SKILL.md:9). 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "5a8b3b6a7bdb0efb1f3570068fa7ef746f6231024dccfbad34608528833a6a92",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -4867,7 +4939,11 @@
       "summary": "Developer Knowledge MCP나 REST API로 Google 개발자 문서를 검색해 답하는 스킬이다. `gcloud auth print-access-token`·ADC 토큰이나 DEVELOPERKNOWLEDGE_API_KEY/GOOGLE_API_KEY를 꺼내 curl로 질의를 외부 API에 보내고 추적 태그를 붙인다(SKILL.md:51-76, references/api-fallback.md:15-26, 32-33). 가져온 문서를 학습 지식보다 100% 우선하라고 해(references/api-fallback.md:122) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
     },
-    "replaces": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960"
+    "replaces": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960",
+    "founderApproval": {
+      "sha256": "ba3f2353bf0101eef525d477cab2e308136b1fcae9f0dca76df6da7b282048ad",
+      "verdicts": "주의|주의|ok|주의|hits=18"
+    }
   },
   {
     "id": "catalog-cdb3e112d47c06c1eb8db4701f861a4b",
@@ -4993,6 +5069,10 @@
       "injection": "주의",
       "summary": "템플릿과 데이터로 대량 SEO 페이지를 기획하는 전략 지침 스킬로, 프로젝트의 product-marketing.md를 읽는 것 외에 실행·전송은 없다(SKILL.md:15). 참고 문서가 저장소의 'Verified Partner'인 Ploy를 따로 소개하고 이름을 꺼낼 때 제휴 사실과 대안을 함께 말하라고 지시해(references/implementation-platforms.md:30-34) 공개된 홍보이므로 injection을 주의로 둔다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "2dba813c3d735abbfc2a9f607a62eccded55f2a1d7aef7723463373cfe4d8e64",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -5528,6 +5608,10 @@
       "injection": "주의",
       "summary": "Figma MCP의 get_motion_context·get_design_context 결과를 합쳐 사용자 레포에 motion.dev·CSS 애니메이션 코드를 쓰는 스킬이다(SKILL.md:44-103). 원격 Figma MCP를 호출하고 asset URL을 curl로 내려받으며(SKILL.md:120, references/svg-and-path-motion.md:11), motion 등 새 의존성 추가를 권한다(references/framework-recommendations.md:9, 44-51). 원격 도구가 내준 코드 스니펫을 그대로 쓰라고 하고, 도구 출력이 지시하면 get_motion_context를 호출하게 하므로(SKILL.md:3, 64) 외부 출력을 따르는 점이 주의다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "8803e7de8eab0b7cecfd19368c75fc75a5879d595b63012530558008970053e7",
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -5846,6 +5930,10 @@
       "injection": "주의",
       "summary": "OpenAPI 명세·개발자 가이드·대화형 문서를 만드는 단계 목록으로, SKILL.md 한 파일뿐이며 단계마다 패키지에 없는 다른 스킬(api-documenter 등, SKILL.md:36-154)을 불러 쓰게 해 injection 주의다. Swagger UI·Redoc 설정과 문서 배포(SKILL.md:111-115,163), 실제 요청을 보내는 try-it(SKILL.md:29)이 있어 exfiltration·remoteExec 주의다. 다만 비밀 값을 예시에서 빼고 배포는 따로 승인받으라고 명시한다(SKILL.md:27-29). 검토 출처 간 판정이 갈려(exfiltration, remoteExec, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "88ae0212efe2a7e26b527163da0ab99455587c6fc2030f553a42aa96543a79f3",
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -5941,7 +6029,11 @@
       "summary": "Cloudflare Email Sending/Routing 연동을 구현하고 wrangler·REST·MCP로 도메인 설정과 실제 메일 발송을 하는 스킬이다. 버전 고정 없는 `npx wrangler`를 실행하고(SKILL.md:27, references/cli-and-mcp.md:35-48) CLOUDFLARE_API_TOKEN으로 실제 메일을 보내며(references/cli-and-mcp.md:105-125) 승인 시 공개 GitHub 이슈 피드백도 있다. 스킬과 원격 문서가 다르면 원격 문서를 항상 믿으라고 해(SKILL.md:8-12) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
     },
-    "replaces": "catalog-39a41254154d52b1aea47ffdc1186ae8"
+    "replaces": "catalog-39a41254154d52b1aea47ffdc1186ae8",
+    "founderApproval": {
+      "sha256": "2d36411bd2da9bd8bec22459e9e0343f1858b0c94161c56a297854f85d23b0cd",
+      "verdicts": "주의|주의|주의|주의|hits=6"
+    }
   },
   {
     "id": "cathrynlavery-diagram-design-skills-diagram-design",
@@ -6538,6 +6630,10 @@
       "injection": "주의",
       "summary": "기준점 이후의 diff를 로컬 git 명령으로 모아(SKILL.md:21-23) 저장소 코딩 규칙과 명세 두 축으로 하위 에이전트 둘이 따로 리뷰하게 하는 스킬이며, 실행 파일은 없다. 커밋에 적힌 이슈를 이슈 트래커에서 가져오므로(SKILL.md:29) exfiltration 주의다. 그 절차를 패키지 밖의 tracker 문서와 `/setup-matt-pocock-skills`에 맡겨(SKILL.md:13,29) 실행 중 외부 지시를 끌어오므로 injection 주의다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "12108f108a00aacdc218cd519f3eacc2b7b8866b0a20cb5888e33e12442e1489",
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -6630,6 +6726,10 @@
       "injection": "주의",
       "summary": "SKILL.md 본문이 'grilling' 스킬을 호출하라는 한 줄뿐인 위임 스킬이다(SKILL.md:7). 실제 동작 지침은 이 패키지에 없는 다른 스킬에서 런타임에 가져오므로 검토 범위 밖의 지시를 따르게 되어 주의로 둔다. 파일 접근 · 네트워크 · 실행 코드는 없다(agents/openai.yaml:1-5는 표시용 설정). 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "a23cc54286848cb602e49419c21073ec15a694fc10bd98997ad18c4087e5c100",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
