@@ -311,6 +311,21 @@ describe("CLI", () => {
     for (const d of dirs) expect(d).not.toBe(cache);
   });
 
+  it("publish는 선정표와 검토 기록의 커밋이 다르면 아무 파일도 쓰지 않는다", () => {
+    const s = setup();
+    runReview(s.paths, join(s.base, "tmp"), s.fetcher);
+    const rows = read(join(s.lib, "skill-review.json")) as ReviewEntry[];
+    for (const r of rows) r.model = model({ packageSha256: r.sha256 });
+    writeFileSync(join(s.lib, "skill-review.json"), JSON.stringify(rows));
+    const selection = read(s.paths.selection) as Selection;
+    selection.skills.find((x) => x.id === "pub")!.source.commit = C2;
+    writeFileSync(s.paths.selection, JSON.stringify(selection));
+    const files = [join(s.lib, "archive-releases.json"), join(s.lib, "published.json"), s.paths.selection];
+    const before = files.map((f) => readFileSync(f, "utf8"));
+    expect(() => runPublish(s.paths, join(s.base, "tmp"), s.fetcher)).toThrow(/pub/);
+    expect(files.map((f) => readFileSync(f, "utf8"))).toEqual(before);
+  });
+
   it("publish가 성공하면 세 파일을 쓰고 다시 돌려도 같다", () => {
     const s = setup();
     runReview(s.paths, join(s.base, "tmp"), s.fetcher);

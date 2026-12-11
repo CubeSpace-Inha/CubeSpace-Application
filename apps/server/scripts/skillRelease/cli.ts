@@ -56,6 +56,7 @@ export function publish(
   const outPublished: Published = { ...published, skills: [...published.skills] };
   let outSelection: Selection = { ...selection, skills: [...selection.skills] };
   const report: Report = { 공개: 0 };
+  const mismatch: string[] = [];
   const bump = (k: string) => (report[k] = (report[k] ?? 0) + 1);
 
   for (const e of entries) {
@@ -67,6 +68,12 @@ export function publish(
       const repl = e.replaces ? replacements[e.replaces] : undefined;
       const src = repl ?? outSelection.skills.find((s) => s.id === e.id);
       if (!src) throw new Error(`선정표에도 대체 파일에도 없는 스킬이에요: ${e.id}`);
+      // 검증은 검토 기록의 커밋으로 하니, 선정표 메타데이터도 같은 커밋의 것이어야 한다
+      const srcCommit = repl ? repl.commit : (src as SelSkill).source.commit;
+      if (srcCommit !== e.commit) {
+        mismatch.push(e.id);
+        continue;
+      }
       const rank0 = repl ? { purposeGroup: repl.purposeGroup, task: repl.task } : (src as SelSkill).rankings[0];
       const item: LibSkill = {
         id: e.id,
@@ -91,6 +98,8 @@ export function publish(
       bump("공개");
     } else bump(status);
   }
+
+  if (mismatch.length > 0) throw new Error(`선정표와 검토 기록의 커밋이 달라요: ${mismatch.join(", ")}`);
 
   // 대체 스킬이 공개돼 있으면 선정표에서 원래 스킬 자리를 넘긴다
   for (const e of entries) {
