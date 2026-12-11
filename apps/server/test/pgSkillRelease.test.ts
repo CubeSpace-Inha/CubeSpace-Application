@@ -91,7 +91,8 @@ describe.skipIf(!process.env.CUBESPACE_PG_URL)("storeSkillRelease", () => {
       const byId = Object.fromEntries(first.meta.map((x) => [x.id, x.metadata]));
       expect(byId[single.id]).toEqual({ a: 1, commit: single.commit, sha256: single.sha256 });
       expect(byId[multi.id]).toEqual({ commit: multi.commit, sha256: multi.sha256 });
-      expect(first.sel.map((x) => x.skill_id).sort()).toEqual([keep, multi.id, single.id].sort());
+      // 선정표가 기준이라 파일에 없는 선정은 대체된 원본이 아니어도 지운다
+      expect(first.sel.map((x) => x.skill_id).sort()).toEqual([multi.id, single.id].sort());
       // 같은 값이면 행을 다시 쓰지 않는다
       const xmin = async () =>
         (await client.query("select xmin::text from skill_archive where id = $1", [single.id])).rows;

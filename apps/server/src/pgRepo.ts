@@ -5,7 +5,6 @@ import appIconsV3 from "../../../packages/protocol/src/app-icons-v3.json";
 import cubeLedsV1 from "@cubespace/protocol/cube-led-v1.json";
 import selection from "../../../docs/skill-archive-selection.json";
 import archiveReleases from "../library/archive-releases.json";
-import replacements from "../library/skill-replacements.json";
 import { pgGuides } from "./guideRepo";
 import type { Repo } from "./repo";
 
@@ -122,7 +121,7 @@ export async function storeSkillWhen(db: PoolClient): Promise<void> {
   }
 }
 
-// 공개 항목의 commit · sha256과 선정 id를 파일에 맞춘다. storeSkillWhen처럼 매번 돌고, 실패해도 서버 시작을 막지 않는다
+// 공개 항목의 commit · sha256과 선정 id를 선정 파일에 맞춘다(DB의 다른 선정은 지운다). storeSkillWhen처럼 매번 돌고, 실패해도 서버 시작을 막지 않는다
 export async function storeSkillRelease(db: PoolClient): Promise<void> {
   const {
     rows: [t],
@@ -146,11 +145,8 @@ export async function storeSkillRelease(db: PoolClient): Promise<void> {
          and not exists (select 1 from skill_archive_selection s where s.skill_id = a.id)`,
       [ids],
     );
-    // 선정표에서 빠진 것은 대체된 원본뿐이다. 다른 id의 선정은 건드리지 않는다
-    await db.query(
-      "delete from skill_archive_selection where skill_id = any($1::text[]) and skill_id <> all($2::text[])",
-      [Object.keys(replacements), ids],
-    );
+    // 선정 파일이 기준이다: 파일에 없는 id(대체된 원본, 빈 자리에서 빠진 것)는 DB에서도 뺀다
+    await db.query("delete from skill_archive_selection where skill_id <> all($1::text[])", [ids]);
     await db.query("commit");
   } catch (e) {
     await db.query("rollback").catch(() => undefined);

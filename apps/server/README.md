@@ -52,6 +52,8 @@ select name, animation from cube_led_archive where id = 'app-rgb-v1/Chrome';
 
 서버는 시작할 때 `skill_archive_selection`에 선정된 스킬을 `skill_archive`의 원문과 배포 명세의 고정 커밋·패키지 해시에 대조한다. 일치한 스킬을 앱 라이브러리와 초안 추천에 제공한다. 선정표 변경은 서버를 다시 시작할 때 반영된다. 아카이브를 아직 구성하지 않은 설치에서는 기본 번들을 사용한다.
 
+선정의 기준은 `docs/skill-archive-selection.json`과 `apps/server/library/archive-releases.json`이다. 서버는 시작할 때 `skill_archive_selection`을 이 파일들과 같게 맞춘다(없는 선정은 지운다). 스킬을 철회하려면 DB를 고치지 말고 이 파일들을 고쳐 다시 배포한다.
+
 ## AI 기본 지침
 
 앱의 지침 보관함은 기존 설치 키로 인증해 `POST /guides`를 호출한다. `pnpm --filter @cubespace/server build` 후 `pnpm --filter @cubespace/server migrate`를 실행하면 PostgreSQL에 `guides` 테이블이 생긴다.
