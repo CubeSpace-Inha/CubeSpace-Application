@@ -218,8 +218,68 @@ it("45초가 지난 뒤 늦게 도착한 글은 쓰지 않는다", async () => {
   await rejected;
   late("본문");
   await vi.advanceTimersByTimeAsync(10);
-  expect(fetched).toHaveLength(1); // 둘째 파일을 더 받으러 가지 않는다
+  expect(fetched).toHaveLength(2); // 동시에 받던 둘뿐, 시간이 지난 뒤 더 받으러 가지 않는다
   expect(existsSync(join(dir, "skills", item.id))).toBe(false);
+});
+
+function bigItem(n: number, id = "t-big"): { it: LibSkill; files: { path: string; text: string }[] } {
+  const files = Array.from({ length: n }, (_, i) => ({ path: `f/${i}.md`, text: `글 ${i}` }));
+  return { it: { ...item, id, files: files.map((f) => f.path), sha256: skillHash(files) }, files };
+}
+
+it("응답 순서가 뒤바뀌어도 해시는 목록 순서로 셈한다", async () => {
+  const { it: big, files } = bigItem(20);
+  lib.skills.push(big);
+  vi.useFakeTimers();
+  fetchText = (u) => {
+    const i = Number(/f\/(\d+)\.md/.exec(u)![1]);
+    return new Promise((r) => setTimeout(() => r(files[i]!.text), (20 - i) * 10));
+  };
+  const { skills } = make();
+  const p = skills.install(big.id);
+  await vi.advanceTimersByTimeAsync(5_000);
+  await p;
+  expect(readFileSync(join(dir, "skills", big.id, "f", "19.md"), "utf8")).toBe("글 19");
+});
+
+it("동시에 받는 파일은 8개를 넘지 않는다", async () => {
+  const { it: big, files } = bigItem(40);
+  lib.skills.push(big);
+  let running = 0;
+  let peak = 0;
+  fetchText = async (u) => {
+    running++;
+    peak = Math.max(peak, running);
+    await new Promise((r) => setImmediate(r));
+    running--;
+    return files[Number(/f\/(\d+)\.md/.exec(u)![1])]!.text;
+  };
+  const { skills } = make();
+  await skills.install(big.id);
+  expect(peak).toBe(8);
+});
+
+it("파일 300개 스킬도 빠르게 받으면 설치된다", async () => {
+  const { it: big, files } = bigItem(300);
+  lib.skills.push(big);
+  fetchText = (u) => Promise.resolve(files[Number(/f\/(\d+)\.md/.exec(u)![1])]!.text);
+  const { skills, st } = make();
+  await skills.install(big.id);
+  expect(skill(st, big.id).installed).toBe(true);
+});
+
+it("파일이 많으면 제한 시간이 늘지만 멈추면 여전히 거절한다", async () => {
+  const { it: big } = bigItem(300);
+  lib.skills.push(big);
+  vi.useFakeTimers();
+  fetchText = () => new Promise<string>(() => {});
+  const { skills } = make();
+  const rejected = expect(skills.install(big.id)).rejects.toThrow("지금은 받을 수 없어요");
+  await vi.advanceTimersByTimeAsync(89_000); // 300 x 300ms = 90초
+  expect(existsSync(join(dir, "skills", `.tmp-${big.id}`))).toBe(false);
+  await vi.advanceTimersByTimeAsync(2_000);
+  await rejected;
+  expect(existsSync(join(dir, "skills", big.id))).toBe(false);
 });
 
 function localSkill(name: string, md?: string) {
@@ -356,17 +416,15 @@ it("철회되면 사본을 지우고 installed가 false, install은 거절한다
 });
 
 it("받는 중에 철회되면 바꿔 넣지 않는다", async () => {
-  let release: (t: string) => void = () => {};
-  fetchText = () => new Promise<string>((r) => (release = r));
+  const release: Record<string, (t: string) => void> = {};
+  fetchText = (u) => new Promise<string>((r) => (release[u] = r));
   const { skills } = make();
   const p = skills.install(item.id);
   const rejected = expect(p).rejects.toThrow("철회된 스킬이에요");
   lib = { ...lib, skills: [{ ...item, state: "revoked" }, bad] };
-  // 파일 둘을 차례로 풀어 준다
-  for (const f of FILES) {
-    await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(FILES.indexOf(f)));
-    release(f.text);
-  }
+  // 파일 둘을 동시에 받으니 둘 다 요청된 뒤 풀어 준다
+  await vi.waitFor(() => expect(fetched.length).toBe(FILES.length));
+  for (const u of fetched) release[u]!(body(u));
   await rejected;
   expect(existsSync(join(dir, "skills", item.id))).toBe(false);
   expect(readdirSync(join(dir, "skills"))).toEqual([]);
@@ -378,9 +436,9 @@ it("다른 스킬을 다시 받는 중에도 철회는 바로 실행에서 빠�
   const { skills, st } = make();
   await skills.install(item.id);
   await skills.install(other.id);
-  let release: (t: string) => void = () => {};
+  const release: Record<string, (t: string) => void> = {};
   fetched = [];
-  fetchText = () => new Promise<string>((r) => (release = r));
+  fetchText = (u) => new Promise<string>((r) => (release[u] = r));
   lib = {
     ...lib,
     skills: [
@@ -391,10 +449,9 @@ it("다른 스킬을 다시 받는 중에도 철회는 바로 실행에서 빠�
   const p = skills.update();
   expect(skill(st, other.id)).toMatchObject({ installed: false, state: "revoked" });
   expect(existsSync(join(dir, "skills", other.id))).toBe(false);
-  for (const f of FILES) {
-    await vi.waitFor(() => expect(fetched.length).toBeGreaterThan(FILES.indexOf(f)));
-    release(f.text);
-  }
+  // 파일 둘을 동시에 받으니 둘 다 요청된 뒤 풀어 준다
+  await vi.waitFor(() => expect(fetched.length).toBe(FILES.length));
+  for (const u of fetched) release[u]!(body(u));
   await p;
   expect(skills.installedVersion(item.id)).toBe(2);
   expect(versions()).toEqual({ [item.id]: 2 });

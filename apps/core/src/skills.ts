@@ -12,6 +12,11 @@ import type { Store } from "./store";
 export const VERSIONS_FILE = ".versions.json";
 
 const DOWNLOAD_MS = 45_000;
+const DOWNLOAD_MAX_MS = 300_000;
+const PER_FILE_MS = 300;
+const CONCURRENCY = 8;
+// 파일이 많은 스킬은 한 개씩 300ms를 더 준다(45초 이상, 5분 이하)
+const downloadLimit = (n: number) => Math.min(DOWNLOAD_MAX_MS, Math.max(DOWNLOAD_MS, n * PER_FILE_MS));
 const CANT = "지금은 받을 수 없어요";
 const REVOKED = "철회된 스킬이에요";
 
@@ -77,12 +82,17 @@ export function createSkills(o: {
     const tmp = join(root, `.tmp-${item.id}`);
     let expired = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const files: { path: string; text: string }[] = [];
+    // 자리를 목록 순서대로 정해 두고 채운다: 해시는 응답 순서와 무관해야 한다
+    const texts: string[] = [];
     const fetchAll = async () => {
-      for (const path of item.files) {
-        if (expired) return;
-        files.push({ path, text: await o.fetchText(rawUrl(item, path)) });
-      }
+      let next = 0;
+      const worker = async () => {
+        while (!expired && next < item.files.length) {
+          const i = next++;
+          texts[i] = await o.fetchText(rawUrl(item, item.files[i]!));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, item.files.length) }, worker));
     };
     try {
       await Promise.race([
@@ -91,7 +101,7 @@ export function createSkills(o: {
           timer = setTimeout(() => {
             expired = true;
             reject(new Error("시간 초과"));
-          }, DOWNLOAD_MS);
+          }, downloadLimit(item.files.length));
         }),
       ]);
     } catch {
@@ -99,6 +109,7 @@ export function createSkills(o: {
     } finally {
       clearTimeout(timer);
     }
+    const files = item.files.map((path, i) => ({ path, text: texts[i]! }));
     if (skillHash(files) !== item.sha256) throw new Error("받은 파일이 목록과 달라요");
     try {
       rmSync(tmp, { recursive: true, force: true }); // 이전에 끊긴 임시 폴더
