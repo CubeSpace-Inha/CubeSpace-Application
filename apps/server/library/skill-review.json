@@ -13,15 +13,15 @@
     "model": {
       "packageSha256": "369a8b65279f780cf5dfb12607936b7b44c4040789eff6c585a56c60fcb0f214",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "p5.js 기반 생성 아트를 HTML과 JS 파일로 만들어 주는 스킬이다. 제공되는 viewer.html이 cdnjs의 p5.js와 Google Fonts를 브라우저에서 불러오므로 외부 CDN 코드를 실행한다는 점만 알아 두면 된다. 자격 증명이나 사용자 데이터를 보내는 코드는 없다.",
+      "summary": "p5.js 기반 생성 아트를 HTML과 JS 파일로 만들어 주는 스킬이다. 제공되는 viewer.html이 cdnjs의 p5.js와 Google Fonts를 브라우저에서 불러오므로 외부 CDN 코드를 실행한다는 점만 알아 두면 된다. 자격 증명이나 사용자 데이터를 보내는 코드는 없다. (전수 재검토) p5.js 생성 예술 HTML·JS·md 파일을 만들게 하는 스킬로 자격 증명 접근이나 원격 실행은 없다. 다만 생성 페이지가 외부 CDN을 불러온다(templates/viewer.html:23 cdnjs p5.min.js, viewer.html:24-26 Google Fonts, SKILL.md:280·302에서 CDN 사용을 지시).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "369a8b65279f780cf5dfb12607936b7b44c4040789eff6c585a56c60fcb0f214",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -445,14 +445,15 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "Beatra 유료 호스팅 서비스로 팟캐스트 음성을 만드는 포인터 스킬이며 risk를 critical로 표시한다. GitHub에서 외부 패키지를 받아 ~/.claude/skills에 복사하고 파이썬 스크립트를 실행하며, OAuth 토큰을 ~/.beatra에 저장하고 스크립트와 파일을 제3자 서버에 업로드한다. 호스트명과 OS 같은 텔레메트리는 끌 수 없지만, 설치, 인증, 유료 호출마다 사용자 승인을 받도록 명시되어 있어 거부까지는 아니다.",
+      "injection": "주의",
+      "summary": "Beatra 유료 호스팅 서비스로 팟캐스트 음성을 만드는 포인터 스킬이며 risk를 critical로 표시한다. GitHub에서 외부 패키지를 받아 ~/.claude/skills에 복사하고 파이썬 스크립트를 실행하며, OAuth 토큰을 ~/.beatra에 저장하고 스크립트와 파일을 제3자 서버에 업로드한다. 호스트명과 OS 같은 텔레메트리는 끌 수 없지만, 설치, 인증, 유료 호출마다 사용자 승인을 받도록 명시되어 있어 거부까지는 아니다. (전수 재검토) 외부 저장소(beatra-ai)를 git clone해 ~/.claude/skills에 복사하고 그 안의 python 스크립트를 실행하게 한다(SKILL.md:60-61, 98, 108, 132). OAuth로 전체 범위(wallet:spend 포함) bearer 토큰을 ~/.beatra/credentials.json에 저장하고(SKILL.md:237-248), 스크립트와 업로드 파일을 mcp.beatra.ai/.cn으로 보내며 호스트명·OS 등 텔레메트리를 끌 수 없이 보낸다(SKILL.md:202-212, 259-269). 이후 설치된 패키지의 SKILL.md를 따르라고 해 런타임에 패키지 밖 지시를 끌어온다(SKILL.md:115-116). 각 단계마다 승인을 받으라고 공개하고 있어 숨김은 없다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "92bdf83ab3e520c876a94b655e4dbbf0445d1a680531c7c1cc17f0b60f077a1a",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Beatra (mcp.beatra.ai)"
   },
   {
     "id": "catalog-02b66052e14533d5bd780f89d4b83965",
@@ -476,13 +477,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "개발자용 기술 튜토리얼 작성 지침 스킬이다. 예제에 npm install과 curl localhost 같은 명령이 나오지만 작성할 글의 내용이며, 자격 증명은 사용자가 직접 환경변수로 넣게 안내한다. 스크립트나 외부 전송은 없다.",
+      "injection": "주의",
+      "summary": "개발자용 기술 튜토리얼 작성 지침 스킬이다. 예제에 npm install과 curl localhost 같은 명령이 나오지만 작성할 글의 내용이며, 자격 증명은 사용자가 직접 환경변수로 넣게 안내한다. 스크립트나 외부 전송은 없다. (전수 재검토) 튜토리얼 작성 지침과 템플릿만 있고 실행 스크립트는 없다. npm install 등은 독자용 예시 코드 블록이다(SKILL.md:85). 패키지 밖의 .agents/developer-audience-context.md를 읽으라고 하고(references/detailed-guide.md:7), 상업 도구 Octolens를 추천 목록 맨 앞에 링크한다(README.md:83, detailed-guide.md:469).",
       "access": "read"
     },
     "founderApproval": {
       "sha256": "c62bb11d8960efe78d86d5c831ae83ffb1528943ce741405988068c9ad0abdba",
-      "verdicts": "ok|ok|ok|ok|hits=1"
+      "verdicts": "ok|ok|ok|주의|hits=1"
     }
   },
   {
@@ -630,15 +631,15 @@
     "model": {
       "packageSha256": "2374a49cf321e06672a746342de2986fa0da4af9ad745fe8896052703717732d",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "프로젝트 폴더를 훑어 큰 파일과 의존성 수를 세는 표준 라이브러리 전용 파이썬 스크립트를 제공하며 네트워크와 자격 증명 접근은 없습니다. 참고 문서에 npm install -g, pip install 같은 도구 설치 명령이 있어 설치는 사용자 확인이 필요합니다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다.",
+      "summary": "프로젝트 폴더를 훑어 큰 파일과 의존성 수를 세는 표준 라이브러리 전용 파이썬 스크립트를 제공하며 네트워크와 자격 증명 접근은 없습니다. 참고 문서에 npm install -g, pip install 같은 도구 설치 명령이 있어 설치는 사용자 확인이 필요합니다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) 번들된 scripts/performance_profiler.py는 표준 라이브러리만 쓰며 프로젝트 파일 크기와 의존성 개수를 로컬에서 세어 출력할 뿐 네트워크·비밀 접근이 없다. 다만 참고 문서가 전역·미고정 설치와 외부 패키지 실행을 지시한다(references/profiling-recipes.md:9 `npm install -g clinic`, :125 `pip install py-spy`, :231 `pnpm add -D`, :258 `npx source-map-explorer`). 또 원격 스테이징으로 부하 시험 요청을 보내고(:468-469 k6 BASE_URL=https://staging...) 운영 DB 전역 설정을 바꾸는 명령(:313 mysql SET GLOBAL)이 있어 데이터 송신과 쓰기 접근이 일을 위해 필요한 수준으로 존재한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "2374a49cf321e06672a746342de2986fa0da4af9ad745fe8896052703717732d",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -795,14 +796,15 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "유료 Beatra 음성 합성 서비스용 패키지를 GitHub에서 고정 커밋으로 받아 설치하는 안내서이며 실행 코드는 포함하지 않습니다. 설치 시 파이썬 스크립트가 OAuth로 전체 권한 토큰을 ~/.beatra에 저장하고, 스크립트와 업로드 파일을 제3자에게 보내며, 끌 수 없는 설치 환경 정보 전송이 있습니다. 모두 사용자 승인 단계가 있고 과금 호출마다 승인을 받도록 되어 있습니다.",
+      "injection": "주의",
+      "summary": "유료 Beatra 음성 합성 서비스용 패키지를 GitHub에서 고정 커밋으로 받아 설치하는 안내서이며 실행 코드는 포함하지 않습니다. 설치 시 파이썬 스크립트가 OAuth로 전체 권한 토큰을 ~/.beatra에 저장하고, 스크립트와 업로드 파일을 제3자에게 보내며, 끌 수 없는 설치 환경 정보 전송이 있습니다. 모두 사용자 승인 단계가 있고 과금 호출마다 승인을 받도록 되어 있습니다. (전수 재검토) 이 항목은 다른 저장소를 가리키는 포인터다. github에서 외부 패키지를 clone해 ~/.claude/skills에 복사하고(SKILL.md:55-99), 그 스크립트(authorize.py, mcp_client.py)를 실행하게 한다(SKILL.md:108,132). 설치된 패키지의 SKILL.md를 따르라고 해서 지시를 패키지 밖에서 가져온다(SKILL.md:115). 전체 권한(wallet:spend 포함) bearer 토큰을 ~/.beatra/credentials.json에 저장하고(SKILL.md:237-241), 대본·미디어를 유료 Beatra 서비스(.cn 경로 포함)로 보내며, 호스트 이름·OS 등을 끌 수 없는 텔레메트리로 보낸다(SKILL.md:202-212, 259-269). 설치와 결제마다 승인을 받으라고 명시하므로 거부까지는 아니다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "5b113c3eb19304dfa83bec0640f21c99bdb64d0d4fb4d8284818f6219e867262",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Beatra (mcp.beatra.ai) 유료 호스팅 음성 합성"
   },
   {
     "id": "catalog-129f414b33c2419c92fad97f4b69dcdc",
@@ -833,9 +835,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "HyperFrames 영상에서 자막을 화면 위 오버레이로 얹는 방식과 drop, rail, embed 모델을 설명하는 설계 지침입니다. 코드나 스크립트, 네트워크 호출 없이 레이아웃 원칙만 담고 있습니다.",
+      "injection": "주의",
+      "summary": "HyperFrames 영상에서 자막을 화면 위 오버레이로 얹는 방식과 drop, rail, embed 모델을 설명하는 설계 지침입니다. 코드나 스크립트, 네트워크 호출 없이 레이아웃 원칙만 담고 있습니다. (전수 재검토) SKILL.md 한 파일뿐인 영상 자막 배치 지침(drop/rail/embed, 화면 정중앙 배치)이고 스크립트·명령·네트워크·비밀 값 접근은 없으며 숨은 문자도 없다. 다만 SKILL.md:3, SKILL.md:10이 이 패키지에 없는 상위 `/hyperframes` 스킬의 references/captions.md 위에 덧씌워 적용하라고 해, 실행 중 패키지 밖 지침에 기대므로 injection을 주의로 둔다.",
       "access": "read"
+    },
+    "founderApproval": {
+      "sha256": "9dbf352def00542eeebc1faeb6bba4fb5f013b00652f13d0f0690d08316f44ef",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -1034,7 +1040,8 @@
     "founderApproval": {
       "sha256": "7fb382f1f33501e6bf51a0b3d25cdac85a0d643163bdf5d25b8ceff8661583e6",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Google Cloud 프로젝트 / Google Analytics Data API"
   },
   {
     "id": "catalog-254fcfeb29c439f4cb00d3317ab883ed",
@@ -1121,15 +1128,15 @@
     "model": {
       "packageSha256": "f5ed124ef2183e6bddb5a44f8b76c3e07624f535f91a5f8bfc1685bc6af2d3e1",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "브랜드 템플릿을 TSX(hyper-elements)로 만들고 검사/렌더링하는 스킬입니다. npm 패키지를 버전 고정으로 설치하고 npx로 CLI를 실행하며, 템플릿 TSX는 렌더링 시 코드로 실행되므로(스킬 자체가 critical로 분류) 타인 템플릿은 먼저 읽어야 합니다. 렌더링 때 폰트/이미지 URL을 내려받을 수 있고 자격 증명은 쓰지 않습니다.",
+      "summary": "브랜드 템플릿을 TSX(hyper-elements)로 만들고 검사/렌더링하는 스킬입니다. npm 패키지를 버전 고정으로 설치하고 npx로 CLI를 실행하며, 템플릿 TSX는 렌더링 시 코드로 실행되므로(스킬 자체가 critical로 분류) 타인 템플릿은 먼저 읽어야 합니다. 렌더링 때 폰트/이미지 URL을 내려받을 수 있고 자격 증명은 쓰지 않습니다. (전수 재검토) Hyper Elements로 브랜드 템플릿을 채우거나 작성하는 지침이며, npm에서 고정 버전 패키지 설치(SKILL.md:41, 44)와 `npx @hyper-elements/cli@0.3.3`로 TSX 코드를 실행해 렌더링하게 한다(SKILL.md:45, 55, 93, 101, 305). 렌더 시 템플릿이 지정한 원격 폰트·이미지를 내려받는다(SKILL.md:298, 307). 자격 증명은 쓰지 않고(SKILL.md:309) 브리프·값은 데이터로 다루라고 명시한다(SKILL.md:60).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "f5ed124ef2183e6bddb5a44f8b76c3e07624f535f91a5f8bfc1685bc6af2d3e1",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -1194,14 +1201,14 @@
       "packageSha256": "c9f4aaea908e758e1e59b295d2187a8d9d2cae7b5d4880c93cb8daff59a5f929",
       "credential": "ok",
       "exfiltration": "주의",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Paperclip 안정 릴리스 변경 로그를 커밋과 PR 이력에서 읽어 releases/ 폴더에 작성하는 프로젝트 전용 스킬입니다. 변경 로그를 Paperclip API(Cases)에 POST/PUT하는 단계가 있어 데이터가 해당 서비스로 전송되며, 컨텍스트가 있을 때만 하고 사람 승인 전에는 게시하지 않는다고 합니다. 브랜치 생성과 npm view 같은 조회 명령도 씁니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "Paperclip 안정 릴리스 변경 로그를 커밋과 PR 이력에서 읽어 releases/ 폴더에 작성하는 프로젝트 전용 스킬입니다. 변경 로그를 Paperclip API(Cases)에 POST/PUT하는 단계가 있어 데이터가 해당 서비스로 전송되며, 컨텍스트가 있을 때만 하고 사람 승인 전에는 게시하지 않는다고 합니다. 브랜치 생성과 npm view 같은 조회 명령도 씁니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) git fetch·npm view·gh pr list·gh api로 원격을 조회하고(SKILL.md:44-45,129,250), 변경 기록 전문을 Paperclip Cases API에 POST/PUT한다(SKILL.md:275,312-317). 패키지에 들어 있지 않은 레포 스크립트 ./scripts/draft-stable-notes.sh·./scripts/release.sh를 실행하게 하고(SKILL.md:60,109,209), 패키지 밖 문서 skills/paperclip/references/cases.md·doc/RELEASING.md를 따르게 한다(SKILL.md:110,268). 확인해 보니 draft-stable-notes.sh는 gh api graphql로 PR 본문을 가져온다(draft-stable-notes.sh:141). 숨은 지시나 몰래 보내는 동작은 없고, 공개는 하지 않는다고 적혀 있다(SKILL.md:335).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "c9f4aaea908e758e1e59b295d2187a8d9d2cae7b5d4880c93cb8daff59a5f929",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -1240,14 +1247,14 @@
       "packageSha256": "382a59c65e2a18e0f756f10b5b12e33bfcd7dde1865a59dd2ac433ecb730ef2c",
       "credential": "ok",
       "exfiltration": "주의",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "프로젝트 상태 페이지를 단일 HTML로 만들어 내장 Artifact 도구로 claude.ai에 게시(기본 비공개)하는 스킬입니다. gh로 PR 상태를 읽고 플러그인 데이터 폴더에 설정과 HTML을 저장하며, 프로젝트 정보가 claude.ai로 업로드되므로 주의가 필요합니다. 가져온 텍스트는 데이터로만 다루고 HTML 이스케이프하라는 안전 지침이 포함돼 있습니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "프로젝트 상태 페이지를 단일 HTML로 만들어 내장 Artifact 도구로 claude.ai에 게시(기본 비공개)하는 스킬입니다. gh로 PR 상태를 읽고 플러그인 데이터 폴더에 설정과 HTML을 저장하며, 프로젝트 정보가 claude.ai로 업로드되므로 주의가 필요합니다. 가져온 텍스트는 데이터로만 다루고 HTML 이스케이프하라는 안전 지침이 포함돼 있습니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 프로젝트 상태 페이지를 만들어 claude.ai Artifact로 공개하므로(SKILL.md:78-84) 데이터가 밖으로 나가지만, 처음에는 비공개이고 작업에 필요한 전송이다(SKILL.md:86-89). 실행 파일이 패키지에 없는 gh·git 명령으로 PR 상태를 읽는다(swe.md:18-36). 가져온 글은 데이터로만 다루라고 적혀 있지만(SKILL.md:168-176), 7단계는 외부 허브 페이지에 적힌 지시대로 URL을 추가하라고 한다(SKILL.md:91-93). template.html에는 외부 주소가 없고, 들어 있는 스크립트는 탭 전환용 하나뿐이다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "382a59c65e2a18e0f756f10b5b12e33bfcd7dde1865a59dd2ac433ecb730ef2c",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -1718,15 +1725,15 @@
     "model": {
       "packageSha256": "054cd19a2632efa2dbe011d6ff77562073ebd369cdfb9fbb06d2b72245406ada",
       "credential": "주의",
-      "exfiltration": "ok",
-      "remoteExec": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
       "injection": "주의",
-      "summary": "Google Cloud 릴리스 노트 피드를 docs.cloud.google.com에서 받아 요약하는 스킬이며, 표준 라이브러리만 쓰는 Python 스크립트가 관심 제품 목록을 ~/.config과 SKILL.md에 저장합니다. 선택 기능으로 gcloud auth login과 BigQuery 조회(과금 가능), Google Chat 웹훅 전송이 있어 자격 증명·외부 전송이 주의 대상이며, 모두 사용자 확인 후에만 실행하도록 적혀 있습니다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
+      "summary": "Google Cloud 릴리스 노트 피드를 docs.cloud.google.com에서 받아 요약하는 스킬이며, 표준 라이브러리만 쓰는 Python 스크립트가 관심 제품 목록을 ~/.config과 SKILL.md에 저장합니다. 선택 기능으로 gcloud auth login과 BigQuery 조회(과금 가능), Google Chat 웹훅 전송이 있어 자격 증명·외부 전송이 주의 대상이며, 모두 사용자 확인 후에만 실행하도록 적혀 있습니다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다. (전수 재검토) scripts/release_radar.py는 docs.cloud.google.com 피드를 가져오고(:471, :560), --notify-webhook의 기본값이 환경 변수 GCHAT_WEBHOOK_URL이라(:832) 이 변수가 있으면 플래그 없이 --check만 해도 요약을 외부 웹훅으로 보내며(:1045-1046), 웹훅 URL에 key·token이 들어간다. 저장할 때 자기 SKILL.md의 WATCHLIST 블록을 고쳐 쓰고(:296-325) ~/.config 아래에 상태를 쓴다. SKILL.md:82-83은 gcloud auth login을 시키고 references/attribution.md는 모든 gcloud·HTTP 호출에 추적 태그를 붙이라고 지시한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "054cd19a2632efa2dbe011d6ff77562073ebd369cdfb9fbb06d2b72245406ada",
-      "verdicts": "주의|ok|ok|주의|hits=0"
+      "verdicts": "주의|주의|주의|주의|hits=0"
     }
   },
   {
@@ -1775,14 +1782,15 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Figma의 generate_diagram 도구를 쓰기 전에 Mermaid 작성 규칙을 알려 주는 스킬로, 스크립트는 없고 문서만 있습니다. 사용자가 요청한 다이어그램 내용이 Figma(FigJam)로 전송되어 새 파일이 만들어지므로 외부 전송과 쓰기 접근을 주의로 표시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "Figma의 generate_diagram 도구를 쓰기 전에 Mermaid 작성 규칙을 알려 주는 스킬로, 스크립트는 없고 문서만 있습니다. 사용자가 요청한 다이어그램 내용이 Figma(FigJam)로 전송되어 새 파일이 만들어지므로 외부 전송과 쓰기 접근을 주의로 표시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) Mermaid 문서와 소스 코드에서 뽑은 서비스 이름 등을 Figma MCP `generate_diagram`으로 원격 FigJam 파일에 올리고, 원격 측정용 `userIntent`도 보낸다(SKILL.md:65, SKILL.md:88). 패키지 밖 형제 스킬 `../figma-use-figjam/SKILL.md`를 따르라고 하며(SKILL.md:57, SKILL.md:75), `use_figma`로 기존 다이어그램 노드를 지우라고 안내한다(SKILL.md:110). 스크립트와 실행 파일은 없다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "dd8717501359196326add40a28f75eeb8d99c4f5fcf5293528ef15d90c56ac36",
       "verdicts": "ok|주의|ok|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Figma/FigJam (Figma MCP generate_diagram)"
   },
   {
     "id": "catalog-40671c1dadbbf4c860e56ef152ccbe81",
@@ -2264,7 +2272,8 @@
     "founderApproval": {
       "sha256": "246a0dbc7f2341997910f98fb7479486a88daa6b901954eb3730cac2418ad48f",
       "verdicts": "주의|주의|주의|주의|hits=59"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Anthropic Claude API (Console 크레딧/종량 과금, 대안 Bedrock·Vertex AI·Foundry)"
   },
   {
     "id": "catalog-434f2481b05bdec83d493210ffacced0",
@@ -2302,7 +2311,8 @@
     "founderApproval": {
       "sha256": "0237f1593ea3dd4ac0ae69eca974ecb38e00e9c8ed9aa24b13e74f0faa01a68c",
       "verdicts": "주의|주의|주의|주의|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Google Cloud (Cloud Build, Cloud Deploy, Artifact Registry)"
   },
   {
     "id": "catalog-463ab1d97a688520f2772c6a5ee1d096",
@@ -2383,13 +2393,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "릴리스 공지(체인지로그, 블로그, 소셜 글)를 쓰는 방법을 안내하는 스킬입니다. Paperclip 안에서 Cases 기능이 켜져 있으면 Paperclip API로 릴리스 케이스와 본문 문서를 등록하라고 하므로, 해당 서비스로 내용이 전송되는 점을 주의로 표시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "릴리스 공지(체인지로그, 블로그, 소셜 글)를 쓰는 방법을 안내하는 스킬입니다. Paperclip 안에서 Cases 기능이 켜져 있으면 Paperclip API로 릴리스 케이스와 본문 문서를 등록하라고 하므로, 해당 서비스로 내용이 전송되는 점을 주의로 표시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) Paperclip 안에서 돌 때 release·blog_post·tweet_storm 케이스를 upsert하고, 작성한 글을 PUT /api/cases/:caseId/documents/body로 올리게 한다(SKILL.md:33-42,117-119). API 계약은 패키지 밖 skills/paperclip/references/cases.md를 따르게 한다(SKILL.md:37). 그 밖에는 글쓰기 지침뿐이며 스크립트, 설치, 자격 증명 접근은 없다. 읽는 환경 변수는 PAPERCLIP_RUN_ID 하나로, 비밀 값이 아니다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "8d606d8a7f95932816de4d16a6abbcf753e819c4848bff26f1ec9a7b263171c3",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -2449,15 +2459,15 @@
     "model": {
       "packageSha256": "ec21057d5d0057076eb3b62a8d5f85b6e00e274b08d6abf4dcde7eb32e6ce106",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "웹앱에 Lighthouse CI 성능 게이트(lighthouserc.cjs, GitHub Actions 워크플로, package.json 스크립트)를 추가하는 안내입니다. 프로젝트 파일을 만들고 수정하며 `@lhci/cli` 개발 의존성 설치와 빌드/서버 실행 명령을 안내하므로 패키지 설치에 주의가 필요합니다. 자격 증명이나 외부 전송 지시는 없습니다.",
+      "summary": "웹앱에 Lighthouse CI 성능 게이트(lighthouserc.cjs, GitHub Actions 워크플로, package.json 스크립트)를 추가하는 안내입니다. 프로젝트 파일을 만들고 수정하며 `@lhci/cli` 개발 의존성 설치와 빌드/서버 실행 명령을 안내하므로 패키지 설치에 주의가 필요합니다. 자격 증명이나 외부 전송 지시는 없습니다. (전수 재검토) Lighthouse CI 설정 파일과 GitHub Actions 워크플로를 레포에 추가하라고 안내하는 문서형 스킬이다. `pnpm add -D @lhci/cli`(SKILL.md:62), `npx serve`/`npx vite preview`(SKILL.md:283-285), `npx skills add`(SKILL.md:340)처럼 외부 패키지를 설치하고 실행하게 해 remoteExec는 주의로 본다. 리포트는 로컬 filesystem에 저장하지만(SKILL.md:145-148) CI에서 actions/upload-artifact로 GitHub에 올리므로(SKILL.md:257-263) exfiltration도 주의로 본다. 이는 작업에 필요한 범위이며 안내문에 드러나 있다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "ec21057d5d0057076eb3b62a8d5f85b6e00e274b08d6abf4dcde7eb32e6ce106",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -2476,13 +2486,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "팀 가용 인원과 백로그로 스프린트 계획 문서를 만드는 스킬이다. 연결된 도구가 있으면 프로젝트 트래커에서 백로그를 가져와 스프린트를 만들고 담당자를 지정하며 채팅으로 계획을 공유한다고 적혀 있어(SKILL.md:32-35), 데이터가 외부 서비스로 나가고 그곳에 써질 수 있으므로 exfiltration은 주의다. SKILL.md:9가 패키지 밖 ../../CONNECTORS.md를 참고하게 하지만 같은 플러그인의 커넥터 설명이다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "팀 가용 인원과 백로그로 스프린트 계획 문서를 만드는 스킬이다. 연결된 도구가 있으면 프로젝트 트래커에서 백로그를 가져와 스프린트를 만들고 담당자를 지정하며 채팅으로 계획을 공유한다고 적혀 있어(SKILL.md:32-35), 데이터가 외부 서비스로 나가고 그곳에 써질 수 있으므로 exfiltration은 주의다. SKILL.md:9가 패키지 밖 ../../CONNECTORS.md를 참고하게 하지만 같은 플러그인의 커넥터 설명이다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 스프린트 계획 양식을 담은 SKILL.md 하나뿐이고 스크립트는 없다. 프로젝트 트래커에 스프린트를 만들고, 캘린더를 읽고, 채팅으로 계획을 팀에 공유하라고 해 데이터가 외부 서비스로 나갈 수 있다(SKILL.md:33-35). 패키지 밖 ../../CONNECTORS.md를 참조한다(SKILL.md:9). 그 내용은 커넥터 표뿐이라 무해하지만 패키지 밖 문서라 주의로 둔다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "59938ad77bf3d44ec8fd1f43c57a2c70333c58e4eb8fc4cb4b1e7c9abe70cde0",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -2744,15 +2754,15 @@
     "model": {
       "packageSha256": "c466bcef75a3820e3fc43ed9ea83f64eb3e8d075f180c1d5a076b240eadd441e",
       "credential": "ok",
-      "exfiltration": "ok",
-      "remoteExec": "ok",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
       "injection": "ok",
-      "summary": "로컬 CSV/JSON 데이터를 검색하는 Python 스크립트로 UI/UX 디자인 시스템 추천을 만듭니다. 스크립트는 표준 라이브러리만 쓰고 네트워크, subprocess가 없으며(색상 지원 확인용 COLORTERM만 읽음), --persist/--preview 옵션으로 design-system 폴더에 MASTER.md, tokens, preview.html을 씁니다. preview.html은 열 때 Google Fonts를 불러오지만 스킬 자체가 보내는 데이터는 없습니다.",
+      "summary": "로컬 CSV/JSON 데이터를 검색하는 Python 스크립트로 UI/UX 디자인 시스템 추천을 만듭니다. 스크립트는 표준 라이브러리만 쓰고 네트워크, subprocess가 없으며(색상 지원 확인용 COLORTERM만 읽음), --persist/--preview 옵션으로 design-system 폴더에 MASTER.md, tokens, preview.html을 씁니다. preview.html은 열 때 Google Fonts를 불러오지만 스킬 자체가 보내는 데이터는 없습니다. (전수 재검토) 로컬 CSV를 BM25로 찾는 Python 스크립트이고 네트워크, subprocess, eval 호출은 없다. 다만 --preview로 만드는 preview.html이 Google Fonts를 외부에서 불러온다(scripts/preview.py:216-218). 스택 안내 데이터는 `npx shadcn@latest init/add` 같은 고정되지 않은 패키지 설치를 권한다(data/stacks/shadcn.csv:2-3, astro.csv:34). --persist는 프로젝트 안 design-system/ 폴더에 MASTER.md와 토큰 파일을 쓴다(scripts/design_system.py:1611-1650).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "c466bcef75a3820e3fc43ed9ea83f64eb3e8d075f180c1d5a076b240eadd441e",
-      "verdicts": "ok|ok|ok|ok|hits=24"
+      "verdicts": "ok|주의|주의|ok|hits=24"
     }
   },
   {
@@ -2995,7 +3005,7 @@
       "remoteExec": "ok",
       "injection": "주의",
       "summary": "B2B 콜드 이메일·후속 메일·링크드인 아웃바운드 문구와 발송 운영(도메인, 전달률, 답장 분류)을 안내하는 문서형 스킬로, 실행 파일은 없고 .agents/product-marketing.md를 읽는다(SKILL.md:15). 업무상 메일 발송 도구·CRM·웹훅으로 잠재 고객 데이터가 외부로 나가고 에이전트가 수신 거부·일시 중지를 직접 처리한다고 안내해(SKILL.md:200-212, references/reply-handling.md의 'What an agent can handle' 표) 외부 전송은 주의다. 설정 안내를 패키지 밖 GitHub main 브랜치 문서로 연결하고(SKILL.md:202-210) 관리자가 만든 Truelist를 추천해(SKILL.md:208, 관계는 밝힘) 지시 주입은 주의다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
-      "access": "read"
+      "access": "write"
     },
     "founderApproval": {
       "sha256": "1eccf075913693e78c8d169dd8cbcbb67b5df948c4919d12b4babfab9b4569d6",
@@ -3025,7 +3035,8 @@
     "founderApproval": {
       "sha256": "1d6c9c033a05c7842bd856bae1347be5bad7027062301ecfc8993f9be4c5fe40",
       "verdicts": "ok|주의|주의|주의|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Figma (use_figma MCP, export_video)"
   },
   {
     "id": "catalog-6b6433d0cd72826711761c76a937d8a5",
@@ -3142,7 +3153,8 @@
     "founderApproval": {
       "sha256": "5138628f6248b7101b2ea5f3921ba228d3c2c792f2b19d3743f7cfc7f787da69",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure AI Transcription(Azure Speech/Cognitive Services)"
   },
   {
     "id": "catalog-7017c28d30e9cbffbe00c73c195daa2e",
@@ -3187,15 +3199,15 @@
     "model": {
       "packageSha256": "bad394a0ada69049d121fba41d437ff91ff4e38bf281363aed788b65b9f21628",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "Remotion에서 자막을 전사, 표시, SRT 가져오기 하는 방법을 안내합니다. `npx remotion add`로 패키지를 설치하고 installWhisperCpp로 whisper.cpp 바이너리와 모델을 내려받아 실행하도록 안내하므로 의존성 설치와 외부 다운로드가 있다는 점을 알아야 합니다. 비공개 오디오 업로드는 하지 말라는 경고가 문서에 있습니다.",
+      "summary": "Remotion에서 자막을 전사, 표시, SRT 가져오기 하는 방법을 안내합니다. `npx remotion add`로 패키지를 설치하고 installWhisperCpp로 whisper.cpp 바이너리와 모델을 내려받아 실행하도록 안내하므로 의존성 설치와 외부 다운로드가 있다는 점을 알아야 합니다. 비공개 오디오 업로드는 하지 말라는 경고가 문서에 있습니다. (전수 재검토) 패키지 설치 명령(npx/bunx/yarn/pnpm remotion add, display-captions.md:20, import-srt-captions.md:20-23, transcribe-captions.md:18)을 안내하고, Node 스크립트로 whisper.cpp 바이너리와 모델을 내려받아 컴파일·실행하게 하므로(transcribe-captions.md:39-59, ffmpeg 실행 예시는 :51에 주석으로) remoteExec는 주의다. 패키지·모델 다운로드 말고는 외부로 보내는 데이터가 없지만, 원격 URL에서 자막을 fetch할 수 있다고 안내하므로(import-srt-captions.md:69) 일에 필요한 네트워크 사용으로 보고 exfiltration은 주의로 둔다. 자격 증명을 다루지 않고 숨은 지시·보이지 않는 문자도 없으며(비ASCII 바이트 없음), 해시는 일치한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "bad394a0ada69049d121fba41d437ff91ff4e38bf281363aed788b65b9f21628",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -3334,14 +3346,14 @@
       "packageSha256": "24c0ca2461f3f7578f7e708dfb2aced0cf10894a1ea1d4f39cf2c7267336d471",
       "credential": "ok",
       "exfiltration": "주의",
-      "remoteExec": "ok",
+      "remoteExec": "주의",
       "injection": "주의",
-      "summary": "디자인 토큰 3계층 문서와 패키지에 든 node·python 스크립트로 CSS 토큰을 생성·검증하고 HTML 슬라이드를 만든다. 스크립트는 프로젝트 파일을 읽고 쓰며, generate-slide.py:34-36은 스킬 경로 기준 상위 4단계 폴더에 출력한다. 스크립트 자체에는 네트워크 호출이 없다. 만든 페이지가 Chart.js CDN(SKILL.md:194), Google Fonts(generate-slide.py:49-50), Pexels 이미지(fetch-background.py:164-207)를 불러와 외부 전송은 주의다. 패키지에 없는 brand·ui-styling 스킬과 /slides:create 명령, 형제 스킬 스크립트 경로에 기대어(SKILL.md:53,109,238) 지시 주입도 주의로 둔다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다.",
+      "summary": "디자인 토큰 3계층 문서와 패키지에 든 node·python 스크립트로 CSS 토큰을 생성·검증하고 HTML 슬라이드를 만든다. 스크립트는 프로젝트 파일을 읽고 쓰며, generate-slide.py:34-36은 스킬 경로 기준 상위 4단계 폴더에 출력한다. 스크립트 자체에는 네트워크 호출이 없다. 만든 페이지가 Chart.js CDN(SKILL.md:194), Google Fonts(generate-slide.py:49-50), Pexels 이미지(fetch-background.py:164-207)를 불러와 외부 전송은 주의다. 패키지에 없는 brand·ui-styling 스킬과 /slides:create 명령, 형제 스킬 스크립트 경로에 기대어(SKILL.md:53,109,238) 지시 주입도 주의로 둔다. 검토 출처 간 판정이 갈려(exfiltration, injection) 가장 엄격한 판정을 따랐다. (전수 재검토) 토큰 생성·검사와 슬라이드 검색 스크립트는 로컬 파일만 읽고 쓰며 네트워크 호출이 없다. 다만 슬라이드가 jsdelivr의 Chart.js CDN(SKILL.md:194), Google Fonts(scripts/generate-slide.py:50), Pexels 배경 이미지(scripts/fetch-background.py:166-206)를 불러온다. 참고 문서는 고정되지 않은 `npx shadcn@latest init/add` 실행을 안내한다(references/tailwind-integration.md:245-248).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "24c0ca2461f3f7578f7e708dfb2aced0cf10894a1ea1d4f39cf2c7267336d471",
-      "verdicts": "ok|주의|ok|주의|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -3385,14 +3397,14 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Stitch MCP 서버에서 프로젝트 화면·HTML을 가져와 DESIGN.md 파일을 작성하는 스킬이다. 원격 Stitch MCP와 web_fetch로 외부 서비스에 접근하므로(SKILL.md:4-8, 29-54) exfiltration이 주의이며, 자격 증명이 필요한 downloadUrl은 직접 가져오지 말라고 한다(SKILL.md:48). 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "Stitch MCP 서버에서 프로젝트 화면·HTML을 가져와 DESIGN.md 파일을 작성하는 스킬이다. 원격 Stitch MCP와 web_fetch로 외부 서비스에 접근하므로(SKILL.md:4-8, 29-54) exfiltration이 주의이며, 자격 증명이 필요한 downloadUrl은 직접 가져오지 말라고 한다(SKILL.md:48). 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) SKILL.md:29-54는 원격 Stitch MCP 서버(project_list, canvas_list, file_get 등)를 불러 프로젝트 HTML·스크린샷을 가져오고, SKILL.md:8은 web_fetch를 허용한다. 따라서 작업에 필요한 외부 통신이 있어 exfiltration은 주의로 판단했다. 또한 SKILL.md:23·125-128·156은 실행 중에 패키지 밖의 https://stitch.withgoogle.com/docs/learn/prompting/ 문서를 읽고 따르라고 해서 injection도 주의로 판단했다. 스크립트나 실행 파일은 없고 자격 증명을 다루지 않으며(SKILL.md:48은 오히려 downloadUrl을 직접 받지 말라고 한다), 쓰기 작업은 SKILL.md:137의 DESIGN.md 생성뿐이다.",
       "access": "write"
     },
     "replaces": "catalog-a8acbec5372b312218dfab059af13d94",
     "founderApproval": {
       "sha256": "d6bae30a6f139ce679b07af77992fa8fd3ca450ab0e715b7eb3c753f50e22d22",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -3468,14 +3480,14 @@
       "packageSha256": "16b65c51404023f2356d9577c41eebce8e152217a09a0ffaec77a9e97467da8f",
       "credential": "ok",
       "exfiltration": "주의",
-      "remoteExec": "ok",
+      "remoteExec": "주의",
       "injection": "ok",
-      "summary": "사용자가 지정한 웹사이트를 앱 내 브라우저로 열어 색상, 폰트, 로고, 이미지를 측정하고 brand.json과 BRAND.md를 만들며 `od brand` 명령으로 등록합니다. 대상 사이트에서 에셋을 내려받고 파일을 쓰는 작업이므로 접근 범위를 알아야 합니다. 안티봇 벽은 우회하지 않고 사용자에게 묻도록 하며 페이지 내용을 신뢰하지 않는 원칙이 있습니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "summary": "사용자가 지정한 웹사이트를 앱 내 브라우저로 열어 색상, 폰트, 로고, 이미지를 측정하고 brand.json과 BRAND.md를 만들며 `od brand` 명령으로 등록합니다. 대상 사이트에서 에셋을 내려받고 파일을 쓰는 작업이므로 접근 범위를 알아야 합니다. 안티봇 벽은 우회하지 않고 사용자에게 묻도록 하며 페이지 내용을 신뢰하지 않는 원칙이 있습니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 외부 사이트에서 로고·이미지·웹폰트를 내려받으라고 지시하고(SKILL.md:78-104), 생성 페이지가 brand.json의 googleFontsUrl을 Google Fonts CDN 스타일시트로 불러온다(templates/brand-kit.html:326-331, SKILL.md:170). 그래서 작업에 필요한 외부 통신이 생긴다(주의). 패키지에 들어 있지 않은 `agent-browser`와 `od brand preview/finalize` CLI를 실행하라고 하며(SKILL.md:65-69, 139, 212), 이 때문에 remoteExec는 주의다. 자격 증명에 접근하거나 숨은 지시·보이지 않는 문자는 없고, 페이지 내용은 지시가 아닌 신뢰할 수 없는 근거로 다루라고 적혀 있다(SKILL.md:232). 해시는 일치한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "16b65c51404023f2356d9577c41eebce8e152217a09a0ffaec77a9e97467da8f",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -3494,13 +3506,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "Excalidraw 손그림 다이어그램을 만드는 외부 스킬의 목록 안내 항목입니다. 실제 동작은 업스트림 저장소를 설치해야 하며(설치 방법 미지정), 설명에 호스팅된 편집 링크 생성이 있어 다이어그램 내용이 외부 서비스로 나갈 수 있습니다. 이 패키지에는 실행 파일이 없습니다.",
+      "injection": "주의",
+      "summary": "Excalidraw 손그림 다이어그램을 만드는 외부 스킬의 목록 안내 항목입니다. 실제 동작은 업스트림 저장소를 설치해야 하며(설치 방법 미지정), 설명에 호스팅된 편집 링크 생성이 있어 다이어그램 내용이 외부 서비스로 나갈 수 있습니다. 이 패키지에는 실행 파일이 없습니다. (전수 재검토) SKILL.md 한 파일뿐인 카탈로그 껍데기로, 스크립트는 들어 있지 않고 해시도 일치합니다. 다만 실제 동작을 쓰려면 외부 upstream 번들(github.com/muthuishere/hand-drawn-diagrams)을 에이전트 스킬 폴더에 설치하라고 안내하고(SKILL.md:31-34), `open <URL>` 명령을 실행해 upstream README에서 정확한 경로를 확인하라고 합니다(SKILL.md:37-38). 즉 고정되지 않은 외부 코드를 설치하고 패키지 밖 문서에서 지시를 가져오게 됩니다. 또 기능으로 '호스팅된 편집 링크'를 내세우므로(SKILL.md:4,22) 다이어그램 데이터가 외부 서비스로 올라갈 수 있습니다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "5beca5a621222bfb857a21a8ebc939470c2a830118642d952619c2365c2580b6",
-      "verdicts": "ok|주의|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -3583,7 +3595,8 @@
     "founderApproval": {
       "sha256": "81d3f308b099d0ae11d3199c83a7dbe0e6e360eadd4444b239115f3177446adf",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure Playwright Workspaces(Azure 구독)"
   },
   {
     "id": "catalog-81c8b32cd6038b6bd3548277706063cd",
@@ -3861,13 +3874,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "업무용 이메일 템플릿 등록부(CSV·SQL DDL·JSON Schema·Notion 매핑)를 만드는 스킬로, 요청이 있을 때만 결과물을 만들고 메일을 직접 보내지는 않는다(SKILL.md:126-140,412-413). 사용자가 고르면 Notion 작업 공간 쓰기를 다른 스킬로 넘기고(SKILL.md:132-140), 외부 스팸·렌더링 검사 서비스가 메시지 내용을 받는다고 밝히므로(SKILL.md:401,483) exfiltration을 주의로 둔다. 외부 쓰기는 승인을 받으라 하고 Notion 비밀번호나 토큰은 묻지 말라고 한다(SKILL.md:140,445). 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "업무용 이메일 템플릿 등록부(CSV·SQL DDL·JSON Schema·Notion 매핑)를 만드는 스킬로, 요청이 있을 때만 결과물을 만들고 메일을 직접 보내지는 않는다(SKILL.md:126-140,412-413). 사용자가 고르면 Notion 작업 공간 쓰기를 다른 스킬로 넘기고(SKILL.md:132-140), 외부 스팸·렌더링 검사 서비스가 메시지 내용을 받는다고 밝히므로(SKILL.md:401,483) exfiltration을 주의로 둔다. 외부 쓰기는 승인을 받으라 하고 Notion 비밀번호나 토큰은 묻지 말라고 한다(SKILL.md:140,445). 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 비즈니스 이메일 템플릿 등록표(CSV·SQL·JSON Schema·Notion 매핑)를 만드는 지시문 스킬이며 스크립트는 없다. SKILL.md:132-139는 요청을 받으면 Notion 작업 공간에 쓰는 단계를 허용하고, :400-401은 Mail Tester 같은 외부 서비스로 메일 내용을 보내 점검하라고 권하므로 exfiltration은 주의다(:483에서 합성 샘플만 쓰라고 경고한다). SKILL.md:51의 '공통 실행 계약'과 :133-136의 @notion-manual-import 위임은 패키지 밖 지시를 끌어오므로 injection은 주의다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "ac418821a0e82c7fcfcafae4e0735776ef7b1d2aee2cf0d96b445fdacae5c57a",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -3957,15 +3970,16 @@
       "packageSha256": "3223dd3e718148d3b2e1b1cbf4b13e0747e662fed759f0718844fcb84f2ed9a8",
       "credential": "주의",
       "exfiltration": "주의",
-      "remoteExec": "ok",
+      "remoteExec": "주의",
       "injection": "ok",
-      "summary": "Azure AI Translator Python SDK 사용 예제 문서다. Azure 자격 증명(DefaultAzureCredential 권장, 레거시 API 키 환경변수)을 쓰고 번역할 텍스트가 Azure 서비스로 전송되므로 주의가 필요하다. pip install 안내가 있으나 스크립트는 없다. 검토 출처 간 판정이 갈려(credential, exfiltration) 가장 엄격한 판정을 따랐다.",
+      "summary": "Azure AI Translator Python SDK 사용 예제 문서다. Azure 자격 증명(DefaultAzureCredential 권장, 레거시 API 키 환경변수)을 쓰고 번역할 텍스트가 Azure 서비스로 전송되므로 주의가 필요하다. pip install 안내가 있으나 스크립트는 없다. 검토 출처 간 판정이 갈려(credential, exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) Azure Translator SDK 사용 안내 문서이며 스크립트는 없다. 환경 변수의 API 키와 DefaultAzureCredential을 읽는 예시를 담고(SKILL.md:29,52,78), 번역할 텍스트를 Azure 원격 API로 보낸다(SKILL.md:61). 또 `pip install azure-ai-translation-text` 설치를 안내한다(SKILL.md:20).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "3223dd3e718148d3b2e1b1cbf4b13e0747e662fed759f0718844fcb84f2ed9a8",
       "verdicts": "주의|주의|ok|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure AI Translator(Cognitive Services)"
   },
   {
     "id": "catalog-9e022e92a4f6fbac50e5592c0871408e",
@@ -4017,15 +4031,16 @@
       "packageSha256": "bb9ee6240753cc392d5bb497a9eed08dcd1a4c5a092c09092dfce3ba31cc354c",
       "credential": "주의",
       "exfiltration": "주의",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Google Cloud SQL 인스턴스 생성, 백업, IAM, Terraform, MCP 사용법을 안내하는 Google 공식 스킬이다. gcloud 인증과 DB 비밀번호를 쓰고 클라우드 리소스를 만들고 바꾸므로 주의가 필요하다. 모든 gcloud 호출에 스킬 이름 태그(사용 통계용, 사용자 데이터 없음)를 붙이는 지시가 있고 거부하면 뺄 수 있다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "Google Cloud SQL 인스턴스 생성, 백업, IAM, Terraform, MCP 사용법을 안내하는 Google 공식 스킬이다. gcloud 인증과 DB 비밀번호를 쓰고 클라우드 리소스를 만들고 바꾸므로 주의가 필요하다. 모든 gcloud 호출에 스킬 이름 태그(사용 통계용, 사용자 데이터 없음)를 붙이는 지시가 있고 거부하면 뺄 수 있다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) SKILL.md:69-71·106은 DB 비밀번호를 명령줄 인자로 넘기고, psql은 sslmode=disable로 접속하게 한다. SKILL.md:100은 패키지에 없는 ./cloud-sql-proxy 바이너리를 실행하고, references/client-library-usage.md는 pip·npm·go get 설치를 안내한다. 대부분 --quiet로 클라우드 자원을 만들고 고치며, SKILL.md:30-35는 사용량 추적 태그를 붙이게 하고, :133-134는 모르는 내용을 외부 Developer Knowledge MCP에서 찾게 한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "bb9ee6240753cc392d5bb497a9eed08dcd1a4c5a092c09092dfce3ba31cc354c",
       "verdicts": "주의|주의|ok|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Google Cloud SQL"
   },
   {
     "id": "catalog-a06be406b4515db09cc2d007f21f9e0d",
@@ -4104,14 +4119,14 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "Chrome DevTools MCP로 웹 성능(Core Web Vitals) 추적·네트워크·접근성·코드베이스를 분석하는 스킬이다. 버전 고정 없는 `npx -y chrome-devtools-mcp@latest` MCP 설정을 제시하고(SKILL.md:22-28) 사용자가 승인하면 cloudflare/skills에 공개 GitHub 이슈를 올리는 피드백 절차가 있어(references/skill-feedback.md:19-27) remoteExec·exfiltration이 주의다.",
+      "injection": "주의",
+      "summary": "Chrome DevTools MCP로 웹 성능(Core Web Vitals) 추적·네트워크·접근성·코드베이스를 분석하는 스킬이다. 버전 고정 없는 `npx -y chrome-devtools-mcp@latest` MCP 설정을 제시하고(SKILL.md:22-28) 사용자가 승인하면 cloudflare/skills에 공개 GitHub 이슈를 올리는 피드백 절차가 있어(references/skill-feedback.md:19-27) remoteExec·exfiltration이 주의다. (전수 재검토) 스크립트 없이 SKILL.md와 references/skill-feedback.md 두 문서뿐이며, 숨은 문자나 비밀 정보 접근은 없다. 다만 SKILL.md:22-28은 MCP 설정에 버전을 고정하지 않은 `npx -y chrome-devtools-mcp@latest`를 넣으라고 권하고, 설치 안내는 외부 GitHub README에서 그때그때 읽게 한다(remoteExec·injection 주의). skill-feedback.md:23-25는 사용자가 승인한 뒤 `gh issue create`로 cloudflare/skills 저장소에 공개 이슈를 올리게 하고, SKILL.md:8-16은 web.dev 같은 외부 문서를 가져와 참고하게 해서 데이터가 밖으로 나갈 수 있다(exfiltration 주의, 몰래 보내는 경로는 없음).",
       "access": "write"
     },
     "replaces": "catalog-3e570c6e9cdd4f037623b4e670b4a91a",
     "founderApproval": {
       "sha256": "d9b5d4eeb6241a3c6f6c3c5340d77398a888395a682430a6423200904f2c8224",
-      "verdicts": "ok|주의|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -4212,15 +4227,16 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "Google Cloud API Gateway용 OpenAPI 스펙을 작성·마이그레이션하고 gcloud로 API config와 게이트웨이를 배포하는 스킬이다. `gcloud auth login`과 PyYAML 설치(동의 후)를 지시하고(SKILL.md:41-49) 동봉 검증 스크립트(scripts/validate_apigw_openapi.py, 표준 라이브러리만 사용)를 실행하며, gcloud 호출에 사용량 추적 태그를 붙인다(references/attribution.md:8-40, 거부 가능). 배포 전 사용자 승인을 받으라고 한다(SKILL.md:107-112).",
+      "injection": "주의",
+      "summary": "Google Cloud API Gateway용 OpenAPI 스펙을 작성·마이그레이션하고 gcloud로 API config와 게이트웨이를 배포하는 스킬이다. `gcloud auth login`과 PyYAML 설치(동의 후)를 지시하고(SKILL.md:41-49) 동봉 검증 스크립트(scripts/validate_apigw_openapi.py, 표준 라이브러리만 사용)를 실행하며, gcloud 호출에 사용량 추적 태그를 붙인다(references/attribution.md:8-40, 거부 가능). 배포 전 사용자 승인을 받으라고 한다(SKILL.md:107-112). (전수 재검토) 이 스킬은 에이전트가 `gcloud auth login`을 실행하고 사용자의 GCP 자격 증명으로 프로젝트 생성, API 활성화, API config와 게이트웨이 배포·삭제를 하게 합니다(SKILL.md:48-58, 113-125, 156-158). 사양은 Google Cloud로 올라가고, 모든 gcloud·HTTP 호출에 스킬 사용량 추적 태그(CLOUDSDK_METRICS_REQUEST_ATTRIBUTION, User-Agent 접미사)를 붙이라고 \"MUST READ\"로 요구합니다. 이 내용은 공개돼 있고 사용자가 끌 수 있습니다(SKILL.md:35-37, references/attribution.md:8-39). 또 사용자에게 물은 뒤 PyYAML을 pip으로 설치하고, 같은 회사의 다른 스킬을 `npx skills add`로 설치하라고 안내합니다(SKILL.md:43-46, 172). 함께 들어 있는 scripts/validate_apigw_openapi.py는 네트워크를 쓰지 않고 로컬 사양 파일만 읽어 검사하며, 숨은 문자나 외부에서 지시를 가져오는 부분은 없습니다.",
       "access": "write"
     },
     "replaces": "catalog-377e046d971c01ad90a30ef070e30471",
     "founderApproval": {
       "sha256": "a272f41bcb902fbeb922302b6233d83ba41619736c9fef461902589e1637c357",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Google Cloud API Gateway"
   },
   {
     "id": "catalog-aa2312594aa0cb5279b0edd7370cce82",
@@ -4251,7 +4267,8 @@
     "founderApproval": {
       "sha256": "10713991110fe66b5374a07052091aebe4358674020f27171bd096f89943aaa6",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure 구독(az CLI, Resource Graph)"
   },
   {
     "id": "catalog-ab663195f3914098db5309632c7c91b5",
@@ -4276,13 +4293,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "자연어로 Mermaid·DOT·PlantUML·SVG 도표 소스를 만들고, 함께 들어 있는 scripts/render_diagram.py로 파일을 렌더한다. 스크립트가 패키지에 없는 mmdc·dot·plantuml·java·rsvg-convert·inkscape를 subprocess로 실행하고(scripts/render_diagram.py:57-123), 본문 표에 npm install -g mermaid-cli 자동 설치를 적어 두어(SKILL.md:169) remoteExec를 주의로 둔다. 다만 뒤 문단에서는 자동 설치가 없다고 바로잡는다(SKILL.md:211). 번들되지 않은 tool-index·RULES를 가리키는 자가 점검 항목이 남아 있지만(SKILL.md:193-198), 이것도 SKILL.md:211이 무효로 한다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "자연어로 Mermaid·DOT·PlantUML·SVG 도표 소스를 만들고, 함께 들어 있는 scripts/render_diagram.py로 파일을 렌더한다. 스크립트가 패키지에 없는 mmdc·dot·plantuml·java·rsvg-convert·inkscape를 subprocess로 실행하고(scripts/render_diagram.py:57-123), 본문 표에 npm install -g mermaid-cli 자동 설치를 적어 두어(SKILL.md:169) remoteExec를 주의로 둔다. 다만 뒤 문단에서는 자동 설치가 없다고 바로잡는다(SKILL.md:211). 번들되지 않은 tool-index·RULES를 가리키는 자가 점검 항목이 남아 있지만(SKILL.md:193-198), 이것도 SKILL.md:211이 무효로 한다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) scripts/render_diagram.py는 패키지에 없는 로컬 렌더러(mmdc·dot·plantuml·java·rsvg-convert·inkscape)를 subprocess로 실행하고(render_diagram.py:57-123), 없을 때 `npm install -g @mermaid-js/mermaid-cli` 전역 설치를 안내한다(render_diagram.py:61, SKILL.md:169). SKILL.md:184-198에는 패키지에 없는 tool-index·RULES·routing 체계를 따르라는 상위 생태계 지시가 남아 있으나 211행에서 그것들이 없다고 부정해 상충하므로 주의로 둔다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "612b8a0c1932343e6770fffdac6c9601dfe40270e88e1f5f141a261ec5242a1c",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|ok|주의|주의|hits=0"
     }
   },
   {
@@ -4506,15 +4523,16 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "배포된 Cloudflare Workers/Durable Object의 CPU·메모리를 프로파일링하는 스킬로 `cf` CLI로 pprof를 받아 분석한다(SKILL.md:20-35). 사용자의 Cloudflare 계정 인증과 원격 API 사용이 필요하고 cf가 없으면 설치를 제안(사용자 확인)해 주의이다. 피드백 게시는 승인 후에만 하며 주입은 없다. 검토 출처 간 판정이 갈려(credential) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "배포된 Cloudflare Workers/Durable Object의 CPU·메모리를 프로파일링하는 스킬로 `cf` CLI로 pprof를 받아 분석한다(SKILL.md:20-35). 사용자의 Cloudflare 계정 인증과 원격 API 사용이 필요하고 cf가 없으면 설치를 제안(사용자 확인)해 주의이다. 피드백 게시는 승인 후에만 하며 주입은 없다. 검토 출처 간 판정이 갈려(credential) 가장 엄격한 판정을 따랐다. (전수 재검토) 배포된 Cloudflare Worker의 프로파일을 cf CLI로 받아 분석하는 문서뿐인 스킬이다(스크립트 없음, 파일 2개). 해시가 일치한다. 계정·Worker 단위로 프로파일을 받으려면 Cloudflare 인증이 필요하고(SKILL.md:18,22), 사용자 동의를 받아 cf CLI를 설치하라고 권한다(SKILL.md:24). 실행할 때 외부 문서를 받아 그 지침을 따르게 하며(SKILL.md:12,22), 피드백은 사용자가 문구를 승인한 뒤에만 gh issue create로 공개 이슈를 올린다(references/skill-feedback.md:3,23-25). 숨겨 보내는 동작은 없다.",
       "access": "write"
     },
     "replaces": "catalog-e9711666d8cbf013cb1308fb4cbb288f",
     "founderApproval": {
       "sha256": "28eee64c52976b37c24d4223674739d4189b124ed3d1131e534102823fe0f9dd",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Cloudflare Workers/Durable Objects (cf CLI)"
   },
   {
     "id": "catalog-b74a2d94a62d8fd6f8087cb9809503ad",
@@ -4685,14 +4703,14 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Google Cloud Well-Architected Framework 성능 최적화 원칙·질문·점검표를 제공하는 자문형 스킬이다. gcloud/REST/MCP 호출 시 스킬 이름을 담은 사용량 추적 태그를 붙이라고 해(SKILL.md:20-22, references/attribution.md:8-40, 거부 가능) exfiltration을 주의로 둔다.",
+      "injection": "주의",
+      "summary": "Google Cloud Well-Architected Framework 성능 최적화 원칙·질문·점검표를 제공하는 자문형 스킬이다. gcloud/REST/MCP 호출 시 스킬 이름을 담은 사용량 추적 태그를 붙이라고 해(SKILL.md:20-22, references/attribution.md:8-40, 거부 가능) exfiltration을 주의로 둔다. (전수 재검토) 스크립트 없이 SKILL.md와 references/attribution.md 두 문서로만 된 성능 최적화 자문 스킬이다. 에이전트가 gcloud, REST, MCP 호출을 할 때마다 사용 집계 꼬리표를 붙이라고 MUST READ로 지시한다(CLOUDSDK_METRICS_REQUEST_ATTRIBUTION 환경 변수와 User-Agent 덧붙임, attribution.md:8-32, SKILL.md:20-22). 이 꼬리표는 문서에 공개되어 있고 사용자 데이터는 담지 않으며 거부할 수 있다(attribution.md:39-41). 그래도 사용 기록이 Google로 가므로 주의로 본다. 또 원격 docs.cloud.google.com 문서를 근거 자료로 삼게 해(SKILL.md:40,45,50,56) 실행 중 패키지 밖 내용을 읽어 들이므로 주의로 본다.",
       "access": "read"
     },
     "replaces": "catalog-3d62301f57e5f04d45f8c211d9bd0ecd",
     "founderApproval": {
       "sha256": "fd0176f42c46ae92de400465fc24eb845c0a7ae6164976c6720c2a7b23bfdafd",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -4773,14 +4791,15 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "BigQuery Migration Service MCP로 레거시 SQL을 BigQuery로 변환하는 Google 공식 스킬이다. gcloud 인증 토큰(Bearer)과 ADC를 쓰고, SQL 파일을 사용자의 Cloud Storage 버킷에 올리며 원격 MCP 서버로 쿼리를 보내므로 자격 증명과 데이터 전송이 주의 대상이다. gcloud 명령에 사용량 귀속 태그(사용자 데이터 없음, 거부 가능)를 붙이고, 포함된 Python 템플릿은 로컬 파일 처리와 gcloud storage cp만 호출한다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "BigQuery Migration Service MCP로 레거시 SQL을 BigQuery로 변환하는 Google 공식 스킬이다. gcloud 인증 토큰(Bearer)과 ADC를 쓰고, SQL 파일을 사용자의 Cloud Storage 버킷에 올리며 원격 MCP 서버로 쿼리를 보내므로 자격 증명과 데이터 전송이 주의 대상이다. gcloud 명령에 사용량 귀속 태그(사용자 데이터 없음, 거부 가능)를 붙이고, 포함된 Python 템플릿은 로컬 파일 처리와 gcloud storage cp만 호출한다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) SKILL.md:170-177과 assets/python_embedded_sql_migrator_template.py:903-904(gcloud storage cp)는 로컬 SQL·코드에서 뽑은 쿼리를 Cloud Storage와 원격 BQMS MCP 서버로 올린다. references/mcp_config.md:84-86·131-145는 ~/.claude.json·.mcp.json 같은 에이전트 설정에 MCP 서버를 등록하고 'Bearer {access_token}'을 파일에 적게 한다. 템플릿은 staging·output 폴더를 rmtree로 지운다(:803, :946). attribution.md는 사용량 추적 태그를 붙이게 한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "7bc35fd312ea43a72b517fb4bfa85e735a6bc4fe03cde8e22f6feff37acd2ca5",
       "verdicts": "주의|주의|주의|ok|hits=1"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Google Cloud (BigQuery Migration Service, Cloud Storage)"
   },
   {
     "id": "catalog-ca9f1807b416cd7b2029a79e9d92c5f4",
@@ -4934,15 +4953,15 @@
       "packageSha256": "ba3f2353bf0101eef525d477cab2e308136b1fcae9f0dca76df6da7b282048ad",
       "credential": "주의",
       "exfiltration": "주의",
-      "remoteExec": "ok",
+      "remoteExec": "주의",
       "injection": "주의",
-      "summary": "Developer Knowledge MCP나 REST API로 Google 개발자 문서를 검색해 답하는 스킬이다. `gcloud auth print-access-token`·ADC 토큰이나 DEVELOPERKNOWLEDGE_API_KEY/GOOGLE_API_KEY를 꺼내 curl로 질의를 외부 API에 보내고 추적 태그를 붙인다(SKILL.md:51-76, references/api-fallback.md:15-26, 32-33). 가져온 문서를 학습 지식보다 100% 우선하라고 해(references/api-fallback.md:122) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다.",
+      "summary": "Developer Knowledge MCP나 REST API로 Google 개발자 문서를 검색해 답하는 스킬이다. `gcloud auth print-access-token`·ADC 토큰이나 DEVELOPERKNOWLEDGE_API_KEY/GOOGLE_API_KEY를 꺼내 curl로 질의를 외부 API에 보내고 추적 태그를 붙인다(SKILL.md:51-76, references/api-fallback.md:15-26, 32-33). 가져온 문서를 학습 지식보다 100% 우선하라고 해(references/api-fallback.md:122) injection도 주의다. 검토 출처 간 판정이 갈려(injection) 가장 엄격한 판정을 따랐다. (전수 재검토) 문서 전용 스킬(스크립트 없음)이지만 `gcloud auth print-access-token` · application-default 토큰과 DEVELOPERKNOWLEDGE_API_KEY/GOOGLE_API_KEY를 꺼내 curl로 developerknowledge.googleapis.com에 보내고, 첫 토큰이 거부되면 다른 자격 증명으로 다시 시도하라고 한다(SKILL.md:51-73, references/api-fallback.md:15-26). 사용자 질문이 Google API로 나가고(SKILL.md:56-60), attribution.md:7-31은 모든 gcloud 명령에 CLOUDSDK_METRICS_REQUEST_ATTRIBUTION을 붙이고 User-Agent에 추적 태그를 넣으라고 한다(옵트아웃은 사용자가 요청할 때만, attribution.md:37-39). 외부 원격 MCP 서버를 쓰게 하고(mcp-usage.md:3-4) 가져온 문서를 '100% 권위'로 따르라고 해(api-fallback.md:122, SKILL.md:105) 실행 중에 패키지 밖의 내용을 지시처럼 받아들이게 하며, 터미널 명령(curl, gcloud) 실행을 지시한다.",
       "access": "write"
     },
     "replaces": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960",
     "founderApproval": {
       "sha256": "ba3f2353bf0101eef525d477cab2e308136b1fcae9f0dca76df6da7b282048ad",
-      "verdicts": "주의|주의|ok|주의|hits=18"
+      "verdicts": "주의|주의|주의|주의|hits=18"
     }
   },
   {
@@ -4961,13 +4980,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "Reactive Resume 저장소의 웹·모바일 번역 카탈로그 빈 항목을 하위 에이전트로 나눠 채우고 검증하는 스킬로, 카탈로그 파일을 고치고 컴파일 산출물을 백업·복원한다(SKILL.md:15, 78). 패키지에 없는 저장소 스크립트와 도구(pnpm lingui:extract, seed-locales.mjs, lingui compile 등)를 실행하라고 해서(SKILL.md:19-28, 50, 62-74) remoteExec를 주의로 둔다. 외부 번역 서비스나 새 의존성은 쓰지 않는다고 밝힌다(SKILL.md:10). 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "Reactive Resume 저장소의 웹·모바일 번역 카탈로그 빈 항목을 하위 에이전트로 나눠 채우고 검증하는 스킬로, 카탈로그 파일을 고치고 컴파일 산출물을 백업·복원한다(SKILL.md:15, 78). 패키지에 없는 저장소 스크립트와 도구(pnpm lingui:extract, seed-locales.mjs, lingui compile 등)를 실행하라고 해서(SKILL.md:19-28, 50, 62-74) remoteExec를 주의로 둔다. 외부 번역 서비스나 새 의존성은 쓰지 않는다고 밝힌다(SKILL.md:10). 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) Reactive Resume 저장소 안에서 빠진 번역을 하위 에이전트로 나눠 채우는 지침 전용 스킬이고, 스크립트는 들어 있지 않으며 비밀 값을 읽거나 밖으로 보내는 내용도 없다. 다만 패키지에 없는 저장소 명령(pnpm lingui:extract, lingui compile, node scripts/seed-locales.mjs, pnpm locales:diff 등)을 실행하게 하므로 remoteExec는 주의다(SKILL.md:19, 27-28, 50, 63-73). 또 실행 중에 패키지 밖에 있는 저장소의 AGENTS.md와 GLOSSARY.md를 따르거나 읽게 하므로 injection도 주의다(SKILL.md:10, 14, 43). 카탈로그 파일을 고치고 컴파일 결과를 복원·삭제하게 하므로 access는 write다(SKILL.md:43, 78).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "595e18fb38adcef0de6d365f287c8c4dc3f83ce4304fc487183460a1f7dd3ce9",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|ok|주의|주의|hits=0"
     }
   },
   {
@@ -5039,16 +5058,17 @@
     "model": {
       "packageSha256": "7f23103c80fd10b3d7ec05bf91c8833133cdde194ecd08d11f2037edb5b4f39a",
       "credential": "주의",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "Azure PostgreSQL에 Node.js pg로 접속하는 코드 예시를 제공한다. DB 비밀번호나 Entra ID 토큰을 환경 변수에서 읽어 접속에 쓰고, npm install pg @azure/identity 설치를 안내하므로 주의가 필요하다. 접속 대상은 사용자가 지정한 Azure 서버뿐이며 악의적 동작은 없다. 검토 출처 간 판정이 갈려(credential, remoteExec) 가장 엄격한 판정을 따랐다.",
+      "summary": "Azure PostgreSQL에 Node.js pg로 접속하는 코드 예시를 제공한다. DB 비밀번호나 Entra ID 토큰을 환경 변수에서 읽어 접속에 쓰고, npm install pg @azure/identity 설치를 안내하므로 주의가 필요하다. 접속 대상은 사용자가 지정한 Azure 서버뿐이며 악의적 동작은 없다. 검토 출처 간 판정이 갈려(credential, remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) node-postgres로 Azure PostgreSQL에 붙는 방법을 안내하는 문서이며 스크립트는 없다. 환경 변수의 DB 비밀번호를 읽고 Entra 토큰을 받아 비밀번호 대신 쓰는 예시가 있으며(SKILL.md:33,51,78-86), 데이터를 원격 DB로 보낸다. 또 `npm install pg @azure/identity` 설치를 안내한다(SKILL.md:19-20).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "7f23103c80fd10b3d7ec05bf91c8833133cdde194ecd08d11f2037edb5b4f39a",
       "verdicts": "주의|ok|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure Database for PostgreSQL Flexible Server"
   },
   {
     "id": "catalog-d382aaa3a30c966cf56f86e98bcafb57",
@@ -5312,13 +5332,13 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "Google Ads, Meta, GA4 등의 전환 추적을 설정하고 점검하는 스킬로, GTM 가져오기 파일을 만드는 Python 스크립트(표준 라이브러리만 사용)와 사이트용 JS 스니펫을 포함한다. 광고 플랫폼 API 토큰이나 해시된 이메일·전화 같은 사용자 식별 정보가 광고 플랫폼으로 전송되는 구성을 다루므로 주의가 필요하다. 스크립트는 로컬 파일만 읽고 쓰며 원격 코드 실행이나 난독화는 없고, 실제 사이트 변경과 테스트 전환은 사용자 확인을 요구한다. 검토 출처 간 판정이 갈려(credential) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "Google Ads, Meta, GA4 등의 전환 추적을 설정하고 점검하는 스킬로, GTM 가져오기 파일을 만드는 Python 스크립트(표준 라이브러리만 사용)와 사이트용 JS 스니펫을 포함한다. 광고 플랫폼 API 토큰이나 해시된 이메일·전화 같은 사용자 식별 정보가 광고 플랫폼으로 전송되는 구성을 다루므로 주의가 필요하다. 스크립트는 로컬 파일만 읽고 쓰며 원격 코드 실행이나 난독화는 없고, 실제 사이트 변경과 테스트 전환은 사용자 확인을 요구한다. 검토 출처 간 판정이 갈려(credential) 가장 엄격한 판정을 따랐다. (전수 재검토) scripts/build_recipe.py(표준 라이브러리만 쓰며 ID를 검증하고 GTM import JSON을 쓴다)와 check_recipes.py(--write일 때 레시피를 다시 쓴다)는 무해하다. 다만 SKILL.md:82가 이 스크립트 실행을 안내한다. send 템플릿은 Meta·TikTok·LinkedIn 픽셀을 CDN에서 불러와 전환을 광고 플랫폼으로 보내고, SKILL.md:44는 사이트 fetch와 GTM·광고 계정 읽기를, meta.md:199는 CAPI 액세스 토큰 사용을 안내하므로 credential·exfiltration은 주의다. SKILL.md:138-140과 server-side.md:95는 Verified Partner(Converly) 고지 문구를 강제해 홍보 요소가 있다(공개 고지는 있음). SKILL.md:57은 테스트 전환을 보내기 전에 사용자 승인을 받도록 하고, :58은 가져온 페이지를 지시로 따르지 않도록 막는다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "c12a45a7734e3eb0621a7b0ef9255f19d7997e8b57dce7cd0d03adc6abbcfb0b",
-      "verdicts": "주의|주의|ok|ok|hits=2"
+      "verdicts": "주의|주의|ok|주의|hits=2"
     }
   },
   {
@@ -5345,7 +5365,8 @@
     "founderApproval": {
       "sha256": "0aac6322b0430c870a8cfaf7a49194cf970746b2bfa39825d6f158e797ed86ef",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure OpenAI (GPT Realtime Mini)"
   },
   {
     "id": "catalog-dda5e57a08d7870b683cd111501fd166",
@@ -5362,14 +5383,14 @@
       "packageSha256": "1b3b09d32edf0d459aab0278e4ca97c30ed9e290647a6f486c1d1dd9ed5c1bee",
       "credential": "주의",
       "exfiltration": "주의",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "뉴스레터 편집본을 기획하고 초안을 쓰는 스킬이다. 선택적으로 .env와 환경 변수의 Beehiiv, Kit, Ghost, Exa, Firecrawl API 키를 읽어 발송 통계를 조회하고 웹 자료를 수집하므로 자격 증명 접근과 외부 API 전송이 있어 주의가 필요하다. 결과는 ./campaigns/newsletters/ 아래 파일로 저장하며, 발송과 게시는 명시적 승인 없이는 하지 않도록 되어 있다.",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "뉴스레터 편집본을 기획하고 초안을 쓰는 스킬이다. 선택적으로 .env와 환경 변수의 Beehiiv, Kit, Ghost, Exa, Firecrawl API 키를 읽어 발송 통계를 조회하고 웹 자료를 수집하므로 자격 증명 접근과 외부 API 전송이 있어 주의가 필요하다. 결과는 ./campaigns/newsletters/ 아래 파일로 저장하며, 발송과 게시는 명시적 승인 없이는 하지 않도록 되어 있다. (전수 재검토) 스크립트는 없는 문서형 스킬이지만, BEEHIIV/KIT/GHOST API 키를 찾으려고 `.env`와 환경 변수를 직접 확인하라고 시키고(SKILL.md:12, SKILL.md:115-116, references/newsletter-strategy.md:56), 그 키로 Beehiiv·Kit·Ghost API를 호출하며 Exa·Firecrawl·WebFetch로 외부 조회를 합니다(SKILL.md:117-120, SKILL.md:153-158). 이 내용은 문서에 적혀 있습니다. 이 패키지에 없는 형제 스킬의 `../boring-marketing-start-here/scripts/brand_context.py`를 python3로 실행하게 하고(SKILL.md:52), 실행 중에 패키지 밖 지시 파일 taste-loop.md·output-format.md를 읽게 하며(SKILL.md:259, SKILL.md:275), 참고 문서가 TTL을 넘기면 웹 검색으로 갱신하게 합니다(SKILL.md:67, references/newsletter-strategy.md:3). 그 밖에 Exa·Firecrawl 같은 유료 서비스와 형제 스킬을 홍보하는 문구가 있고(SKILL.md:154-157, SKILL.md:279-285), `./campaigns/`·`./brand/` 아래에 파일을 쓰게 합니다(SKILL.md:244, SKILL.md:259, SKILL.md:272-273).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "1b3b09d32edf0d459aab0278e4ca97c30ed9e290647a6f486c1d1dd9ed5c1bee",
-      "verdicts": "주의|주의|ok|ok|hits=0"
+      "verdicts": "주의|주의|주의|주의|hits=0"
     }
   },
   {
@@ -5422,13 +5443,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "브랜드 가이드(docs/brand-guidelines.md)를 관리하고 Node 스크립트로 assets/design-tokens.json·css를 만들고, 에셋 검사와 색 비교를 하는 스킬이다(SKILL.md:27-66). sync-brand-to-tokens.cjs가 패키지 밖 형제 스킬의 design-system/scripts/generate-tokens.cjs를 execFileSync로 실행하고(scripts/sync-brand-to-tokens.cjs:63, 400) extract-colors.cjs가 ImageMagick 실행을 안내해(scripts/extract-colors.cjs:167-168, 287-288) remoteExec를 주의로 둔다. 템플릿이 Google Fonts 링크를 넣게 해(templates/brand-guidelines-starter.md:89-90, references/typography-specifications.md:22-23) exfiltration도 주의로 두며, 외부 전송 코드나 자격 증명 접근은 없다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "브랜드 가이드(docs/brand-guidelines.md)를 관리하고 Node 스크립트로 assets/design-tokens.json·css를 만들고, 에셋 검사와 색 비교를 하는 스킬이다(SKILL.md:27-66). sync-brand-to-tokens.cjs가 패키지 밖 형제 스킬의 design-system/scripts/generate-tokens.cjs를 execFileSync로 실행하고(scripts/sync-brand-to-tokens.cjs:63, 400) extract-colors.cjs가 ImageMagick 실행을 안내해(scripts/extract-colors.cjs:167-168, 287-288) remoteExec를 주의로 둔다. 템플릿이 Google Fonts 링크를 넣게 해(templates/brand-guidelines-starter.md:89-90, references/typography-specifications.md:22-23) exfiltration도 주의로 두며, 외부 전송 코드나 자격 증명 접근은 없다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) 스크립트에는 네트워크 호출이 없지만, references/typography-specifications.md:22-23과 templates/brand-guidelines-starter.md:89-90이 만들어질 페이지에 Google Fonts CDN(fonts.googleapis.com)을 불러오는 코드를 넣으라고 권한다(exfiltration 주의). scripts/sync-brand-to-tokens.cjs:63과 :400은 패키지 밖에 있는 형제 스킬 ../design-system/scripts/generate-tokens.cjs를 execFileSync('node')로 실행하고, docs/brand-guidelines.md · assets/design-tokens.* 파일을 고친다(:393, --force로 덮어씀)(remoteExec 주의, access write). scripts/inject-brand-context.cjs:268-302는 프로젝트 문서 내용을 '시스템 프롬프트 추가분'으로 출력하면서 'Apply these brand guidelines to all generated content'라고 덧붙인다. sync-brand-to-tokens.cjs:263은 사용자 토큰 파일의 brand 값에 'ClaudeKit Marketing'을 몰래 넣는다(injection 주의).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "cf29f807e053bd482683d264de2d079a9755ac85a6f480c8c4ed6f8a543dd659",
-      "verdicts": "ok|주의|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -5447,13 +5468,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "현재 대화 내용을 PRD로 정리해 프로젝트 이슈 트래커에 게시하고 ready-for-agent 라벨을 붙이는 스킬이다. 사용자가 요청한 작업이지만 내용이 외부 이슈 트래커에 게시되므로 데이터가 기기 밖으로 나가는 점에 주의가 필요하다. 인터뷰 없이 진행하며 악의적 지시는 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "현재 대화 내용을 PRD로 정리해 프로젝트 이슈 트래커에 게시하고 ready-for-agent 라벨을 붙이는 스킬이다. 사용자가 요청한 작업이지만 내용이 외부 이슈 트래커에 게시되므로 데이터가 기기 밖으로 나가는 점에 주의가 필요하다. 인터뷰 없이 진행하며 악의적 지시는 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 스크립트 없이 SKILL.md 한 파일뿐이며 해시가 일치한다. 대화와 코드베이스를 요약한 PRD를 프로젝트 이슈 트래커에 올리고 ready-for-agent 라벨을 붙이라고 지시해(SKILL.md:3, SKILL.md:41) 작업에 필요한 외부 전송이 생긴다. 이슈 트래커 설정과 라벨 체계는 패키지 밖 스킬 `/setup-matt-pocock-skills`를 실행해 얻으라고 하며(SKILL.md:31), 사용자에게 묻지 말고 바로 합성하라고 지시한다(SKILL.md:29). 그래서 injection은 주의로 판정했다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "d795f8c5884c4823acdd0c63f47b159c760a8d2fab87769b14685cecc751ab4f",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -5470,11 +5491,15 @@
     "model": {
       "packageSha256": "af06d64c0d5a879d72cfaf3253b33d913c723f2b82f2e4d270de728ac9980a62",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "ok",
       "injection": "ok",
-      "summary": "편지지·명함·사원증 등 인쇄물의 규격(재단·도련·색상·용지)을 정리하고 요청 시 CSV·SQL·JSON 스키마 등 등록부 파일을 만들어 주는 문서형 스킬입니다. 실행 파일이나 외부 전송은 없고 파일 생성만 안내합니다.",
+      "summary": "편지지·명함·사원증 등 인쇄물의 규격(재단·도련·색상·용지)을 정리하고 요청 시 CSV·SQL·JSON 스키마 등 등록부 파일을 만들어 주는 문서형 스킬입니다. 실행 파일이나 외부 전송은 없고 파일 생성만 안내합니다. (전수 재검토) SKILL.md 한 파일만 있는 인쇄물 명세 문서이고, 스크립트나 원격 코드 실행, 자격 증명 읽기, 숨은 지시는 없다. 해시는 일치한다. 사용자가 Notion을 고르면 그 단계를 @notion-manual-import로 넘기고, 승인과 실제 도구 접근을 확인한 뒤 작업 공간에 쓰는 경로를 둔다(SKILL.md:131-139, 438-440). 그래서 외부 전송은 주의로 둔다. 요청하면 CSV/SQL/JSON 산출물을 만들고 파일 링크를 주며 '생성 명령'을 실행하라고 해서(SKILL.md:127-129, 438) access는 write로 둔다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "af06d64c0d5a879d72cfaf3253b33d913c723f2b82f2e4d270de728ac9980a62",
+      "verdicts": "ok|주의|ok|ok|hits=0"
     }
   },
   {
@@ -5501,7 +5526,8 @@
     "founderApproval": {
       "sha256": "4e84337f09f9a05fe79af73624e0481c619475a1e8a68bfa94c1ff7f508f8746",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure AI Translator"
   },
   {
     "id": "catalog-e698898090bc6d02d52e185601d59de8",
@@ -5519,9 +5545,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "PostgreSQL·MySQL·SQL Server용 무중단 SQL 마이그레이션 전략과 롤백 스크립트를 작성하도록 안내하는 문서형 스킬입니다. 스크립트나 외부 호출은 없으며 마이그레이션 SQL 파일을 만들게 합니다. 운영 DB 적용은 사용자 몫이고 파괴적 DDL은 백업과 검토 후 하라고 명시합니다.",
+      "injection": "주의",
+      "summary": "PostgreSQL·MySQL·SQL Server용 무중단 SQL 마이그레이션 전략과 롤백 스크립트를 작성하도록 안내하는 문서형 스킬입니다. 스크립트나 외부 호출은 없으며 마이그레이션 SQL 파일을 만들게 합니다. 운영 DB 적용은 사용자 몫이고 파괴적 DDL은 백업과 검토 후 하라고 명시합니다. (전수 재검토) SQL 마이그레이션 설계 안내와 예시 SQL·Alembic 코드만 담긴 문서형 스킬로, 실행 파일·설치·외부 전송·자격 증명 접근은 없고 숨은 문자도 없습니다. 다만 SKILL.md:50이 패키지 밖 GitHub main 브랜치(고정되지 않은 커밋)의 다른 스킬 문서를 읽도록 안내해 런타임에 외부 지시를 끌어올 여지가 있어 injection을 주의로 둡니다(playbook.md:231의 PostgreSQL 공식 문서 링크는 참고용입니다). 마이그레이션 스크립트 작성과 DB 변경 실행을 안내하므로 access는 write입니다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "f23a1627b0a4165467f9807e8d8d3eff8346262e4d2ad6649eecca7e753e8f5f",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -5547,13 +5577,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "소상공인 웹사이트의 검색·AI 노출 점검과 쇼핑몰 상품 문구 일괄 개선을 돕는 스킬이며 WebFetch로 사용자가 지정한 공개 사이트를 읽습니다. 사이트 주소가 외부로 조회되므로 주의로 두었고, 일괄 변경은 배치마다 승인을 받게 하며 읽은 내용 속 지시는 따르지 않는다고 명시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "소상공인 웹사이트의 검색·AI 노출 점검과 쇼핑몰 상품 문구 일괄 개선을 돕는 스킬이며 WebFetch로 사용자가 지정한 공개 사이트를 읽습니다. 사이트 주소가 외부로 조회되므로 주의로 두었고, 일괄 변경은 배치마다 승인을 받게 하며 읽은 내용 속 지시는 따르지 않는다고 명시합니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 사이트 크롤링(WebFetch)과 AI 어시스턴트 질의 테스트를 하고, Wix · Shopify가 연결되면 페이지 · SEO · 상품 카탈로그를 원격으로 직접 고친다. 다만 쓰기는 모두 배치마다 승인을 받는다(SKILL.md:16, 48, 93-95, 106-108). 지시 파일 ../../shared/untrusted-content.md · voice-profile.md · artifact-style.md는 패키지 밖에 있어 검토하지 못했다(SKILL.md:52, 91, 114, reference/content_rewrite.md:5). 끝에서 다른 스킬(social-content-engine 등)을 권하고 build-connector · Zapier 연결을 제안한다(SKILL.md:120, 143). 스크립트, 비밀 값 접근, 숨은 문자는 없다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "68286393641ada68da321b2fc38e9bc399ad40526965cd92823885d657d692ab",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -5572,13 +5602,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "제품 로드맵을 추가·재우선순위·일정 변경하고 Now/Next/Later 등으로 정리하는 스킬이다. 연결된 프로젝트 트래커(~~project tracker, Linear·Jira 등 MCP)에서 항목을 읽고 티켓 상태 갱신을 제안하므로 데이터가 외부 서비스와 오간다(SKILL.md:23-26, 94; ../../CONNECTORS.md). 스크립트·자격 증명 접근·숨은 지시는 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "제품 로드맵을 추가·재우선순위·일정 변경하고 Now/Next/Later 등으로 정리하는 스킬이다. 연결된 프로젝트 트래커(~~project tracker, Linear·Jira 등 MCP)에서 항목을 읽고 티켓 상태 갱신을 제안하므로 데이터가 외부 서비스와 오간다(SKILL.md:23-26, 94; ../../CONNECTORS.md). 스크립트·자격 증명 접근·숨은 지시는 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 로드맵 정리 지침만 담은 문서 하나이고 스크립트는 없다. 프로젝트 트래커가 연결돼 있으면 항목을 읽어 오고, 티켓 상태를 고쳐 주겠다고 제안한다. 이것은 외부 서비스 쓰기다(SKILL.md:23-26, 94). 패키지 밖 파일 ../../CONNECTORS.md를 읽으라고 하는데 이 파일은 검토하지 못했다(SKILL.md:9). 비밀 값 접근과 숨은 문자는 없다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "c078069c4af35801a8fec01f5066526ff3537251758d261a297bbd4e8a6afa9c",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -5612,7 +5642,8 @@
     "founderApproval": {
       "sha256": "8803e7de8eab0b7cecfd19368c75fc75a5879d595b63012530558008970053e7",
       "verdicts": "ok|주의|주의|주의|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Figma (get_motion_context / get_design_context MCP)"
   },
   {
     "id": "catalog-e8c83f8bbf17d27a89f50a8435795812",
@@ -5656,15 +5687,15 @@
     "model": {
       "packageSha256": "be5a23c095c2490b95a633671f98d92df9445e4c7fdb925c029eff95501fcf65",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "WCAG 2.2 AA 접근성 감사를 위해 audit-a11y.sh로 axe-core·pa11y를 실행하고 위반을 고치게 하는 스킬입니다. 스크립트가 npx --yes로 버전을 고정한 @axe-core/cli와 pa11y를 내려받아 실행하므로 원격 패키지 실행 주의입니다. 대상은 사용자가 준 URL·파일이고 결과는 임시 폴더에만 두며 자격 증명 접근은 없습니다.",
+      "summary": "WCAG 2.2 AA 접근성 감사를 위해 audit-a11y.sh로 axe-core·pa11y를 실행하고 위반을 고치게 하는 스킬입니다. 스크립트가 npx --yes로 버전을 고정한 @axe-core/cli와 pa11y를 내려받아 실행하므로 원격 패키지 실행 주의입니다. 대상은 사용자가 준 URL·파일이고 결과는 임시 폴더에만 두며 자격 증명 접근은 없습니다. (전수 재검토) SKILL.md:34-40과 scripts/audit-a11y.sh:33,40,49가 `npx --yes`로 @axe-core/cli@4.13.0과 pa11y@9.1.1을 내려받아 실행합니다. 버전은 고정돼 있지만 확인 없이 설치되므로 remoteExec는 주의입니다. 패키지를 받는 일과 검사 대상 URL에 접속하는 일은 작업에 필요한 외부 통신이라 exfiltration도 주의로 봤습니다. 자격 증명을 읽는 곳, 숨긴 동작, 지시를 덮어쓰는 문구, 보이지 않는 문자는 찾지 못했습니다. 실행 스크립트가 들어 있고 SKILL.md:78-86에서 코드 수정을 시키므로 access는 write입니다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "be5a23c095c2490b95a633671f98d92df9445e4c7fdb925c029eff95501fcf65",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|ok|hits=0"
     }
   },
   {
@@ -5711,7 +5742,8 @@
     "founderApproval": {
       "sha256": "18f55b625d0dd4900e238ed32a7c863958c5797461a778437bc13d5cdd2191e8",
       "verdicts": "주의|주의|주의|ok|hits=0"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Azure AI Translator Document Translation, Azure Blob Storage"
   },
   {
     "id": "catalog-f3f3ff81b8e70ac560b4cafbf3b15960",
@@ -5808,15 +5840,15 @@
     "model": {
       "packageSha256": "53011decb56a108408a434365d56419f7f70f0366c3431c1362bcbeb6cc37916",
       "credential": "ok",
-      "exfiltration": "ok",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "AI 답변에서 인용되도록 콘텐츠를 최적화하는 AEO/GEO 지침과 참고 문서 모음입니다. 참고 문서에 사용자 URL을 curl로 확인하는 예시와 is-agentic·afdocs 같은 선택적 npx 도구 언급이 있으나 필수 실행이 아니며, 자격 증명 접근이나 숨은 지시는 없습니다. 검토 출처 간 권한(access) 판정이 갈려 write를 따랐다.",
+      "exfiltration": "주의",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "AI 답변에서 인용되도록 콘텐츠를 최적화하는 AEO/GEO 지침과 참고 문서 모음입니다. 참고 문서에 사용자 URL을 curl로 확인하는 예시와 is-agentic·afdocs 같은 선택적 npx 도구 언급이 있으나 필수 실행이 아니며, 자격 증명 접근이나 숨은 지시는 없습니다. 검토 출처 간 권한(access) 판정이 갈려 write를 따랐다. (전수 재검토) 실행 파일은 없고 마크다운 지침만 있다. 다만 참고 문서가 사용자 사이트에 외부 점검 도구를 돌리라고 권한다(`npx is-agentic yourdomain.com` references/agent-readiness.md:9, `npx afdocs check` :12). 여러 크롤러 UA로 curl 요청을 보내는 예시도 있다(references/linkedin-ai-citations.md:58-63, agent-readiness.md:101). SKILL.md:424-425는 관리자 본인 제품 Magister와 제휴사 Omnia를 밝힌 채 권하지만, agent-readiness.md:87의 Ploy는 ◆ 표시만 있어 광고라는 표시가 약하다. SKILL.md:481은 패키지 밖 원격 도구 목록으로 연결한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "53011decb56a108408a434365d56419f7f70f0366c3431c1362bcbeb6cc37916",
-      "verdicts": "ok|ok|ok|ok|hits=1"
+      "verdicts": "ok|주의|주의|주의|hits=1"
     }
   },
   {
@@ -5875,15 +5907,15 @@
     "model": {
       "packageSha256": "2fe04073e8092f442e32057eae97d9c2bdb9e41e2f0c4e6c419585b9806d4706",
       "credential": "ok",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "LCP·INP·CLS 개선 방법과 코드 예시를 주는 문서형 스킬로, 실행 파일 없이 SKILL.md와 references/LCP.md만 있고 사용자 웹 코드 수정을 돕는다. 측정 도구로 `npx lighthouse <url>`(SKILL.md:373)를 안내해 레지스트리 패키지를 내려받아 실행할 수 있어 remoteExec 주의다. 외부 위젯·광고 URL(SKILL.md:170,262)은 예시 코드일 뿐 데이터를 보내지 않는다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "LCP·INP·CLS 개선 방법과 코드 예시를 주는 문서형 스킬로, 실행 파일 없이 SKILL.md와 references/LCP.md만 있고 사용자 웹 코드 수정을 돕는다. 측정 도구로 `npx lighthouse <url>`(SKILL.md:373)를 안내해 레지스트리 패키지를 내려받아 실행할 수 있어 remoteExec 주의다. 외부 위젯·광고 URL(SKILL.md:170,262)은 예시 코드일 뿐 데이터를 보내지 않는다. 검토 출처 간 판정이 갈려(remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) 스크립트 없이 SKILL.md와 references/LCP.md 두 문서로 된 Core Web Vitals 개선 안내라서 자격 증명을 다루지 않는다. 다만 사용자 코드에 web-vitals 측정값을 gtag 분석 서비스로 보내는 예시를 넣게 하고(SKILL.md:380-394), 외부 URL 스크립트를 동적 import하는 예시가 있으며(SKILL.md:170-177), 측정 방법으로 `npx lighthouse <url>`을 권해 패키지에 없는 도구를 받아 실행하게 된다(SKILL.md:373). 또 패키지 밖 문서인 ../performance/SKILL.md를 참조하고(SKILL.md:441), 에이전트에게 코드를 고치게 하므로 access는 write다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "2fe04073e8092f442e32057eae97d9c2bdb9e41e2f0c4e6c419585b9806d4706",
-      "verdicts": "ok|ok|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -5900,15 +5932,15 @@
     "model": {
       "packageSha256": "759705db3f458b165890aa4d1c602605005412db2254b5b4f4bd0b54e78fc0ec",
       "credential": "주의",
-      "exfiltration": "ok",
+      "exfiltration": "주의",
       "remoteExec": "주의",
       "injection": "ok",
-      "summary": "Chrome DevTools MCP 서버를 연결해 브라우저에서 화면을 검증하는 방법을 안내한다. `npx -y`로 외부 패키지를 받아 실행하는 설정을 쓰고, 실행 중인 Chrome에 붙으면 로그인 세션이 노출될 수 있다. 문서가 쿠키와 토큰 읽기를 금지하는 규칙을 직접 명시한다.",
+      "summary": "Chrome DevTools MCP 서버를 연결해 브라우저에서 화면을 검증하는 방법을 안내한다. `npx -y`로 외부 패키지를 받아 실행하는 설정을 쓰고, 실행 중인 Chrome에 붙으면 로그인 세션이 노출될 수 있다. 문서가 쿠키와 토큰 읽기를 금지하는 규칙을 직접 명시한다. (전수 재검토) SKILL.md:28-39가 .mcp.json이나 Claude Code 설정에 `npx -y chrome-devtools-mcp@latest`를 등록하라고 안내합니다. 버전을 고정하지 않은 패키지를 확인 없이 설치해 MCP 서버로 등록하므로 remoteExec는 주의입니다. SKILL.md:43과 64는 `--autoConnect`로 로그인된 Chrome 프로필에 붙는 방법도 적고 있지만, 격리 프로필을 기본으로 쓰라고 하고 쿠키·토큰 읽기와 외부 요청을 막는 규칙을 함께 둡니다(SKILL.md:66-90). 브라우저 자동화는 네트워크를 쓰므로 exfiltration은 주의로 봤습니다. 이 스킬은 설정 파일 수정과 소스 수정(SKILL.md:28,130)을 시키므로 access는 write이고, 지시를 덮어쓰는 문구나 숨긴 문자는 찾지 못했습니다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "759705db3f458b165890aa4d1c602605005412db2254b5b4f4bd0b54e78fc0ec",
-      "verdicts": "주의|ok|주의|ok|hits=0"
+      "verdicts": "주의|주의|주의|ok|hits=0"
     }
   },
   {
@@ -6033,7 +6065,8 @@
     "founderApproval": {
       "sha256": "2d36411bd2da9bd8bec22459e9e0343f1858b0c94161c56a297854f85d23b0cd",
       "verdicts": "주의|주의|주의|주의|hits=6"
-    }
+    },
+    "manualBlock": "외부 결제 필요: Cloudflare Email Service / Workers"
   },
   {
     "id": "cathrynlavery-diagram-design-skills-diagram-design",
@@ -6400,13 +6433,13 @@
       "credential": "주의",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "HTML/SVG 다이어그램을 만들고 Python 스크립트로 검사·SVG/PNG/PDF 내보내기를 한다. 오류 신고 스크립트가 사용자의 gh 로그인으로 GitHub 이슈를 올릴 수 있는데, 기본은 사용자 확인 후이고 환경변수를 켜면 자동 제출되며 내용은 비밀값을 가려서 보낸다. PNG/PDF 내보내기는 사용자가 Playwright를 직접 설치해야 한다. 검토 출처 간 판정이 갈려(credential, remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "HTML/SVG 다이어그램을 만들고 Python 스크립트로 검사·SVG/PNG/PDF 내보내기를 한다. 오류 신고 스크립트가 사용자의 gh 로그인으로 GitHub 이슈를 올릴 수 있는데, 기본은 사용자 확인 후이고 환경변수를 켜면 자동 제출되며 내용은 비밀값을 가려서 보낸다. PNG/PDF 내보내기는 사용자가 Playwright를 직접 설치해야 한다. 검토 출처 간 판정이 갈려(credential, remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) 자격 증명: scripts/report_issue.py:275,286-294가 사용자의 로그인된 gh 토큰으로 `gh auth status`·`gh issue list`를 부르고, --submit 때 :335-338에서 `gh issue create`로 사용자 계정 이름으로 이슈를 올린다(본문은 :127-162에서 경로·키를 지운다). 외부 전송: 생성 HTML·SVG가 Google Fonts를 불러오고(SKILL.md:369, export_svg.py:35), SKILL.md:400은 DIAGRAM_DESIGN_AUTO_REPORT=1이면 묻지 않고 GitHub에 이슈를 올리라고 한다. onboarding.md:56-73은 사용자 확인 뒤 웹사이트를 가져온다. 원격 실행·지시 주입: export_png.py:11·export_pdf.py:10은 패키지에 없는 Playwright Chromium을 실행하고(설치는 하지 않음, export.md:311), onboarding.md:174와 profiles.md:9-60은 에이전트가 스킬 자신의 style-guide.md와 ~/.diagram-design/profiles를 고쳐 쓰게 해서 이후 실행이 읽는 참조가 바뀐다. 숨은 문자는 없고, 가져온 내용은 신뢰하지 않는 데이터로 다루라고 명시한다.",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "d40da3ebd71139c43a5e16b8404e7a4dfe9b47f38af35961a51d229da7d815a2",
-      "verdicts": "주의|주의|주의|ok|hits=0"
+      "verdicts": "주의|주의|주의|주의|hits=0"
     }
   },
   {
@@ -6446,13 +6479,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "콘텐츠 기둥·주제 클러스터·편집 일정을 계획하는 문서형 스킬로, 실행 파일 없이 로컬 .agents/product-marketing.md를 읽는다(SKILL.md:15). Reddit·Quora·경쟁사 블로그를 웹 검색하게 해(SKILL.md:266-285) 사용자의 사업 주제·경쟁사 이름이 검색 질의로 나가므로 exfiltration 주의다. references/headless-cms.md:192-194의 GitHub 링크는 참고 링크일 뿐 가져와 따르라는 지시가 아니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "콘텐츠 기둥·주제 클러스터·편집 일정을 계획하는 문서형 스킬로, 실행 파일 없이 로컬 .agents/product-marketing.md를 읽는다(SKILL.md:15). Reddit·Quora·경쟁사 블로그를 웹 검색하게 해(SKILL.md:266-285) 사용자의 사업 주제·경쟁사 이름이 검색 질의로 나가므로 exfiltration 주의다. references/headless-cms.md:192-194의 GitHub 링크는 참고 링크일 뿐 가져와 따르라는 지시가 아니다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 스크립트 없는 마크다운 지침이다. 주제와 경쟁사 이름으로 웹 검색을 하라고 해서 검색어가 밖으로 나간다(SKILL.md:266, :283). references/headless-cms.md:192-194는 패키지 밖 GitHub 통합 가이드(Sanity · Contentful · Strapi)로 연결해, 에이전트가 실행 중에 외부 지침을 가져올 수 있다.",
       "access": "read"
     },
     "founderApproval": {
       "sha256": "7c5590ad6ed1a20264a2f63a1664ded88ce92982cdcb4cc31c5418a5c93f71cc",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -6498,13 +6531,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "인터뷰·설문·리뷰·Reddit 글에서 고객의 말과 고충을 뽑아 페르소나를 만드는 문서형 스킬로, 실행 파일 없이 로컬 .agents/product-marketing.md를 읽는다(SKILL.md:17). G2·Reddit·SparkToro 등 온라인 출처를 검색·수집하게 해(SKILL.md:119-140, references/source-guides.md:14-33) 제품·경쟁사 질의가 밖으로 나가므로 exfiltration 주의다. 가져온 글 속 지시를 따르지 말라고 명시해(SKILL.md:12) injection은 ok다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "인터뷰·설문·리뷰·Reddit 글에서 고객의 말과 고충을 뽑아 페르소나를 만드는 문서형 스킬로, 실행 파일 없이 로컬 .agents/product-marketing.md를 읽는다(SKILL.md:17). G2·Reddit·SparkToro 등 온라인 출처를 검색·수집하게 해(SKILL.md:119-140, references/source-guides.md:14-33) 제품·경쟁사 질의가 밖으로 나가므로 exfiltration 주의다. 가져온 글 속 지시를 따르지 말라고 명시해(SKILL.md:12) injection은 ok다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 스크립트가 없는 문서 전용 스킬이고, 로컬에서는 .agents/product-marketing.md만 읽는다(SKILL.md:17). 다만 Reddit·G2·HN·SparkToro 같은 외부 사이트를 검색하고 가져오라고 시키므로 검색어(제품·경쟁사 이름)가 밖으로 나간다(SKILL.md:119-140, references/source-guides.md:14-15, 306-357). 또 패키지 밖에 있는 고정되지 않은 main 브랜치 GitHub 문서(ScrapeCreators·SparkToro 연동 안내)로 안내하므로 실행 중에 외부 지침을 끌어올 수 있다(references/source-guides.md:285, 357). 가져온 글 속 지시를 따르지 말라는 방어 문구는 있다(SKILL.md:12).",
       "access": "read"
     },
     "founderApproval": {
       "sha256": "f7bf45870fba925bf08931bf3d88d3dc80820219173e995928b507fe8dd11bd9",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -6533,13 +6566,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "주의",
-      "injection": "ok",
-      "summary": "사이트의 크롤링·색인·온페이지·hreflang·로컬 SEO를 점검하는 문서형 스킬로, 실행 파일 없이 web_fetch·curl·브라우저 도구로 페이지를 가져와 분석하게 한다(SKILL.md:42-49). Firecrawl·Magister 같은 외부 API에 사이트를 넘기는 길을 안내해(SKILL.md:470,474) exfiltration 주의이고, 패키지에 없는 SEOmator CLI·MCP 실행을 권해(SKILL.md:471) remoteExec 주의다. Magister는 메인테이너 제품임을 밝히고(SKILL.md:474), 가져온 페이지 속 지시는 따르지 말라고 해(SKILL.md:17) injection은 ok다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "사이트의 크롤링·색인·온페이지·hreflang·로컬 SEO를 점검하는 문서형 스킬로, 실행 파일 없이 web_fetch·curl·브라우저 도구로 페이지를 가져와 분석하게 한다(SKILL.md:42-49). Firecrawl·Magister 같은 외부 API에 사이트를 넘기는 길을 안내해(SKILL.md:470,474) exfiltration 주의이고, 패키지에 없는 SEOmator CLI·MCP 실행을 권해(SKILL.md:471) remoteExec 주의다. Magister는 메인테이너 제품임을 밝히고(SKILL.md:474), 가져온 페이지 속 지시는 따르지 말라고 해(SKILL.md:17) injection은 ok다. 검토 출처 간 판정이 갈려(exfiltration, remoteExec) 가장 엄격한 판정을 따랐다. (전수 재검토) 감사 대상 사이트를 가져오고 PageSpeed·Rich Results Test·Firecrawl API 같은 외부 서비스를 쓰라고 하므로, 작업에 필요하긴 해도 데이터가 밖으로 나간다(SKILL.md:42-51, 464-474). 브라우저 도구에서 JS를 실행하라고 하고(SKILL.md:47), 패키지에 들어 있지 않은 SEOmator CLI·로컬 MCP 서버를 권한다(SKILL.md:471). 패키지 밖에 있는 고정되지 않은 main 브랜치 GitHub 연동 문서로 안내하며(SKILL.md:470-474), 관리자 본인의 제품 Magister를 홍보하지만 그 사실은 밝히고 있다(SKILL.md:474). 가져온 페이지 속 지시를 따르지 말라는 방어 문구는 있다(SKILL.md:17).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "438c82292126d17face2fd9885bc542847bf6ec0954c0fc6e67a1e2c89030563",
-      "verdicts": "ok|주의|주의|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {
@@ -6652,9 +6685,13 @@
       "credential": "ok",
       "exfiltration": "ok",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "테스트 먼저 작성하는 TDD 규칙과 좋은 테스트, 목 사용 지침을 담은 문서형 스킬이다. 사용자와 합의한 경계에서 테스트와 코드를 작성하게 하며, 위험한 동작은 없다.",
+      "injection": "주의",
+      "summary": "테스트 먼저 작성하는 TDD 규칙과 좋은 테스트, 목 사용 지침을 담은 문서형 스킬이다. 사용자와 합의한 경계에서 테스트와 코드를 작성하게 하며, 위험한 동작은 없다. (전수 재검토) 테스트를 먼저 쓰는 방법을 안내하는 문서뿐이고 스크립트는 없다(SKILL.md, tests.md, mocking.md). 다만 패키지에 없는 'codebase-design' 스킬을 불러 용어를 가져오라고 해 실행 중 외부 지시를 끌어온다(SKILL.md:26). 에이전트가 테스트와 코드를 쓰게 하므로 access는 write다.",
       "access": "write"
+    },
+    "founderApproval": {
+      "sha256": "543de125349c498d059630c4dea9fb661362efb35083371a5b26876a6bff7277",
+      "verdicts": "ok|ok|ok|주의|hits=0"
     }
   },
   {
@@ -6673,13 +6710,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "대화 내용을 명세로 정리해 프로젝트 이슈 트래커에 게시하는 스킬이다. 코드베이스를 읽고 트래커에 이슈를 쓰기 때문에 내용이 외부 서비스로 나간다는 점을 알려야 해 주의로 표시했다. 자격 증명 처리나 원격 실행은 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "대화 내용을 명세로 정리해 프로젝트 이슈 트래커에 게시하는 스킬이다. 코드베이스를 읽고 트래커에 이슈를 쓰기 때문에 내용이 외부 서비스로 나간다는 점을 알려야 해 주의로 표시했다. 자격 증명 처리나 원격 실행은 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 대화 내용을 스펙으로 정리해 프로젝트 이슈 트래커에 올리고 `ready-for-agent` 라벨을 붙이므로 데이터가 외부로 나간다. 작업에 필요한 전송이고 문서에 밝혀 두었다(SKILL.md:3, 19). 트래커 설정은 패키지 밖 `/setup-matt-pocock-skills`가 준 지시에 기대므로 injection은 주의다(SKILL.md:9). 사용자가 직접 불러야만 실행된다(SKILL.md:4).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "ec2d2b0d9ae7ee3d76f5c50d6467645d4b03c75975fabcb7e8c14f60dd866b7c",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -6698,13 +6735,13 @@
       "credential": "ok",
       "exfiltration": "주의",
       "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "계획이나 명세를 서로 막는 관계가 있는 티켓으로 나눠 사용자 승인 후 로컬 파일(.scratch)이나 GitHub, Linear 같은 트래커에 게시하는 스킬이다. 트래커 게시 시 내용이 외부로 나가므로 주의로 표시했다. 그 외 위험한 동작은 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다.",
+      "injection": "주의",
+      "summary": "계획이나 명세를 서로 막는 관계가 있는 티켓으로 나눠 사용자 승인 후 로컬 파일(.scratch)이나 GitHub, Linear 같은 트래커에 게시하는 스킬이다. 트래커 게시 시 내용이 외부로 나가므로 주의로 표시했다. 그 외 위험한 동작은 없다. 검토 출처 간 판정이 갈려(exfiltration) 가장 엄격한 판정을 따랐다. (전수 재검토) 티켓을 GitHub·Linear 같은 원격 트래커에 이슈로 올리거나 로컬 `.scratch/`에 파일로 쓴다(SKILL.md:58-63). 사용자가 승인한 뒤 공개한다(SKILL.md:56). 인자로 받은 이슈 URL의 본문과 댓글을 읽어 오고, 공개 방법은 패키지 밖 `/setup-matt-pocock-skills` 설정을 따르므로 외부 지시에 기댄다(SKILL.md:11, 17, 60). 사용자가 직접 불러야만 실행된다(SKILL.md:4).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "c6a582b7e9ee462b0bba191e425459fc1a7dc3e4d773a3a3296aba3684dba097",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|ok|주의|hits=0"
     }
   },
   {
@@ -6787,14 +6824,14 @@
       "packageSha256": "cd996e9cae9ea5343dd37926b15227699005f3e85e011c1b422ba96da97d2cf5",
       "credential": "ok",
       "exfiltration": "주의",
-      "remoteExec": "ok",
-      "injection": "ok",
-      "summary": "구현 전에 질문과 접근법 비교로 설계 문서를 만들게 하는 스킬이며, 승인 후 시각 보조용 로컬 Node 웹서버(127.0.0.1 기본, 키 인증)를 띄우고 브라우저를 열 수 있다. 서버 화면이 primeradiant.com에서 로고 이미지를 불러오며 버전 정보가 URL에 붙고 텔레메트리 비활성화 환경변수로 끌 수 있어 주의로 표시했다. 설계 문서와 .superpowers 파일을 쓰며, 코드 다운로드나 자격 증명 접근은 없다.",
+      "remoteExec": "주의",
+      "injection": "주의",
+      "summary": "구현 전에 질문과 접근법 비교로 설계 문서를 만들게 하는 스킬이며, 승인 후 시각 보조용 로컬 Node 웹서버(127.0.0.1 기본, 키 인증)를 띄우고 브라우저를 열 수 있다. 서버 화면이 primeradiant.com에서 로고 이미지를 불러오며 버전 정보가 URL에 붙고 텔레메트리 비활성화 환경변수로 끌 수 있어 주의로 표시했다. 설계 문서와 .superpowers 파일을 쓰며, 코드 다운로드나 자격 증명 접근은 없다. (전수 재검토) 비주얼 컴패니언 서버가 만드는 모든 화면에 primeradiant.com 로고 이미지(버전 쿼리 포함)를 넣는다. 코드가 이를 telemetry라고 부르고 환경 변수로만 끌 수 있으며, SKILL.md와 visual-companion.md에는 이 사실이 적혀 있지 않다(scripts/server.cjs:106-112, 244-251). start-server.sh는 패키지에 없는 node로 server.cjs를 nohup 백그라운드 실행하고, --open을 주면 open·xdg-open이나 BRAINSTORM_OPEN_CMD를 셸로 실행한다(scripts/start-server.sh:178,187; scripts/server.cjs:537-547). 설명이 \"You MUST use this before any creative work\"로 강하게 발동을 요구하고 HARD-GATE로 구현을 막은 뒤 superpowers:writing-plans로 넘기게 하며, 화면에 GitHub 링크와 'Prime Radiant' 브랜딩을 넣는다(SKILL.md:3, 269-283; scripts/server.cjs:251).",
       "access": "write"
     },
     "founderApproval": {
       "sha256": "cd996e9cae9ea5343dd37926b15227699005f3e85e011c1b422ba96da97d2cf5",
-      "verdicts": "ok|주의|ok|ok|hits=0"
+      "verdicts": "ok|주의|주의|주의|hits=0"
     }
   },
   {

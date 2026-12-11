@@ -39,7 +39,7 @@ it("표가 없으면 선정 파일에 있는 공개 항목만 공개하고 번�
   expect(state).toEqual({ bundled: undefined, in: undefined, out: "hidden", gone: "revoked" });
 });
 
-it("표가 없을 때 실제 파일로는 선정된 공개 168개와 번들만 공개하고 보류 12개는 숨긴다", async () => {
+it("표가 없을 때 실제 파일로는 선정된 공개 147개와 번들만 공개하고 보류 33개는 숨긴다", async () => {
   const bundled = readLibraryFile("library.json") as { skills: { id: string }[] };
   const releases = readLibraryFile("archive-releases.json") as { id: string }[];
   const selection = JSON.parse(
@@ -52,12 +52,12 @@ it("표가 없을 때 실제 파일로는 선정된 공개 168개와 번들만 �
   const selected = new Set<string>(selection.skills.map((s: { id: string }) => s.id));
   const released = new Set(releases.map((r) => r.id));
   const held = review.filter((r) => r.model && selected.has(r.id) && !released.has(r.id)).map((r) => r.id);
-  expect(held).toHaveLength(12);
+  expect(held).toHaveLength(33);
 
   const lib = await loadSelectedLibrary(noTables);
   const served = new Set(lib.skills.filter((s) => !s.state).map((s) => s.id));
   const releasedSelected = releases.filter((r) => selected.has(r.id));
-  expect(releasedSelected).toHaveLength(168);
+  expect(releasedSelected).toHaveLength(147);
   expect(served).toEqual(new Set([...releasedSelected.map((r) => r.id), ...bundled.skills.map((s) => s.id)]));
   expect(held.some((id) => served.has(id))).toBe(false);
 });
