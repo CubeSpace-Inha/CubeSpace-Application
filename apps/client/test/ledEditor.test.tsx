@@ -314,32 +314,32 @@ it("여러 이미지는 파일 이름 순서(숫자는 크기대로)로 장이 �
   render(<LedEditor initial={null} onSave={onSave} />);
   pick([file("10-blue.png"), file("2-red.png")]);
   await confirmImport();
-  expect(await screen.findByText("이미지 2장을 1~2장에 넣었어요.")).toBeTruthy();
+  expect(await screen.findByText("이미지 2장으로 그림을 바꿨어요.")).toBeTruthy();
   fireEvent.click(btn("저장"));
   const p = onSave.mock.calls[0][0] as LedPic;
   expect(p.palette[p.frames[0].px[0] - 1]).toBe("#FF0000");
   expect(p.palette[p.frames[1].px[0] - 1]).toBe("#0000FF");
 });
 
-it("그림이 있으면 지금 장 뒤에 끼우고, GIF의 장은 그 파일 자리에 붙는다", async () => {
+it("그림이 있으면 지우고 이미지 장만 남기고, GIF의 장은 그 파일 자리에 붙는다", async () => {
   const onSave = vi.fn();
   render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
   pick([file("2-anim.gif", "image/gif"), file("1-red.png")]);
   await confirmImport();
-  expect(await screen.findByText("이미지 3장을 2~4장에 넣었어요.")).toBeTruthy();
-  expect(btn("2장, 0.1초").getAttribute("aria-pressed")).toBe("true");
+  expect(await screen.findByText("이미지 3장으로 그림을 바꿨어요.")).toBeTruthy();
+  expect(btn("1장, 0.1초").getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(btn("저장"));
   const p = onSave.mock.calls[0][0] as LedPic;
-  expect(p.frames.map((f) => f.ms)).toEqual([100, 100, 70, 80]);
-  expect(p.frames[0].px[63]).toBe(1);
-  expect(p.palette[0]).toBe("#FFFFFF");
+  expect(p.frames.map((f) => f.ms)).toEqual([100, 70, 80]);
+  expect(p.palette[p.frames[0].px[0] - 1]).toBe("#FF0000");
+  expect(p.palette).not.toContain("#FFFFFF");
 });
 
 it("못 읽은 파일은 세어 알리고, 하나도 못 읽으면 실패 문구", async () => {
   render(<LedEditor initial={null} onSave={() => {}} />);
   pick([file("bad.png"), file("red.png")]);
   await confirmImport();
-  expect(await screen.findByText("이미지 1장을 1장에 넣었어요. 1장은 읽지 못했어요.")).toBeTruthy();
+  expect(await screen.findByText("이미지 1장으로 그림을 바꿨어요. 1장은 읽지 못했어요.")).toBeTruthy();
   pick([file("bad.png")]);
   expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
   fireEvent.click(btn("닫기"));
@@ -364,7 +364,7 @@ it("이미지 파일을 끌어 놓으면 고른 것과 같이 들어간다", asy
   const { container } = render(<LedEditor initial={null} onSave={() => {}} />);
   fireEvent.drop(container.firstElementChild!, { dataTransfer: { types: ["Files"], files: [file("red.png")] } });
   await confirmImport();
-  expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
+  expect(await screen.findByText("이미지 1장으로 그림을 바꿨어요.")).toBeTruthy();
 });
 
 it("파일을 끄는 동안만 덮개가 보이고, 파일이 아닌 끌기에는 안 뜬다", () => {
@@ -409,11 +409,11 @@ it("GIF가 먼저 오는 파일 순서에서도 GIF의 장은 그 파일 자리�
   render(<LedEditor initial={paint(blankPic(), 0, 63, 1)} onSave={onSave} />);
   pick([file("3-blue.png"), file("1-anim.gif", "image/gif"), file("2-red.png")]);
   await confirmImport();
-  expect(await screen.findByText("이미지 4장을 2~5장에 넣었어요.")).toBeTruthy();
+  expect(await screen.findByText("이미지 4장으로 그림을 바꿨어요.")).toBeTruthy();
   fireEvent.click(btn("저장"));
   const p = onSave.mock.calls[0][0] as LedPic;
-  expect(p.frames.map((f) => f.ms)).toEqual([100, 70, 80, 100, 100]);
-  expect(p.frames.slice(1).map((f) => p.palette[f.px[0] - 1])).toEqual(["#FF0000", "#0000FF", "#FF0000", "#0000FF"]);
+  expect(p.frames.map((f) => f.ms)).toEqual([70, 80, 100, 100]);
+  expect(p.frames.map((f) => p.palette[f.px[0] - 1])).toEqual(["#FF0000", "#0000FF", "#FF0000", "#0000FF"]);
 });
 
 it("재생 중 장을 옮기면 재생이 멈춘다", async () => {
@@ -430,7 +430,7 @@ it("모두 못 읽으면 앞의 성공 줄은 사라지고, 편집하면 알림�
   render(<LedEditor initial={null} onSave={() => {}} />);
   pick([file("red.png")]);
   await confirmImport();
-  expect(await screen.findByText("이미지 1장을 1장에 넣었어요.")).toBeTruthy();
+  expect(await screen.findByText("이미지 1장으로 그림을 바꿨어요.")).toBeTruthy();
   pick([file("bad.png")]);
   expect((await screen.findByRole("alert")).textContent).toBe("이미지를 읽지 못했어요");
   expect(screen.queryByRole("status")).toBeNull();
@@ -456,7 +456,7 @@ it("빈 그림에서 2번 색을 고른 채 단색 이미지를 넣어도 편집
   fireEvent.click(btn("선택"));
   pick([file("red.png")]);
   await confirmImport();
-  await screen.findByText("이미지 1장을 1장에 넣었어요.");
+  await screen.findByText("이미지 1장으로 그림을 바꿨어요.");
   expect(within(screen.getByRole("group", { name: "고른 색" })).getByText(/^#[0-9A-F]{6}$/)).toBeTruthy();
   fireEvent.click(btn("저장"));
   expect(onSave).toHaveBeenCalledTimes(1);

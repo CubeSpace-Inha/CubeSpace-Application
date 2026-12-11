@@ -14,7 +14,7 @@ import {
   type Converted,
   type ImageFrame,
 } from "../model/imageToPic";
-import { isBlankPic } from "../model/picEdit";
+import { blankPic, isBlankPic } from "../model/picEdit";
 import { gridFit, templateFrame } from "../model/ledTemplate";
 import { useDialogFocus } from "../hooks/useDialogFocus";
 import { readImageFrames } from "./readImage";
@@ -133,14 +133,19 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
       setSelection(next);
     }
   };
-  const c = useMemo(() => convertFrames(batch.frames, prefs, own, base, cellwise), [batch, prefs, own, base, cellwise]);
+  // 이미지로 만든 그림이 지금 그림을 바꾸므로, 지금 색 · 장 수와 상관없이 빈 그림에서 시작한 것처럼 바꾼다
+  const empty = useMemo(() => ({ ...blankPic(), loop: base.loop }), [base.loop]);
+  const c = useMemo(
+    () => convertFrames(batch.frames, prefs, own, empty, cellwise),
+    [batch, prefs, own, empty, cellwise],
+  );
   useEffect(() => {
     if (scope !== "all" || c.px.length < 2) return;
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const timeline = {
       loop: true,
       palette: c.palette,
-      frames: c.px.map((px, i) => ({ px, ms: batch.frames[i].ms || (isBlankPic(base) ? 100 : base.frames[after].ms) })),
+      frames: c.px.map((px, i) => ({ px, ms: batch.frames[i].ms || 100 })),
     };
     let timer: ReturnType<typeof setInterval> | undefined;
     const start = () => {
@@ -157,13 +162,12 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
       clearInterval(timer);
       motion?.removeEventListener?.("change", start);
     };
-  }, [scope, c, batch, base, after]);
+  }, [scope, c, batch]);
   const shown = scope === "all" ? Math.min(play, Math.max(0, c.px.length - 1)) : scope;
   // 움직이는 그림은 왼쪽 원본도 결과와 같은 장을 보인다
   const source = batch.frames[scope === "all" ? shown : scope],
     has = !!source,
-    max = maxNewColors(base),
-    blank = isBlankPic(base);
+    max = maxNewColors(empty);
   const adjust = scope === "all" ? prefs.all : { ...prefs.all, ...own[scope] };
   const change = (patch: Partial<FrameAdjust>) => {
     if (scope === "all") onPrefs({ ...prefs, all: { ...prefs.all, ...patch } });
@@ -311,6 +315,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                 </span>
                 <b>{batch.frames.length > 1 ? `${c.px.length}장` : `${c.added}색`}</b>
                 {cellwise && <small>칸 맞춤으로 읽어요</small>}
+                {!isBlankPic(base) && <small>지금 그림은 지워지고 이 이미지로 바뀌어요</small>}
               </div>
             ) : (
               batch.failed > 0 && <p role="alert">이미지를 읽지 못했어요</p>
@@ -331,7 +336,7 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
                 value={Math.max(1, count)}
                 display={prefs.count === null ? "자동" : String(count)}
                 changed={prefs.count !== null}
-                disabled={!has || scope !== "all" || (!blank && prefs.keepColors) || !max}
+                disabled={!has || scope !== "all" || !max}
                 onChange={(count) => onPrefs({ ...prefs, count })}
                 onReset={() => onPrefs({ ...prefs, count: null })}
               />
@@ -365,22 +370,15 @@ export function ImageImport({ base, after, prefs, onPrefs, files, onClose, onIns
               })}
             </div>
             <div className="importSwitches" data-empty={!has}>
-              {(
-                [
-                  ["removeBg", "배경 지우기"],
-                  ["keepColors", "지금 색만"],
-                ] as const
-              ).map(([key, label]) => (
-                <label key={key}>
-                  {label}
-                  <Switch
-                    label={label}
-                    checked={prefs[key] && !(key === "keepColors" && blank)}
-                    disabled={!has || (key === "keepColors" && blank) || (key === "removeBg" && cellwise)}
-                    onChange={(on) => onPrefs({ ...prefs, [key]: on })}
-                  />
-                </label>
-              ))}
+              <label>
+                배경 지우기
+                <Switch
+                  label="배경 지우기"
+                  checked={prefs.removeBg}
+                  disabled={!has || cellwise}
+                  onChange={(on) => onPrefs({ ...prefs, removeBg: on })}
+                />
+              </label>
               <label title="칸마다 가운데 색만 읽어요. 어긋나면 격자를 켜고 확대 · 위치로 맞춰요">
                 칸 맞춤
                 <Switch label="칸 맞춤" checked={cellwise} disabled={!has} onChange={setCellwise} />

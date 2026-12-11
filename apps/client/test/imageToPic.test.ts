@@ -9,24 +9,24 @@ import {
   convertFrames,
   DEFAULT_PREFS,
   importNote,
-  insertConverted,
+  replaceWithConverted,
   sortImageFiles,
   type ImageFrame,
 } from "../src/renderer/model/imageToPic";
 import { addColor, addFrame, blankPic, paint, setFrameMs } from "../src/renderer/model/picEdit";
 
-function insertImages(p: ReturnType<typeof blankPic>, at: number, frames: ImageFrame[]) {
-  const c = convertFrames(frames, { ...DEFAULT_PREFS, removeBg: false }, {}, p);
-  return insertConverted(
+// 앱처럼 지금 그림과 상관없이 빈 그림에서 시작한 것으로 바꾼 뒤 지금 그림을 통째로 바꾼다
+function applyImages(p: ReturnType<typeof blankPic>, frames: ImageFrame[]) {
+  const c = convertFrames(frames, { ...DEFAULT_PREFS, removeBg: false }, {}, { ...blankPic(), loop: p.loop });
+  return replaceWithConverted(
     p,
-    at,
     c,
     frames.map((f) => f.ms),
     frames.length - c.px.length,
   );
 }
 function imageToPic(frames: ImageFrame[], loop: boolean) {
-  return insertImages({ ...blankPic(), loop }, 0, frames).pic;
+  return applyImages({ ...blankPic(), loop }, frames).pic;
 }
 
 type Px = [number, number, number, number];
@@ -161,43 +161,44 @@ const RED: Px = [255, 0, 0, 255],
   GREEN: Px = [0, 255, 0, 255];
 
 it("빈 그림이면 넣은 장으로 바꾸고 반복은 지킨다", () => {
-  const r = insertImages({ ...blankPic(), loop: false }, 0, [solid(RED), solid(BLUE)]);
+  const r = applyImages({ ...blankPic(), loop: false }, [solid(RED), solid(BLUE)]);
   expect(r).toMatchObject({ first: 0, added: 2, cut: 0 });
   expect(r.pic.frames).toHaveLength(2);
   expect(r.pic.loop).toBe(false);
   expect(r.pic.frames[0].ms).toBe(100);
 });
 
-it("그림이 있으면 after 뒤에 끼우고, 지금 색과 칸은 그대로 둔다", () => {
-  const base = paint(addColor(blankPic(), "#00FF00"), 0, 0, 2); // 팔레트 [#FFFFFF, #00FF00]
-  const r = insertImages(base, 0, [solid(RED)]);
-  expect(r).toMatchObject({ first: 1, added: 1, cut: 0 });
-  expect(r.pic.palette.slice(0, 2)).toEqual(["#FFFFFF", "#00FF00"]);
-  expect(r.pic.frames[0].px[0]).toBe(2);
-  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#FF0000");
+it("그림이 있으면 지우고 이미지로 만든 장 · 색만 남기고 반복은 지킨다", () => {
+  const base = { ...paint(addColor(blankPic(), "#00FF00"), 0, 0, 2), loop: false }; // 팔레트 [#FFFFFF, #00FF00]
+  const r = applyImages(base, [solid(RED)]);
+  expect(r).toMatchObject({ first: 0, added: 1, cut: 0 });
+  expect(r.pic.frames).toHaveLength(1);
+  expect(r.pic.palette).toEqual(["#FF0000"]);
+  expect(r.pic.palette[r.pic.frames[0].px[0] - 1]).toBe("#FF0000");
+  expect(r.pic.loop).toBe(false);
 });
 
-it("끼우는 정지 이미지는 after 장의 시간, GIF 장은 제 시간", () => {
+it("정지 이미지는 100 ms, GIF 장은 제 시간(지금 그림의 장 시간은 이어받지 않는다)", () => {
   const base = setFrameMs(paint(blankPic(), 0, 0, 1), 0, 400);
-  const r = insertImages(base, 0, [solid(RED), solid(BLUE, 70)]);
-  expect(r.pic.frames.map((f) => f.ms)).toEqual([400, 400, 70]);
+  const r = applyImages(base, [solid(RED), solid(BLUE, 70)]);
+  expect(r.pic.frames.map((f) => f.ms)).toEqual([100, 70]);
 });
 
-it("팔레트가 15색이면 새 색 없이 가장 가까운 기존 색으로", () => {
+it("지금 팔레트가 15색이어도 이미지 색으로 새로 만든다", () => {
   let base = paint(blankPic(), 0, 0, 1);
   for (let i = 0; i < 13; i++) base = addColor(base, "#101010");
   base = addColor(base, "#F00000"); // 15색
-  const r = insertImages(base, 0, [solid(RED)]);
-  expect(r.pic.palette).toEqual(base.palette);
-  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#F00000");
+  const r = applyImages(base, [solid(RED)]);
+  expect(r.pic.palette).toEqual(["#FF0000"]);
+  expect(r.pic.palette[r.pic.frames[0].px[0] - 1]).toBe("#FF0000");
 });
 
-it("16장 한도를 넘는 장은 빼고 cut으로 센다", () => {
+it("지금 그림이 15장이어도 이미지는 16장까지 모두 들어간다", () => {
   let base = paint(blankPic(), 0, 0, 1);
   for (let i = 0; i < 14; i++) base = addFrame(base); // 15장
-  const r = insertImages(base, 14, [solid(RED), solid(BLUE), solid(GREEN)]);
-  expect(r).toMatchObject({ first: 15, added: 1, cut: 2 });
-  expect(r.pic.frames).toHaveLength(16);
+  const r = applyImages(base, [solid(RED), solid(BLUE), solid(GREEN)]);
+  expect(r).toMatchObject({ first: 0, added: 3, cut: 0 });
+  expect(r.pic.frames).toHaveLength(3);
 });
 
 it("sortImageFiles는 이미지가 아닌 파일을 빼고 숫자를 크기대로 센다", () => {
@@ -223,22 +224,22 @@ it("sortImageFiles는 PNG · GIF · JPG · WebP이고 10 MB 이하인 파일만 
   ).toEqual(["a.png", "b.jpg", "c.webp", "d.gif"]);
 });
 
-it("importNote: 넣은 자리 · 뺀 장 · 못 읽은 파일", () => {
+it("importNote: 바꾼 장 수 · 뺀 장 · 못 읽은 파일", () => {
   const pic = blankPic();
-  expect(importNote({ pic, first: 1, added: 3, cut: 0 }, 0)).toBe("이미지 3장을 2~4장에 넣었어요.");
+  expect(importNote({ pic, first: 0, added: 3, cut: 0 }, 0)).toBe("이미지 3장으로 그림을 바꿨어요.");
   expect(importNote({ pic, first: 0, added: 1, cut: 2 }, 1)).toBe(
-    "이미지 1장을 1장에 넣었어요. 16장까지라 2장은 뺐어요. 1장은 읽지 못했어요.",
+    "이미지 1장으로 그림을 바꿨어요. 16장까지라 2장은 뺐어요. 1장은 읽지 못했어요.",
   );
   expect(importNote({ pic, first: 15, added: 0, cut: 2 }, 0)).toBe("장은 16장까지라 더 넣지 못했어요.");
 });
 
-it("이미 팔레트에 있는 색은 다시 더하지 않는다", () => {
+it("여러 번 넣어도 마지막 이미지의 색만 남는다", () => {
   let p = paint(blankPic(), 0, 0, 1);
-  for (let i = 0; i < 7; i++) p = insertImages(p, 0, [solid(RED), solid(BLUE)]).pic;
-  expect(p.palette).toEqual(["#FFFFFF", "#FF0000", "#0000FF"]);
-  // 남은 자리가 있으니 새 색은 제 칸을 얻는다
-  const r = insertImages(p, 0, [solid(GREEN)]);
-  expect(r.pic.palette[r.pic.frames[1].px[0] - 1]).toBe("#00FF00");
+  p = applyImages(p, [solid(RED), solid(BLUE)]).pic;
+  expect(p.palette).toEqual(["#FF0000", "#0000FF"]);
+  const r = applyImages(p, [solid(GREEN)]);
+  expect(r.pic.frames).toHaveLength(1);
+  expect(r.pic.palette).toEqual(["#00FF00"]);
 });
 
 it("배경 지우기: 모서리와 이어진 비슷한 색만 투명, 떨어진 같은 색은 남는다", () => {
@@ -375,13 +376,14 @@ it("장마다 고친 값은 그 장에만 적용된다", () => {
   expect(c.palette[c.px[0][0] - 1]).not.toBe(c.palette[c.px[1][0] - 1]);
 });
 
-it("끼울 때 이미 칠한 칸의 번호와 색이 바뀌지 않는다", () => {
+it("넣으면 칠해 둔 칸과 색이 모두 사라지고 이미지로 만든 것만 남는다", () => {
   const p = paint(paint({ ...blankPic(), palette: ["#FFFFFF", "#00FF00"] }, 0, 5, 2), 0, 6, 1);
-  const c = convertFrames([gradientIcon()], DEFAULT_PREFS, {}, p);
-  const r = insertConverted(p, 0, c, [0], 0);
-  expect(r.pic.frames[0]).toEqual(p.frames[0]);
-  expect(r.pic.palette.slice(0, 2)).toEqual(p.palette);
-  expect(r.first).toBe(1);
+  const c = convertFrames([gradientIcon()], DEFAULT_PREFS, {}, { ...blankPic(), loop: p.loop });
+  const r = replaceWithConverted(p, c, [0], 0);
+  expect(r.pic.frames).toHaveLength(c.px.length);
+  expect(r.pic.frames[0].px).toEqual(c.px[0]);
+  expect(r.pic.palette).toEqual(c.palette);
+  expect(r.first).toBe(0);
 });
 
 it("배경 지우기가 켜지면 흰 바탕 아이콘의 바탕 칸이 꺼진다", () => {

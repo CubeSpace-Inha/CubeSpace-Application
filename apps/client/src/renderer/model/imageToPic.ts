@@ -6,7 +6,7 @@ import {
   type Rgb,
   type LedPic,
 } from "@cubespace/protocol";
-import { blankPic, isBlankPic } from "./picEdit";
+import { isBlankPic } from "./picEdit";
 
 export type ImageFrame = { rgba: Uint8ClampedArray; width: number; height: number; ms: number };
 
@@ -33,8 +33,7 @@ export const sortImageFiles = <T extends { name: string; type: string; size?: nu
 
 export function importNote(r: ImageInsert, failed: number): string {
   if (r.added === 0) return "장은 16장까지라 더 넣지 못했어요.";
-  const at = r.added === 1 ? `${r.first + 1}장` : `${r.first + 1}~${r.first + r.added}장`;
-  let note = `이미지 ${r.added}장을 ${at}에 넣었어요.`;
+  let note = `이미지 ${r.added}장으로 그림을 바꿨어요.`;
   if (r.cut) note += ` 16장까지라 ${r.cut}장은 뺐어요.`;
   if (failed) note += ` ${failed}장은 읽지 못했어요.`;
   return note;
@@ -225,19 +224,9 @@ export function convertFrames(
     auto: fresh.length,
   };
 }
-export function insertConverted(p: LedPic, after: number, c: Converted, ms: number[], cut: number): ImageInsert {
-  const blank = isBlankPic(p),
-    first = blank ? 0 : after + 1;
-  const frames = c.px.map((px, i) => ({ px, ms: frameMs(ms[i], blank ? 100 : p.frames[after].ms) }));
-  if (!frames.length) return { pic: blank ? { ...blankPic(), loop: p.loop } : p, first, cut, added: 0 };
-  return {
-    pic: {
-      loop: p.loop,
-      palette: c.palette,
-      frames: blank ? frames : [...p.frames.slice(0, first), ...frames, ...p.frames.slice(first)],
-    },
-    first,
-    cut,
-    added: frames.length,
-  };
+// 이미지로 만든 그림이 지금 그림을 통째로 바꾼다(장 · 팔레트 모두). 반복 설정만 이어받는다
+export function replaceWithConverted(p: LedPic, c: Converted, ms: number[], cut: number): ImageInsert {
+  const frames = c.px.map((px, i) => ({ px, ms: frameMs(ms[i], 100) }));
+  if (!frames.length) return { pic: p, first: 0, cut, added: 0 };
+  return { pic: { loop: p.loop, palette: c.palette, frames }, first: 0, cut, added: frames.length };
 }

@@ -28,7 +28,7 @@ import {
 } from "../model/picEdit";
 import {
   importNote,
-  insertConverted,
+  replaceWithConverted,
   type ImportPrefs,
   DEFAULT_PREFS,
   sortImageFiles,
@@ -621,10 +621,10 @@ export function LedEditor({
           onPrefs={(importPrefs) => setMemo({ ...memo, importPrefs })}
           onClose={() => setFiles(null)}
           onInsert={({ c, cut, ms, failed }) => {
-            const r = insertConverted(pic, frame, c, ms, cut);
+            const r = replaceWithConverted(pic, c, ms, cut);
             update(
               () => r.pic,
-              () => ({ frame: r.added ? r.first : frame, note: importNote(r, failed) }),
+              () => ({ frame: r.added ? 0 : frame, note: importNote(r, failed) }),
             );
             if (!r.added) setSt((s) => ({ ...s, note: importNote(r, failed) }));
             setFiles(null);

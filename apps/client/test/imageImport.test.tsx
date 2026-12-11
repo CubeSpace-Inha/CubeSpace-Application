@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ImageImport } from "../src/renderer/parts/ImageImport";
-import { DEFAULT_PREFS, insertConverted } from "../src/renderer/model/imageToPic";
+import { DEFAULT_PREFS } from "../src/renderer/model/imageToPic";
 import { blankPic, paint } from "../src/renderer/model/picEdit";
 import { readImageFrames } from "../src/renderer/parts/readImage";
 vi.mock("../src/renderer/parts/readImage", () => ({ readImageFrames: vi.fn() }));
@@ -40,7 +40,7 @@ it("빈 창에서 파일을 고르고 위치 · 막대 · 격자를 조절해 �
   fireEvent.change(screen.getByTestId("led-file"), { target: { files: [file] } });
   const pos = await screen.findByLabelText("담을 위치");
   expect(screen.getByText("1색")).toBeTruthy();
-  expect(screen.getByRole<HTMLButtonElement>("switch", { name: "지금 색만" }).disabled).toBe(true);
+  expect(screen.queryByRole("switch", { name: "지금 색만" })).toBeNull();
   fireEvent.keyDown(pos, { key: "ArrowRight" });
   expect(pos.querySelector("canvas")?.style.transform).toContain("translate(2px,0px)");
   fireEvent.click(btn("격자"));
@@ -62,27 +62,15 @@ it("취소 · 닫기 · Esc로는 넣지 않는다", () => {
   expect(close).toHaveBeenCalledTimes(3);
   expect(insert).not.toHaveBeenCalled();
 });
-it("지금 색만 켜면 막대가 잠기고 미리보기와 끼운 장의 색이 같다", async () => {
+it("그림이 있어도 지금 색과 상관없이 이미지 색으로 만들고 안내를 보인다", async () => {
   vi.mocked(readImageFrames).mockResolvedValue([frame]);
   const base = paint(blankPic(), 0, 0, 1);
   const { insert } = setup(base, [file]);
   await screen.findByLabelText("담을 위치");
-  fireEvent.click(screen.getByRole("switch", { name: "지금 색만" }));
-  expect(slider("색 수").disabled).toBe(true);
-  const cells = Array.from(
-    screen.getByRole("img", { name: "8 × 8 결과" }).children,
-    (el) => (el as HTMLElement).style.background,
-  );
+  expect(screen.getByText("지금 그림은 지워지고 이 이미지로 바뀌어요")).toBeTruthy();
+  expect(slider("색 수").disabled).toBe(false);
   fireEvent.click(btn("넣기"));
-  const { c, ms, cut } = insert.mock.calls[0][0];
-  const { pic } = insertConverted(base, 0, c, ms, cut);
-  const style = document.createElement("i").style;
-  expect(cells).toEqual(
-    pic.frames[1].px.map((i) => {
-      style.background = pic.palette[i - 1];
-      return style.background;
-    }),
-  );
+  expect(insert.mock.calls[0][0].c.palette).toEqual(["#FF0000"]);
 });
 const blue = { ...frame, rgba: new Uint8ClampedArray([0, 0, 255, 255]), ms: 300 };
 it("서랍에서 한 장만 고치고 모든 장으로 돌아가거나 처음대로 돌린다", async () => {
@@ -130,7 +118,7 @@ it("한 장이면 장 목록이 없다", async () => {
   await screen.findByLabelText("담을 위치");
   expect(screen.queryByRole("button", { name: "장 목록" })).toBeNull();
 });
-it("끼울 때 정지 이미지 미리보기는 선택한 장의 시간을 쓴다", async () => {
+it("정지 이미지 미리보기는 지금 그림의 장 시간이 아니라 100 ms를 쓴다", async () => {
   vi.useFakeTimers();
   try {
     const p = paint(blankPic(), 0, 0, 1);
@@ -140,7 +128,7 @@ it("끼울 때 정지 이미지 미리보기는 선택한 장의 시간을 쓴�
     await act(async () => {});
     await act(() => vi.advanceTimersByTimeAsync(150));
     const pixel = screen.getByRole("img", { name: "8 × 8 결과" }).firstElementChild as HTMLElement;
-    expect(pixel.style.background).toBe("rgb(255, 0, 0)");
+    expect(pixel.style.background).toBe("rgb(0, 0, 255)"); // 400 ms를 이어받았다면 아직 첫 장(빨강)
   } finally {
     cleanup();
     vi.useRealTimers();
