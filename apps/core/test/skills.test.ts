@@ -474,6 +474,11 @@ it("다른 스킬을 다시 받는 중에도 철회는 바로 실행에서 빠�
   expect(versions()).toEqual({ [item.id]: 2 });
 });
 
+it("catalogSkill은 features · strengths · limitations를 화면 스킬로 넘긴다", () => {
+  const k = catalogSkill({ ...item, features: ["a다."], strengths: ["b다."], limitations: ["c다."] }, false);
+  expect([k.features, k.strengths, k.limitations]).toEqual([["a다."], ["b다."], ["c다."]]);
+});
+
 it("catalogSkill은 when을 화면 스킬로 넘긴다", () => {
   expect(catalogSkill({ ...item, when: "회의 끝나고 공지를 쓸 때" }, false).when).toBe("회의 끝나고 공지를 쓸 때");
   expect(catalogSkill(item, false).when).toBeUndefined();
