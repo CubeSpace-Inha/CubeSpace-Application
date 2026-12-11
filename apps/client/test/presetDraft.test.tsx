@@ -376,7 +376,7 @@ it("넣을 목록은 그 과정에 없는 스킬 전부이고 표지가 있다",
   expect(by("my-notes").textContent).toContain("내 PC");
   expect(within(by("my-notes")).queryByRole("img")).toBeNull();
   press("my-notes 상세 보기");
-  expect(screen.getByText("설치됨 · 검증 안 됨")).toBeTruthy();
+  expect(screen.getByText("설치 상태: 설치됨 · 검증 안 됨")).toBeTruthy();
 });
 
 it("자동으로 연결된 스킬을 저장본에서 받아도 프리셋을 다시 수정하지 않는다", async () => {
@@ -1131,7 +1131,7 @@ it("공식 자료와 용도로 함께 검색하고 추가 전에 스타 출처�
   press("theme-factory 상세 보기");
   const details = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
   expect(details.getByText(/205,413/)).toBeTruthy();
-  expect(details.getByRole("link", { name: "스킬 원문 보기" }).getAttribute("href")).toContain("/blob/");
+  expect(details.getByRole("link", { name: "원문 보기" }).getAttribute("href")).toContain("/blob/");
   press("상세 닫기");
   fireEvent.change(search, { target: { value: "" } });
   fireEvent.click(archive.getByRole("radio", { name: "공식" }));
@@ -1292,11 +1292,10 @@ it("프리셋을 고르기 전에도 상세 설명을 보고 닫으면 검색과
   fireEvent.change(search, { target: { value: "theme" } });
   press("theme-factory 상세 보기");
   const info = within(screen.getByRole("dialog", { name: "theme-factory 상세 정보" }));
-  const disclosure = info.getByText("상세 설명과 출처");
-  expect(disclosure.closest("details")!.open).toBe(true);
+  expect(info.queryByText("상세 설명과 출처")).toBeNull();
   expect(info.queryByText("theme-factory 견본 설명")).toBeNull();
-  expect(info.getByText("Apache-2.0")).toBeTruthy();
-  expect(info.getByRole("link", { name: "스킬 원문 보기" }).getAttribute("href")).toContain("/SKILL.md");
+  expect(info.getByText("라이선스: Apache-2.0")).toBeTruthy();
+  expect(info.getByRole("link", { name: "원문 보기" }).getAttribute("href")).toContain("/SKILL.md");
   fireEvent.click(info.getByRole("button", { name: "상세 닫기" }));
   expect((search as HTMLInputElement).value).toBe("theme");
   press("일괄 설치");

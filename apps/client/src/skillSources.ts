@@ -26,16 +26,18 @@ export function repositoryStars(repo: string | undefined) {
   return REPOSITORIES.find((item) => item.repo === repo)?.stars;
 }
 
+const TREE_URL = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/tree\/([a-f0-9]{40})\/([\w./-]+)$/;
+
+export function skillDocumentUrl(url: string | null) {
+  const match = url?.match(TREE_URL);
+  if (match) return `https://github.com/${match[1]}/blob/${match[2]}/${match[3]}/SKILL.md`;
+}
+
 export function catalogSkillSource(url: string | null) {
-  const match = url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/tree\/([a-f0-9]{40})\/([\w./-]+)$/);
+  const match = url?.match(TREE_URL);
   if (!match) return;
   const source = REPOSITORIES.find((item) => item.repo === match[1] && item.directory.test(match[3]!));
-  if (source)
-    return {
-      ...source,
-      checked,
-      documentUrl: `https://github.com/${source.repo}/blob/${match[2]}/${match[3]}/SKILL.md`,
-    };
+  if (source) return { ...source, checked, documentUrl: skillDocumentUrl(url)! };
 }
 
 export function officialSkillSource(url: string | null) {

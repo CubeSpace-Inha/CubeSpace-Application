@@ -674,6 +674,27 @@ describe("저장 파일", () => {
     it.each<[string, (f: Raw, bad: string) => void, (s: Snapshot, good: string) => void]>([
       ["skills: [null]", (f) => (f.skills as unknown[]).unshift(null), (s) => expect(s.skills).toEqual([mine])],
       [
+        "features가 글자인 스킬",
+        (f) => (f.skills as unknown[]).unshift({ ...mine, id: "pc-bad", features: "x" }),
+        (s) => expect(s.skills).toEqual([mine]),
+      ],
+      [
+        "features · strengths · limitations가 글자 배열이거나 없는 스킬",
+        (f) =>
+          (f.skills as unknown[]).unshift({
+            ...mine,
+            id: "pc-ok",
+            features: ["a다."],
+            strengths: [],
+            limitations: ["b다."],
+          }),
+        (s) =>
+          expect(s.skills).toEqual([
+            { ...mine, id: "pc-ok", features: ["a다."], strengths: [], limitations: ["b다."] },
+            mine,
+          ]),
+      ],
+      [
         "rules.skipApps: null(모르는 칸은 버린다)",
         (f) => Object.assign(f.rules, { skipApps: null, backSec: 3 }),
         (s) => expect(s.settings.rules).toEqual({ ...emptySnapshot().settings.rules, lift: "close" }),

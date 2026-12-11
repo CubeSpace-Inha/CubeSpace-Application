@@ -250,6 +250,16 @@ describe("parseLibrary", () => {
   });
 });
 
+describe("parseLibrary 스킬 features · strengths · limitations", () => {
+  it.each(["features", "strengths", "limitations"])("%s는 글자 배열이면 남기고 아니면 null이다", (k) => {
+    const ok = lib({}, { [k]: ["a다.", "b다."] });
+    expect(parseLibrary(ok)).toEqual(ok);
+    expect(parseLibrary(lib({}, { [k]: "a다." }))).toBeNull();
+    expect(parseLibrary(lib({}, { [k]: ["a", 3] }))).toBeNull();
+    expect(Object.keys((parseLibrary(lib()) as Library).skills[0]!)).not.toContain(k);
+  });
+});
+
 describe("compatible", () => {
   const base = parseLibrary(lib())!;
   const next = (f: (l: Library) => void) => {

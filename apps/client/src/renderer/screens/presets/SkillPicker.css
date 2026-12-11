@@ -539,53 +539,141 @@
   top: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 15px var(--detail-inset) 10px;
+  gap: 14px;
+  padding: 20px var(--detail-inset) 14px;
   background: var(--raise);
 }
-.archiveDetailCategory {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink2);
+.archiveDetails header .archiveClose {
+  align-self: flex-start;
+  margin-inline-start: auto;
 }
-.archiveDetailCategory .archiveMark {
-  width: 32px;
-  height: 32px;
+.archiveDetails header .archiveMark {
+  align-self: flex-start;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
 }
-.archiveDetailBody {
-  padding: 4px var(--detail-inset) 20px;
+.archiveDetails header .archiveMark svg {
+  width: 26px;
+  height: 26px;
+}
+.archiveDetailTitle {
+  min-width: 0;
+}
+.archiveDetailTitle h2 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
-.archiveDetailBody h2 {
-  font-size: clamp(22px, 3vw, 30px);
-  line-height: 1.2;
-  letter-spacing: -0.035em;
-}
-.archiveDetailLabel {
-  margin-top: 18px;
-  font-size: 12px;
-  font-weight: 600;
+.archiveDetailCategory {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
   color: var(--muted);
 }
+.archiveDetailBody {
+  display: grid;
+  gap: 18px;
+  padding: 4px var(--detail-inset) 22px;
+  overflow-wrap: anywhere;
+}
+.archiveDetailBody > * {
+  margin: 0;
+}
 .archiveDetailPurpose {
-  margin-top: 4px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--ink2);
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--ink);
   white-space: pre-line;
 }
+.archiveDetailDesc {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+  white-space: pre-line;
+}
+.archiveWhen {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--accent-t);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.archiveWhen h3 {
+  margin-bottom: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+.archiveSection h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.archiveSection h3::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--accent-ink);
+}
+.archiveSection[data-kind="strengths"] h3::before {
+  background: var(--ok);
+}
+.archiveSection[data-kind="limitations"] h3::before {
+  background: var(--warn);
+}
+.archiveSection ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.archiveSection li {
+  padding-inline-start: 27px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink2);
+}
+.archiveFactChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.archiveFactChips span {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 55%, transparent);
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.archiveSourceLine {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.archiveSourceLine a {
+  color: var(--accent-ink);
+  text-underline-offset: 3px;
+}
 .archiveExample {
-  margin-top: 22px;
   padding: 12px 16px;
   border-inline-start: 3px solid var(--accent-ink);
   background: color-mix(in srgb, var(--accent-t) 64%, var(--raise));
   border-radius: 0 8px 8px 0;
 }
-.archiveExample h3,
-.archiveUsageFacts dt {
+.archiveExample h3 {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
@@ -594,52 +682,6 @@
   margin: 4px 0 0;
   line-height: 1.6;
   font-size: 15px;
-}
-.archiveUsageFacts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-block: 20px;
-}
-.archiveDetails dd {
-  margin: 0;
-}
-.archiveUsageFacts dd {
-  margin-top: 2px;
-  font-weight: 600;
-}
-.archiveMore {
-  border-block: 1px solid var(--line);
-  text-align: start;
-}
-.archiveMore summary {
-  padding: 12px 0;
-  cursor: pointer;
-  font-weight: 600;
-}
-.archiveMore p {
-  color: var(--ink2);
-  line-height: 1.65;
-  white-space: pre-line;
-}
-.archiveMore dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px 14px;
-  padding: 9px 0 14px;
-  font-size: 13px;
-}
-.archiveMore dt {
-  color: var(--muted);
-}
-.archiveOriginal {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  margin-top: 8px;
-  color: var(--archive-accent-text);
-  text-underline-offset: 3px;
 }
 .archiveStatus {
   display: inline-flex;

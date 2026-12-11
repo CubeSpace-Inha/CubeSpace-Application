@@ -95,6 +95,8 @@ function sameKinds<T extends object>(saved: object, base: T): T {
   return out;
 }
 
+const isStrArr = (v: unknown) => Array.isArray(v) && v.every((s) => typeof s === "string");
+
 const isSkill = (k: unknown): k is Skill =>
   isObj(k) &&
   typeof k.id === "string" &&
@@ -104,6 +106,9 @@ const isSkill = (k: unknown): k is Skill =>
   (k.category === undefined || typeof k.category === "string") &&
   (k.purpose === undefined || typeof k.purpose === "string") &&
   (k.options === undefined || (Array.isArray(k.options) && k.options.every((option) => typeof option === "string"))) &&
+  (k.features === undefined || isStrArr(k.features)) &&
+  (k.strengths === undefined || isStrArr(k.strengths)) &&
+  (k.limitations === undefined || isStrArr(k.limitations)) &&
   (k.example === undefined || typeof k.example === "string") &&
   (k.source === "list" || k.source === "pc") &&
   (k.url === null || typeof k.url === "string") &&

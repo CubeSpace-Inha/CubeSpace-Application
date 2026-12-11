@@ -10,9 +10,16 @@
       "selectionKind": "official",
       "purpose": "프로젝트 설정을 읽고 Claude Code로 자동화할 수 있는 반복 작업을 찾아줍니다.",
       "when": "프로젝트에 Claude Code를 처음 맞추거나 쓸 만한 기능이 궁금할 때",
-      "features": ["프로젝트 구성과 반복 작업을 살펴 훅·스킬·서브에이전트·MCP 중 적합한 방식을 제안한다."],
-      "strengths": ["자동화 수단을 선택한 이유를 코드베이스와 연결해 검토할 수 있다."],
-      "limitations": ["팀의 실제 작업 빈도는 저장소만 읽어서는 알기 어렵다."],
+      "features": [
+        "프로젝트의 언어, 프레임워크, 설정을 분석해 상황을 파악한다.",
+        "훅, 서브에이전트, 스킬, 플러그인, MCP 서버 활용안을 추천한다.",
+        "추천 항목은 종류별로 1~2개로 간추려 보여 준다."
+      ],
+      "strengths": ["감지한 라이브러리와 설정을 근거로 추천 이유를 함께 단다."],
+      "limitations": [
+        "읽기 전용이라 파일을 만들거나 바꾸지 않고 추천만 한다.",
+        "추천한 내용은 사용자가 직접 적용해야 한다."
+      ],
       "repositoryStars": 49393,
       "starsCheckedAt": "2026-12-08T05:48:46.604Z",
       "source": {
@@ -36,9 +43,16 @@
       "selectionKind": "official",
       "purpose": "Claude가 참고하는 프로젝트 지침 파일(CLAUDE.md)을 읽고 개선할 내용을 제안합니다.",
       "when": "CLAUDE.md가 낡았거나 부실한 것 같아 점검하고 싶을 때",
-      "features": ["프로젝트의 CLAUDE.md를 찾아 지침의 정확성과 실용성을 점검하고 수정안을 제안한다."],
-      "strengths": ["새 작업자가 잘못 따를 수 있는 낡거나 모호한 지침을 찾기 좋다."],
-      "limitations": ["문서에 없는 팀 관행은 담당자가 확인해야 한다."],
+      "features": [
+        "저장소의 CLAUDE.md 파일을 모두 찾아 품질을 점수로 평가한다.",
+        "명령어, 구조 설명, 최신성 같은 기준으로 문제점을 정리한다.",
+        "승인받은 뒤 필요한 내용만 골라 수정한다."
+      ],
+      "strengths": ["Claude가 프로젝트를 이해하는 데 필요한 지침을 최신으로 유지한다."],
+      "limitations": [
+        "수정 전 품질 보고서를 보고 사용자가 승인해야 한다.",
+        "코드에서 뻔히 보이는 내용이나 일반 원칙은 추가하지 않는다."
+      ],
       "repositoryStars": 49393,
       "starsCheckedAt": "2026-12-08T05:48:46.604Z",
       "source": {
@@ -62,9 +76,12 @@
       "selectionKind": "official",
       "purpose": "여러 자료를 대조해 주장별 근거와 출처 간 불일치, 중복 인용을 정리한다.",
       "when": "여러 곳에서 찾은 검색 결과를 하나의 답으로 합쳐야 할 때",
-      "features": ["자료의 작성 시점과 권위를 비교하고 서로 다른 결론은 구분해 표시한다."],
-      "strengths": ["같은 문구를 재인용한 자료를 독립적인 근거로 중복 계산하는 일을 줄인다."],
-      "limitations": ["자료 수집은 별도로 필요하며 제공하지 않은 출처까지 검증할 수 없다."],
+      "features": [
+        "채팅, 이메일, 문서 등 여러 출처의 검색 결과를 하나의 답으로 합친다.",
+        "중복을 묶고 모든 주장에 출처를 붙이며 출처 간 충돌을 드러낸다."
+      ],
+      "strengths": ["최신성과 신뢰도로 확신 정도를 매기고 오래된 정보는 표시한다."],
+      "limitations": ["합칠 검색 결과를 제공하는 사내 도구 연결이 전제된다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -88,9 +105,12 @@
       "selectionKind": "official",
       "purpose": "분석의 집계와 분모, 누락값, 차트, 결론이 원자료와 일치하는지 검토한다.",
       "when": "분석 결과를 이해관계자에게 공유하기 전에 계산과 결론을 점검해야 할 때",
-      "features": ["집계 단위와 결측 처리, 비교 기간을 분리해 점검하고 표본 계산을 다시 수행한다."],
-      "strengths": ["계산 오류와 비교 조건의 차이를 보고서 배포 전에 구분할 수 있다."],
-      "limitations": ["원자료를 볼 수 없는 수치의 정확도는 판정할 수 없다."],
+      "features": [
+        "분석의 방법론, 계산, 집계, 분모, 차트를 공유 전에 점검한다.",
+        "조인 중복, 생존자 편향 같은 흔한 분석 함정을 훑는다."
+      ],
+      "strengths": ["결론이 데이터로 뒷받침되는지 확신도와 개선안으로 알려 준다."],
+      "limitations": ["핵심 수치를 직접 재계산하는 확인은 원자료가 있어야 가능하다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -114,9 +134,19 @@
       "selectionKind": "official",
       "purpose": "배우고 싶은 주제에 맞는 공식 Claude Academy 강좌를 찾아줍니다.",
       "when": "Claude 쓰는 법을 배우고 싶거나 팀에 도입할 교육 자료가 필요할 때",
-      "features": ["질문과 관련성이 높은 강좌를 Claude Academy 카탈로그에서 골라 안내한다."],
-      "strengths": ["사용자가 답변에 이어 학습할 공식 자료를 찾기 쉽다."],
-      "limitations": ["카탈로그에 포함되지 않은 주제에는 추천할 강좌가 없을 수 있다."],
+      "features": [
+        "Claude 사용법을 묻는 질문에 맞는 Claude Academy 강좌를 안내한다.",
+        "질문에 먼저 답한 뒤 어울리는 강좌나 튜토리얼을 한두 개 덧붙인다.",
+        "맞는 항목이 없으면 제품별 학습 페이지로 안내한다."
+      ],
+      "strengths": [
+        "작업 중이 아닌 배우려는 질문에만 추천해 불필요한 안내를 줄인다.",
+        "실제 목록에서 확인한 주소만 안내해 없는 강좌를 만들지 않는다."
+      ],
+      "limitations": [
+        "최신 강좌 목록을 가져오려면 인터넷 연결이 필요하다.",
+        "목록을 읽지 못하면 개별 강좌 대신 학습 페이지만 안내한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -140,9 +170,19 @@
       "selectionKind": "official",
       "purpose": "Anthropic의 브랜드 색상과 서체를 문서에 적용합니다.",
       "when": "만든 문서나 자료를 Anthropic 브랜드 스타일에 맞춰야 할 때",
-      "features": ["Anthropic의 지정 색상과 제목·본문용 서체를 적용한다."],
-      "strengths": ["여러 산출물에서 같은 조직의 시각 언어를 재현하기 쉽다."],
-      "limitations": ["다른 조직의 브랜드 지침에 쓰려면 색상과 서체 기준을 바꿔야 한다."],
+      "features": [
+        "글자의 위계와 기존 서식은 그대로 유지한다.",
+        "제목은 Poppins, 본문은 Lora로 맞춘다.",
+        "도형에는 주황·파랑·초록 강조색을 번갈아 쓴다."
+      ],
+      "strengths": [
+        "배경에 따라 글자색을 골라 읽기 쉬운 상태를 유지한다.",
+        "서체가 없으면 Arial과 Georgia로 자동 대체한다."
+      ],
+      "limitations": [
+        "Anthropic 브랜드 전용 규칙이라 다른 회사 브랜드에는 맞지 않는다.",
+        "최상의 모양을 위해 Poppins와 Lora를 미리 설치해야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -166,9 +206,19 @@
       "selectionKind": "official",
       "purpose": "원하는 분위기와 기능에 맞춰 웹 화면을 설계하고 코드로 만듭니다.",
       "when": "새 화면을 만들거나 밋밋한 기존 화면의 인상을 바꿔야 할 때",
-      "features": ["주제와 독자에 맞춰 서체·색상·구성을 정한 뒤 구현 결과를 브리프와 대조한다."],
-      "strengths": ["페이지의 시각적 선택을 제품 목적과 연결하기 좋다."],
-      "limitations": ["실제 사용자에게 읽기 편한지와 키보드 접근성은 별도 검사가 필요하다."],
+      "features": [
+        "제품의 주제와 대상을 정한 뒤 색, 서체, 배치 계획을 세운다.",
+        "계획을 점검하고 웹 화면을 코드로 만든다.",
+        "화면에 들어가는 문구도 사용자 입장에서 간결하게 쓴다."
+      ],
+      "strengths": [
+        "흔한 AI식 디자인 틀을 피해 주제에 맞는 개성 있는 화면을 만든다.",
+        "만든 뒤 스스로 비평하는 단계를 거쳐 완성도를 높인다."
+      ],
+      "limitations": [
+        "디자인 요청에 정해진 방향이 있으면 그것을 우선 따른다.",
+        "결과가 취향에 맞는지는 직접 보고 판단해야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -192,9 +242,15 @@
       "selectionKind": "official",
       "purpose": "업데이트 내용을 사내 공지, 뉴스레터, FAQ 형식에 맞춰 정리합니다.",
       "when": "상황 보고, 리더십 업데이트, 사내 뉴스레터, 사고 보고서를 써야 할 때",
-      "features": ["공지·업데이트·FAQ 등 사내 메시지의 유형에 따라 참고 형식을 선택한다."],
-      "strengths": ["반복되는 내부 공지에서 독자가 찾는 정보를 일관되게 배치하기 좋다."],
-      "limitations": ["조직의 용어와 공개 가능한 범위는 작성자가 반영해야 한다."],
+      "features": [
+        "진행·계획·문제를 담는 3P 업데이트를 정해진 형식으로 쓴다.",
+        "사내 뉴스레터, FAQ 답변, 상황 보고, 일반 공지를 작성한다."
+      ],
+      "strengths": ["글의 종류에 맞는 형식과 어조를 적용해 일관된 공지를 만든다."],
+      "limitations": [
+        "글의 종류가 불분명하면 형식을 확인하는 질문을 받을 수 있다.",
+        "사내 도구에 접근할 수 없으면 사용자에게 내용을 받아야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -228,9 +284,19 @@
       "selectionKind": "official",
       "purpose": "알고리즘으로 형태와 움직임을 생성하는 인터랙티브 작품을 제작한다.",
       "when": "코드로 생성 예술이나 흐름장, 입자 효과를 만들고 싶을 때",
-      "features": ["시드 기반 난수와 조절 가능한 매개변수를 사용해 p5.js 작품을 만든다."],
-      "strengths": ["같은 구성을 재현하면서 색상이나 움직임 변형을 탐색할 수 있다."],
-      "limitations": ["상호작용 결과를 보려면 스케치를 실행할 환경이 필요하다."],
+      "features": [
+        "작품의 방향을 담은 알고리즘 철학을 먼저 글로 정리한다.",
+        "p5.js와 시드 기반 무작위로 흐름장·입자 같은 생성 미술을 코드로 만든다.",
+        "시드 이동과 슬라이더·색 선택으로 조절하는 HTML 뷰어를 만든다."
+      ],
+      "strengths": [
+        "같은 작품을 시드만 바꿔 여러 변형으로 둘러볼 수 있다.",
+        "값을 바꾸면 화면에 바로 반영되어 결과를 즉시 확인한다."
+      ],
+      "limitations": [
+        "브라우저에서 CDN의 p5.js를 불러와 실행하므로 인터넷이 필요하다.",
+        "결과물의 미적 완성도는 직접 보고 판단해야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -265,6 +331,19 @@
           "rank": 2,
           "task": "Slack용 움직이는 GIF 제작"
         }
+      ],
+      "features": [
+        "Slack 이모지용 128x128, 메시지용 480x480 GIF 애니메이션을 만든다.",
+        "흔들림·튕김·회전·페이드 같은 움직임 효과를 적용한다.",
+        "올린 이미지를 그대로 쓰거나 참고해서 움직이게 한다."
+      ],
+      "strengths": [
+        "Slack 규격 충족 여부를 검사하고 용량을 줄이는 방법을 따른다.",
+        "색 수와 프레임 수를 줄여 파일을 가볍게 만든다."
+      ],
+      "limitations": [
+        "Python과 PIL 환경에서 코드를 실행해 만든다.",
+        "이모지 글꼴은 환경마다 달라 그림을 직접 그려야 한다."
       ]
     },
     {
@@ -292,9 +371,19 @@
       "selectionKind": "official",
       "purpose": "Word 문서를 새로 만들거나 기존 문서의 내용·서식·주석을 편집한다.",
       "when": "Word 파일(.docx)을 만들거나 열어 보고 고쳐야 할 때",
-      "features": ["새 Word 문서 생성과 기존 문서 수정을 나누고 주석과 출력 검증 절차를 다룬다."],
-      "strengths": ["편집 가능한 문서에 서식과 리뷰 맥락을 함께 남길 수 있다."],
-      "limitations": ["복잡한 기존 서식은 최종 렌더링을 열어 확인해야 한다."],
+      "features": [
+        "Word 문서(.docx)를 새로 만들고 기존 문서의 내용을 읽고 고친다.",
+        "변경 추적 기록과 댓글을 남기고 변경을 모두 반영한 사본을 만든다.",
+        "만든 문서를 PDF와 이미지로 변환해 모양을 확인한다."
+      ],
+      "strengths": [
+        "흔한 형식 오류는 검사 도구가 자동으로 고칠 수 있다.",
+        "변경 추적 없이 바뀐 수정이 섞였는지 검사할 수 있다."
+      ],
+      "limitations": [
+        "pandoc, LibreOffice, Poppler 같은 도구가 설치되어 있어야 한다.",
+        "오래된 .doc 파일은 먼저 .docx로 변환해야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -354,9 +443,16 @@
       "selectionKind": "official",
       "purpose": "로컬 웹 앱의 화면 동작을 브라우저로 테스트한다.",
       "when": "내 컴퓨터에서 돌아가는 웹 화면이 제대로 동작하는지 확인할 때",
-      "features": ["로컬 서버를 준비한 뒤 Playwright로 페이지를 살펴보고 사용자 동작과 결과를 확인한다."],
-      "strengths": ["실제 브라우저에서 프런트엔드 흐름을 재현하고 화면 증거를 남길 수 있다."],
-      "limitations": ["서버와 테스트 데이터가 준비되어야 의미 있는 경로를 검증할 수 있다."],
+      "features": [
+        "Playwright로 로컬 웹 앱을 열어 클릭과 입력을 자동으로 수행한다.",
+        "화면 캡처, 화면 구조 확인, 브라우저 콘솔 로그 확인을 한다.",
+        "필요하면 개발 서버를 먼저 띄우고 테스트를 실행한다."
+      ],
+      "strengths": [
+        "서버 실행과 테스트를 한 번에 묶어 반복 작업을 줄인다.",
+        "페이지 로딩이 끝난 뒤 구조를 살펴 정확한 요소를 찾는다."
+      ],
+      "limitations": ["Python과 Playwright 설치가 필요하다.", "로컬에서 실행되는 웹 앱을 대상으로 한다."],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -380,9 +476,19 @@
       "selectionKind": "official",
       "purpose": "스프레드시트의 데이터·수식·서식을 편집하고 계산 결과를 검증한다.",
       "when": "엑셀이나 CSV 파일을 열어 고치거나 새로 만들어야 할 때",
-      "features": ["수식이 있는 통합 문서를 편집하고 재계산한 결과에서 오류를 확인한다."],
-      "strengths": ["입력값이 바뀔 때도 계산되는 스프레드시트를 전달할 수 있다."],
-      "limitations": ["설치된 계산 엔진의 지원 함수와 원본 데이터 품질에 영향을 받는다."],
+      "features": [
+        "Excel 파일과 CSV·TSV의 데이터를 읽고 수정하고 새로 만든다.",
+        "값 대신 수식을 넣고 서식과 글꼴을 맞춘다.",
+        "계산을 다시 돌려 수식 오류가 있는 셀을 찾아낸다."
+      ],
+      "strengths": [
+        "수식 오류 없는 파일을 목표로 계산 결과를 점검한다.",
+        "기존 파일의 서식과 입력 칸 규칙을 그대로 따른다."
+      ],
+      "limitations": [
+        "재계산에 LibreOffice가 필요하다.",
+        "오류가 없어도 수식의 범위나 참조가 맞는지는 직접 확인해야 한다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -406,9 +512,18 @@
       "selectionKind": "official",
       "purpose": "슬라이드와 문서에 어울리는 색상과 서체를 골라 하나의 테마로 적용합니다.",
       "when": "슬라이드나 문서, 랜딩 페이지에 통일된 색과 글꼴을 입혀야 할 때",
-      "features": ["미리 정의된 색상·서체 조합을 고르거나 새 테마를 만들어 여러 산출물에 적용한다."],
-      "strengths": ["발표 자료와 문서의 외관을 같은 기준으로 맞추기 쉽다."],
-      "limitations": ["테마를 적용한 뒤에도 글자 대비와 개별 페이지 배치는 확인해야 한다."],
+      "features": [
+        "10가지 미리 만든 색과 서체 테마 중 하나를 골라 문서에 적용한다.",
+        "맞는 테마가 없으면 새 테마를 만든다."
+      ],
+      "strengths": [
+        "색과 서체를 한 세트로 적용해 전체 모양을 통일한다.",
+        "적용 전에 테마를 보여 주고 선택을 받아 의도와 맞춘다."
+      ],
+      "limitations": [
+        "슬라이드와 문서 등 이미 만든 결과물에 적용하는 방식이다.",
+        "미리 만든 테마는 10가지로 정해져 있다."
+      ],
       "repositoryStars": 205615,
       "starsCheckedAt": "2026-12-08T05:48:46.665Z",
       "source": {
@@ -432,9 +547,16 @@
       "selectionKind": "community",
       "purpose": "글의 의미를 보존하면서 기계적으로 들리는 표현을 다듬는다.",
       "when": "쓴 글이 AI가 쓴 것처럼 딱딱하고 상투적으로 읽힐 때",
-      "features": ["과장, 반복 리듬, 기계적인 서식 등 표현 습관을 찾아 문장을 다듬는다."],
-      "strengths": ["초안의 구체적인 의미를 살리며 상투적인 표현을 줄이기 좋다."],
-      "limitations": ["영어 문체 예시를 한국어 브랜드 문장에 그대로 적용하기 어렵다."],
+      "features": [
+        "대비 구문, 한 줄 맺음, 세 개 나열 같은 패턴을 강한 순서로 찾는다.",
+        "글의 뜻과 사실, 숫자는 바꾸지 않고 다시 쓴다.",
+        "글쓴이의 샘플이 있으면 그 문체에 맞춘다."
+      ],
+      "strengths": ["딱딱한 글을 사람이 쓴 것처럼 자연스럽게 읽히게 한다."],
+      "limitations": [
+        "영어 글의 AI 특유 패턴을 기준으로 만들어졌다.",
+        "고친 글이 의도한 사실과 맞는지 직접 확인해야 한다."
+      ],
       "repositoryStars": 77986,
       "starsCheckedAt": "2026-12-07T17:50:17.607Z",
       "source": {
@@ -458,9 +580,13 @@
       "selectionKind": "community",
       "purpose": "기존 검색 콘텐츠 갱신",
       "when": "오래된 글의 통계와 날짜, 예시가 낡아 손봐야 할 때",
-      "features": ["seo-content-refresher의 배포 단위는 SKILL.md 한 파일이다.", "본문에 출력 형식 항목이 있다."],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "글 속 오래된 날짜·통계·예시를 찾아 갱신할 곳을 짚는다.",
+        "갱신 우선순위와 페이지별 점검 목록을 계획으로 정리한다.",
+        "새로 넣을 섹션과 최신 동향 반영 아이디어를 제안한다."
+      ],
+      "strengths": ["어느 글부터 손볼지 우선순위가 생겨 갱신 순서를 잡기 쉽다."],
+      "limitations": ["최신 수치는 직접 확인해야 하며 순위나 나이만으로 오류라 단정할 수 없다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -486,12 +612,18 @@
       "purpose": "일일 회의 업데이트",
       "when": "데일리 스크럼이나 팀 싱크 전에 어제 한 일과 오늘 할 일을 정리해야 할 때",
       "features": [
-        "고정 커밋의 daily-meeting-update 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 출력 형식, 사용 예시 항목이 있다."
+        "어제 한 일, 오늘 할 일, 막힌 일, 논의 주제를 인터뷰로 정리한다.",
+        "GitHub, Jira, Claude Code 기록에서 활동 내역을 가져온다.",
+        "결과를 깔끔한 Markdown 업데이트로 만든다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다."],
+      "strengths": [
+        "가져온 활동 내역을 보여 주며 물어 빠뜨린 일을 떠올리게 한다.",
+        "가져올 도구와 저장소는 사용자가 직접 고른다."
+      ],
+      "limitations": [
+        "GitHub CLI나 Jira 같은 도구는 설정되어 있을 때만 쓸 수 있다.",
+        "Claude Code 기록은 파이썬 스크립트로 읽고 직접 골라야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 34884,
       "starsCheckedAt": "2026-12-07T18:19:58.031Z",
@@ -550,12 +682,15 @@
       "purpose": "기술 튜토리얼 작성",
       "when": "입문 안내나 따라 하기 형식의 개발 문서를 쓰려는 때",
       "features": [
-        "고정 커밋의 technical-tutorials 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다.",
-        "본문에 사전 요건 항목이 있다."
+        "따라 하기 형식의 튜토리얼과 퀵스타트를 단계별로 쓴다.",
+        "필요한 도구와 버전, 환경 설정 단계를 빠짐없이 적는다.",
+        "문제 해결 안내를 넣어 독자가 막히는 지점을 줄인다."
       ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["준비물을 명확히 알려 독자가 추측하지 않고 끝까지 따라갈 수 있다."],
+      "limitations": [
+        "명령어와 코드는 실제 환경에서 실행해 확인해야 한다.",
+        "파괴적이거나 비용이 드는 작업은 사용자 승인이 필요하다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -580,9 +715,13 @@
       "selectionKind": "community",
       "purpose": "웹 앱의 로딩과 실행 성능을 점검한다.",
       "when": "사이트가 느리게 뜨거나 번들이 너무 커서 줄여야 할 때",
-      "features": ["웹 핵심 지표, 번들 크기, 캐시와 런타임을 다룬다."],
-      "strengths": ["여러 원인 중 조사할 범위를 좁히는 데 적합하다."],
-      "limitations": ["실제 병목은 해당 사이트에서 다시 측정해야 한다."],
+      "features": [
+        "LCP·INP·CLS 같은 핵심 웹 지표의 문제를 진단하고 개선안을 낸다.",
+        "번들 크기를 분석하고 무거운 라이브러리 교체와 코드 분할을 제안한다.",
+        "이미지 최적화와 캐싱 전략을 함께 제안한다."
+      ],
+      "strengths": ["개선 전후 수치를 비교하는 틀로 효과를 확인할 수 있다."],
+      "limitations": ["실제 효과는 직접 측정해 확인해야 한다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -606,9 +745,15 @@
       "selectionKind": "community",
       "purpose": "제품 출시용 HTML 이메일을 구성한다.",
       "when": "제품 출시를 알리는 HTML 이메일이나 뉴스레터를 만들어야 할 때",
-      "features": ["브랜드 영역, 대표 이미지, 제목과 행동 유도 버튼을 배치한다."],
-      "strengths": ["출시 메일을 눈으로 검토할 수 있는 시안으로 만든다."],
-      "limitations": ["메일 클라이언트 간 렌더링은 별도 확인이 필요하다."],
+      "features": [
+        "상단 로고, 큰 이미지, 헤드라인, 본문, 버튼, 사양 격자를 갖춘 HTML 이메일을 만든다.",
+        "디자인 시스템의 색·서체를 따라 한 개의 행동 버튼에 집중한 이메일을 쓴다."
+      ],
+      "strengths": ["이미지 파일 없이 SVG나 그라데이션으로 제품 이미지 자리를 채운다."],
+      "limitations": [
+        "CSS를 직접 넣은 단일 HTML 한 장을 만들 뿐 발송 서비스와 연결하지 않는다.",
+        "실제 제품 사진은 들어가지 않아 직접 바꿔 넣어야 한다."
+      ],
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
       "source": {
@@ -632,9 +777,16 @@
       "selectionKind": "community",
       "purpose": "개발자용 API 문서 포털의 구성안을 만든다.",
       "when": "OpenAPI 명세나 API 문서 포털, SDK 문서를 만들거나 고칠 때",
-      "features": ["OpenAPI, 대화형 문서, SDK와 포털 구조를 다룬다."],
-      "strengths": ["독자가 예제를 실행하는 과정까지 설계할 수 있다."],
-      "limitations": ["작은 내부 API에는 설정과 운영 범위가 클 수 있다."],
+      "features": [
+        "OpenAPI 3.1과 AsyncAPI 명세를 작성하고 검증한다.",
+        "Swagger UI, Redoc 같은 대화형 API 문서 구성을 설계한다.",
+        "명세에서 여러 언어의 SDK와 코드 예제를 만드는 방법을 안내한다."
+      ],
+      "strengths": ["API 문서와 SDK 문서를 한 흐름으로 설계해 개발자 도입을 돕는다."],
+      "limitations": [
+        "API 명세나 문서화할 API가 있어야 쓸 수 있다.",
+        "내부용 간단 메모나 순수 백엔드 구현에는 맞지 않는다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -658,9 +810,19 @@
       "selectionKind": "community",
       "purpose": "렌더링 성능 점검",
       "when": "애니메이션이 끊기거나 버벅여서 원인을 찾아야 할 때",
-      "features": ["animation-performance의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서 항목이 있다."],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "애니메이션이 끊기는 원인을 증상별로 찾아 고친다.",
+        "width·top 대신 transform과 opacity로 바꾸는 방법을 안내한다.",
+        "애니메이션을 메인 스레드 밖에서 실행하는 방법을 안내한다."
+      ],
+      "strengths": [
+        "고치기 전에 원인을 먼저 밝혀서 근거 없는 최적화를 피한다.",
+        "빠른 노트북이 아닌 보급형 기기를 기준으로 점검한다."
+      ],
+      "limitations": [
+        "움직임의 속도나 곡선을 고르는 일은 다루지 않는다.",
+        "실제 기기 녹화로 확인할 항목은 따로 알려 준다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 63494,
       "starsCheckedAt": "2026-12-07T18:18:37.022Z",
@@ -685,9 +847,19 @@
       "selectionKind": "community",
       "purpose": "위키 일관성 점검",
       "when": "LLM 위키의 모순과 끊긴 링크, 고아 페이지를 점검해야 할 때",
-      "features": ["wiki-lint의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서, 검증 항목이 있다."],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "위키의 모순, 오래된 주장, 고아 페이지, 끊어진 링크를 찾는다.",
+        "출처가 약한 주장과 색인·기록 불일치도 점검한다.",
+        "심각도별로 묶고 근거와 수정 제안을 적어 보고한다."
+      ],
+      "strengths": [
+        "위키 내용을 건드리지 않고 문제 목록만 만들어 안전하다.",
+        "발견이 없어도 점검 기록을 남겨 이력을 추적할 수 있다."
+      ],
+      "limitations": [
+        "Paperclip의 LLM Wiki 작업 이슈에서만 쓰는 스킬이다.",
+        "수정은 하지 않으므로 고치는 일은 담당자가 해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 120202,
       "starsCheckedAt": "2026-12-07T18:19:53.471Z",
@@ -712,9 +884,16 @@
       "selectionKind": "community",
       "purpose": "느린 요청과 메모리·CPU·번들 병목을 조사한다.",
       "when": "API가 느리거나 메모리가 새는데 고치기 전에 원인을 재야 할 때",
-      "features": ["프로파일러, 플레임 그래프와 전후 측정을 활용한다."],
-      "strengths": ["수정 후 성능 개선이 재현되는지 비교할 수 있다."],
-      "limitations": ["지원 언어와 측정 스크립트를 실행할 환경이 필요하다."],
+      "features": [
+        "프로젝트를 스캔해 성능 위험 신호를 찾고 JSON으로도 낸다.",
+        "Node.js, Python, Go용 프로파일링과 부하 테스트 방법을 안내한다.",
+        "최적화 전후를 측정해 개선 효과를 확인한다."
+      ],
+      "strengths": [
+        "추측 대신 측정으로 병목을 확인한 뒤 고치도록 이끈다.",
+        "DB 쿼리와 번들 크기 문제도 함께 점검한다."
+      ],
+      "limitations": ["Node.js, Python, Go 프로젝트가 대상이다.", "py-spy, k6 같은 도구는 별도로 설치해야 한다."],
       "repositoryStars": 31022,
       "starsCheckedAt": "2026-12-07T18:19:57.773Z",
       "source": {
@@ -738,9 +917,16 @@
       "selectionKind": "community",
       "purpose": "기술 직군 구직",
       "when": "개발자가 채용 공고 분석, 이력서, 오퍼 평가를 할 때",
-      "features": ["technical-job-search의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "채용 공고를 필수 조건, 우대 조건, 위험 신호로 나눠 분석한다.",
+        "공고에 맞춰 이력서를 고치고 300단어 이내의 지원 편지를 쓴다.",
+        "연봉·지분 등 오퍼를 비교 평가하고 면접 후 후속 이메일을 작성한다."
+      ],
+      "strengths": ["공고의 표현을 그대로 살려 성과 중심으로 쓰도록 안내한다."],
+      "limitations": [
+        "일반적인 커리어 상담이 아니라 실제 구직 작업에만 쓴다.",
+        "보상 수준은 외부 사이트로 직접 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
@@ -784,9 +970,16 @@
       "selectionKind": "community",
       "purpose": "성능 병목을 측정하고 원인을 분석한다.",
       "when": "웹 페이지가 느려 로딩과 번들의 병목을 재 보고 개선해야 할 때",
-      "features": ["측정, 분석, 최적화 순서로 프로파일링을 진행한다."],
-      "strengths": ["측정 전 추측으로 최적화할 가능성을 줄인다."],
-      "limitations": ["대표 부하와 재현 환경이 있어야 결과를 해석할 수 있다."],
+      "features": [
+        "Lighthouse로 성능을 재고 기준선을 잡는다.",
+        "번들 크기와 실행 중 긴 작업, 메모리 증가를 분석한다.",
+        "병목을 찾은 뒤 효과 큰 개선부터 순서를 정한다."
+      ],
+      "strengths": ["추측 대신 측정부터 하게 해 가장 큰 문제에 집중할 수 있다."],
+      "limitations": [
+        "Lighthouse 점검은 허가받은 주소에만 실행해야 한다.",
+        "실험실 점수는 실제 사용자 지표와 다를 수 있다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -810,9 +1003,12 @@
       "selectionKind": "official",
       "purpose": "검색어·기술 SEO·콘텐츠 공백 감사",
       "when": "사이트의 검색 노출 상태를 점검하고 개선 순서를 정해야 할 때",
-      "features": ["검색어, 페이지 구조와 경쟁 사이트의 콘텐츠 공백을 함께 점검한다."],
-      "strengths": ["발견 사항을 우선순위와 예상 효과에 따라 정리할 수 있다."],
-      "limitations": ["사이트별 검색·경쟁 자료가 없으면 영향 추정의 정확도가 낮아진다."],
+      "features": [
+        "페이지별 제목, 메타 설명, H1 문제를 심각도별로 정리한다.",
+        "경쟁 사이트와 비교해 빠른 개선과 전략 과제로 나눈 실행안을 만든다."
+      ],
+      "strengths": ["바로 실행할 수 있는 우선순위 행동 계획을 받는다."],
+      "limitations": ["Ahrefs 같은 SEO 도구를 연결하지 않으면 검색량과 난이도가 대략치에 그친다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -836,9 +1032,12 @@
       "selectionKind": "community",
       "purpose": "성과 중심 로드맵 작성",
       "when": "기능 나열식 로드맵을 목표와 효과 중심으로 바꾸고 싶을 때",
-      "features": ["outcome-roadmap의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "기능 중심 로드맵의 각 항목을 고객·비즈니스 성과 문장으로 다시 쓴다.",
+        "성과 문장마다 성공을 가늠할 핵심 지표와 의존 관계를 함께 정리한다."
+      ],
+      "strengths": ["일정이 구체적 날짜가 아닌 분기 단위라 유연하게 운영할 수 있다."],
+      "limitations": ["현재 로드맵이나 회사 목표 자료를 직접 제공해야 정확해진다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T18:18:34.758Z",
@@ -923,9 +1122,12 @@
       "selectionKind": "community",
       "purpose": "영상에 자막 배치",
       "when": "HyperFrames 영상에서 자막을 얹는 방식을 정할 때",
-      "features": ["captions-overlay의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "대사를 삭제, 하단 자막, 피사체 뒤 큰 글자 중 하나로 나눠 영상에 자막을 넣는다.",
+        "자막을 영상 위에 겹치는 방식으로 두어 화면 아래 빈 띠를 남기지 않는다."
+      ],
+      "strengths": ["핵심 구절만 강조해 자막이 과하지 않게 읽히도록 한다."],
+      "limitations": ["HyperFrames 영상 제작 스킬의 자막 안내에 덧붙여 쓰는 보조 지침이다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 97019,
       "starsCheckedAt": "2026-12-07T18:19:53.943Z",
@@ -950,9 +1152,13 @@
       "selectionKind": "community",
       "purpose": "게임 음향 구성",
       "when": "게임의 효과음과 배경음악을 어떻게 넣을지 정해야 할 때",
-      "features": ["game-audio의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "효과음, 배경음악, 음성 등 소리 종류를 나누고 우선순위를 정한다.",
+        "상황에 맞게 음악이 바뀌는 방식과 전환 기법을 안내한다.",
+        "소리를 3D 위치로 낼지 거리별 반응은 어떻게 할지 정한다."
+      ],
+      "strengths": ["소리 설계 판단 기준을 정리해 게임 분위기에 맞는 구성을 잡는다."],
+      "limitations": ["실제 음원 제작이나 엔진 구현이 아니라 설계 원칙을 안내한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -978,15 +1184,14 @@
       "purpose": "한 장짜리 릴리스 노트",
       "when": "새 버전의 변경점, 수정 사항, 호환 깨짐을 한 장으로 알려야 할 때",
       "features": [
-        "고정 커밋의 release-notes-one-pager 패키지는 SKILL.md와 부속 파일 4개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 예제·견본 1개, 템플릿 1개를 확인했다.",
-        "본문에 작업 순서 항목이 있다."
+        "버전·날짜·요약과 추가·수정·주요 변경·알려진 문제·업그레이드 안내를 한 장에 담는다.",
+        "상단 메뉴에서 추가·수정·업그레이드 안내로 바로 이동한다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "배포본의 양식을 재사용해 결과물의 형식을 맞출 수 있다."
+      "strengths": ["정보가 없는 항목은 지어내지 않고 '없음' 같은 문구로 분명히 적는다."],
+      "limitations": [
+        "입력하지 않은 버전이나 날짜는 비워 두므로 직접 채워야 한다.",
+        "연결할 실제 주소가 없으면 버튼을 넣지 않는다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -1012,11 +1217,14 @@
       "purpose": "애니메이션 검토",
       "when": "만든 애니메이션 코드가 충분히 세련됐는지 엄격히 따져 볼 때",
       "features": [
-        "고정 커밋의 review-animations 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "본문에 출력 형식 항목이 있다."
+        "애니메이션 코드를 속도·움직임 곡선·시작 위치·성능 기준으로 점검해 문제를 지적한다.",
+        "모션 줄이기 설정과 중간에 끊겨도 자연스러운지도 확인한다."
       ],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["'멋있어 보여서' 넣은 움직임을 걸러내고 필요한 것만 남기게 돕는다."],
+      "limitations": [
+        "애니메이션 코드 검토만 하며 기능 추가나 다른 코드 검토는 하지 않는다.",
+        "기본값이 지적이라 통과 판정을 받기 까다롭다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -1072,11 +1280,15 @@
       "purpose": "사용자 흐름 회귀 테스트",
       "when": "배포 전에 사용자 흐름을 자동으로 검사하는 테스트를 만들 때",
       "features": [
-        "고정 커밋의 e2e-testing-patterns 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 사전 요건, 사용 예시 항목이 있다."
+        "핵심 사용자 흐름을 골라 자동 E2E 테스트로 만든다.",
+        "안정적인 선택자와 테스트 데이터 전략을 잡는다.",
+        "CI에서 병렬로 돌리고 실패 기록을 남기는 구성을 안내한다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["간헐적으로 실패하는 테스트를 줄이고 신뢰할 수 있게 만든다."],
+      "limitations": [
+        "테스트용 주소와 별도 계정, 데이터가 필요하며 운영 환경 실행은 피해야 한다.",
+        "재시도나 목 서버가 실제 문제를 가릴 수 있어 따로 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -1101,9 +1313,16 @@
       "selectionKind": "community",
       "purpose": "웹사이트의 디자인 규칙을 DESIGN.md로 정리한다.",
       "when": "웹사이트의 색과 글꼴 같은 디자인 방향을 문서로 못 박아야 할 때",
-      "features": ["색의 역할, 서체, 간격, 모서리와 명암 테마를 기록한다."],
-      "strengths": ["후속 화면의 일관성을 판단할 문서가 남는다."],
-      "limitations": ["작성한 규칙과 실제 컴포넌트 사이의 일치는 따로 확인해야 한다."],
+      "features": [
+        "색 역할, 글꼴, 간격, 모서리, 그림자, 컴포넌트를 정해 DESIGN.md로 쓴다.",
+        "기존 스타일과 브랜드 색을 읽고 그에 맞춰 방향을 잡는다.",
+        "같은 값을 CSS 변수나 Tailwind 테마에도 옮긴다."
+      ],
+      "strengths": ["화면마다 제각각인 선택을 한 세트의 디자인 결정으로 모을 수 있다."],
+      "limitations": [
+        "UXKIN 연결은 선택이며 검색에는 UXKIN 요금제가 필요하다.",
+        "연결하지 않으면 실제 사이트 사례 없이 방향을 잡는다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1127,9 +1346,12 @@
       "selectionKind": "official",
       "purpose": "사용자 인터뷰·설문·사용성 조사 설계",
       "when": "사용자 인터뷰나 사용성 테스트를 계획하거나 결과를 정리할 때",
-      "features": ["조사 질문, 인터뷰 진행안과 사용성 평가 계획을 작성한다."],
-      "strengths": ["조사 목적에 따라 인터뷰·설문 방법을 고를 수 있다."],
-      "limitations": ["참여자 모집과 실제 인터뷰는 별도 진행이 필요하다."],
+      "features": [
+        "인터뷰, 사용성 테스트, 설문 등 사용자 조사 방법을 비교해 계획을 세운다.",
+        "인터뷰 가이드와 조사 결과 종합 보고서 틀을 제공한다."
+      ],
+      "strengths": ["조사 목적에 맞는 방법과 표본 규모, 소요 기간을 한눈에 고를 수 있다."],
+      "limitations": ["실제 참가자 모집과 조사 진행은 사람이 직접 해야 한다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -1153,9 +1375,15 @@
       "selectionKind": "community",
       "purpose": "MkDocs 문서 사이트의 언어판을 만든다.",
       "when": "MkDocs로 만든 문서 사이트를 다른 언어로 번역해야 할 때",
-      "features": ["MkDocs 문서 체계를 따라 번역본을 구성한다."],
-      "strengths": ["문서 사이트 단위로 작업 범위를 잡기 좋다."],
-      "limitations": ["다른 정적 사이트 도구에 적용하려면 경로와 설정을 바꿔야 한다."],
+      "features": [
+        "영어 문서 폴더의 모든 파일을 지정한 언어로 하나씩 번역한다.",
+        "원래 폴더 구조와 Markdown 서식을 유지하고 mkdocs.yml에 언어 설정을 추가한다."
+      ],
+      "strengths": ["남은 파일이 없을 때까지 확인 없이 이어서 번역한다."],
+      "limitations": [
+        "docs/docs/en 구조의 MkDocs 사이트를 전제로 하며 새 git 브랜치를 만든다.",
+        "번역 결과의 용어와 품질은 사람이 검토해야 한다."
+      ],
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
       "source": {
@@ -1179,9 +1407,16 @@
       "selectionKind": "community",
       "purpose": "팀 브랜드 템플릿으로 메일·페이지·이미지를 제작한다.",
       "when": "Hyper Elements 팀 템플릿으로 메일·페이지·이미지를 만들 때",
-      "features": ["브리프의 필수 필드와 템플릿 규칙을 검사한다."],
-      "strengths": ["양식이 정해진 반복 제작물에 적합하다."],
-      "limitations": ["Hyper Elements를 쓰는 작업 환경에 맞춰져 있다."],
+      "features": [
+        "팀 템플릿의 입력칸을 채워 이메일, 페이지, 소셜 이미지를 만든다.",
+        "브랜드 안내서를 바탕으로 규칙이 담긴 새 템플릿을 작성한다.",
+        "로컬 검사로 글자 수, 이미지 크기, 링크 도메인 규칙을 확인한다."
+      ],
+      "strengths": ["브랜드 규칙을 검사로 강제해 결과물이 브랜드에서 벗어나지 않는다."],
+      "limitations": [
+        "Node.js 20.6 이상과 Hyper Elements 라이브러리 설치가 필요하다.",
+        "소셜 이미지는 추가 라이브러리와 글꼴 파일이 있어야 한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1205,9 +1440,16 @@
       "selectionKind": "community",
       "purpose": "Tailwind의 색·간격·변형 규칙을 통일한다.",
       "when": "Tailwind로 디자인 시스템을 세우거나 스타일이 제각각일 때",
-      "features": ["토큰, 컴포넌트 변형, 반응형과 접근성 패턴을 다룬다."],
-      "strengths": ["반복되는 유틸리티 조합을 공통 규칙으로 만들기 좋다."],
-      "limitations": ["Tailwind 버전과 프로젝트의 테마 설정을 확인해야 한다."],
+      "features": [
+        "Tailwind CSS로 디자인 토큰과 컴포넌트 변형을 구성한다.",
+        "반응형·접근성을 갖춘 컴포넌트와 다크 모드 설정을 돕는다.",
+        "코드 전반의 UI 패턴을 하나로 맞추거나 Tailwind로 옮기는 작업을 돕는다."
+      ],
+      "strengths": ["흩어진 스타일을 공통 규칙으로 모아 일관된 UI를 만들 수 있다."],
+      "limitations": [
+        "환경에 맞는 검증과 전문가 검토는 따로 해야 한다.",
+        "목표나 입력이 불분명하면 먼저 확인을 요청한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1231,9 +1473,19 @@
       "selectionKind": "community",
       "purpose": "릴리스 변경점 정리",
       "when": "Paperclip 정식 릴리스의 변경 기록을 커밋과 PR에서 뽑아 쓸 때",
-      "features": ["release-changelog의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서 항목이 있다."],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "마지막 안정 버전 이후의 커밋과 PR을 모아 변경 내역을 쓴다.",
+        "사용자 관점으로 Breaking Changes, Highlights, Fixes로 분류한다.",
+        "호환성을 깨는 변경을 찾아 업그레이드 방법을 적는다."
+      ],
+      "strengths": [
+        "내부 정리 작업은 빼고 사용자에게 의미 있는 변경만 남긴다.",
+        "이전 릴리스와 겹치지 않게 달라진 점만 쓰도록 안내한다."
+      ],
+      "limitations": [
+        "Paperclip 저장소와 릴리스 절차 전용이다.",
+        "초안은 사람이 승인해야 하며 스킬이 직접 게시하지는 않는다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 120202,
       "starsCheckedAt": "2026-12-07T18:19:53.471Z",
@@ -1259,15 +1511,18 @@
       "purpose": "계획의 실패 요인 분석",
       "when": "계획이나 출시를 확정하기 전에 실패할 수 있는 점을 짚을 때",
       "features": [
-        "고정 커밋의 pre-mortem 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개, 예제·견본 1개를 확인했다.",
-        "본문에 작업 순서, 사전 요건, 검증 항목이 있다."
+        "계획이 이미 크게 실패했다고 가정하고 구체적인 실패 원인을 적는다.",
+        "원인별 가능성, 영향, 조기 경고 신호를 표로 정리한다.",
+        "예방·감지·대응 방안과 담당자를 정하고 진행 여부를 판단한다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+        "낙관에 가려진 위험을 출시나 이전 전에 안전하게 꺼낼 수 있다.",
+        "중단 조건이 정해져 계획을 멈출 시점이 분명해진다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "limitations": [
+        "이미 일어난 실패의 원인 분석에는 맞지 않는다.",
+        "다른 실패가 없다는 보장은 아니라서 중단 조건마다 다시 본다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 34884,
       "starsCheckedAt": "2026-12-07T18:19:58.031Z",
@@ -1293,12 +1548,12 @@
       "purpose": "Generate and publish a project status artifact — an opinionated, tabbed status page for a project too big for one update (overview & success criteria, the workstream sequence, next steps, plus background, plan, risks & open questions, and decisions/FAQ when they earn a tab) — published with the built-in Artifact tool to a default-private claude.ai page the user can share with teammates. Use when a piece of work spans several workstreams and you want a shareable overview kept current. Each artifact is backed by a small per-project config in the plugin data dir, so refreshing it re-gathers live state, redeploys the same URL, and reports only the delta. For software projects whose workstreams are PRs, also read swe.md (the X.Y PR-numbering convention; pulling PR state with gh/git; a per-PR detail block). Needs the built-in Artifact tool (claude.ai login). Not for single-PR changes or public docs.",
       "when": "큰 프로젝트의 현황을 탭으로 나눈 상태 페이지로 공유해야 할 때",
       "features": [
-        "고정 커밋의 project-artifact 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 템플릿 1개를 확인했다.",
-        "본문에 작업 순서 항목이 있다."
+        "가져오지 못한 정보는 지어내지 않고 오래된 값으로 표시한다.",
+        "개요와 작업 흐름 탭을 기본으로 두고 내용 있는 탭만 더한다.",
+        "다시 실행하면 최신 상태를 모아 같은 주소에 갱신한다."
       ],
-      "strengths": ["배포본의 양식을 재사용해 결과물의 형식을 맞출 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["팀원과 공유할 수 있는 한 장짜리 프로젝트 현황판을 얻는다."],
+      "limitations": ["claude.ai 로그인과 내장 Artifact 도구가 필요하다.", "PR 하나나 공개 문서용으로는 맞지 않는다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 49393,
       "starsCheckedAt": "2026-12-08T05:48:46.604Z",
@@ -1323,9 +1578,19 @@
       "selectionKind": "community",
       "purpose": "도메인 모델 설계",
       "when": "코드에서 쓰는 용어가 헷갈려 용어집이나 설계 결정을 적어야 할 때",
-      "features": ["고정 커밋의 domain-modeling 패키지는 SKILL.md와 부속 파일 3개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "모호하거나 겹치는 용어를 짚고 정확한 용어를 제안한다.",
+        "합의된 용어를 GLOSSARY.md에 바로 기록한다.",
+        "되돌리기 어렵고 선택지가 있던 결정만 ADR로 남기자고 제안한다."
+      ],
+      "strengths": [
+        "팀이 같은 말을 같은 뜻으로 쓰게 되어 설계 오해가 줄어든다.",
+        "말한 내용과 실제 코드가 어긋나는 곳을 바로 알 수 있다."
+      ],
+      "limitations": [
+        "용어집에는 구현 세부를 적지 않고 용어 정의만 담는다.",
+        "어떤 용어로 정할지는 사용자가 직접 답해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T18:18:32.602Z",
@@ -1369,9 +1634,12 @@
       "selectionKind": "community",
       "purpose": "설문 설계",
       "when": "고객 의견이나 시장 조사를 위한 설문 문항을 쓰거나 고칠 때",
-      "features": ["survey-design의 배포 단위는 SKILL.md 한 파일이다.", "본문에 출력 형식 항목이 있다."],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "설문을 보내기 전 결정할 일과 연구 질문부터 정리하도록 돕는다.",
+        "질문 문구와 선택지를 편향 없이 쓰고 기존 설문을 검토한다."
+      ],
+      "strengths": ["소규모 시범 조사와 응답 품질 점검까지 이어서 챙길 수 있다."],
+      "limitations": ["설문 발송은 Google Forms 같은 별도 도구에서 직접 해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T18:18:34.758Z",
@@ -1452,7 +1720,16 @@
           "rank": 1,
           "task": "Google Cloud 워크로드 성능 점검"
         }
-      ]
+      ],
+      "features": [
+        "Google Cloud 워크로드를 성능 최적화 원칙으로 평가한다.",
+        "자원 배분, 탄력성, 모듈형 설계 개선안을 제안한다."
+      ],
+      "strengths": [
+        "Google의 Well-Architected Framework 근거 문서에 맞춰 조언한다.",
+        "성능 요구 사항을 먼저 짚어 개선 방향을 정리한다."
+      ],
+      "limitations": ["Google Cloud 워크로드에만 해당하는 조언이다.", "권장안은 실제 환경에서 측정해 확인해야 한다."]
     },
     {
       "id": "catalog-a2a39e28e29c49633404deaae37bfc52",
@@ -1471,6 +1748,19 @@
           "rank": 2,
           "task": "웹 로딩 성능과 Core Web Vitals 점검"
         }
+      ],
+      "features": [
+        "성능 트레이스로 LCP 지연 구간과 레이아웃 이동 원인을 찾는다.",
+        "성능 트레이스, 네트워크 요청, 접근성 스냅샷을 분석한다.",
+        "개선 항목을 예상 절감 효과 순으로 구체적으로 제안한다."
+      ],
+      "strengths": [
+        "효과가 없는 항목은 제외하고 영향이 큰 것부터 짚는다.",
+        "최신 기준은 web.dev 같은 공식 문서에서 가져와 쓴다."
+      ],
+      "limitations": [
+        "브라우저 도구가 없으면 트레이스 측정은 빠지고 그 사실을 밝힌다.",
+        "코드 분석은 자신의 사이트일 때만 할 수 있다."
       ]
     },
     {
@@ -1480,14 +1770,17 @@
       "purpose": "Tracks, queries, and summarizes official Google Cloud release notes across 360+ products and curated product bundles using a customizable watchlist. Use when the user asks what shipped recently in Google Cloud, wants to check release notes, deprecations, security bulletins, or breaking changes for specific services or curated bundles, or wants to set up, add, remove, or view products on their release watchlist. Don't use when deploying infrastructure, troubleshooting runtime errors, or writing product release notes for internal codebases.",
       "when": "Google Cloud에 최근 무엇이 나왔고 곧 없어질 기능이 있는지 알아봐야 할 때",
       "features": [
-        "고정 커밋의 google-cloud-release-radar 패키지는 SKILL.md와 부속 파일 3개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 사전 요건 항목이 있다."
+        "Google Cloud 릴리스 노트, 지원 중단, 보안 공지를 요약해 보여 준다.",
+        "관심 제품과 묶음을 관찰 목록에 넣고 빼며 관리한다.",
+        "BigQuery 공개 데이터셋으로 과거 릴리스를 분석할 수도 있다."
       ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
+      "strengths": [
+        "마지막 확인 이후 새로 나온 변경만 골라 볼 수 있다.",
+        "관찰 목록으로 필요한 서비스의 변경만 골라 볼 수 있다."
+      ],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "Python 3.10 이상과 docs.cloud.google.com 접속이 필요하다.",
+        "BigQuery 분석은 스캔 요금이 발생할 수 있다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 25776,
@@ -1577,9 +1870,12 @@
       "selectionKind": "community",
       "purpose": "우선순위 기준 비교",
       "when": "RICE·ICE 등 우선순위 기법 중 무엇을 쓸지 정할 때",
-      "features": ["prioritization-frameworks의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "RICE, ICE, Kano 등 9가지 우선순위 기법의 공식과 쓰임을 비교한다.",
+        "상황에 맞는 기법을 고르도록 안내한다."
+      ],
+      "strengths": ["기능이 아닌 고객 문제를 기준으로 우선순위를 잡게 해 준다."],
+      "limitations": ["기회 점수를 쓰려면 고객의 중요도·만족도 조사 자료가 필요하다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T18:18:34.758Z",
@@ -1623,9 +1919,16 @@
       "selectionKind": "community",
       "purpose": "밝은·어두운 테마의 색 토큰 대비를 점검한다.",
       "when": "밝은 테마와 어두운 테마의 글자 색이 잘 읽히는지 확인할 때",
-      "features": ["전경·배경 대비를 계산하고 통과 가능한 대체 색을 제안한다."],
-      "strengths": ["개별 화면을 고치기 전에 공통 색 토큰을 조정할 수 있다."],
-      "limitations": ["실제 화면의 반투명 오버레이와 이미지 배경은 별도 확인이 필요하다."],
+      "features": [
+        "CSS 색 토큰 쌍의 WCAG 2.2 대비를 밝은·어두운 테마별로 잰다.",
+        "기준에 못 미치는 쌍에 같은 색조의 통과 색을 제안한다.",
+        "테마마다 측정한 배경 모두를 통과할 토큰 값 하나를 찾는다."
+      ],
+      "strengths": ["화면을 하나씩 고치기 전에 공통 색 토큰부터 맞출 수 있다."],
+      "limitations": [
+        "Node 18 이상으로 검사 스크립트를 직접 저장해 실행해야 한다.",
+        "토큰 이름이 규칙과 다르면 짝을 JSON으로 직접 지정해야 한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1649,9 +1952,12 @@
       "selectionKind": "community",
       "purpose": "스크린리더 흐름 테스트",
       "when": "웹 앱을 스크린리더로 직접 읽어 가며 접근성을 확인할 때",
-      "features": ["고정 커밋의 screen-reader-testing 패키지는 SKILL.md와 부속 파일 1개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "스크린리더로 웹 앱을 직접 읽어 가며 접근성을 점검하는 방법을 안내한다.",
+        "ARIA 적용과 폼, 탐색, 동적 내용 안내 문제를 확인하도록 돕는다."
+      ],
+      "strengths": ["보조 기술로 실제 읽히는 방식을 확인해 놓치기 쉬운 문제를 찾는다."],
+      "limitations": ["스크린리더를 직접 써서 확인해야 하며 결과는 전문가 검토가 필요하다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -1676,9 +1982,16 @@
       "selectionKind": "community",
       "purpose": "앱의 다국어 문자열 구조를 점검한다.",
       "when": "앱을 여러 언어로 번역할 수 있게 구조를 잡거나 점검할 때",
-      "features": ["하드코딩 문자열, 번역 파일, 오른쪽에서 왼쪽으로 쓰는 언어를 다룬다."],
-      "strengths": ["텍스트 번역 이후에도 남는 UI 문제를 찾을 수 있다."],
-      "limitations": ["대상 언어의 번역 품질은 별도 검수가 필요하다."],
+      "features": [
+        "코드에 박힌 문자열과 번역이 빠진 항목을 찾아낸다.",
+        "번역 키, 언어별 파일 구조, 복수형, 날짜·숫자 형식을 안내한다.",
+        "아랍어 같은 오른쪽에서 왼쪽 언어 지원 방법을 안내한다."
+      ],
+      "strengths": ["출시 전 점검표로 다국어 지원이 빠진 부분을 확인할 수 있다."],
+      "limitations": [
+        "점검 스크립트는 Python이 필요하며 일부만 확인하는 방식이다.",
+        "번역 품질과 접근성은 사람이 따로 검토해야 한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1702,9 +2015,18 @@
       "selectionKind": "community",
       "purpose": "출시 공지 작성",
       "when": "새 기능이나 변경을 사용자에게 변경 내역이나 블로그 글로 알려야 할 때",
-      "features": ["release-announcement의 배포 단위는 SKILL.md 한 파일이다.", "본문에 출력 형식, 검증 항목이 있다."],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "변경 내역, 블로그, 앱 내 안내, 소셜 글 등 채널별 출시 공지를 쓴다.",
+        "독자를 먼저 정하고 업그레이드·마이그레이션 단계를 넣는다."
+      ],
+      "strengths": [
+        "사용자에게 생기는 이점을 앞세워 군더더기 없이 쓴다.",
+        "수치와 예시를 쓰고 날짜를 적어 공지가 낡지 않게 한다."
+      ],
+      "limitations": [
+        "사용자에게 영향이 없는 내부 변경에는 쓰지 않는다.",
+        "아직 끝나지 않은 릴리스의 공지는 쓰지 않는다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 120202,
       "starsCheckedAt": "2026-12-07T18:19:53.471Z",
@@ -1729,9 +2051,13 @@
       "selectionKind": "community",
       "purpose": "저장소 규모에 맞는 README를 작성한다.",
       "when": "프로젝트 소개와 설치 방법을 담은 README가 없거나 낡았을 때",
-      "features": ["설치 설명을 검증하고 상세 문서의 연결 위치를 정한다."],
-      "strengths": ["처음 온 사용자가 설치에서 사용 예시까지 따라가기 좋다."],
-      "limitations": ["실제 환경에서 실행을 확인해야 설치 안내를 확정할 수 있다."],
+      "features": [
+        "프로젝트를 읽고 README.md를 새로 쓰거나 고친다.",
+        "프로젝트 규모와 작업에 맞는 분량의 문서를 만든다.",
+        "확인된 설치 방법과 상세 문서 링크를 담는다."
+      ],
+      "strengths": ["프로젝트 소개와 설치 안내를 한 번에 정리해 새 사용자가 시작하기 쉽다."],
+      "limitations": ["설치 방법 등은 실제 환경에서 따라 해 확인해야 한다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1774,9 +2100,16 @@
       "selectionKind": "community",
       "purpose": "프런트엔드 빌드에 Lighthouse CI 예산을 설정한다.",
       "when": "빌드가 성능 기준을 못 넘으면 CI에서 막고 싶을 때",
-      "features": ["지표 하한, 반복 측정의 중앙값과 CI 결과 보관을 다룬다."],
-      "strengths": ["변경 전후를 같은 측정 조건으로 비교할 수 있다."],
-      "limitations": ["CI의 합성 측정과 실제 사용자 기기의 측정값은 다를 수 있다."],
+      "features": [
+        "Lighthouse CI 설정과 GitHub Actions 작업 흐름을 추가한다.",
+        "LCP, CLS, TBT 예산과 카테고리별 최소 점수를 정한다.",
+        "여러 번 돌린 중앙값으로 판정하고 보고서를 CI에 남긴다."
+      ],
+      "strengths": ["성능이 기준 아래로 떨어진 변경을 CI에서 자동으로 걸러낼 수 있다."],
+      "limitations": [
+        "실제로 막으려면 브랜치 보호에서 필수 검사로 지정해야 한다.",
+        "실험실 점수라서 실제 사용자 지표를 보장하지 않는다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1800,9 +2133,12 @@
       "selectionKind": "official",
       "purpose": "백로그와 가용 인력을 맞춰 스프린트 계획 작성",
       "when": "새 스프린트를 시작하며 휴가를 감안해 할 일 범위를 정해야 할 때",
-      "features": ["백로그 우선순위와 실제 가용 인력을 대조해 스프린트를 계획한다."],
-      "strengths": ["필수 작업과 여유가 있을 때 할 작업을 구분할 수 있다."],
-      "limitations": ["작업 추정치와 구성원 일정은 팀에서 확인해야 한다."],
+      "features": [
+        "휴가와 회의를 뺀 팀 가용 인력으로 스프린트 처리 용량을 계산한다.",
+        "백로그를 P0·P1·P2로 나누고 목표와 위험이 담긴 계획서를 만든다."
+      ],
+      "strengths": ["지난 스프린트의 이월 작업과 타 팀 의존성까지 함께 따져 준다."],
+      "limitations": ["팀원 일정과 백로그를 알려 주거나 프로젝트 도구를 연결해야 정확하다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -1827,15 +2163,18 @@
       "purpose": "제품 UI 설계",
       "when": "웹·앱 화면을 새로 만들거나 고치며 스타일과 배색을 고를 때",
       "features": [
-        "고정 커밋의 ui-ux-pro-max 패키지는 SKILL.md와 부속 파일 88개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 예제·견본 13개, 코드·스크립트 파일 33개, 테스트·평가 경로의 파일 40개를 확인했다.",
-        "본문에 작업 순서, 출력 형식, 사전 요건, 사용 예시 항목이 있다."
+        "제품 유형에 맞는 디자인 시스템(스타일·색·서체)을 검색해 제안한다.",
+        "접근성, 터치, 레이아웃 등 UI·UX 규칙을 우선순위별로 점검한다.",
+        "디자인 토큰을 DTCG 또는 CSS 형식으로 내보낸다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+        "수많은 스타일, 팔레트, 서체 조합을 근거로 디자인을 정할 수 있다.",
+        "React, Flutter, SwiftUI 등 사용 중인 개발 환경에 맞춰 안내한다."
       ],
-      "limitations": ["배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다."],
+      "limitations": [
+        "내장 검색 스크립트를 쓰므로 Python 3가 필요하다.",
+        "백엔드나 화면과 무관한 작업에는 쓸 필요가 없다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 160393,
       "starsCheckedAt": "2026-12-07T18:18:32.981Z",
@@ -1860,9 +2199,19 @@
       "selectionKind": "official",
       "purpose": "Analyzes git commit history and generates structured changelogs categorized by change type. Use when the user asks about recent changes, wants a changelog, or needs to understand what changed in the repository.",
       "when": "저장소에서 최근 무엇이 바뀌었는지 변경 기록이 필요할 때",
-      "features": ["wiki-changelog의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서 항목이 있다."],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "호환성을 깨는 변경은 이전 안내와 함께 눈에 띄게 적는다.",
+        "기능, 수정, 문서, 의존성, 호환성 깨짐 변경을 나눠 정리한다.",
+        "최근 7일은 일별, 그 이전은 주별로 묶는다."
+      ],
+      "strengths": [
+        "관련 커밋을 합쳐 사용자 관점의 간결한 설명으로 보여 준다.",
+        "원격 저장소 주소가 있으면 커밋과 파일에 링크를 붙인다."
+      ],
+      "limitations": [
+        "시작 전에 저장소가 로컬 전용인지 원격 주소가 있는지 답해야 한다.",
+        "git 기록이 있는 저장소에서만 쓸 수 있다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 3320,
       "starsCheckedAt": "2026-12-08T05:48:51.572Z",
@@ -1887,9 +2236,16 @@
       "selectionKind": "community",
       "purpose": "원문을 지정 언어나 지역 표현에 맞게 옮긴다.",
       "when": "원문을 다른 언어나 지역 표현으로 옮겨야 할 때",
-      "features": ["원문과 목표 언어를 입력으로 삼는다."],
-      "strengths": ["제품 코드 없이 문장 단위 작업에 적용할 수 있다."],
-      "limitations": ["전문용어의 일관성은 용어집이나 문맥에 좌우된다."],
+      "features": [
+        "원문 언어가 분명하면 스스로 알아낸다.",
+        "이름, 숫자, 링크와 보호할 용어를 그대로 유지한다.",
+        "의미가 갈리는 모호한 부분을 표시한다."
+      ],
+      "strengths": ["글의 어조와 지역 표현을 맞춰 자연스러운 번역을 얻는다."],
+      "limitations": [
+        "원문과 목표 언어 또는 지역을 알려줘야 한다.",
+        "외부 서비스에 접속하거나 결과를 공식 검증하지는 않는다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -1913,9 +2269,16 @@
       "selectionKind": "official",
       "purpose": "Plan a hackathon, either from a team's real backlog or as open-ended creative play with Claude Code. Use when a champion wants to run a hack day or a shorter hack session.",
       "when": "팀이 하루나 짧은 시간 동안 해커톤을 열려고 준비할 때",
-      "features": ["hackathon의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "백로그나 자유 창작 중 하나로 해커톤 계획을 짠다.",
+        "프로젝트 후보, 진행 순서표, 초대문을 만든다.",
+        "시간과 참가 인원을 물어 규모에 맞게 조정한다."
+      ],
+      "strengths": ["짧은 시간에도 바로 진행할 수 있는 해커톤 계획이 나온다."],
+      "limitations": [
+        "저장소나 이슈를 읽는 일은 사용자가 동의한 경우에만 한다.",
+        "초대문 등은 직접 보내야 하며 대신 발송하지 않는다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 49393,
       "starsCheckedAt": "2026-12-08T05:48:46.604Z",
@@ -1951,6 +2314,15 @@
           "rank": 2,
           "task": "Stitch용 고급 UI 디자인 규칙 작성"
         }
+      ],
+      "features": [
+        "밀도·변화·모션 다이얼로 화면 분위기의 강도를 조절한다.",
+        "흔한 AI 디자인 표현을 금지 목록으로 명시한다."
+      ],
+      "strengths": ["색마다 이름·색값·역할을 적어 규칙을 정확히 전한다."],
+      "limitations": [
+        "Google Stitch 계정이 필요하고 MCP 연동은 선택이다.",
+        "색·글꼴 금지 규칙이 강해 취향이 맞는지 확인해야 한다."
       ]
     },
     {
@@ -1990,14 +2362,18 @@
       "purpose": "면접 질문 준비",
       "when": "이력서를 바탕으로 면접 예상 질문과 답변을 준비해야 할 때",
       "features": [
-        "interview-prep-generator의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 작업 순서, 출력 형식, 검증, 사용 예시 항목이 있다."
+        "이력서 항목을 STAR 방식의 면접 답변으로 풀어 쓴다.",
+        "채용 공고에 맞춰 예상 질문과 말할 거리를 만든다.",
+        "면접관에게 할 질문과 보완해야 할 우려 사항에 대한 답을 준비한다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+        "경험을 역량별 이야기로 모아 두고 면접에서 꺼내 쓸 수 있다.",
+        "1분 30초에서 2분 분량의 간결한 답변 구조를 따른다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "limitations": [
+        "이력서와 채용 공고를 사용자가 제공해야 한다.",
+        "성과 수치와 사실은 본인 경험에 맞는지 직접 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 34884,
       "starsCheckedAt": "2026-12-07T18:19:58.031Z",
@@ -2022,9 +2398,16 @@
       "selectionKind": "community",
       "purpose": "면접 연습",
       "when": "구직 중 면접 연습과 이력서, 연봉 협상을 코칭받을 때",
-      "features": ["interview-coach의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서, 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "채용 공고를 분석해 요구 사항과 내 경험을 연결한다.",
+        "모의 면접 질문에 답을 점수화하고 STAR 답변으로 고쳐 준다.",
+        "이력서 점검과 연봉 협상 대응을 코칭한다."
+      ],
+      "strengths": ["약한 답변을 반복 연습으로 보완해 면접 준비를 이어갈 수 있다."],
+      "limitations": [
+        "점수는 코칭 기준일 뿐 실제 채용 평가나 ATS 결과가 아니다.",
+        "/coach 명령은 별도 외부 도구가 있어야 쓸 수 있다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2050,12 +2433,18 @@
       "purpose": "배너 시안 제작",
       "when": "SNS나 광고, 웹사이트 상단에 쓸 배너가 필요할 때",
       "features": [
-        "고정 커밋의 banner-design 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다.",
-        "본문에 작업 순서, 사전 요건 항목이 있다."
+        "SNS, 광고, 웹 히어로, 인쇄용 배너 시안을 여러 안으로 만든다.",
+        "HTML과 CSS로 만들어 PNG 이미지로 내보낸다.",
+        "플랫폼별 규격과 안전 영역에 맞춰 배치한다."
       ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": [
+        "서로 다른 아트 디렉션 여러 안을 나란히 비교하고 고를 수 있다.",
+        "글자 대비와 안전 영역을 정확한 크기에서 확인한다."
+      ],
+      "limitations": [
+        "PNG 내보내기에는 브라우저 캡처 기능이 필요하다.",
+        "로고와 브랜드 자료는 사용자가 제공해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 160393,
       "starsCheckedAt": "2026-12-07T18:18:32.981Z",
@@ -2080,9 +2469,19 @@
       "selectionKind": "community",
       "purpose": "기업 고객에게 보낼 첫 제안과 후속 메일을 작성한다.",
       "when": "기업 고객에게 첫 영업 메일을 쓰거나 답이 없는 이유를 찾을 때",
-      "features": ["첫 문장, 제안 이유, 응답을 유도하는 후속 흐름을 점검한다."],
-      "strengths": ["응답이 적은 원인을 카피와 타깃 측면에서 구분하기 좋다."],
-      "limitations": ["대상 기업과 제안의 관련성을 보여 주는 정보가 필요하다."],
+      "features": [
+        "받는 사람과 보낼 이유를 정리해 B2B 콜드 메일 초안을 쓴다.",
+        "제목 줄, 메일 구조, 후속 메일 순서까지 함께 짠다.",
+        "LinkedIn 등 다른 채널을 묶은 접촉 순서도 안내한다."
+      ],
+      "strengths": [
+        "상투적인 문구와 AI 티 나는 표현을 피하도록 점검한다.",
+        "발송 전 도메인 설정과 목록 검증 같은 점검 항목을 챙긴다."
+      ],
+      "limitations": [
+        "발송 명단 작성은 다루지 않아 prospecting 스킬이 따로 필요하다.",
+        "국가별 콜드 메일 규정은 직접 확인해야 한다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T18:18:34.407Z",
       "source": {
@@ -2144,12 +2543,14 @@
       "purpose": "인터랙션 모션 제작",
       "when": "기존 화면 부품에 움직임과 전환 효과를 입혀야 할 때",
       "features": [
-        "고정 커밋의 animate 패키지는 SKILL.md와 부속 파일 3개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다.",
-        "본문에 출력 형식 항목이 있다."
+        "기존 화면 요소에 움직임 곡선과 스프링, 나타남·사라짐 애니메이션을 구현한다.",
+        "움직임이 필요한지부터 판단하고 단축키처럼 자주 쓰는 동작에는 넣지 않는다."
       ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["모션 줄이기와 호버 조건 처리를 애니메이션과 함께 넣는다."],
+      "limitations": [
+        "영상 템플릿이 아니라 화면 속 움직임을 코드로 구현하는 용도다.",
+        "프로젝트에 이미 있는 모션 기준을 따르므로 기존 코드 구조를 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -2174,12 +2575,13 @@
       "selectionKind": "community",
       "purpose": "게임 규칙 설계",
       "when": "게임 기획서를 쓰고 밸런스와 성장 구조를 잡아야 할 때",
-      "features": ["game-design의 배포 단위는 SKILL.md 한 파일이다.", "본문에 검증, 사용 예시 항목이 있다."],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+      "features": [
+        "핵심 반복 구조를 잡고 게임 기획서의 필수 항목을 정리한다.",
+        "난이도 균형과 보상 방식, 성장 구조를 설계하도록 돕는다.",
+        "플레이어 동기 유형별로 어떤 재미를 줄지 생각하게 한다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["작게 만들어 시험하는 원칙으로 재미를 반복해서 찾아갈 수 있다."],
+      "limitations": ["플레이어 유형은 참고용이라 실제 플레이 테스트로 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2204,9 +2606,16 @@
       "selectionKind": "community",
       "purpose": "코드에서 API 엔드포인트 문서를 작성한다.",
       "when": "만든 API의 엔드포인트와 사용 예를 코드에서 뽑아 문서로 남길 때",
-      "features": ["엔드포인트, 인자, 사용 예시를 추출해 정리한다."],
-      "strengths": ["코드에 있는 동작을 바탕으로 문서 초안을 만들 수 있다."],
-      "limitations": ["런타임 설정이나 숨은 제약은 코드만으로 파악하기 어렵다."],
+      "features": [
+        "코드에서 엔드포인트, 매개변수, 응답 형식, 인증 방식을 분석한다.",
+        "cURL, JavaScript, Python 등의 요청 예제를 문서에 넣는다.",
+        "오류 응답과 사용 안내, OpenAPI 명세를 함께 만든다."
+      ],
+      "strengths": ["코드 기준으로 문서를 만들어 API 사용법을 빠르게 공유할 수 있다."],
+      "limitations": [
+        "코드에 없는 제한이나 정책을 지어내지 않으므로 빠진 부분은 표시된다.",
+        "Try It 호출은 실제 요청이어서 승인된 테스트 환경이 필요하다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -2231,11 +2640,12 @@
       "purpose": "타임라인 자막 구성",
       "when": "Remotion 영상에 자막을 넣고 움직임을 줘야 할 때",
       "features": [
-        "고정 커밋의 remotion-captions 패키지는 SKILL.md와 부속 파일 5개로 구성된다.",
-        "본문에 사용 예시 항목이 있다."
+        "영상이나 음성 파일을 자막으로 받아 적는다.",
+        "만든 자막을 Remotion 영상에 표시하고 움직임을 준다.",
+        "SRT 자막 파일을 가져와 같은 형식으로 쓴다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["자막을 JSON 하나의 형식으로 통일해 변환과 표시가 간편하다."],
+      "limitations": ["Remotion 프로젝트에서만 쓸 수 있다.", "실행 전에 권한과 인증 정보를 직접 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2260,9 +2670,13 @@
       "selectionKind": "community",
       "purpose": "검증할 수 있는 요구사항을 작성한다.",
       "when": "요구사항이 모호해서 검증 가능한 문장으로 다시 써야 할 때",
-      "features": ["EARS 문형, 품질 점검과 요구사항 추적을 함께 적용한다."],
-      "strengths": ["요구사항 하나를 시험 가능한 조건으로 바꾸기 좋다."],
-      "limitations": ["이미 합의된 용어와 대상 동작이 필요하다."],
+      "features": [
+        "EARS 문장 틀로 요구사항을 모호하지 않게 쓴다.",
+        "필요성, 단일성, 검증 가능성 같은 품질 기준으로 요구사항을 검토한다.",
+        "흔한 결함 유형을 찾고 추적 방법을 안내한다."
+      ],
+      "strengths": ["통과·실패를 판정할 수 있는 요구사항으로 바꿀 수 있다."],
+      "limitations": ["동작·기능 요구사항에 가장 잘 맞는다.", "표준을 가리킬 뿐이므로 해당 표준은 따로 확인해야 한다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -2286,9 +2700,12 @@
       "selectionKind": "community",
       "purpose": "2D 게임 제작",
       "when": "Phaser·Pixi 같은 웹 기술로 2D 게임을 만들어야 할 때",
-      "features": ["2d-games의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "스프라이트 아틀라스, 타일맵, 2D 물리, 카메라 설계 원칙을 안내한다.",
+        "플랫포머와 탑다운 게임에 쓰는 조작감 기법을 알려 준다."
+      ],
+      "strengths": ["흔한 실수와 권장 방식을 비교해 설계 방향을 잡기 쉽다."],
+      "limitations": ["프레임워크 선택은 다른 안내와 함께 봐야 하는 원칙 중심 내용이다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2313,12 +2730,12 @@
       "selectionKind": "community",
       "purpose": "API 계약 검증",
       "when": "API 스키마를 바꿨는데 연동하는 쪽이 깨지지 않는지 확인할 때",
-      "features": ["api-contract-testing의 배포 단위는 SKILL.md 한 파일이다.", "본문에 검증, 사용 예시 항목이 있다."],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+      "features": [
+        "API 변경이 호환되는지 제공자·사용자 양쪽 시험으로 점검한다.",
+        "필드·null·열거값·상태 코드 변화를 분류해 시험 표를 만든다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["빌드는 통과해도 실제 통신에서 어긋나는 문제를 미리 찾는다."],
+      "limitations": ["실제 명세와 사용하는 쪽 코드가 있어야 하며 운영 서버 호출은 허용되지 않는다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2344,17 +2761,17 @@
       "purpose": "디자인 토큰과 구성요소 정의",
       "when": "디자인 토큰과 컴포넌트를 세우거나 슬라이드를 만들 때",
       "features": [
-        "고정 커밋의 design-system 패키지는 SKILL.md와 부속 파일 29개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 7개, 템플릿 1개, 코드·스크립트 파일 13개, 테스트·평가 경로의 파일 4개를 확인했다.",
-        "본문에 사전 요건 항목이 있다."
+        "원시 값에서 의미 값, 컴포넌트 값으로 이어지는 디자인 토큰을 정리한다.",
+        "JSON 설정에서 CSS 변수를 만들고 코드의 토큰 사용을 검사한다.",
+        "상태별 컴포넌트 명세와 슬라이드 생성도 다룬다."
       ],
       "strengths": [
-        "배포본의 양식을 재사용해 결과물의 형식을 맞출 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+        "색과 간격 기준을 한곳에 두어 화면 전체에 일관되게 적용한다.",
+        "Tailwind 테마 설정과 디자인 전달 작업에 활용할 수 있다."
       ],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "토큰 생성과 검사에는 Node.js 스크립트를 실행한다.",
+        "슬라이드 기능은 Python 스크립트도 필요하다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 160393,
@@ -2380,9 +2797,12 @@
       "selectionKind": "community",
       "purpose": "수업안 작성",
       "when": "주제 하나로 여러 차시의 학습 자료를 만들어야 할 때",
-      "features": ["lesson-generator의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "주제를 받아 6~8개 수업으로 된 학습 코스를 웹 페이지로 만든다.",
+        "수업마다 목표, 플래시카드, 퀴즈, 출처 목록을 넣는다."
+      ],
+      "strengths": ["서버 없이 브라우저에서 바로 열어 볼 수 있는 결과물이 나온다."],
+      "limitations": ["결과물은 사용자의 실제 출처와 대조해 확인한 뒤 써야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2418,6 +2838,16 @@
           "rank": 1,
           "task": "Expo 앱 애니메이션 구현"
         }
+      ],
+      "features": [
+        "애니메이션이 필요한지 먼저 판단하고 필요할 때만 만든다.",
+        "Reanimated와 Gesture Handler로 제스처와 전환을 구현한다.",
+        "터치 피드백과 햅틱, 모션 줄이기 설정도 함께 넣는다."
+      ],
+      "strengths": ["UI 스레드에서 돌아가 끊김 없는 움직임을 만들 수 있다."],
+      "limitations": [
+        "React Native와 Expo 앱 전용이며 웹 애니메이션은 다룰 수 없다.",
+        "실제 기기의 릴리스 빌드에서 느낌을 확인해야 한다."
       ]
     },
     {
@@ -2458,9 +2888,15 @@
       "selectionKind": "community",
       "purpose": "기존 웹사이트에서 브랜드 키트를 추출한다.",
       "when": "Open Design에서 웹사이트의 색·글꼴·로고를 뽑을 때",
-      "features": ["앱 내 브라우저로 공개 화면의 디자인 요소를 조사한다."],
-      "strengths": ["문서화되지 않은 색과 타이포그래피를 파악하는 출발점이 된다."],
-      "limitations": ["접근 가능한 사이트와 호환 브라우저가 필요하다."],
+      "features": [
+        "웹사이트를 열어 실제 색, 글꼴, 로고, 대표 이미지를 측정해 브랜드 키트로 정리한다.",
+        "로고 후보를 여러 개 저장하고 브랜드 안내 문서와 시스템 자료를 만든다."
+      ],
+      "strengths": ["기억에 의존한 추측 대신 페이지에서 잰 값만 사용해 실제 브랜드에 가깝다."],
+      "limitations": [
+        "앱 안의 브라우저 탭과 agent-browser 도구가 필요하다.",
+        "접속 차단 화면이 뜨면 사용자가 직접 통과시켜야 한다."
+      ],
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
       "source": {
@@ -2484,9 +2920,12 @@
       "selectionKind": "community",
       "purpose": "손그림 스타일 도식화",
       "when": "손으로 그린 느낌의 다이어그램을 만들어 링크로 공유해야 할 때",
-      "features": ["hand-drawn-diagrams의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "요청 문장으로 손그림 느낌의 Excalidraw 도식을 만든다.",
+        "움직이는 SVG, 수정용 링크, PNG 내보내기를 제공한다."
+      ],
+      "strengths": ["Claude Code, Codex, Gemini CLI 등 여러 에이전트에서 쓸 수 있다."],
+      "limitations": ["전체 기능은 원본 저장소의 도구를 따로 설치해야 쓸 수 있다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -2512,13 +2951,17 @@
       "purpose": "오류 진단",
       "when": "원인 모를 오류나 갑자기 느려진 문제를 추적해야 할 때",
       "features": [
-        "고정 커밋의 diagnosing-bugs 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 코드·스크립트 파일 1개를 확인했다."
+        "오류를 재현하는 빠른 통과·실패 확인 방법부터 만든다.",
+        "재현 조건을 최소로 줄이고 검증 가능한 원인 가설을 3~5개 세운다.",
+        "가설마다 하나씩 측정해 원인을 좁힌다."
       ],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
+      "strengths": [
+        "추측 대신 재현 결과로 원인을 찾아 엉뚱한 수정을 줄인다.",
+        "명령 출력의 비밀 값을 가려서 보여 준다."
+      ],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "재현 방법을 만들 수 없으면 진행하지 않고 사용자에게 자료를 요청한다.",
+        "디버그 로그에 표식을 붙여 쓰므로 끝나면 지워야 한다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 341860,
@@ -2545,15 +2988,18 @@
       "purpose": "지표와 수집 방식 검토",
       "when": "추적 계획을 세우거나 지표 계산이 맞는지 의심스러울 때",
       "features": [
-        "고정 커밋의 analytics 패키지는 SKILL.md와 부속 파일 4개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 3개, 테스트·평가 경로의 파일 1개를 확인했다.",
-        "본문에 출력 형식, 검증, 사용 예시 항목이 있다."
+        "추적할 이벤트와 속성을 정하고 이름 규칙을 잡아 계획서를 만든다.",
+        "GA4와 Google Tag Manager 설정 방법을 안내한다.",
+        "지표가 제대로 계산됐는지 점검하는 일도 돕는다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+        "의사결정에 쓸 데이터만 추적하도록 질문부터 거꾸로 설계한다.",
+        "수치를 원자료에서 직접 계산하고 다시 대조하는 원칙을 따른다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "limitations": [
+        "실제 추적 코드 적용은 사이트와 도구 접근 권한이 있어야 한다.",
+        "개인정보 보호 요건은 별도로 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T18:18:34.407Z",
@@ -2579,17 +3025,13 @@
       "purpose": "UI 애니메이션 구성",
       "when": "UI 모션을 구현·검토하거나 녹화 속 동작을 재현할 때",
       "features": [
-        "고정 커밋의 ui-animation 패키지는 SKILL.md와 부속 파일 23개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 18개, 코드·스크립트 파일 3개를 확인했다.",
-        "본문에 작업 순서, 검증 항목이 있다."
+        "참고 화면 녹화에서 애니메이션 시간, 곡선, 스프링, 제스처를 분석해 코드로 옮긴다.",
+        "화면 모션의 구현·검토·성능 문제 진단과 인계용 명세 작성도 맡는다."
       ],
-      "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
+      "strengths": ["스프링, 드래그, 스크롤 등 다양한 모션 사례별 기준으로 판단한다."],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "정밀한 측정은 FFmpeg와 Python 의존 도구가 있어야 가능하다.",
+        "전체 시각 방향이나 페이지 전체 품질 점검은 다루지 않는다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
@@ -2616,11 +3058,11 @@
       "purpose": "검색 콘텐츠 기획",
       "when": "검색으로 유입될 글의 주제와 발행 일정을 짜야 할 때",
       "features": [
-        "고정 커밋의 seo-content-planner 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 출력 형식 항목이 있다."
+        "SEO용 주제 묶음과 글 개요를 짜고 비어 있는 주제를 찾는다.",
+        "30~60일 분량의 콘텐츠 일정표와 내부 링크 계획을 만든다."
       ],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["검색 의도별로 질문을 묶어 이미 답한 페이지를 가려낸다."],
+      "limitations": ["실제 검색량 데이터를 가져오지 않아 키워드 수치는 따로 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2645,9 +3087,16 @@
       "selectionKind": "community",
       "purpose": "위키에서 답 찾기",
       "when": "LLM 위키 질문 이슈에 위키 출처를 달아 답할 때",
-      "features": ["wiki-query의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서, 검증 항목이 있다."],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "위키 질문에 색인과 관련 페이지를 읽어 근거를 달아 답한다.",
+        "위키가 얇으면 원본 자료를 확인해 보완한다.",
+        "답이 오래 쓸 만하면 종합 페이지로 저장하자고 제안한다."
+      ],
+      "strengths": [
+        "답의 모든 주장에 위키 페이지나 원본 인용을 붙인다.",
+        "위키로 답할 수 없으면 숨기지 않고 다음 단계를 제안한다."
+      ],
+      "limitations": ["Paperclip의 LLM Wiki 작업 이슈에서만 쓰는 스킬이다.", "위키에 없는 내용은 답하지 못한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 120202,
       "starsCheckedAt": "2026-12-07T18:19:53.471Z",
@@ -2672,9 +3121,12 @@
       "selectionKind": "community",
       "purpose": "브랜드의 화면 글꼴과 조판을 점검한다.",
       "when": "화면에 글자가 보이는 크기, 간격, 줄바꿈을 정하고 점검해야 할 때",
-      "features": ["크기 체계, 간격, 줄바꿈, 말줄임을 검토한다."],
-      "strengths": ["같은 서체에서도 가독성을 해치는 세부 조건을 찾을 수 있다."],
-      "limitations": ["브랜드 메시지와 로고 설계는 별도 작업이다."],
+      "features": [
+        "글자 크기 단계, 줄 간격, 줄 길이, 줄바꿈과 문장부호를 점검한다.",
+        "찾은 문제를 프로젝트의 스타일 방식에 맞춰 고친다."
+      ],
+      "strengths": ["정확한 기준과 취향에 따른 값을 구분해 필요한 지적만 한다."],
+      "limitations": ["요청이 없으면 검토만 하며 새 서체는 제안하지 않는다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -2698,9 +3150,12 @@
       "selectionKind": "community",
       "purpose": "디자인 토큰 참조가 유효한지 확인한다.",
       "when": "DTCG 2025.10 토큰 JSON의 참조가 끊기거나 순환할 때",
-      "features": ["참조 체인의 순환, 누락된 대상과 타입 불일치를 점검한다."],
-      "strengths": ["화면에서 증상이 보이기 전에 데이터 수준 오류를 찾을 수 있다."],
-      "limitations": ["지원하는 토큰 형식과 프로젝트의 실제 형식을 대조해야 한다."],
+      "features": [
+        "디자인 토큰 JSON의 별칭 참조가 끊기거나 순환하는지 검사한다.",
+        "별칭으로 이어진 토큰 사이의 타입 불일치를 찾아낸다."
+      ],
+      "strengths": ["내보내기 전에 깨진 토큰 연결을 인터넷 없이 미리 잡아낸다."],
+      "limitations": ["DTCG 2025.10 형식 일부만 다루고 Python과 관련 라이브러리가 필요하다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -2725,15 +3180,11 @@
       "purpose": "전자책 접근성 검사",
       "when": "출판 전 EPUB 파일이 접근성 기준을 지키는지 확인할 때",
       "features": [
-        "고정 커밋의 epub-accessibility-audit 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다.",
-        "본문에 사전 요건, 사용 예시 항목이 있다."
+        "EPUB 3 전자책의 구조와 접근성 정보를 오프라인으로 검사한다.",
+        "끊긴 목차 링크, 언어 표기 누락, 대체 텍스트 없는 이미지를 찾는다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["서점 배포 전에 구조 오류와 접근성 문제를 나누어 확인한다."],
+      "limitations": ["대체 텍스트가 정확한지나 읽기 순서는 사람이 따로 평가해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2758,9 +3209,12 @@
       "selectionKind": "community",
       "purpose": "위키 이용 안내",
       "when": "새 팀원이 코드베이스를 이해하도록 안내 문서가 필요할 때",
-      "features": ["wiki-onboarding의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "코드베이스를 읽고 신규 투입자용 온보딩 문서 두 편을 만든다.",
+        "설계 배경 중심 가이드와 환경 설정 중심 가이드를 각각 쓴다."
+      ],
+      "strengths": ["코드 위치 인용과 구조 다이어그램이 들어가 이해하기 쉽다."],
+      "limitations": ["설계 이유는 커밋 기록 같은 근거가 있을 때만 쓰고 추정은 표시한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -2819,9 +3273,12 @@
       "selectionKind": "community",
       "purpose": "반복 발송할 업무용 메일 양식을 만든다.",
       "when": "자주 보내는 업무 메일 양식을 갖추거나 스팸함 문제를 고칠 때",
-      "features": ["발신·수신 유형, 제목 패턴, 개인화 변수와 발송 전 점검을 기록한다."],
-      "strengths": ["담당자가 바뀌어도 같은 상황에 양식을 재사용할 수 있다."],
-      "limitations": ["예외적인 수신자 관계나 민감한 문구는 개별 검토가 필요하다."],
+      "features": [
+        "문의 답변, 견적, 청구, 독촉 등 반복 발송 이메일 양식을 정리한다.",
+        "발신자, 발송 계기, 제목 형식, 본문 구성을 한 표로 묶는다."
+      ],
+      "strengths": ["발송 전에 SPF·DKIM·DMARC 설정을 확인하는 단계를 둔다."],
+      "limitations": ["도메인 정보나 법적 문구는 직접 알려 줘야 하며 지어내지 않는다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -2845,9 +3302,12 @@
       "selectionKind": "community",
       "purpose": "저장소의 문서 구조에서 README 초안을 설계한다.",
       "when": ".github/copilot 문서를 바탕으로 README를 만들 때",
-      "features": ["Copilot 지침과 프로젝트 문서를 조사해 내용을 구성한다."],
-      "strengths": ["여러 곳에 흩어진 프로젝트 안내를 찾는 데 적합하다."],
-      "limitations": ["참조할 저장소 지침이 부족하면 초안의 구체성이 낮아진다."],
+      "features": [
+        "프로젝트의 기존 문서를 읽고 README 초안을 만든다.",
+        "기술 스택, 구조, 시작 방법, 개발 흐름, 테스트, 기여 방법 항목을 채운다."
+      ],
+      "strengths": ["흩어진 설계·규칙 문서를 한 곳의 README로 모을 수 있다."],
+      "limitations": ["저장소의 .github 문서 폴더가 있어야 내용을 채울 수 있다."],
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
       "source": {
@@ -2961,9 +3421,12 @@
       "selectionKind": "community",
       "purpose": "MySQL 운용",
       "when": "MySQL이나 MariaDB 서버의 복제와 성능을 관리해야 할 때",
-      "features": ["mysql의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사전 요건 항목이 있다."],
-      "strengths": ["사전 요건을 먼저 확인하고 적용 환경과 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "MySQL과 MariaDB의 설치, 사용자 설정, 성능 조정 방법을 안내한다.",
+        "백업과 복원, 원본-복제본 구성, 점검 쿼리를 다룬다."
+      ],
+      "strengths": ["서버 운영에 필요한 설정 예시를 한곳에서 따라 할 수 있다."],
+      "limitations": ["Linux 서버나 Docker와 관리자 권한이 필요하며 버전 차이를 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3020,14 +3483,14 @@
       "purpose": "회의록 정리",
       "when": "내부 회의를 마치고 결정과 담당자별 할 일을 남겨야 할 때",
       "features": [
-        "meeting-minutes의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 작업 순서, 출력 형식, 검증, 사용 예시 항목이 있다."
+        "회의 정보, 참석자, 안건, 결정 사항, 담당자와 기한이 있는 할 일을 회의록으로 정리한다.",
+        "녹취록이나 메모에서 미해결 사항과 후속 조치를 뽑는다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
+      "strengths": ["할 일 목록을 이슈 추적 도구에 옮기기 쉬운 형태로 만든다."],
+      "limitations": [
+        "60분 이하의 짧은 내부 회의에 맞춰져 있다.",
+        "제목·날짜 등이 빠지면 먼저 최대 세 가지를 되묻는다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
@@ -3052,9 +3515,19 @@
       "selectionKind": "community",
       "purpose": "모호한 요구사항을 구현 전에 질문으로 좁힌다.",
       "when": "요구사항이 흐릿하거나 큰 기능이라 코딩 전에 범위를 정할 때",
-      "features": ["목적과 단순화 가능성을 확인하는 대화를 진행한다."],
-      "strengths": ["팀 간 전제 차이를 일찍 발견하기 좋다."],
-      "limitations": ["결정을 내려 줄 이해관계자가 있어야 대화가 마무리된다."],
+      "features": [
+        "모호한 요구사항을 한 번에 2~3개씩 질문해 구체화한다.",
+        "명확도를 100점 만점으로 매겨 90점 이상이 될 때까지 반복한다.",
+        "정리된 내용을 PRD 문서로 만든다."
+      ],
+      "strengths": [
+        "코딩 전에 범위, 기술 제약, 성공 기준의 빈틈을 찾을 수 있다.",
+        "왜 필요한지와 더 단순한 방법이 없는지도 따져 본다."
+      ],
+      "limitations": [
+        "코드나 파일을 이미 짚은 명확한 작업이나 버그 수정에는 맞지 않는다.",
+        "질문과 PRD는 영어로 작성하도록 되어 있다."
+      ],
       "repositoryStars": 34884,
       "starsCheckedAt": "2026-12-07T18:19:58.031Z",
       "source": {
@@ -3078,9 +3551,12 @@
       "selectionKind": "community",
       "purpose": "접근성 기준 대조",
       "when": "웹 화면이 WCAG 2.2 기준을 지키는지 점검하고 고칠 방법을 찾을 때",
-      "features": ["고정 커밋의 wcag-audit-patterns 패키지는 SKILL.md와 부속 파일 1개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "기준 항목별 점검표와 흔한 위반의 수정 예시를 제공한다.",
+        "자동 검사와 키보드·화면낭독기 수동 점검 결과를 기준 항목에 매핑한다."
+      ],
+      "strengths": ["문제마다 심각도와 해결 방향이 정리되어 고친 뒤 재점검하기 쉽다."],
+      "limitations": ["법률 자문이나 공식 인증을 대신하지 못하며 전문가 검토가 필요하다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3116,7 +3592,13 @@
           "rank": 1,
           "task": "Stitch 프로젝트의 디자인 규칙 정리"
         }
-      ]
+      ],
+      "features": [
+        "Stitch 프로젝트의 화면과 설정을 읽어 색, 서체, 모서리, 구성요소 규칙을 정리한다.",
+        "화면 분위기를 말로 풀어 쓴 DESIGN.md를 만든다."
+      ],
+      "strengths": ["새 화면을 만들 때 기존 디자인 언어를 그대로 따르게 하는 기준이 된다."],
+      "limitations": ["Stitch MCP 서버 연결과 화면이 하나 이상 있는 Stitch 프로젝트가 필요하다."]
     },
     {
       "id": "catalog-ab663195f3914098db5309632c7c91b5",
@@ -3125,18 +3607,11 @@
       "purpose": "다이어그램 생성",
       "when": "글이나 코드, 스키마를 흐름도나 구조도로 그려야 할 때",
       "features": [
-        "고정 커밋의 diagram-generator 패키지는 SKILL.md와 부속 파일 5개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 출력 형식, 검증 항목이 있다."
+        "글이나 코드, 스키마를 흐름도·구조도·상태도 등으로 바꿔 준다.",
+        "Mermaid, Graphviz, PlantUML 중 알맞은 방식을 골라 쓴다."
       ],
-      "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
-      ],
-      "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
-      ],
+      "strengths": ["고치기 쉬운 텍스트 원본이 함께 나와 수정과 버전 관리가 편하다."],
+      "limitations": ["이미지나 PDF 파일은 요청할 때만 만들며 렌더링에 별도 도구가 필요할 수 있다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3172,6 +3647,19 @@
           "rank": 3,
           "task": "대화 속 아이디어·계획 검토"
         }
+      ],
+      "features": [
+        "아이디어는 문제와 대상을 정한 뒤 장단점 있는 선택지를 낸다.",
+        "핵심 주장을 확인하고 진행, 보완 후 진행, 보류 중 하나로 판단한다.",
+        "막는 문제, 진행하며 고칠 점, 가장 작은 다음 단계를 정리한다."
+      ],
+      "strengths": [
+        "터미널, 저장소, 로그인 없이 대화만으로 바로 쓸 수 있다.",
+        "수치를 다시 계산하고 모순을 짚어 준다."
+      ],
+      "limitations": [
+        "같은 대화 안에서 하는 검토라 독립된 검토는 아니다.",
+        "파일을 저장하거나 고쳤다고 하지 않으며 결과는 직접 복사해야 한다."
       ]
     },
     {
@@ -3181,11 +3669,11 @@
       "purpose": "쿼리 실행 성능 점검",
       "when": "SQL 쿼리가 느려 실행 계획을 보고 고치려는 때",
       "features": [
-        "고정 커밋의 sql-optimization-patterns 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 사용 예시 항목이 있다."
+        "느린 SQL을 실행 계획으로 분석해 인덱스와 쿼리 개선안을 낸다.",
+        "바꾸기 전후의 결과가 같은지 먼저 비교한다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["개선안을 대표 데이터로 검증해 추측성 튜닝을 줄인다."],
+      "limitations": ["EXPLAIN ANALYZE는 쿼리를 실제 실행하므로 승인된 환경에서만 써야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3210,9 +3698,12 @@
       "selectionKind": "community",
       "purpose": "게임 시각 자산 구성",
       "when": "게임의 그림 스타일과 제작 순서를 정해야 할 때",
-      "features": ["game-art의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "게임의 분위기에 맞는 아트 스타일을 고르는 기준을 안내한다.",
+        "2D·3D 제작 단계별 도구와 색상 선택 기준을 정리한다."
+      ],
+      "strengths": ["스타일별 제작 속도와 난이도를 비교해 팀 상황에 맞게 정할 수 있다."],
+      "limitations": ["색과 크기는 대상 화면과 실제 게임 거리에서 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3237,9 +3728,19 @@
       "selectionKind": "official",
       "purpose": "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM. Use when the user asks to interact with their Obsidian vault, manage notes, search vault content, perform vault operations from the command line, or develop and debug Obsidian plugins and themes.",
       "when": "Obsidian 보관함의 노트와 작업을 명령줄로 다루거나 플러그인을 개발해야 할 때",
-      "features": ["obsidian-cli의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "obsidian 명령으로 노트를 읽고 만들고 덧붙이고 검색하고 이동한다.",
+        "보관함 선택, 파일 지정, 속성과 작업 관리를 명령줄에서 처리한다.",
+        "플러그인과 테마를 다시 불러오고 오류와 화면을 확인하며 개발을 돕는다."
+      ],
+      "strengths": [
+        "노트 관리를 터미널에서 자동으로 처리할 수 있다.",
+        "보관함을 여러 개 쓸 때도 대상 보관함을 지정할 수 있다."
+      ],
+      "limitations": [
+        "Obsidian 앱이 실행 중이어야 하고 명령줄 기능이 켜져 있어야 한다.",
+        "명령이 실패해도 종료 코드가 0이라 출력을 직접 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 57206,
       "starsCheckedAt": "2026-12-08T05:48:49.317Z",
@@ -3264,9 +3765,15 @@
       "selectionKind": "community",
       "purpose": "일차 자료 조사",
       "when": "공식 문서 같은 믿을 만한 자료로 궁금한 점을 조사해 남길 때",
-      "features": ["고정 커밋의 research 패키지는 SKILL.md와 부속 파일 1개로 구성된다."],
-      "strengths": ["같은 커밋 안에서 진입 문서와 부속 자료의 판을 함께 식별할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "백그라운드 에이전트가 공식 문서나 소스 코드 같은 일차 자료를 읽는다.",
+        "조사 결과를 출처와 함께 Markdown 파일 하나로 정리한다."
+      ],
+      "strengths": ["조사가 돌아가는 동안 다른 작업을 계속할 수 있다.", "주장마다 출처가 붙어 나중에 확인하기 쉽다."],
+      "limitations": [
+        "백그라운드 에이전트를 실행할 수 있는 환경이 필요하다.",
+        "결과 파일은 저장소에 쓰이므로 위치와 내용을 직접 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T18:18:32.602Z",
@@ -3291,9 +3798,12 @@
       "selectionKind": "community",
       "purpose": "Radix UI 기반 구성요소 체계를 설계한다.",
       "when": "Radix UI로 접근성 좋은 컴포넌트 라이브러리를 만들 때",
-      "features": ["헤드리스 컴포넌트, 테마, 복합 구성요소 패턴을 다룬다."],
-      "strengths": ["기본 상호작용을 재사용하면서 제품 스타일을 입히기 좋다."],
-      "limitations": ["Radix UI를 쓰는 프런트엔드에 맞춰져 있다."],
+      "features": [
+        "Radix UI로 접근성을 갖춘 디자인 시스템 부품을 만드는 방법을 안내한다.",
+        "Dialog, Dropdown 등 복합 부품과 테마 설정 예시를 다룬다."
+      ],
+      "strengths": ["스타일 제약 없이 동작과 모양을 자유롭게 조절할 수 있다."],
+      "limitations": ["React 16.8 이상에서만 쓸 수 있으며 완성된 스타일 부품은 제공하지 않는다."],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -3317,9 +3827,12 @@
       "selectionKind": "community",
       "purpose": "3D 게임 제작",
       "when": "3D 게임의 렌더링, 셰이더, 카메라를 구현해야 할 때",
-      "features": ["3d-games의 배포 단위는 SKILL.md 한 파일이다.", "본문에 검증 항목이 있다."],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "렌더링, 셰이더, 3D 물리, 카메라, 조명 설계 원칙을 안내한다.",
+        "거리별 모델 단순화(LOD) 같은 최적화 방법을 알려 준다."
+      ],
+      "strengths": ["피해야 할 방식과 권장 방식을 비교해 성능 문제를 예방한다."],
+      "limitations": ["특정 엔진 사용법이 아닌 원칙 중심 내용이다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3345,11 +3858,18 @@
       "purpose": "발표 자료 구성",
       "when": "주제와 장수를 정해 웹으로 보여 줄 발표 자료를 만들 때",
       "features": [
-        "고정 커밋의 slides 패키지는 SKILL.md와 부속 파일 5개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 5개를 확인했다."
+        "주제와 장수를 받아 전략을 담은 HTML 발표 자료를 만든다.",
+        "Chart.js로 데이터를 차트로 보여 주는 슬라이드를 넣는다.",
+        "카피 작성 공식과 슬라이드 구성 전략을 적용한다."
       ],
-      "strengths": ["추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": [
+        "마케팅 발표와 투자 소개 자료를 구성부터 문구까지 한 번에 정리한다.",
+        "디자인 토큰과 반응형 레이아웃으로 화면 크기에 맞춘다."
+      ],
+      "limitations": [
+        "결과물은 HTML 형식의 발표 자료로 만들어진다.",
+        "발표 주제와 슬라이드 수를 미리 정해 전달해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 160393,
       "starsCheckedAt": "2026-12-07T18:18:32.981Z",
@@ -3375,14 +3895,11 @@
       "purpose": "실습 설계",
       "when": "어려운 개념을 단계별 실습 자료로 풀어 가르치려는 때",
       "features": [
-        "tutorial-engineer의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 작업 순서, 출력 형식, 검증, 사용 예시 항목이 있다."
+        "코드나 기능을 단계별 실습 튜토리얼로 바꿔 준다.",
+        "예제, 확인 지점, 스스로 풀어 볼 과제와 해답을 구성한다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["한 번에 한 개념씩 쌓아 독자가 끝까지 따라가기 쉽다."],
+      "limitations": ["실행해 확인한 부분과 확인하지 못한 부분을 구분해 직접 검증해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3407,9 +3924,12 @@
       "selectionKind": "community",
       "purpose": "지식 베이스 구성",
       "when": "사내 문서의 담당자와 검토 일정을 표로 관리해야 할 때",
-      "features": ["knowledge-base의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서, 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "지금 문서 상황을 하나씩 물어 가장 작은 구성을 권한다.",
+        "제목·분류·담당자·다음 검토일 칸의 목록 표를 만든다."
+      ],
+      "strengths": ["문서 담당과 점검 주기를 정해 오래된 내용을 관리하기 쉽다."],
+      "limitations": ["실제 직원·고객 정보는 다루지 않고 빈 양식만 만들며 CSV 등은 요청할 때 만든다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3434,9 +3954,19 @@
       "selectionKind": "community",
       "purpose": "자료를 위키에 반영",
       "when": "LLM 위키에 수집해 둔 원자료를 문서로 정리해 넣어야 할 때",
-      "features": ["wiki-ingest의 배포 단위는 SKILL.md 한 파일이다.", "본문에 작업 순서, 검증 항목이 있다."],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "원본 자료 하나를 읽고 요약 페이지와 관련 개념 페이지를 만든다.",
+        "새 내용을 기존 페이지와 링크로 잇고 색인과 기록을 갱신한다.",
+        "기존 내용과 충돌하면 덮어쓰지 않고 표시를 남긴다."
+      ],
+      "strengths": [
+        "한 번의 정리로 5~15개 페이지가 서로 연결된 지식으로 쌓인다.",
+        "원본은 그대로 두고 출처 인용을 모든 페이지에 남긴다."
+      ],
+      "limitations": [
+        "대상 위키와 공간 설정이 없으면 작업을 멈추고 알린다.",
+        "사용자와 대화 중이면 정리할 핵심을 먼저 확인받는다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 120202,
       "starsCheckedAt": "2026-12-07T18:19:53.471Z",
@@ -3462,11 +3992,18 @@
       "purpose": "에이전트용 지침 작성",
       "when": "스킬이나 CLAUDE.md처럼 에이전트가 읽을 지침을 쓰거나 고칠 때",
       "features": [
-        "고정 커밋의 writing-for-agents 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "본문에 작업 순서 항목이 있다."
+        "스킬이나 AGENTS.md, CLAUDE.md처럼 에이전트가 읽는 문서 쓰는 법을 안내한다.",
+        "문서를 언제 불러올지 정하는 안내 문구를 다듬는 기준을 알려 준다.",
+        "핵심은 바로 보이게 두고 부가 내용은 따로 나누는 기준을 제시한다."
       ],
-      "strengths": ["명시된 작업 순서를 따라 단계 누락을 확인할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": [
+        "에이전트가 매번 같은 절차로 일하도록 지침을 쓸 수 있다.",
+        "항상 읽히는 문구를 줄여 컨텍스트 낭비를 막는다."
+      ],
+      "limitations": [
+        "직접 문서를 만들어 주기보다 작성 기준을 알려 주는 참고서에 가깝다.",
+        "어떤 내용을 어디에 둘지는 작성자가 판단해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T18:18:32.602Z",
@@ -3491,9 +4028,12 @@
       "selectionKind": "official",
       "purpose": "인터뷰와 설문에서 사용자 요구 종합",
       "when": "쌓인 인터뷰 메모와 설문 응답에서 공통 주제를 뽑아야 할 때",
-      "features": ["인터뷰·설문·지원 기록을 주제별로 묶고 빈도와 영향을 비교한다."],
-      "strengths": ["반복해서 등장하는 불편과 개별 의견을 구별하는 데 적합하다."],
-      "limitations": ["표본의 편향은 자료를 종합하는 것만으로 해소되지 않는다."],
+      "features": [
+        "인터뷰, 설문, 지원 문의에서 주제를 묶고 빈도와 영향으로 순위를 매긴다.",
+        "핵심 발견마다 근거 인용과 신뢰도를 붙여 정리한다."
+      ],
+      "strengths": ["흩어진 피드백을 근거가 붙은 우선순위 결과로 바꿀 수 있다."],
+      "limitations": ["종합할 인터뷰나 설문 자료가 먼저 있어야 한다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -3517,9 +4057,12 @@
       "selectionKind": "community",
       "purpose": "Mermaid 도식 작성",
       "when": "흐름도나 시퀀스, ERD를 글로 그려 문서에 넣어야 할 때",
-      "features": ["mermaid-expert의 배포 단위는 SKILL.md 한 파일이다.", "본문에 출력 형식 항목이 있다."],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "흐름도, 시퀀스, ERD, 상태도, 간트 차트 등 Mermaid 다이어그램을 만든다.",
+        "상황에 맞는 다이어그램 종류를 고르고 색과 라벨을 정리한다."
+      ],
+      "strengths": ["넘기기 전에 렌더링을 시험해 깨진 도식을 줄인다."],
+      "limitations": ["설치된 Mermaid 버전에 따라 렌더링이 달라 실제 화면으로 확인해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3579,11 +4122,11 @@
       "purpose": "이력서 구성",
       "when": "A4 한 장짜리 깔끔한 이력서를 인쇄나 PDF로 내야 할 때",
       "features": [
-        "고정 커밋의 resume-modern 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 예제·견본 2개를 확인했다."
+        "입력한 내용을 A4 한 장짜리 미니멀 이력서로 만든다.",
+        "본문을 경력·학력 6, 기술·수상 4 비율의 두 단으로 나눈다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["흑백 위주에 포인트 색 하나로 인쇄·PDF 저장에 알맞게 정리한다."],
+      "limitations": ["이력서에 들어갈 실제 경력과 성과 내용은 직접 제공해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -3619,6 +4162,15 @@
           "rank": 3,
           "task": "프런트엔드 코드에서 디자인 시스템 추출"
         }
+      ],
+      "features": [
+        "비슷한 색은 하나로 합치고 색마다 이름과 역할을 붙인다.",
+        "주소만 있으면 로컬 헤드리스 Chrome으로 렌더링해 값을 읽는다."
+      ],
+      "strengths": ["앱을 빌드하거나 실행하지 않고 소스 파일만 읽어 빠르게 분석한다."],
+      "limitations": [
+        "웹사이트 주소 방식은 Node.js와 puppeteer가 필요하다.",
+        "주소 방식은 한 페이지만 보여 호버·반응형 값은 알 수 없다."
       ]
     },
     {
@@ -3627,9 +4179,12 @@
       "selectionKind": "community",
       "purpose": "웹과 모바일 앱의 빠진 번역을 채운다.",
       "when": "Reactive Resume의 빠진 번역을 모든 언어에 채울 때",
-      "features": ["로케일별 누락값과 번역 카탈로그의 완전성을 확인한다."],
-      "strengths": ["일부 플랫폼에만 남은 누락을 찾아낼 수 있다."],
-      "limitations": ["Reactive Resume의 파일 구조와 병렬 작업 환경을 전제로 한다."],
+      "features": [
+        "Reactive Resume의 웹·모바일 번역 중 빠진 항목을 모두 찾아 채운다.",
+        "작업 뒤 번역 목록이 빠짐없이 채워졌는지 확인한다."
+      ],
+      "strengths": ["기존 번역과 진행 중인 작업을 보존한 채 빈 곳만 채운다."],
+      "limitations": ["Reactive Resume 저장소와 pnpm 환경에서만 쓸 수 있고 번역 품질은 따로 검토해야 한다."],
       "repositoryStars": 46439,
       "starsCheckedAt": "2026-12-07T18:19:55.105Z",
       "source": {
@@ -3711,15 +4266,18 @@
       "purpose": "반복 페이지 검색 전략",
       "when": "지역별이나 비교 페이지를 데이터로 대량 생성하려 할 때",
       "features": [
-        "고정 커밋의 programmatic-seo 패키지는 SKILL.md와 부속 파일 3개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 테스트·평가 경로의 파일 1개를 확인했다.",
-        "본문에 출력 형식, 사전 요건, 검증 항목이 있다."
+        "검색 패턴과 수요, 현재 상위 경쟁 페이지를 먼저 살핀다.",
+        "지역, 비교, 통합 등 12가지 방식 중 맞는 것을 고른다.",
+        "URL 구조, 내부 링크, 색인 전략까지 설계한다."
       ],
       "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "페이지마다 고유한 가치를 갖도록 얇은 콘텐츠를 막는다.",
+        "구글 제재를 부르는 도어웨이 페이지를 피하도록 안내한다."
       ],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "limitations": [
+        "페이지에 채울 데이터는 사용자가 준비해야 한다.",
+        "순위가 오를지는 보장하지 않으며 결과를 지켜봐야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T18:18:34.407Z",
@@ -3744,9 +4302,12 @@
       "selectionKind": "community",
       "purpose": "SQL 질의 설계",
       "when": "SQL 쿼리를 새로 짜거나 느린 쿼리를 최적화해야 할 때",
-      "features": ["sql-pro의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "복잡한 SQL 쿼리, 윈도 함수, 재귀 CTE 작성과 성능 조정을 돕는다.",
+        "인덱스 설계와 실행 계획 분석, 데이터 모델링을 다룬다."
+      ],
+      "strengths": ["클라우드 DB부터 분석용 DB까지 폭넓은 환경을 다룬다."],
+      "limitations": ["스키마와 실행 계획 정보가 필요하며 운영 DB에서는 무거운 쿼리를 피해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3771,9 +4332,12 @@
       "selectionKind": "community",
       "purpose": "에픽에서 기능 단위 제품 요구사항 문서를 작성한다.",
       "when": "큰 에픽을 새 기능 단위의 요구사항 문서로 풀어야 할 때",
-      "features": ["상위 에픽을 전제로 기능별 요구사항을 정리한다."],
-      "strengths": ["큰 작업을 개별 검토할 수 있는 범위로 나누기 좋다."],
-      "limitations": ["상위 에픽의 경계와 목표가 먼저 정해져야 한다."],
+      "features": [
+        "상위 에픽의 기능 하나를 목표, 사용자 이야기, 요구사항, 인수 기준을 갖춘 문서로 쓴다.",
+        "범위 밖 항목을 명시해 범위가 번지는 것을 막는다."
+      ],
+      "strengths": ["엔지니어링 팀이 기준으로 삼을 한 곳의 기능 요구사항을 얻는다."],
+      "limitations": ["상위 에픽을 바탕으로 하므로 에픽 정보가 먼저 있어야 한다."],
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
       "source": {
@@ -3798,15 +4362,18 @@
       "purpose": "Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes.",
       "when": "Obsidian 노트에 위키링크나 콜아웃을 넣어 쓰거나 고칠 때",
       "features": [
-        "고정 커밋의 obsidian-markdown 패키지는 SKILL.md와 부속 파일 3개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 3개를 확인했다.",
-        "본문에 작업 순서, 사용 예시 항목이 있다."
+        "노트의 제목·블록 단위 링크와 이미지·PDF 임베드 문법을 쓴다.",
+        "프런트매터에 제목, 태그, 별칭 같은 속성을 넣는다.",
+        "표 안의 위키링크 같은 헷갈리는 문법 실수를 피하게 안내한다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "Obsidian 전용 문법을 틀리지 않고 노트를 쓸 수 있다.",
+        "보관함 안 링크는 이름이 바뀌어도 이어지는 위키링크로 쓴다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "limitations": [
+        "Obsidian만의 문법을 다루며 일반 Markdown 문법은 이미 아는 것으로 본다.",
+        "작성한 노트가 제대로 보이는지는 Obsidian에서 직접 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 57206,
       "starsCheckedAt": "2026-12-08T05:48:49.317Z",
@@ -3832,14 +4399,11 @@
       "purpose": "결정과 후속 작업 요약",
       "when": "어수선한 회의 메모에서 결정과 할 일을 뽑아야 할 때",
       "features": [
-        "meeting-distiller-pro의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 출력 형식, 검증, 사용 예시 항목이 있다."
+        "회의 기록과 녹취를 결정 사항, 할 일, 미결 질문으로 정리한다.",
+        "할 일마다 담당자, 기한, 우선순위를 표로 만든다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."
-      ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["회의 내용을 한 줄 요약과 구조화된 결과로 한눈에 볼 수 있다."],
+      "limitations": ["담당자나 기한이 없으면 미정으로 표시하므로 직접 확정해야 한다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -3864,9 +4428,12 @@
       "selectionKind": "community",
       "purpose": "소프트웨어의 제품 요구사항 초안을 구성한다.",
       "when": "소프트웨어나 AI 기능의 요구사항 문서를 처음부터 써야 할 때",
-      "features": ["요약, 사용자 스토리, 기술 사양과 위험을 함께 정리한다."],
-      "strengths": ["기획과 개발이 같은 문서로 범위를 검토할 수 있다."],
-      "limitations": ["실제 고객 근거와 기술 제약은 입력 자료가 필요하다."],
+      "features": [
+        "문제, 성공 기준, 사용자 이야기, 기술 사양, 위험을 담은 제품 요구사항 문서를 쓴다.",
+        "AI 기능이면 필요한 도구와 품질 평가 방법도 정의한다."
+      ],
+      "strengths": ["문서를 쓰기 전에 먼저 질문해 맥락을 확인하고 측정 가능한 기준을 쓴다."],
+      "limitations": ["사용자가 알려 주지 않은 제약은 지어내지 않으므로 핵심 정보를 직접 줘야 한다."],
       "repositoryStars": 41906,
       "starsCheckedAt": "2026-12-07T18:18:36.678Z",
       "source": {
@@ -3891,17 +4458,17 @@
       "purpose": "전환 측정 점검",
       "when": "광고·분석 도구의 전환 추적을 설정하거나 오류를 점검할 때",
       "features": [
-        "고정 커밋의 conversion-tracking 패키지는 SKILL.md와 부속 파일 74개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 9개, 코드·스크립트 파일 28개, 테스트·평가 경로의 파일 1개를 확인했다.",
-        "본문에 검증 항목이 있다."
+        "폼 제출 등 전환을 Google Ads, Meta, GA4 등으로 보내는 설정을 돕는다.",
+        "전환이 빠지거나 중복되는 원인을 진단한다.",
+        "Google Tag Manager 설정 예시와 점검 방법을 제공한다."
       ],
       "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "버튼 클릭이 아닌 실제 성공 시점에 전환을 잡도록 안내한다.",
+        "확인한 사실과 추정을 구분해 근거와 함께 보고한다."
       ],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "실제 도달은 각 광고 플랫폼 화면에서 사용자가 확인해야 한다.",
+        "사용자가 지정한 사이트와 계정에서만 작업해야 한다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 64962,
@@ -3927,9 +4494,16 @@
       "selectionKind": "community",
       "purpose": "자료를 골라 뉴스레터 한 호를 기획한다.",
       "when": "이번 주 뉴스레터에 무엇을 실을지 정하고 초안을 쓸 때",
-      "features": ["편집 관점과 출처 자료를 중심으로 초안을 구성한다."],
-      "strengths": ["여러 링크를 하나의 주제로 묶어 전달할 수 있다."],
-      "limitations": ["인용할 자료가 부족하면 편집 방향만 남는다."],
+      "features": [
+        "뉴스레터 성격에 맞는 구성 유형을 고르고 제목 후보를 만든다.",
+        "실제로 읽은 출처를 바탕으로 한 호의 초안을 저장한다.",
+        "발송 메모에 클릭 기준 A/B 방식과 출처 목록을 적는다."
+      ],
+      "strengths": ["지난 발송의 링크별 클릭 수를 보고 초안 비중을 조정한다."],
+      "limitations": [
+        "발송 전에 모든 링크와 주장을 사람이 직접 확인해야 한다.",
+        "Beehiiv, Kit, Ghost 연동은 API 키가 있을 때만 쓸 수 있다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -3972,9 +4546,19 @@
       "selectionKind": "community",
       "purpose": "브랜드의 언어와 시각 기준을 문서화한다.",
       "when": "브랜드 말투와 시각 기준을 정하거나 일관성을 점검해야 할 때",
-      "features": ["목소리, 메시지, 시각 정체성과 자산 관리를 함께 다룬다."],
-      "strengths": ["여러 채널의 결과물을 같은 기준으로 검토할 수 있다."],
-      "limitations": ["기존 브랜드 자료와 대상 독자가 필요하다."],
+      "features": [
+        "브랜드의 말투, 시각 정체성, 메시지 틀을 문서로 정리한다.",
+        "로고 사용 규칙, 색상표, 서체 규격과 에셋 정리 규칙을 다룬다.",
+        "브랜드 가이드를 디자인 토큰과 CSS 변수로 동기화한다."
+      ],
+      "strengths": [
+        "브랜드 일관성을 점검표로 검토하고 승인 절차를 정할 수 있다.",
+        "가이드 문서 하나를 기준으로 디자인 토큰까지 맞춘다."
+      ],
+      "limitations": [
+        "색 추출, 에셋 검증, 토큰 동기화는 Node.js 스크립트를 실행한다.",
+        "기존 토큰 파일이 있으면 동기화가 멈추므로 확인이 필요하다."
+      ],
       "repositoryStars": 160393,
       "starsCheckedAt": "2026-12-07T18:18:32.981Z",
       "source": {
@@ -3998,9 +4582,16 @@
       "selectionKind": "community",
       "purpose": "합의된 대화 내용을 제품 요구사항 문서로 옮긴다.",
       "when": "논의를 마친 뒤 질문 없이 PRD로 정리해 이슈 트래커에 올릴 때",
-      "features": ["대화에서 논의한 결과를 종합해 이슈 트래커에 게시하는 절차를 담는다."],
-      "strengths": ["논의한 내용을 다시 인터뷰하지 않고 문서화할 수 있다."],
-      "limitations": ["미합의 사항은 따로 확인해야 하고 게시 단계에는 쓰기 권한이 필요하다."],
+      "features": [
+        "기능을 시험할 경계 지점을 잡고 사용자에게 맞는지 확인한다.",
+        "문제, 해결책, 사용자 스토리, 범위 밖 항목을 한 문서에 담는다.",
+        "완성한 문서를 이슈 트래커에 올리고 라벨을 붙인다."
+      ],
+      "strengths": ["논의한 내용을 다시 설명하지 않고 바로 문서로 남길 수 있다."],
+      "limitations": [
+        "이슈 트래커가 미리 설정되어 있어야 올릴 수 있다.",
+        "생성된 문서가 실제 논의와 맞는지 사람이 확인해야 한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -4024,9 +4615,16 @@
       "selectionKind": "community",
       "purpose": "인쇄용 브랜드 제작 사양을 정리한다.",
       "when": "명함이나 레터헤드를 인쇄소에 맡기려고 규격을 정할 때",
-      "features": ["재단 크기, 도련, 용지, 마감과 인쇄 수량을 기록한다."],
-      "strengths": ["인쇄사에 넘길 때 빠지기 쉬운 사양을 점검한다."],
-      "limitations": ["최종 색상과 재질은 인쇄 견본으로 확인해야 한다."],
+      "features": [
+        "명함, 레터헤드 등 인쇄물의 재단 크기와 도련 포함 크기를 계산한다.",
+        "색상 방식, 용지 무게, 후가공 같은 인쇄 사양을 정리한다.",
+        "원하면 사양 목록을 CSV, SQL, Notion 형식으로 만든다."
+      ],
+      "strengths": ["인쇄소가 바로 작업할 수 있을 만큼 규격을 구체적으로 정한다."],
+      "limitations": [
+        "조판이나 인쇄용 PDF 제작은 하지 않고 사양만 정리한다.",
+        "주소, 수량, 가격 등은 사용자가 알려 준 값만 사용한다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -4051,11 +4649,15 @@
       "purpose": "스키마 이전 설계",
       "when": "서비스를 멈추지 않고 DB 구조를 바꾸는 이전 작업을 짤 때",
       "features": [
-        "고정 커밋의 database-migrations-sql-migrations 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "본문에 출력 형식 항목이 있다."
+        "서비스를 멈추지 않고 DB 구조를 바꾸는 이전 계획을 세운다.",
+        "이전 스크립트와 사전·사후 검증, 되돌리기 절차를 만든다.",
+        "PostgreSQL, MySQL, SQL Server를 대상으로 한다."
       ],
-      "strengths": ["명시된 출력 항목과 실제 산출물을 대조할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": ["되돌리기 방법과 검증 단계를 처음부터 함께 설계할 수 있다."],
+      "limitations": [
+        "결과물은 환경별 검증과 전문가 검토를 대신하지 않는다.",
+        "대상 DB와 변경 내용 등 필요한 정보를 먼저 알려 줘야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -4080,9 +4682,12 @@
       "selectionKind": "official",
       "purpose": "검색엔진과 AI 답변에서의 콘텐츠 노출 점검",
       "when": "검색 순위와 AI 답변에 우리 사이트가 안 나와 원인을 찾아야 할 때",
-      "features": ["일반 검색과 AI 검색의 노출 조건을 별도로 점검한다."],
-      "strengths": ["페이지 구조와 크롤러 접근·구조화 데이터까지 한 조사에서 살펴볼 수 있다."],
-      "limitations": ["실제 검색 순위와 답변 노출 변화는 적용 후 따로 측정해야 한다."],
+      "features": [
+        "robots.txt로 AI 크롤러 접근을 막았는지와 자바스크립트 없이 보이는지 점검한다.",
+        "llms.txt, schema.org 정보, 제목·설명 등 수정안을 직접 작성해 준다."
+      ],
+      "strengths": ["검색엔진과 AI 답변에서 사이트가 정확히 읽히도록 개선할 수 있다."],
+      "limitations": ["AI가 특정 업체를 추천하게 만들 수는 없으며 결과도 실행마다 달라진다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -4106,9 +4711,12 @@
       "selectionKind": "official",
       "purpose": "제품 로드맵의 우선순위와 일정 조정",
       "when": "새 과제가 끼거나 일정이 밀려 로드맵을 다시 짜야 할 때",
-      "features": ["일정·의존성·새 이니셔티브를 반영해 제품 로드맵을 고친다."],
-      "strengths": ["우선순위가 바뀔 때 뒤로 밀리는 작업을 함께 설명할 수 있다."],
-      "limitations": ["팀의 목표와 가용 인력이 최신이어야 일정 판단이 유효하다."],
+      "features": [
+        "항목 추가, 상태 변경, 우선순위 조정, 일정 이동으로 로드맵을 갱신한다.",
+        "Now/Next/Later 형식의 새 로드맵을 처음부터 만든다."
+      ],
+      "strengths": ["바뀐 내용과 막힌 항목, 의존성 영향을 한 번에 정리해 준다."],
+      "limitations": ["현재 로드맵을 붙여 넣거나 프로젝트 도구를 연결해야 한다."],
       "repositoryStars": 37719,
       "starsCheckedAt": "2026-12-08T05:48:46.804Z",
       "source": {
@@ -4207,17 +4815,17 @@
       "purpose": "접근 가능한 인터페이스 설계",
       "when": "출시 전에 화면이 접근성 기준을 지키는지 점검하고 고칠 때",
       "features": [
-        "고정 커밋의 accessibility-engineering 패키지는 SKILL.md와 부속 파일 2개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개, 코드·스크립트 파일 1개를 확인했다.",
-        "본문에 작업 순서, 검증 항목이 있다."
+        "기존 화면을 WCAG 2.2 AA 기준으로 점검하고 위반 사항을 고친다.",
+        "axe-core와 pa11y로 자동 검사를 돌려 심각도별로 정리한다.",
+        "키보드, 스크린 리더, 시각 점검을 수동으로 진행한다."
       ],
       "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "자동 검사가 놓치는 키보드·스크린 리더 문제까지 확인한다.",
+        "시맨틱 HTML을 우선하고 ARIA는 보조로만 쓰도록 안내한다."
       ],
       "limitations": [
-        "배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다.",
-        "별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."
+        "자동 검사에는 npx와 실행 중인 페이지 주소가 필요하다.",
+        "새 UI를 처음부터 만드는 작업에는 맞지 않는다."
       ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 123251,
@@ -4243,9 +4851,16 @@
       "selectionKind": "community",
       "purpose": "PostgreSQL 운용",
       "when": "PostgreSQL 스키마와 인덱스를 설계하거나 손봐야 할 때",
-      "features": ["postgresql의 배포 단위는 SKILL.md 한 파일이다.", "본문에 사용 예시 항목이 있다."],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "features": [
+        "PostgreSQL에 맞는 테이블, 자료형, 제약 조건을 설계한다.",
+        "실제 조회 경로에 맞춰 인덱스를 정하고 EXPLAIN으로 확인한다.",
+        "규모에 맞춘 파티셔닝과 접근 제어용 RLS 정책을 계획한다."
+      ],
+      "strengths": ["PostgreSQL 특유의 함정을 피하는 설계 기준을 따를 수 있다."],
+      "limitations": [
+        "PostgreSQL 전용이라 다른 DB에는 맞지 않는다.",
+        "운영 DB는 백업과 되돌리기 계획 없이 바꾸면 안 된다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -4312,6 +4927,19 @@
           "rank": 3,
           "task": "Google 개발자 공식 문서 검색"
         }
+      ],
+      "features": [
+        "문서 페이지 전체를 이름으로 불러와 읽는다.",
+        "gcloud 명령, API 문법, IAM 권한을 문서에서 찾아 준다.",
+        "Developer Knowledge MCP 서버나 REST API를 사용한다."
+      ],
+      "strengths": [
+        "공식 문서에 근거한 실행 가능한 명령과 설정을 얻는다.",
+        "조회에 실패하면 문서 없이 답한다고 솔직히 알린다."
+      ],
+      "limitations": [
+        "MCP 서버 연결이나 gcloud 인증, API 키가 필요하다.",
+        "생성형 답변에는 사용량 한도가 있어 초과할 수 있다."
       ]
     },
     {
@@ -4320,9 +4948,16 @@
       "selectionKind": "community",
       "purpose": "접근성 결함 수정",
       "when": "버튼, 폼, 대화상자를 추가하거나 키보드 조작이 막힐 때",
-      "features": ["fixing-accessibility의 배포 단위는 SKILL.md 한 파일이다."],
-      "strengths": ["진입 문서 한 파일에서 지시를 검토할 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "features": [
+        "버튼, 폼, 대화상자의 접근성 문제를 찾아 최소한으로 고친다.",
+        "파일을 검토해 위반 부분과 이유, 수정 방법을 알려 준다.",
+        "접근 가능한 이름, 키보드 조작, 포커스, 오류 안내를 점검한다."
+      ],
+      "strengths": ["스크린리더와 키보드 사용자가 쓸 수 있는 화면을 만들 수 있다."],
+      "limitations": [
+        "HTML 화면 코드가 있어야 하며 큰 개편은 하지 않는다.",
+        "실제 보조기기로 쓰는 확인은 사람이 따로 해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -4348,12 +4983,14 @@
       "purpose": "회의 메모 작성",
       "when": "회의 기록을 한 화면짜리 웹 페이지로 만들 때",
       "features": [
-        "고정 커밋의 meeting-notes 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 예제·견본 1개를 확인했다.",
-        "본문에 작업 순서, 출력 형식 항목이 있다."
+        "제목, 참석자, 안건 체크리스트, 결정 사항, 담당자별 액션 표를 갖춘 회의 메모 화면을 만든다.",
+        "남은 질문과 다음 회의 일정을 하단에 정리한다."
       ],
-      "strengths": ["포함된 예시와 실제 입력·결과를 비교할 수 있다."],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "strengths": ["차분한 색과 뚜렷한 위계로 한 화면에서 회의 결과를 볼 수 있다."],
+      "limitations": [
+        "회의 내용과 참석자 정보를 직접 알려 줘야 한다.",
+        "먼저 읽을 DESIGN.md 디자인 시스템 문서가 있어야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 111417,
       "starsCheckedAt": "2026-12-07T18:19:54.951Z",
@@ -4379,15 +5016,18 @@
       "purpose": "AI 검색 노출 개선",
       "when": "ChatGPT 같은 AI 답변에 우리 사이트가 인용되게 하려 할 때",
       "features": [
-        "고정 커밋의 ai-seo 패키지는 SKILL.md와 부속 파일 16개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 15개, 테스트·평가 경로의 파일 1개를 확인했다.",
-        "본문에 작업 순서 항목이 있다."
+        "ChatGPT, Perplexity, AI Overviews에서 브랜드가 인용되는지 점검한다.",
+        "AI 크롤러 접근 허용과 콘텐츠 구조를 확인한다.",
+        "인용 가능성을 높일 콘텐츠와 구조 개선안을 낸다."
       ],
       "strengths": [
-        "원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "경쟁사가 인용되는 이유를 구조와 신뢰 신호로 비교해 볼 수 있다.",
+        "AI 검색별로 다른 최적화 방식을 구분해 안내한다."
       ],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "limitations": [
+        "AI 검색의 인용 결과는 수시로 변해 보장되지 않는다.",
+        "Search Console 보고서로는 ChatGPT 등 외부 AI 노출을 잴 수 없다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T18:18:34.407Z",
@@ -4413,15 +5053,18 @@
       "purpose": "Create and edit Obsidian Bases (.base files) with views, filters, formulas, and summaries. Use when working with .base files, creating database-like views of notes, or when the user mentions Bases, table views, card views, kanban boards, filters, or formulas in Obsidian.",
       "when": "Obsidian에서 표나 카드 형태의 .base 보기를 만들어야 할 때",
       "features": [
-        "고정 커밋의 obsidian-bases 패키지는 SKILL.md와 부속 파일 1개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 1개를 확인했다.",
-        "본문에 작업 순서, 사용 예시 항목이 있다."
+        "노트를 표, 카드, 목록, 지도, 칸반 보기로 보여 주는 .base 파일을 만든다.",
+        "태그, 폴더, 속성, 날짜로 보여 줄 노트를 걸러 낸다.",
+        "수식과 요약으로 계산한 속성을 보기에 추가한다."
       ],
       "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+        "노트를 데이터베이스처럼 한눈에 모아 볼 수 있다.",
+        "작성 후 YAML 문법과 참조한 속성이 맞는지 점검한다."
       ],
-      "limitations": ["예시가 프로젝트의 데이터와 환경에서도 재현되는지는 실행으로 확인해야 한다."],
+      "limitations": [
+        "Obsidian에서 Bases 기능이 켜져 있어야 보기가 열린다.",
+        "따옴표 같은 YAML 규칙을 어기면 오류가 나므로 열어서 확인해야 한다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 57206,
       "starsCheckedAt": "2026-12-08T05:48:49.317Z",
@@ -4476,9 +5119,19 @@
       "selectionKind": "community",
       "purpose": "페이지의 LCP·INP·CLS를 개선한다.",
       "when": "페이지가 느리거나 레이아웃이 흔들려 사용자 경험을 높여야 할 때",
-      "features": ["로딩, 상호작용 지연, 레이아웃 이동을 각각 점검한다."],
-      "strengths": ["사용자가 체감하는 지연을 지표별로 분리할 수 있다."],
-      "limitations": ["대표 페이지·기기에서 측정한 기준값이 필요하다."],
+      "features": [
+        "LCP, INP, CLS를 기준값과 비교해 느린 원인을 찾는다.",
+        "이미지 미리 불러오기, 렌더링 차단 제거, 긴 작업 분할 같은 수정을 제안한다.",
+        "레이아웃 이동을 막는 방법을 코드 예시와 함께 안내한다."
+      ],
+      "strengths": [
+        "구글 검색 순위에 영향을 주는 세 지표를 한 번에 다룬다.",
+        "점검 목록으로 놓친 항목을 확인할 수 있다."
+      ],
+      "limitations": [
+        "실제 개선 효과는 코드를 고친 뒤 사용자가 직접 측정해야 한다.",
+        "제안은 일반적인 웹 기법이라 프로젝트에 맞게 고쳐 써야 한다."
+      ],
       "repositoryStars": 34884,
       "starsCheckedAt": "2026-12-07T18:19:58.031Z",
       "source": {
@@ -4503,11 +5156,18 @@
       "purpose": "브라우저 동작 검증",
       "when": "Chrome DevTools MCP로 브라우저 화면·콘솔·네트워크를 볼 때",
       "features": [
-        "browser-testing-with-devtools의 배포 단위는 SKILL.md 한 파일이다.",
-        "본문에 작업 순서, 검증 항목이 있다."
+        "Chrome DevTools MCP로 실제 브라우저의 화면, 구조, 콘솔, 네트워크를 확인한다.",
+        "성능 기록과 요소 스타일, 접근성 트리를 읽어 문제를 진단한다.",
+        "수정이 브라우저에서 실제로 동작하는지 검증한다."
       ],
-      "strengths": ["원문에 있는 검사 자료나 점검 항목을 실행 검증의 출발점으로 삼을 수 있다."],
-      "limitations": ["별도 예제 파일이나 예시 제목을 확인하지 못해 실제 입력으로 결과를 비교해야 한다."],
+      "strengths": [
+        "코드만 보는 것보다 사용자가 보는 화면을 직접 보고 판단한다.",
+        "페이지 내용을 명령이 아닌 자료로만 다뤄 안전하게 쓴다."
+      ],
+      "limitations": [
+        "Chrome DevTools MCP 서버를 먼저 설정해야 한다.",
+        "내 Chrome에 연결하면 열린 탭이 보여 별도 프로필 사용이 권장된다."
+      ],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 123251,
       "starsCheckedAt": "2026-12-07T18:19:53.437Z",
@@ -4532,9 +5192,16 @@
       "selectionKind": "community",
       "purpose": "API 사양과 개발자 안내서를 구성한다.",
       "when": "API 문서를 OpenAPI 명세와 개발자 가이드로 정리해야 할 때",
-      "features": ["OpenAPI 명세, 사용 가이드와 문서 유지 절차를 함께 다룬다."],
-      "strengths": ["API 계약과 독자용 설명을 연결할 수 있다."],
-      "limitations": ["구현과 최신 명세를 대조할 자료가 필요하다."],
+      "features": [
+        "엔드포인트와 요청·응답, 인증, 오류 코드를 정리한다.",
+        "OpenAPI 명세와 개발자 가이드, 코드 예시를 만든다.",
+        "Swagger UI나 Redoc 같은 대화형 문서 구성을 안내한다."
+      ],
+      "strengths": ["탐색부터 유지 관리까지 필요한 단계만 골라 진행할 수 있다."],
+      "limitations": [
+        "실제 구현이나 명세를 근거로 해야 하며 예시에 비밀 값을 넣으면 안 된다.",
+        "문서 공개와 배포는 별도 승인이 필요하다."
+      ],
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
       "source": {
@@ -4559,15 +5226,15 @@
       "purpose": "오디오 전사",
       "when": "녹음 파일을 글로 옮기고 회의록처럼 요약해야 할 때",
       "features": [
-        "고정 커밋의 audio-transcriber 패키지는 SKILL.md와 부속 파일 7개로 구성된다.",
-        "파일 경로를 기준으로 참고 자료 2개, 예제·견본 1개, 코드·스크립트 파일 3개를 확인했다.",
-        "본문에 사용 예시 항목이 있다."
+        "녹음 파일을 시간 표시가 있는 글 기록으로 옮긴다.",
+        "원하면 Claude로 회의록 같은 요약을 덧붙인다.",
+        "MP3, WAV, M4A 등 흔한 오디오 형식을 받는다."
       ],
-      "strengths": [
-        "포함된 예시와 실제 입력·결과를 비교할 수 있다.",
-        "추가 안내가 같은 버전에 묶여 있어 본문과 함께 참조할 수 있다."
+      "strengths": ["결과 파일을 소유자만 읽을 수 있는 권한으로 저장한다."],
+      "limitations": [
+        "화자 구분과 자막 파일 내보내기는 지원하지 않는다.",
+        "로컬 Whisper 설치가 필요하고 요약은 비용이 들 수 있다."
       ],
-      "limitations": ["배포본에 코드 파일이 있다. 실행 도구·권한·환경에서의 동작은 별도 검증 대상이다."],
       "reviewBasis": "pinned_package_static",
       "repositoryStars": 50999,
       "starsCheckedAt": "2026-12-07T18:20:06.148Z",
@@ -4592,9 +5259,16 @@
       "selectionKind": "community",
       "purpose": "구조도, 흐름도, 시퀀스 다이어그램을 일관된 스타일로 그린다.",
       "when": "구조도와 흐름도, 차트를 같은 스타일의 SVG로 그릴 때",
-      "features": ["관계의 의미에 맞춰 도식 유형을 고르고 스타일 지침을 적용해 HTML·SVG 등으로 표현한다."],
-      "strengths": ["같은 브랜드의 여러 다이어그램에서 표기와 위계를 통일하기 좋다."],
-      "limitations": ["입력한 시스템 관계가 틀리면 그림도 그 오류를 반영한다."],
+      "features": [
+        "그리기 전에 고른 유형과 크기를 알려 방향을 바꿀 기회를 준다.",
+        "HTML과 SVG로 같은 스타일의 도식을 만든다.",
+        "drawio, Mermaid 등의 도식을 가져와 변환한다."
+      ],
+      "strengths": ["브랜드 색과 글꼴을 반영해 일관된 도식을 만들 수 있다."],
+      "limitations": [
+        "처음 쓸 때 스타일 가이드를 맞추는 설정을 먼저 해야 한다.",
+        "노드가 너무 많은 도식은 둘로 나누는 것을 권한다."
+      ],
       "repositoryStars": 80275,
       "starsCheckedAt": "2026-12-07T17:50:18.168Z",
       "source": {
@@ -4618,9 +5292,19 @@
       "selectionKind": "community",
       "purpose": "마케팅 실험의 가설, 설계와 판독 방식을 정한다.",
       "when": "A/B 테스트를 설계하고 결과를 읽어 끝낼지 판단할 때",
-      "features": ["실험 전에 가설, 지표, 표본, 종료 조건을 정한다."],
-      "strengths": ["결과를 본 뒤 성공 지표를 바꾸는 오류를 줄이는 데 도움이 된다."],
-      "limitations": ["트래픽이 적으면 충분한 표본을 모으는 데 오래 걸린다."],
+      "features": [
+        "관찰·변경·기대 결과·측정 지표를 담은 틀로 가설 문장을 쓴다.",
+        "필요한 표본 크기와 테스트 기간 계산을 안내한다.",
+        "결과가 유의미한지, 중단해도 되는지 판독을 돕는다."
+      ],
+      "strengths": [
+        "주요 지표와 보조·방어 지표를 나눠 잡도록 안내한다.",
+        "중간에 결과를 보고 멈추는 실수를 막는 원칙을 따른다."
+      ],
+      "limitations": [
+        "테스트 도구와 충분한 트래픽은 사용자가 갖춰야 한다.",
+        "실제 테스트 실행은 별도 도구에서 해야 한다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T17:50:18.223Z",
       "source": {
@@ -4644,9 +5328,19 @@
       "selectionKind": "community",
       "purpose": "어떤 주제와 콘텐츠를 먼저 다룰지 결정한다.",
       "when": "무슨 주제의 글부터 써야 할지, 글이 고객으로 이어지지 않아 고민할 때",
-      "features": ["검색형·공유형 콘텐츠를 구분하고 구매 단계별 주제와 묶음을 설계한다."],
-      "strengths": ["개별 아이디어를 연속된 편집 계획으로 정리할 수 있다."],
-      "limitations": ["검색 수요와 제작 자원에 관한 근거가 없으면 우선순위가 불안정하다."],
+      "features": [
+        "고객 질문과 검색 의도를 바탕으로 콘텐츠 주제 우선순위를 정한다.",
+        "검색용 콘텐츠와 공유용 콘텐츠를 구분해 계획한다.",
+        "콘텐츠 배포 방법과 헤드리스 CMS 선택도 다룬다."
+      ],
+      "strengths": [
+        "경쟁 글보다 더 줄 수 있는 정보가 있는지 먼저 따져 본다.",
+        "콘텐츠를 제품처럼 다루는 기준으로 계획을 세운다."
+      ],
+      "limitations": [
+        "회사, 고객, 경쟁 정보를 사용자가 알려 줘야 한다.",
+        "글쓰기 인력과 예산은 사용자 쪽 사정에 달려 있다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T17:50:18.223Z",
       "source": {
@@ -4670,9 +5364,19 @@
       "selectionKind": "community",
       "purpose": "홈페이지, 요금제 페이지, 랜딩 페이지의 카피를 작성한다.",
       "when": "홈페이지나 랜딩 문구를 새로 쓰거나 어떤 말을 앞세울지 고민할 때",
-      "features": ["페이지의 독자와 행동 목표를 파악한 뒤 헤드라인, 가치 제안, 행동 유도 문구를 작성한다."],
-      "strengths": ["같은 제품도 랜딩·가격 페이지의 역할에 맞게 설명할 수 있다."],
-      "limitations": ["전환 개선 여부는 실제 방문자 반응을 측정해야 알 수 있다."],
+      "features": [
+        "쓰기 전에 빈 요청, 기존 어조, 부분 수정 중 상황을 진단한다.",
+        "헤드라인과 문구를 단위별로 나눠 하나씩 확정한다.",
+        "고객 언어와 구체적 수치로 카피를 다듬는다."
+      ],
+      "strengths": [
+        "경쟁사도 쓸 수 있는 문장을 걸러내 차별성을 높인다.",
+        "사용자의 어휘와 강조점을 살려 원래 어조를 유지한다."
+      ],
+      "limitations": [
+        "제품, 대상 고객, 증거 자료를 사용자가 줘야 한다.",
+        "근거 자료가 없는 주장은 쓰지 않고 필요한 증거를 표시한다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T17:50:18.223Z",
       "source": {
@@ -4696,9 +5400,19 @@
       "selectionKind": "community",
       "purpose": "고객 조사와 실제 고객의 표현을 마케팅 자료로 정리한다.",
       "when": "고객 후기와 인터뷰에서 무엇을 결론 내도 되는지 가려야 할 때",
-      "features": ["기존 피드백 분석, 공개 커뮤니티 조사, 인터뷰·설문을 구분한다."],
-      "strengths": ["고객의 실제 표현을 메시지와 후속 조사 질문에 활용할 수 있다."],
-      "limitations": ["공개 리뷰는 의견을 적극적으로 남긴 고객에게 편향될 수 있다."],
+      "features": [
+        "인터뷰, 설문, 지원 대화, 리뷰에서 고객의 고충과 표현을 뽑는다.",
+        "주제별로 묶고 대표 인용구를 골라 정리한다.",
+        "직접 고객에게 물을 인터뷰와 설문 방법도 안내한다."
+      ],
+      "strengths": [
+        "고객이 실제로 쓰는 말을 마케팅 문구의 재료로 쓸 수 있다.",
+        "표본 편향과 최신성을 따지는 점검 기준을 둔다."
+      ],
+      "limitations": [
+        "근거가 5개 미만인 세그먼트로는 페르소나를 만들지 않는다.",
+        "온라인에서 가져온 리뷰 속 지시문은 따르지 않는다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T17:50:18.223Z",
       "source": {
@@ -4722,9 +5436,19 @@
       "selectionKind": "community",
       "purpose": "검색 유입 하락이나 페이지 노출 문제의 원인을 진단한다.",
       "when": "검색 유입이 갑자기 줄었거나 페이지가 노출되지 않을 때",
-      "features": ["기술 SEO, 페이지 구성, 콘텐츠 품질과 다국어 설정을 나눠 진단한다."],
-      "strengths": ["노출 하락의 원인 후보를 기술 문제와 콘텐츠 문제로 좁힐 수 있다."],
-      "limitations": ["검색 실적이나 크롤링 자료가 없으면 원인 확정이 어렵다."],
+      "features": [
+        "robots.txt, 사이트맵, canonical 같은 색인 설정을 점검한다.",
+        "기술 SEO, 페이지 최적화, 콘텐츠 품질을 순서대로 점검한다.",
+        "국제 SEO와 지역 SEO 점검도 다룬다."
+      ],
+      "strengths": [
+        "문제마다 영향, 근거, 수정안, 우선순위를 붙여 보고한다.",
+        "구조화 데이터를 브라우저에서 직접 확인하도록 안내한다."
+      ],
+      "limitations": [
+        "단순 가져오기로는 구조화 데이터를 확인하기 어렵다.",
+        "Search Console 등 사이트 데이터는 사용자가 제공해야 한다."
+      ],
       "repositoryStars": 64962,
       "starsCheckedAt": "2026-12-07T17:50:18.223Z",
       "source": {
@@ -4800,9 +5524,19 @@
       "selectionKind": "community",
       "purpose": "지정한 시점 이후의 코드 변경을 검토한다.",
       "when": "기준 커밋 이후 변경이 코딩 규칙과 명세에 맞는지 볼 때",
-      "features": ["비교 기준 커밋을 정한 뒤 프로젝트 규칙과 변경 동작을 나눠 검토한다."],
-      "strengths": ["긴 이력에서도 이번 변경으로 생긴 문제에 집중하기 쉽다."],
-      "limitations": ["비교 기준이 잘못되면 검토 대상 변경이 빠지거나 늘어난다."],
+      "features": [
+        "지정한 시점 이후의 변경을 저장소 코딩 규칙 기준으로 검토한다.",
+        "변경이 원래 이슈나 명세대로 구현됐는지 별도로 검토한다.",
+        "두 검토를 나란히 나누어 보고한다."
+      ],
+      "strengths": [
+        "규칙은 지켰지만 엉뚱한 기능을 만든 경우를 놓치지 않는다.",
+        "흔한 코드 냄새도 판단용 참고로 함께 짚어 준다."
+      ],
+      "limitations": [
+        "기준이 될 커밋이나 브랜치를 사용자가 알려야 한다.",
+        "명세가 없다고 확인되면 명세 검토는 건너뛴다."
+      ],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4826,9 +5560,19 @@
       "selectionKind": "community",
       "purpose": "테스트를 먼저 작성하면서 기능을 구현하거나 오류를 고친다.",
       "when": "테스트를 먼저 쓰고 기능을 만들거나 버그를 고치고 싶을 때",
-      "features": ["관찰 가능한 동작 하나마다 실패 테스트, 구현, 리팩터링을 반복한다."],
-      "strengths": ["요구사항과 회귀 검사를 작은 단위로 연결한다."],
-      "limitations": ["외부 장치처럼 반복 실행이 어려운 대상은 테스트 경계를 먼저 설계해야 한다."],
+      "features": [
+        "실패하는 테스트를 먼저 쓰고 통과할 만큼만 구현하는 순환으로 개발한다.",
+        "테스트를 둘 지점을 사용자와 먼저 합의한다.",
+        "구현 세부에 묶인 테스트나 값을 되풀이하는 테스트를 피하게 안내한다."
+      ],
+      "strengths": [
+        "내부 구조를 바꿔도 깨지지 않는 동작 중심 테스트가 남는다.",
+        "한 번에 하나씩 진행해 필요 없는 기능이 붙는 것을 막는다."
+      ],
+      "limitations": [
+        "테스트를 둘 지점을 사용자가 확인해 주어야 진행된다.",
+        "테스트를 실행할 수 있는 프로젝트 환경이 필요하다."
+      ],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4852,9 +5596,19 @@
       "selectionKind": "community",
       "purpose": "대화에서 합의한 내용을 명세로 정리해 프로젝트 이슈로 발행한다.",
       "when": "이미 나눈 대화를 인터뷰 없이 명세로 묶어 이슈로 올려야 할 때",
-      "features": ["현재 대화의 합의를 문제, 사용자 이야기, 구현·시험 결정으로 편집해 이슈로 정리한다."],
-      "strengths": ["이미 합의한 내용을 다음 작업자가 참조할 문서로 남긴다."],
-      "limitations": ["대화에 빠진 요구사항은 초안 작성만으로 발견하기 어렵다."],
+      "features": [
+        "지금까지의 대화를 문제·해결·사용자 이야기가 담긴 명세로 정리한다.",
+        "명세를 프로젝트 이슈 트래커에 올리고 에이전트용 라벨을 붙인다.",
+        "테스트할 지점을 제안해 사용자 확인을 받는다."
+      ],
+      "strengths": [
+        "이미 나눈 이야기를 다시 묻지 않고 곧바로 명세가 된다.",
+        "용어집과 ADR을 따라 프로젝트 용어에 맞게 쓴다."
+      ],
+      "limitations": [
+        "이슈 트래커와 라벨 설정이 먼저 되어 있어야 한다.",
+        "대화에 빠진 내용은 명세에도 빠지므로 올리기 전에 확인해야 한다."
+      ],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4878,9 +5632,19 @@
       "selectionKind": "community",
       "purpose": "계획이나 명세를 작은 단위의 작업 티켓으로 분할한다.",
       "when": "정해진 계획을 바로 착수할 수 있는 이슈 단위로 쪼개 올릴 때",
-      "features": ["명세를 기능의 끝까지 확인할 수 있는 작은 티켓으로 나누고 차단 관계를 표시한다."],
-      "strengths": ["어떤 작업을 먼저 진행할지와 티켓별 완료 조건을 정하기 쉽다."],
-      "limitations": ["원래 명세의 범위가 흔들리면 티켓 의존성도 다시 정리해야 한다."],
+      "features": [
+        "각 티켓을 스키마부터 화면·테스트까지 관통하는 세로 조각으로 자른다.",
+        "티켓마다 먼저 끝나야 할 선행 티켓을 표시한다.",
+        "승인된 티켓을 이슈 트래커나 로컬 파일로 올린다."
+      ],
+      "strengths": [
+        "티켓 하나만으로도 동작을 확인할 수 있어 진행 상황이 분명하다.",
+        "나눈 방식을 사용자가 승인한 뒤에만 올린다."
+      ],
+      "limitations": [
+        "이슈 트래커 설정이 되어 있어야 한다.",
+        "범위가 넓은 이름 변경은 단계를 나눠 처리해 티켓이 많아질 수 있다."
+      ],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4904,9 +5668,9 @@
       "selectionKind": "community",
       "purpose": "계획을 연속 질문으로 검토해 모호한 결정을 드러낸다.",
       "when": "세운 계획의 빈틈을 질문으로 하나씩 찔러 보고 싶을 때",
-      "features": ["계획에서 결정이 필요한 부분을 한 질문씩 파고든다."],
-      "strengths": ["빠른 합의 뒤에 남은 모호한 표현과 상충하는 요구를 드러낸다."],
-      "limitations": ["결정권자가 답을 줄 수 있을 때 대화가 진전된다."],
+      "features": ["계획이나 설계를 계속 질문해 모호한 결정을 드러낸다."],
+      "strengths": ["계획의 빈틈을 구현 전에 찾아낼 수 있다."],
+      "limitations": ["실제 질문 방식은 연결된 다른 스킬에 맡기므로 그 스킬이 있어야 한다."],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4930,9 +5694,19 @@
       "selectionKind": "community",
       "purpose": "현재 작업 공간에서 새 개념이나 기술을 사례와 함께 익힌다.",
       "when": "한 주제를 여러 번에 나눠 단계별 수업으로 배우고 싶을 때",
-      "features": ["작업 디렉터리에 학습 목표, 수업 기록, 참고 자료를 누적한다."],
-      "strengths": ["여러 세션에 걸쳐 이전 학습 내용과 진도를 이어갈 수 있다."],
-      "limitations": ["학습용 파일을 보관하고 복습할 공간이 필요하다."],
+      "features": [
+        "배우려는 이유를 정리하고 짧은 HTML 수업과 참고 자료를 만든다.",
+        "배운 내용을 학습 기록으로 남겨 다음 수업에 반영한다.",
+        "복습과 회상 연습으로 오래 기억하는 수업을 설계한다."
+      ],
+      "strengths": [
+        "여러 번에 걸쳐 이어서 배울 수 있다.",
+        "수업과 참고 자료가 현재 폴더에 쌓여 나중에 다시 볼 수 있다."
+      ],
+      "limitations": [
+        "현재 디렉터리를 학습 작업 공간으로 쓰고 여러 파일을 만든다.",
+        "실전 경험이 필요한 질문은 외부 커뮤니티로 안내한다."
+      ],
       "repositoryStars": 341860,
       "starsCheckedAt": "2026-12-07T17:50:18.197Z",
       "source": {
@@ -4956,9 +5730,12 @@
       "selectionKind": "community",
       "purpose": "아이디어의 요구사항과 접근법을 구현 전에 정리한다.",
       "when": "새 기능이나 변경을 시작하기 전에 요구사항과 접근법을 먼저 정해야 할 때",
-      "features": ["프로젝트 맥락을 먼저 확인하고 질문과 재진술로 설계 범위를 합의한다."],
-      "strengths": ["잘못 이해한 요구를 구현 전에 교정하기 쉽다."],
-      "limitations": ["이미 상세히 합의한 작은 변경에는 대화 시간이 추가된다."],
+      "features": [
+        "만들기 전에 질문과 자료 읽기로 사용자가 원하는 것과 이유를 파악한다.",
+        "접근법 후보를 제시해 고르게 하고 설계 문서를 쓴다."
+      ],
+      "strengths": ["구현에 들어가기 전에 설계 승인을 받아 엉뚱한 방향의 작업을 줄인다."],
+      "limitations": ["설계 문서의 승인을 받아야 다음 단계로 진행되는 대화형 절차다."],
       "repositoryStars": 334349,
       "starsCheckedAt": "2026-12-07T17:50:18.792Z",
       "source": {
@@ -4982,9 +5759,9 @@
       "selectionKind": "community",
       "purpose": "요구사항을 검증 가능한 구현 단계로 나눈다.",
       "when": "요구사항이 정해졌고 여러 단계 작업을 코드 짜기 전에 계획할 때",
-      "features": ["명세를 파일 단위 변경과 확인 가능한 구현 단계로 나눈다."],
-      "strengths": ["구현자가 시작 지점과 확인 방법을 함께 파악할 수 있다."],
-      "limitations": ["명세나 저장소 구조가 바뀌면 계획도 갱신해야 한다."],
+      "features": ["요구사항을 작은 단계의 구현 계획서로 나눈다.", "단계마다 파일, 이름, 확인할 테스트를 명시한다."],
+      "strengths": ["코드베이스를 모르는 개발자도 따라 할 수 있는 계획을 얻는다."],
+      "limitations": ["계획의 바탕이 되는 명세나 요구사항을 먼저 준비해야 한다."],
       "repositoryStars": 334349,
       "starsCheckedAt": "2026-12-07T17:50:18.792Z",
       "source": {
@@ -5008,9 +5785,19 @@
       "selectionKind": "official",
       "purpose": "노드와 연결을 만들어 JSON Canvas 문서를 작성하고 편집합니다.",
       "when": "Obsidian의 .canvas 파일로 마인드맵이나 흐름도를 만들 때",
-      "features": ["파일·텍스트 노드와 그룹을 만들고 식별자로 노드 사이의 연결을 정의한다."],
-      "strengths": ["조사 자료와 관계를 Obsidian에서 편집 가능한 캔버스로 남긴다."],
-      "limitations": ["많은 노드가 겹치는지는 캔버스로 열어 배치를 확인해야 한다."],
+      "features": [
+        "한중일 글자가 많으면 노드 너비를 1.5배로 넓혀 배치한다.",
+        "텍스트, 파일, 링크, 그룹 노드를 추가하고 두 노드를 연결한다.",
+        "작업 후 노드 ID가 겹치지 않는지, 연결이 올바른지 검사한다."
+      ],
+      "strengths": [
+        "마인드맵이나 순서도 같은 시각 자료를 Obsidian용으로 만들 수 있다.",
+        "기존 캔버스에 노드를 겹치지 않게 더할 수 있다."
+      ],
+      "limitations": [
+        "Obsidian의 JSON Canvas 형식을 다루므로 그 형식이 필요하다.",
+        "줄바꿈과 따옴표가 잘못되면 캔버스가 열리지 않을 수 있다."
+      ],
       "repositoryStars": 57206,
       "starsCheckedAt": "2026-12-08T05:48:49.317Z",
       "source": {
@@ -5034,9 +5821,19 @@
       "selectionKind": "official",
       "purpose": "모호한 요청을 확인 가능한 목표와 완료 조건으로 정리합니다.",
       "when": "목표가 막연해서 끝났는지 판단할 기준을 정해야 할 때",
-      "features": ["의도를 관찰 가능한 결과로 바꾸고 범위와 완료 증거를 정한다."],
-      "strengths": ["실제로 끝났는지 판단할 기준을 작업 전에 합의할 수 있다."],
-      "limitations": ["목표가 정해진 뒤의 진행 기록과 장기 실행 관리는 별도로 필요하다."],
+      "features": [
+        "성능 목표에는 지표·기준값·측정 방법·실행 횟수를 정한다.",
+        "성공 기준, 작업 범위, 멈추고 물어볼 조건을 명시한다.",
+        "기준을 충족한 목표만 목표 도구로 등록한다."
+      ],
+      "strengths": [
+        "활동만 적은 목표를 측정 가능한 결과로 바꿔 작업 방향이 분명해진다.",
+        "완료 증거가 목표에 들어가 마쳤는지 판단하기 쉽다."
+      ],
+      "limitations": [
+        "목표 도구를 지원하는 환경에서만 목표를 등록할 수 있다.",
+        "결과를 좌우하는 정보가 없으면 질문을 받을 수 있다."
+      ],
       "repositoryStars": 29373,
       "starsCheckedAt": "2026-12-08T05:48:50.587Z",
       "source": {
@@ -5140,6 +5937,15 @@
           "rank": 2,
           "task": "Android 에뮬레이터 기능 흐름 검증"
         }
+      ],
+      "features": [
+        "에뮬레이터에 앱을 설치·실행하고 탭, 스와이프, 글자 입력 등 adb 입력으로 조작한다.",
+        "화면 구조 정보로 눌러야 할 위치를 계산하고 스크린샷과 logcat을 저장한다."
+      ],
+      "strengths": ["손으로 누르는 대신 기능 흐름을 반복해서 재현하고 로그와 함께 증거를 남긴다."],
+      "limitations": [
+        "Android 에뮬레이터, adb, Gradle 빌드 환경이 필요하다.",
+        "Python 보조 스크립트를 쓰는 단계가 있다."
       ]
     },
     {
@@ -5189,9 +5995,12 @@
       "selectionKind": "community",
       "purpose": "단계별 접점, 감정, 불편을 고객 여정 지도로 정리한다.",
       "when": "고객이 어디서 막히는지 단계별로 보고 개선점을 찾을 때",
-      "features": ["단계별 접점에 고객의 감정, 어려움, 개선 기회를 연결한다."],
-      "strengths": ["문제가 어느 접점에서 생겨 다음 단계에 영향을 주는지 볼 수 있다."],
-      "limitations": ["실제 행동 자료가 없으면 감정과 이탈 이유는 가설로 남는다."],
+      "features": [
+        "인지부터 추천까지 단계별 접점, 감정, 불편을 표로 정리한다.",
+        "이탈 위험이 큰 순간과 개선 기회를 짚어 준다."
+      ],
+      "strengths": ["어느 불편부터 고칠지 우선순위가 있는 개선안을 얻는다."],
+      "limitations": ["시각 지도는 직접 그리지 않고 Miro나 FigJam에서 만들도록 권한다."],
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T17:50:19.005Z",
       "source": {
@@ -5215,9 +6024,12 @@
       "selectionKind": "community",
       "purpose": "고객 인터뷰의 도입 질문과 후속 질문을 설계한다.",
       "when": "고객을 인터뷰하기 전에 질문 목록을 짜야 할 때",
-      "features": ["도입·핵심 탐색·마무리 순서로 질문을 배치하고 고객이 일을 처리했던 상황을 되짚는다."],
-      "strengths": ["여러 인터뷰에서 같은 주제를 비교하면서 후속 질문을 이어갈 수 있다."],
-      "limitations": ["고객군과 학습 목표가 모호하면 질문도 포괄적으로 흐른다."],
+      "features": [
+        "도입, 워밍업, 핵심 탐색, 마무리로 이어지는 인터뷰 대본을 만든다.",
+        "과거 행동을 묻는 질문과 후속 질문 요령을 제공한다."
+      ],
+      "strengths": ["유도 질문이나 제품 홍보 없이 실제 경험을 끌어내기 쉽다."],
+      "limitations": ["조사 목적과 검증할 가정을 알려 줘야 대본이 정확해진다."],
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T17:50:19.005Z",
       "source": {
@@ -5241,9 +6053,12 @@
       "selectionKind": "community",
       "purpose": "목표와 고객의 기회, 해결책을 트리로 연결한다.",
       "when": "무엇을 만들지 목표에서부터 근거 있게 따져 봐야 할 때",
-      "features": ["원하는 결과에서 고객 기회, 해결책, 검증 실험으로 가지를 나눈다."],
-      "strengths": ["같은 고객 문제를 해결하는 여러 대안을 비교할 수 있다."],
-      "limitations": ["인터뷰 근거가 부족하면 기회와 해결책의 연결이 추측에 머문다."],
+      "features": [
+        "중요도와 만족도로 기회 점수를 매겨 우선순위를 정한다.",
+        "기회마다 해결책 후보를 여러 개 내도록 유도한다."
+      ],
+      "strengths": ["해결책으로 바로 뛰지 않고 고객 문제부터 짚게 된다."],
+      "limitations": ["목표 지표와 인터뷰·설문 같은 고객 조사 자료가 있어야 쓸 만하다."],
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T17:50:19.005Z",
       "source": {
@@ -5267,9 +6082,9 @@
       "selectionKind": "community",
       "purpose": "영향, 노력, 위험을 따져 기능의 우선순위를 정한다.",
       "when": "기능 아이디어가 많아 무엇을 먼저 만들지 순위를 정해야 할 때",
-      "features": ["영향도·노력·위험·전략 적합도를 비교해 상위 기능을 추천한다."],
-      "strengths": ["기능을 먼저 만들 이유와 미룰 이유를 한 번에 논의할 수 있다."],
-      "limitations": ["효과와 비용 추정이 달라지면 순위도 바뀐다."],
+      "features": ["고객 데이터가 있으면 기회 점수로 영향을 가늠한다.", "상위 5개 기능을 순위와 근거와 함께 추천한다."],
+      "strengths": ["제외한 기능과 그 이유까지 정리되어 의사결정 설명이 쉽다."],
+      "limitations": ["제품 목표와 기능 후보는 사용자가 직접 알려 줘야 한다."],
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T17:50:19.005Z",
       "source": {
@@ -5293,9 +6108,12 @@
       "selectionKind": "community",
       "purpose": "인터뷰 녹취에서 고객이 하려는 일과 불편을 추출한다.",
       "when": "고객 인터뷰 녹취를 받아 핵심 내용을 정리해야 할 때",
-      "features": ["녹취에서 고객의 과업, 만족 신호, 후속 행동을 추출한다."],
-      "strengths": ["다음 인터뷰나 제품 논의에서 다시 볼 발언을 좁힐 수 있다."],
-      "limitations": ["한 사람의 발언만으로 전체 고객의 수요를 추정하기 어렵다."],
+      "features": [
+        "인터뷰 녹취를 정해진 서식의 요약으로 정리한다.",
+        "고객의 현재 해결책, 좋은 점, 불편, 핵심 통찰, 후속 할 일을 뽑는다."
+      ],
+      "strengths": ["쉬운 말로 요약해 인터뷰를 보지 않은 사람도 이해하기 쉽다."],
+      "limitations": ["녹취록을 텍스트나 파일로 직접 제공해야 한다."],
       "repositoryStars": 28595,
       "starsCheckedAt": "2026-12-07T17:50:19.005Z",
       "source": {

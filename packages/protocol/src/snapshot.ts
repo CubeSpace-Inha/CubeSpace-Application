@@ -211,6 +211,9 @@ export type Skill = {
   example?: string;
   when?: string;
   options?: string[];
+  features?: string[];
+  strengths?: string[];
+  limitations?: string[];
   source: "list" | "pc";
   url: string | null; // 목록 스킬의 출처(https://github.com/<repo>/tree/<commit>/<dir>). 내 PC 스킬은 null
   installed: boolean; // 앱 데이터 폴더에 받아 두었다

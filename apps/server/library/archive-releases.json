@@ -10,11 +10,17 @@
     "sha256": "a43e54ecb03a21ab46dbb86c2da0241e8720b4b507be6f8f8feb10582d334c91",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 2,
+    "version": 3,
     "title": "분석 결과 검증",
     "category": "실험·측정",
     "purpose": "분석의 집계와 분모, 누락값, 차트, 결론이 원자료와 일치하는지 검토한다.",
-    "when": "분석 결과를 이해관계자에게 공유하기 전에 계산과 결론을 점검해야 할 때"
+    "when": "분석 결과를 이해관계자에게 공유하기 전에 계산과 결론을 점검해야 할 때",
+    "features": [
+      "분석의 방법론, 계산, 집계, 분모, 차트를 공유 전에 점검한다.",
+      "조인 중복, 생존자 편향 같은 흔한 분석 함정을 훑는다."
+    ],
+    "strengths": ["결론이 데이터로 뒷받침되는지 확신도와 개선안으로 알려 준다."],
+    "limitations": ["핵심 수치를 직접 재계산하는 확인은 원자료가 있어야 가능하다."]
   },
   {
     "id": "anthropics-knowledge-work-plugins-knowledge-synthesis",
@@ -27,11 +33,17 @@
     "sha256": "a4d479ba9f32a2c130de7745ea81b26b388fd364bb576a5685408be92781262d",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 2,
+    "version": 3,
     "title": "수집 자료의 출처 대조",
     "category": "기획·조사",
     "purpose": "여러 자료를 대조해 주장별 근거와 출처 간 불일치, 중복 인용을 정리한다.",
-    "when": "여러 곳에서 찾은 검색 결과를 하나의 답으로 합쳐야 할 때"
+    "when": "여러 곳에서 찾은 검색 결과를 하나의 답으로 합쳐야 할 때",
+    "features": [
+      "채팅, 이메일, 문서 등 여러 출처의 검색 결과를 하나의 답으로 합친다.",
+      "중복을 묶고 모든 주장에 출처를 붙이며 출처 간 충돌을 드러낸다."
+    ],
+    "strengths": ["최신성과 신뢰도로 확신 정도를 매기고 오래된 정보는 표시한다."],
+    "limitations": ["합칠 검색 결과를 제공하는 사내 도구 연결이 전제된다."]
   },
   {
     "id": "anthropics-skills-skills-algorithmic-art",
@@ -48,7 +60,20 @@
     "sha256": "369a8b65279f780cf5dfb12607936b7b44c4040789eff6c585a56c60fcb0f214",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "작품의 방향을 담은 알고리즘 철학을 먼저 글로 정리한다.",
+      "p5.js와 시드 기반 무작위로 흐름장·입자 같은 생성 미술을 코드로 만든다.",
+      "시드 이동과 슬라이더·색 선택으로 조절하는 HTML 뷰어를 만든다."
+    ],
+    "strengths": [
+      "같은 작품을 시드만 바꿔 여러 변형으로 둘러볼 수 있다.",
+      "값을 바꾸면 화면에 바로 반영되어 결과를 즉시 확인한다."
+    ],
+    "limitations": [
+      "브라우저에서 CDN의 p5.js를 불러와 실행하므로 인터넷이 필요하다.",
+      "결과물의 미적 완성도는 직접 보고 판단해야 한다."
+    ]
   },
   {
     "id": "anthropics-skills-skills-docx",
@@ -127,7 +152,20 @@
     "sha256": "42f6cc936b59e1b41c12ed2b250f29e36a7372f2bd430d05d671556da4376cd2",
     "access": "write",
     "license": "LicenseRef-skills/docx/LICENSE.txt",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Word 문서(.docx)를 새로 만들고 기존 문서의 내용을 읽고 고친다.",
+      "변경 추적 기록과 댓글을 남기고 변경을 모두 반영한 사본을 만든다.",
+      "만든 문서를 PDF와 이미지로 변환해 모양을 확인한다."
+    ],
+    "strengths": [
+      "흔한 형식 오류는 검사 도구가 자동으로 고칠 수 있다.",
+      "변경 추적 없이 바뀐 수정이 섞였는지 검사할 수 있다."
+    ],
+    "limitations": [
+      "pandoc, LibreOffice, Poppler 같은 도구가 설치되어 있어야 한다.",
+      "오래된 .doc 파일은 먼저 .docx로 변환해야 한다."
+    ]
   },
   {
     "id": "anthropics-skills-skills-slack-gif-creator",
@@ -152,7 +190,20 @@
     "sha256": "7c3f7f3af3749b8e70aefa3cb84cbb2bb3ef0936e80576431c3321124e37a68f",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Slack 이모지용 128x128, 메시지용 480x480 GIF 애니메이션을 만든다.",
+      "흔들림·튕김·회전·페이드 같은 움직임 효과를 적용한다.",
+      "올린 이미지를 그대로 쓰거나 참고해서 움직이게 한다."
+    ],
+    "strengths": [
+      "Slack 규격 충족 여부를 검사하고 용량을 줄이는 방법을 따른다.",
+      "색 수와 프레임 수를 줄여 파일을 가볍게 만든다."
+    ],
+    "limitations": [
+      "Python과 PIL 환경에서 코드를 실행해 만든다.",
+      "이모지 글꼴은 환경마다 달라 그림을 직접 그려야 한다."
+    ]
   },
   {
     "id": "anthropics-skills-skills-webapp-testing",
@@ -176,7 +227,17 @@
     "sha256": "ff0db3f5ef7dcce9af699762f04ebf8d7c834b370429510e5d80ddc73b4eb286",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Playwright로 로컬 웹 앱을 열어 클릭과 입력을 자동으로 수행한다.",
+      "화면 캡처, 화면 구조 확인, 브라우저 콘솔 로그 확인을 한다.",
+      "필요하면 개발 서버를 먼저 띄우고 테스트를 실행한다."
+    ],
+    "strengths": [
+      "서버 실행과 테스트를 한 번에 묶어 반복 작업을 줄인다.",
+      "페이지 로딩이 끝난 뒤 구조를 살펴 정확한 요소를 찾는다."
+    ],
+    "limitations": ["Python과 Playwright 설치가 필요하다.", "로컬에서 실행되는 웹 앱을 대상으로 한다."]
   },
   {
     "id": "anthropics-skills-skills-xlsx",
@@ -247,7 +308,20 @@
     "sha256": "4d1f4c625d80f53cad8b32b150335ee0d41ae1929c3d957078aa51eb500ee136",
     "access": "write",
     "license": "LicenseRef-skills/xlsx/LICENSE.txt",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Excel 파일과 CSV·TSV의 데이터를 읽고 수정하고 새로 만든다.",
+      "값 대신 수식을 넣고 서식과 글꼴을 맞춘다.",
+      "계산을 다시 돌려 수식 오류가 있는 셀을 찾아낸다."
+    ],
+    "strengths": [
+      "수식 오류 없는 파일을 목표로 계산 결과를 점검한다.",
+      "기존 파일의 서식과 입력 칸 규칙을 그대로 따른다."
+    ],
+    "limitations": [
+      "재계산에 LibreOffice가 필요하다.",
+      "오류가 없어도 수식의 범위나 참조가 맞는지는 직접 확인해야 한다."
+    ]
   },
   {
     "id": "blader-humanizer-humanizer",
@@ -280,7 +354,17 @@
     "sha256": "5190e385024b380babd9ef895cd699824eea7aa7a32dadcecb8701abd65fc847",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "대비 구문, 한 줄 맺음, 세 개 나열 같은 패턴을 강한 순서로 찾는다.",
+      "글의 뜻과 사실, 숫자는 바꾸지 않고 다시 쓴다.",
+      "글쓴이의 샘플이 있으면 그 문체에 맞춘다."
+    ],
+    "strengths": ["딱딱한 글을 사람이 쓴 것처럼 자연스럽게 읽히게 한다."],
+    "limitations": [
+      "영어 글의 AI 특유 패턴을 기준으로 만들어졌다.",
+      "고친 글이 의도한 사실과 맞는지 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-0084c58b522865c84ae92d64f2cd10ac",
@@ -297,7 +381,14 @@
     "sha256": "7182179bad0efe39bc14762bdc607065feb0636543f97612d15ab93e72168efa",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "글 속 오래된 날짜·통계·예시를 찾아 갱신할 곳을 짚는다.",
+      "갱신 우선순위와 페이지별 점검 목록을 계획으로 정리한다.",
+      "새로 넣을 섹션과 최신 동향 반영 아이디어를 제안한다."
+    ],
+    "strengths": ["어느 글부터 손볼지 우선순위가 생겨 갱신 순서를 잡기 쉽다."],
+    "limitations": ["최신 수치는 직접 확인해야 하며 순위나 나이만으로 오류라 단정할 수 없다."]
   },
   {
     "id": "catalog-01b6dacf0084c7b1696231d49accc153",
@@ -314,7 +405,20 @@
     "sha256": "6b6e96a500435bfb71fb8ba79a3fb9d4791ea3724f833f20116a7896acccfa48",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "어제 한 일, 오늘 할 일, 막힌 일, 논의 주제를 인터뷰로 정리한다.",
+      "GitHub, Jira, Claude Code 기록에서 활동 내역을 가져온다.",
+      "결과를 깔끔한 Markdown 업데이트로 만든다."
+    ],
+    "strengths": [
+      "가져온 활동 내역을 보여 주며 물어 빠뜨린 일을 떠올리게 한다.",
+      "가져올 도구와 저장소는 사용자가 직접 고른다."
+    ],
+    "limitations": [
+      "GitHub CLI나 Jira 같은 도구는 설정되어 있을 때만 쓸 수 있다.",
+      "Claude Code 기록은 파이썬 스크립트로 읽고 직접 골라야 한다."
+    ]
   },
   {
     "id": "catalog-02b66052e14533d5bd780f89d4b83965",
@@ -331,7 +435,17 @@
     "sha256": "c62bb11d8960efe78d86d5c831ae83ffb1528943ce741405988068c9ad0abdba",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "따라 하기 형식의 튜토리얼과 퀵스타트를 단계별로 쓴다.",
+      "필요한 도구와 버전, 환경 설정 단계를 빠짐없이 적는다.",
+      "문제 해결 안내를 넣어 독자가 막히는 지점을 줄인다."
+    ],
+    "strengths": ["준비물을 명확히 알려 독자가 추측하지 않고 끝까지 따라갈 수 있다."],
+    "limitations": [
+      "명령어와 코드는 실제 환경에서 실행해 확인해야 한다.",
+      "파괴적이거나 비용이 드는 작업은 사용자 승인이 필요하다."
+    ]
   },
   {
     "id": "catalog-02dfd0910e88bc2bf1361f25df28bb07",
@@ -348,7 +462,14 @@
     "sha256": "392db14cdd9553111ad1c377a010e2a18b85a32ed1b3235c3d87e623dcf5cc08",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "LCP·INP·CLS 같은 핵심 웹 지표의 문제를 진단하고 개선안을 낸다.",
+      "번들 크기를 분석하고 무거운 라이브러리 교체와 코드 분할을 제안한다.",
+      "이미지 최적화와 캐싱 전략을 함께 제안한다."
+    ],
+    "strengths": ["개선 전후 수치를 비교하는 틀로 효과를 확인할 수 있다."],
+    "limitations": ["실제 효과는 직접 측정해 확인해야 한다."]
   },
   {
     "id": "catalog-03196e1791e663c0d35efb6e160e5e10",
@@ -365,7 +486,16 @@
     "sha256": "380d2ab7fd59c1e19ec11ef770810a23efd8e2966e14aef8a08b86f74a2e5934",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "상단 로고, 큰 이미지, 헤드라인, 본문, 버튼, 사양 격자를 갖춘 HTML 이메일을 만든다.",
+      "디자인 시스템의 색·서체를 따라 한 개의 행동 버튼에 집중한 이메일을 쓴다."
+    ],
+    "strengths": ["이미지 파일 없이 SVG나 그라데이션으로 제품 이미지 자리를 채운다."],
+    "limitations": [
+      "CSS를 직접 넣은 단일 HTML 한 장을 만들 뿐 발송 서비스와 연결하지 않는다.",
+      "실제 제품 사진은 들어가지 않아 직접 바꿔 넣어야 한다."
+    ]
   },
   {
     "id": "catalog-035038980c2a08ffbe5cd0c3181ecce6",
@@ -382,7 +512,17 @@
     "sha256": "648b317bd93d6606de6a6fb9272745b78f9883c646b1e298211b446e6b1cf3e7",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "OpenAPI 3.1과 AsyncAPI 명세를 작성하고 검증한다.",
+      "Swagger UI, Redoc 같은 대화형 API 문서 구성을 설계한다.",
+      "명세에서 여러 언어의 SDK와 코드 예제를 만드는 방법을 안내한다."
+    ],
+    "strengths": ["API 문서와 SDK 문서를 한 흐름으로 설계해 개발자 도입을 돕는다."],
+    "limitations": [
+      "API 명세나 문서화할 API가 있어야 쓸 수 있다.",
+      "내부용 간단 메모나 순수 백엔드 구현에는 맞지 않는다."
+    ]
   },
   {
     "id": "catalog-048f37432db69b73b1d07d0b88dbf646",
@@ -399,7 +539,20 @@
     "sha256": "716bb3963d8c9526dfcbc8dc905b6baabb31c2232439b7f76ab66a59987e713d",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "애니메이션이 끊기는 원인을 증상별로 찾아 고친다.",
+      "width·top 대신 transform과 opacity로 바꾸는 방법을 안내한다.",
+      "애니메이션을 메인 스레드 밖에서 실행하는 방법을 안내한다."
+    ],
+    "strengths": [
+      "고치기 전에 원인을 먼저 밝혀서 근거 없는 최적화를 피한다.",
+      "빠른 노트북이 아닌 보급형 기기를 기준으로 점검한다."
+    ],
+    "limitations": [
+      "움직임의 속도나 곡선을 고르는 일은 다루지 않는다.",
+      "실제 기기 녹화로 확인할 항목은 따로 알려 준다."
+    ]
   },
   {
     "id": "catalog-0533b56e54a92c0a20969964589707dc",
@@ -416,7 +569,20 @@
     "sha256": "d4cb7b960fc06924316617b070d2cb21af3cad835f225369950f0526cf3ebfe1",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "위키의 모순, 오래된 주장, 고아 페이지, 끊어진 링크를 찾는다.",
+      "출처가 약한 주장과 색인·기록 불일치도 점검한다.",
+      "심각도별로 묶고 근거와 수정 제안을 적어 보고한다."
+    ],
+    "strengths": [
+      "위키 내용을 건드리지 않고 문제 목록만 만들어 안전하다.",
+      "발견이 없어도 점검 기록을 남겨 이력을 추적할 수 있다."
+    ],
+    "limitations": [
+      "Paperclip의 LLM Wiki 작업 이슈에서만 쓰는 스킬이다.",
+      "수정은 하지 않으므로 고치는 일은 담당자가 해야 한다."
+    ]
   },
   {
     "id": "catalog-0a353e8cd1fc0e396bc702e0cdadddd6",
@@ -438,7 +604,14 @@
     "sha256": "2374a49cf321e06672a746342de2986fa0da4af9ad745fe8896052703717732d",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "프로젝트를 스캔해 성능 위험 신호를 찾고 JSON으로도 낸다.",
+      "Node.js, Python, Go용 프로파일링과 부하 테스트 방법을 안내한다.",
+      "최적화 전후를 측정해 개선 효과를 확인한다."
+    ],
+    "strengths": ["추측 대신 측정으로 병목을 확인한 뒤 고치도록 이끈다.", "DB 쿼리와 번들 크기 문제도 함께 점검한다."],
+    "limitations": ["Node.js, Python, Go 프로젝트가 대상이다.", "py-spy, k6 같은 도구는 별도로 설치해야 한다."]
   },
   {
     "id": "catalog-0a3a597a2f9ea92779f2857c49b08293",
@@ -455,7 +628,17 @@
     "sha256": "918ee59b44973c9b9ba83c47cda9000fa5cc23a24145d84e8382884eb34dc2fe",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "채용 공고를 필수 조건, 우대 조건, 위험 신호로 나눠 분석한다.",
+      "공고에 맞춰 이력서를 고치고 300단어 이내의 지원 편지를 쓴다.",
+      "연봉·지분 등 오퍼를 비교 평가하고 면접 후 후속 이메일을 작성한다."
+    ],
+    "strengths": ["공고의 표현을 그대로 살려 성과 중심으로 쓰도록 안내한다."],
+    "limitations": [
+      "일반적인 커리어 상담이 아니라 실제 구직 작업에만 쓴다.",
+      "보상 수준은 외부 사이트로 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-0e9e82a732074d3e3ab90e75261c7621",
@@ -472,7 +655,17 @@
     "sha256": "0bb1f996a7d733cee2c3e5f0002eebd9336fc152eebe6c4152dab9ab841fdafe",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Lighthouse로 성능을 재고 기준선을 잡는다.",
+      "번들 크기와 실행 중 긴 작업, 메모리 증가를 분석한다.",
+      "병목을 찾은 뒤 효과 큰 개선부터 순서를 정한다."
+    ],
+    "strengths": ["추측 대신 측정부터 하게 해 가장 큰 문제에 집중할 수 있다."],
+    "limitations": [
+      "Lighthouse 점검은 허가받은 주소에만 실행해야 한다.",
+      "실험실 점수는 실제 사용자 지표와 다를 수 있다."
+    ]
   },
   {
     "id": "catalog-0f95524e2325c8fffe6a003c0ba6b589",
@@ -489,7 +682,13 @@
     "sha256": "a6eb23296fcd5b9ab86ee4fa6632bb0bfb1ad8420b4d681ab4788390d18e41a4",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "페이지별 제목, 메타 설명, H1 문제를 심각도별로 정리한다.",
+      "경쟁 사이트와 비교해 빠른 개선과 전략 과제로 나눈 실행안을 만든다."
+    ],
+    "strengths": ["바로 실행할 수 있는 우선순위 행동 계획을 받는다."],
+    "limitations": ["Ahrefs 같은 SEO 도구를 연결하지 않으면 검색량과 난이도가 대략치에 그친다."]
   },
   {
     "id": "catalog-10544035d9277ca4459ebb7da6538cbe",
@@ -506,7 +705,13 @@
     "sha256": "b9e2bd95e8b1e8f17419764e3b62e76fb06d70fb9300a2874b06a4467a8ed867",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "기능 중심 로드맵의 각 항목을 고객·비즈니스 성과 문장으로 다시 쓴다.",
+      "성과 문장마다 성공을 가늠할 핵심 지표와 의존 관계를 함께 정리한다."
+    ],
+    "strengths": ["일정이 구체적 날짜가 아닌 분기 단위라 유연하게 운영할 수 있다."],
+    "limitations": ["현재 로드맵이나 회사 목표 자료를 직접 제공해야 정확해진다."]
   },
   {
     "id": "catalog-13f820d15e41f98e073ed5c57d216cf1",
@@ -523,7 +728,13 @@
     "sha256": "9dbf352def00542eeebc1faeb6bba4fb5f013b00652f13d0f0690d08316f44ef",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "대사를 삭제, 하단 자막, 피사체 뒤 큰 글자 중 하나로 나눠 영상에 자막을 넣는다.",
+      "자막을 영상 위에 겹치는 방식으로 두어 화면 아래 빈 띠를 남기지 않는다."
+    ],
+    "strengths": ["핵심 구절만 강조해 자막이 과하지 않게 읽히도록 한다."],
+    "limitations": ["HyperFrames 영상 제작 스킬의 자막 안내에 덧붙여 쓰는 보조 지침이다."]
   },
   {
     "id": "catalog-1682d8f6a98d750ca59685863cab2acb",
@@ -540,7 +751,14 @@
     "sha256": "f1af4ae58f2ef043ef2089d73f45f5ac1d34e65b530f47f36a9195d102f620bd",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "효과음, 배경음악, 음성 등 소리 종류를 나누고 우선순위를 정한다.",
+      "상황에 맞게 음악이 바뀌는 방식과 전환 기법을 안내한다.",
+      "소리를 3D 위치로 낼지 거리별 반응은 어떻게 할지 정한다."
+    ],
+    "strengths": ["소리 설계 판단 기준을 정리해 게임 분위기에 맞는 구성을 잡는다."],
+    "limitations": ["실제 음원 제작이나 엔진 구현이 아니라 설계 원칙을 안내한다."]
   },
   {
     "id": "catalog-16e65d1468cd4151da4d661a83b6d7ff",
@@ -557,7 +775,16 @@
     "sha256": "26f0fe856af6066a4ba9e67cbf40ae959a838c85b89edccf61e14f9aa097f7bc",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "버전·날짜·요약과 추가·수정·주요 변경·알려진 문제·업그레이드 안내를 한 장에 담는다.",
+      "상단 메뉴에서 추가·수정·업그레이드 안내로 바로 이동한다."
+    ],
+    "strengths": ["정보가 없는 항목은 지어내지 않고 '없음' 같은 문구로 분명히 적는다."],
+    "limitations": [
+      "입력하지 않은 버전이나 날짜는 비워 두므로 직접 채워야 한다.",
+      "연결할 실제 주소가 없으면 버튼을 넣지 않는다."
+    ]
   },
   {
     "id": "catalog-16f4a17ad94c5e93c5ad4f1756dc7ba6",
@@ -574,7 +801,16 @@
     "sha256": "d1ac1e421fc37588d867fa92ac76d68db0dbed603cbb9b24dc024b78cf70ce5f",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "애니메이션 코드를 속도·움직임 곡선·시작 위치·성능 기준으로 점검해 문제를 지적한다.",
+      "모션 줄이기 설정과 중간에 끊겨도 자연스러운지도 확인한다."
+    ],
+    "strengths": ["'멋있어 보여서' 넣은 움직임을 걸러내고 필요한 것만 남기게 돕는다."],
+    "limitations": [
+      "애니메이션 코드 검토만 하며 기능 추가나 다른 코드 검토는 하지 않는다.",
+      "기본값이 지적이라 통과 판정을 받기 까다롭다."
+    ]
   },
   {
     "id": "catalog-1dc821ed2c5307fc960cb39a82247e70",
@@ -591,7 +827,17 @@
     "sha256": "78d56f633b8965d2f28821db1511fda9c3eb5b71b38d81a1ded7be05823cbe75",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "핵심 사용자 흐름을 골라 자동 E2E 테스트로 만든다.",
+      "안정적인 선택자와 테스트 데이터 전략을 잡는다.",
+      "CI에서 병렬로 돌리고 실패 기록을 남기는 구성을 안내한다."
+    ],
+    "strengths": ["간헐적으로 실패하는 테스트를 줄이고 신뢰할 수 있게 만든다."],
+    "limitations": [
+      "테스트용 주소와 별도 계정, 데이터가 필요하며 운영 환경 실행은 피해야 한다.",
+      "재시도나 목 서버가 실제 문제를 가릴 수 있어 따로 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-254fcfeb29c439f4cb00d3317ab883ed",
@@ -608,7 +854,17 @@
     "sha256": "6163b65c57c17c53e151d446cf02ac1194307f47584b8b39ca080aa6ee98998d",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "색 역할, 글꼴, 간격, 모서리, 그림자, 컴포넌트를 정해 DESIGN.md로 쓴다.",
+      "기존 스타일과 브랜드 색을 읽고 그에 맞춰 방향을 잡는다.",
+      "같은 값을 CSS 변수나 Tailwind 테마에도 옮긴다."
+    ],
+    "strengths": ["화면마다 제각각인 선택을 한 세트의 디자인 결정으로 모을 수 있다."],
+    "limitations": [
+      "UXKIN 연결은 선택이며 검색에는 UXKIN 요금제가 필요하다.",
+      "연결하지 않으면 실제 사이트 사례 없이 방향을 잡는다."
+    ]
   },
   {
     "id": "catalog-26e549c40f0a255bb75a47661edc959e",
@@ -625,7 +881,13 @@
     "sha256": "b6bc881927495e142681e8b0280addba88cffc437ea1124f7b6a042e70a2a597",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "인터뷰, 사용성 테스트, 설문 등 사용자 조사 방법을 비교해 계획을 세운다.",
+      "인터뷰 가이드와 조사 결과 종합 보고서 틀을 제공한다."
+    ],
+    "strengths": ["조사 목적에 맞는 방법과 표본 규모, 소요 기간을 한눈에 고를 수 있다."],
+    "limitations": ["실제 참가자 모집과 조사 진행은 사람이 직접 해야 한다."]
   },
   {
     "id": "catalog-2a37dc6996d4b62bd2da704a530bcf03",
@@ -642,7 +904,16 @@
     "sha256": "5194ecdd990035773731be909d6c9fcb1d8137d259afa58f61d4cfebbe51dbba",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "영어 문서 폴더의 모든 파일을 지정한 언어로 하나씩 번역한다.",
+      "원래 폴더 구조와 Markdown 서식을 유지하고 mkdocs.yml에 언어 설정을 추가한다."
+    ],
+    "strengths": ["남은 파일이 없을 때까지 확인 없이 이어서 번역한다."],
+    "limitations": [
+      "docs/docs/en 구조의 MkDocs 사이트를 전제로 하며 새 git 브랜치를 만든다.",
+      "번역 결과의 용어와 품질은 사람이 검토해야 한다."
+    ]
   },
   {
     "id": "catalog-2a7ec810481af3df7df6834ab7acdf3a",
@@ -659,7 +930,17 @@
     "sha256": "f5ed124ef2183e6bddb5a44f8b76c3e07624f535f91a5f8bfc1685bc6af2d3e1",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "팀 템플릿의 입력칸을 채워 이메일, 페이지, 소셜 이미지를 만든다.",
+      "브랜드 안내서를 바탕으로 규칙이 담긴 새 템플릿을 작성한다.",
+      "로컬 검사로 글자 수, 이미지 크기, 링크 도메인 규칙을 확인한다."
+    ],
+    "strengths": ["브랜드 규칙을 검사로 강제해 결과물이 브랜드에서 벗어나지 않는다."],
+    "limitations": [
+      "Node.js 20.6 이상과 Hyper Elements 라이브러리 설치가 필요하다.",
+      "소셜 이미지는 추가 라이브러리와 글꼴 파일이 있어야 한다."
+    ]
   },
   {
     "id": "catalog-2a95f3730ae244234a6def6dbd795393",
@@ -676,7 +957,17 @@
     "sha256": "ecf9e3617fb6b54f752b30af6e4b7d42679259381e9f33c1643779fa36f12cf5",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "애니메이션이 필요한지 먼저 판단하고 필요할 때만 만든다.",
+      "Reanimated와 Gesture Handler로 제스처와 전환을 구현한다.",
+      "터치 피드백과 햅틱, 모션 줄이기 설정도 함께 넣는다."
+    ],
+    "strengths": ["UI 스레드에서 돌아가 끊김 없는 움직임을 만들 수 있다."],
+    "limitations": [
+      "React Native와 Expo 앱 전용이며 웹 애니메이션은 다룰 수 없다.",
+      "실제 기기의 릴리스 빌드에서 느낌을 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-2ccc0ef331defb3c37291e834881a4f1",
@@ -693,7 +984,17 @@
     "sha256": "9abc8baf2908a837b555522532918fdb0f01aaf0a17d9a00002ee9461fee73b7",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Tailwind CSS로 디자인 토큰과 컴포넌트 변형을 구성한다.",
+      "반응형·접근성을 갖춘 컴포넌트와 다크 모드 설정을 돕는다.",
+      "코드 전반의 UI 패턴을 하나로 맞추거나 Tailwind로 옮기는 작업을 돕는다."
+    ],
+    "strengths": ["흩어진 스타일을 공통 규칙으로 모아 일관된 UI를 만들 수 있다."],
+    "limitations": [
+      "환경에 맞는 검증과 전문가 검토는 따로 해야 한다.",
+      "목표나 입력이 불분명하면 먼저 확인을 요청한다."
+    ]
   },
   {
     "id": "catalog-30a17b59247e7bc1ce3f382b9d807419",
@@ -710,7 +1011,20 @@
     "sha256": "c9f4aaea908e758e1e59b295d2187a8d9d2cae7b5d4880c93cb8daff59a5f929",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "마지막 안정 버전 이후의 커밋과 PR을 모아 변경 내역을 쓴다.",
+      "사용자 관점으로 Breaking Changes, Highlights, Fixes로 분류한다.",
+      "호환성을 깨는 변경을 찾아 업그레이드 방법을 적는다."
+    ],
+    "strengths": [
+      "내부 정리 작업은 빼고 사용자에게 의미 있는 변경만 남긴다.",
+      "이전 릴리스와 겹치지 않게 달라진 점만 쓰도록 안내한다."
+    ],
+    "limitations": [
+      "Paperclip 저장소와 릴리스 절차 전용이다.",
+      "초안은 사람이 승인해야 하며 스킬이 직접 게시하지는 않는다."
+    ]
   },
   {
     "id": "catalog-3301f1f91ca8bcdfcbf2570978a35a4c",
@@ -727,7 +1041,20 @@
     "sha256": "be31703ddd88cdb520a3cb6fb31378c86e5e413755f2d63a06173384daf33486",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "계획이 이미 크게 실패했다고 가정하고 구체적인 실패 원인을 적는다.",
+      "원인별 가능성, 영향, 조기 경고 신호를 표로 정리한다.",
+      "예방·감지·대응 방안과 담당자를 정하고 진행 여부를 판단한다."
+    ],
+    "strengths": [
+      "낙관에 가려진 위험을 출시나 이전 전에 안전하게 꺼낼 수 있다.",
+      "중단 조건이 정해져 계획을 멈출 시점이 분명해진다."
+    ],
+    "limitations": [
+      "이미 일어난 실패의 원인 분석에는 맞지 않는다.",
+      "다른 실패가 없다는 보장은 아니라서 중단 조건마다 다시 본다."
+    ]
   },
   {
     "id": "catalog-365ad5e3e6ff2660956446b29c4f44a8",
@@ -744,7 +1071,14 @@
     "sha256": "382a59c65e2a18e0f756f10b5b12e33bfcd7dde1865a59dd2ac433ecb730ef2c",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "가져오지 못한 정보는 지어내지 않고 오래된 값으로 표시한다.",
+      "개요와 작업 흐름 탭을 기본으로 두고 내용 있는 탭만 더한다.",
+      "다시 실행하면 최신 상태를 모아 같은 주소에 갱신한다."
+    ],
+    "strengths": ["팀원과 공유할 수 있는 한 장짜리 프로젝트 현황판을 얻는다."],
+    "limitations": ["claude.ai 로그인과 내장 Artifact 도구가 필요하다.", "PR 하나나 공개 문서용으로는 맞지 않는다."]
   },
   {
     "id": "catalog-368f68c7a1e5e85f15360ae8c006eee9",
@@ -761,7 +1095,20 @@
     "sha256": "2a257dd6b1a4b7cde7391689846c28302c6b0ce8e24e2668b6d9c75e46ab13c7",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "모호하거나 겹치는 용어를 짚고 정확한 용어를 제안한다.",
+      "합의된 용어를 GLOSSARY.md에 바로 기록한다.",
+      "되돌리기 어렵고 선택지가 있던 결정만 ADR로 남기자고 제안한다."
+    ],
+    "strengths": [
+      "팀이 같은 말을 같은 뜻으로 쓰게 되어 설계 오해가 줄어든다.",
+      "말한 내용과 실제 코드가 어긋나는 곳을 바로 알 수 있다."
+    ],
+    "limitations": [
+      "용어집에는 구현 세부를 적지 않고 용어 정의만 담는다.",
+      "어떤 용어로 정할지는 사용자가 직접 답해야 한다."
+    ]
   },
   {
     "id": "catalog-381f4ad6f017b5c15df0758664e64f5d",
@@ -778,7 +1125,13 @@
     "sha256": "ff80b09f76dd379c1676786bcdc7e8db215df6136d6caf3fe00928c5806b3d61",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "설문을 보내기 전 결정할 일과 연구 질문부터 정리하도록 돕는다.",
+      "질문 문구와 선택지를 편향 없이 쓰고 기존 설문을 검토한다."
+    ],
+    "strengths": ["소규모 시범 조사와 응답 품질 점검까지 이어서 챙길 수 있다."],
+    "limitations": ["설문 발송은 Google Forms 같은 별도 도구에서 직접 해야 한다."]
   },
   {
     "id": "catalog-3e5b0e29d5010962aa089d55f9f5a23e",
@@ -795,7 +1148,20 @@
     "sha256": "054cd19a2632efa2dbe011d6ff77562073ebd369cdfb9fbb06d2b72245406ada",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Google Cloud 릴리스 노트, 지원 중단, 보안 공지를 요약해 보여 준다.",
+      "관심 제품과 묶음을 관찰 목록에 넣고 빼며 관리한다.",
+      "BigQuery 공개 데이터셋으로 과거 릴리스를 분석할 수도 있다."
+    ],
+    "strengths": [
+      "마지막 확인 이후 새로 나온 변경만 골라 볼 수 있다.",
+      "관찰 목록으로 필요한 서비스의 변경만 골라 볼 수 있다."
+    ],
+    "limitations": [
+      "Python 3.10 이상과 docs.cloud.google.com 접속이 필요하다.",
+      "BigQuery 분석은 스캔 요금이 발생할 수 있다."
+    ]
   },
   {
     "id": "catalog-40671c1dadbbf4c860e56ef152ccbe81",
@@ -812,7 +1178,13 @@
     "sha256": "d379abfcf9803ab73d69059e5f77585b7a1319d3d3e324a052b10c22d3c6f74d",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "RICE, ICE, Kano 등 9가지 우선순위 기법의 공식과 쓰임을 비교한다.",
+      "상황에 맞는 기법을 고르도록 안내한다."
+    ],
+    "strengths": ["기능이 아닌 고객 문제를 기준으로 우선순위를 잡게 해 준다."],
+    "limitations": ["기회 점수를 쓰려면 고객의 중요도·만족도 조사 자료가 필요하다."]
   },
   {
     "id": "catalog-463ab1d97a688520f2772c6a5ee1d096",
@@ -829,7 +1201,17 @@
     "sha256": "d881d724ea3a955c6b49ca376d1cfbb37ccc34e4964f801d5b5c288b2153b048",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "CSS 색 토큰 쌍의 WCAG 2.2 대비를 밝은·어두운 테마별로 잰다.",
+      "기준에 못 미치는 쌍에 같은 색조의 통과 색을 제안한다.",
+      "테마마다 측정한 배경 모두를 통과할 토큰 값 하나를 찾는다."
+    ],
+    "strengths": ["화면을 하나씩 고치기 전에 공통 색 토큰부터 맞출 수 있다."],
+    "limitations": [
+      "Node 18 이상으로 검사 스크립트를 직접 저장해 실행해야 한다.",
+      "토큰 이름이 규칙과 다르면 짝을 JSON으로 직접 지정해야 한다."
+    ]
   },
   {
     "id": "catalog-470ead27ce55507344f6849df64c0433",
@@ -846,7 +1228,13 @@
     "sha256": "cfa758c37a3df7185d451e3361fc36069923fee7197ecba3f458306f901c3074",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "스크린리더로 웹 앱을 직접 읽어 가며 접근성을 점검하는 방법을 안내한다.",
+      "ARIA 적용과 폼, 탐색, 동적 내용 안내 문제를 확인하도록 돕는다."
+    ],
+    "strengths": ["보조 기술로 실제 읽히는 방식을 확인해 놓치기 쉬운 문제를 찾는다."],
+    "limitations": ["스크린리더를 직접 써서 확인해야 하며 결과는 전문가 검토가 필요하다."]
   },
   {
     "id": "catalog-4e423da2e55069114f8e2a68173c3ff1",
@@ -863,7 +1251,17 @@
     "sha256": "a65cc66fb24430c25ca88851c715e08964c8f8d03b6066a716fc0d2f9469b316",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "코드에 박힌 문자열과 번역이 빠진 항목을 찾아낸다.",
+      "번역 키, 언어별 파일 구조, 복수형, 날짜·숫자 형식을 안내한다.",
+      "아랍어 같은 오른쪽에서 왼쪽 언어 지원 방법을 안내한다."
+    ],
+    "strengths": ["출시 전 점검표로 다국어 지원이 빠진 부분을 확인할 수 있다."],
+    "limitations": [
+      "점검 스크립트는 Python이 필요하며 일부만 확인하는 방식이다.",
+      "번역 품질과 접근성은 사람이 따로 검토해야 한다."
+    ]
   },
   {
     "id": "catalog-51805b7420024d5cc0daa3bdaf71f282",
@@ -880,7 +1278,19 @@
     "sha256": "8d606d8a7f95932816de4d16a6abbcf753e819c4848bff26f1ec9a7b263171c3",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "변경 내역, 블로그, 앱 내 안내, 소셜 글 등 채널별 출시 공지를 쓴다.",
+      "독자를 먼저 정하고 업그레이드·마이그레이션 단계를 넣는다."
+    ],
+    "strengths": [
+      "사용자에게 생기는 이점을 앞세워 군더더기 없이 쓴다.",
+      "수치와 예시를 쓰고 날짜를 적어 공지가 낡지 않게 한다."
+    ],
+    "limitations": [
+      "사용자에게 영향이 없는 내부 변경에는 쓰지 않는다.",
+      "아직 끝나지 않은 릴리스의 공지는 쓰지 않는다."
+    ]
   },
   {
     "id": "catalog-52da974384d6b6c5ca3e8cf12852a4cc",
@@ -897,7 +1307,14 @@
     "sha256": "453d724a9c00031a0e49a616b0768a68549b8083cd0cbb3b92a6fb65ca54cebb",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "프로젝트를 읽고 README.md를 새로 쓰거나 고친다.",
+      "프로젝트 규모와 작업에 맞는 분량의 문서를 만든다.",
+      "확인된 설치 방법과 상세 문서 링크를 담는다."
+    ],
+    "strengths": ["프로젝트 소개와 설치 안내를 한 번에 정리해 새 사용자가 시작하기 쉽다."],
+    "limitations": ["설치 방법 등은 실제 환경에서 따라 해 확인해야 한다."]
   },
   {
     "id": "catalog-547566efcab3d6d96d5a437515fbd94f",
@@ -914,7 +1331,17 @@
     "sha256": "ec21057d5d0057076eb3b62a8d5f85b6e00e274b08d6abf4dcde7eb32e6ce106",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Lighthouse CI 설정과 GitHub Actions 작업 흐름을 추가한다.",
+      "LCP, CLS, TBT 예산과 카테고리별 최소 점수를 정한다.",
+      "여러 번 돌린 중앙값으로 판정하고 보고서를 CI에 남긴다."
+    ],
+    "strengths": ["성능이 기준 아래로 떨어진 변경을 CI에서 자동으로 걸러낼 수 있다."],
+    "limitations": [
+      "실제로 막으려면 브랜치 보호에서 필수 검사로 지정해야 한다.",
+      "실험실 점수라서 실제 사용자 지표를 보장하지 않는다."
+    ]
   },
   {
     "id": "catalog-55f796024e06df356411640c97d95b24",
@@ -931,7 +1358,13 @@
     "sha256": "59938ad77bf3d44ec8fd1f43c57a2c70333c58e4eb8fc4cb4b1e7c9abe70cde0",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "휴가와 회의를 뺀 팀 가용 인력으로 스프린트 처리 용량을 계산한다.",
+      "백로그를 P0·P1·P2로 나누고 목표와 위험이 담긴 계획서를 만든다."
+    ],
+    "strengths": ["지난 스프린트의 이월 작업과 타 팀 의존성까지 함께 따져 준다."],
+    "limitations": ["팀원 일정과 백로그를 알려 주거나 프로젝트 도구를 연결해야 정확하다."]
   },
   {
     "id": "catalog-578d54c4e766ac392519d7a0b6b76ef6",
@@ -1038,7 +1471,20 @@
     "sha256": "c466bcef75a3820e3fc43ed9ea83f64eb3e8d075f180c1d5a076b240eadd441e",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "제품 유형에 맞는 디자인 시스템(스타일·색·서체)을 검색해 제안한다.",
+      "접근성, 터치, 레이아웃 등 UI·UX 규칙을 우선순위별로 점검한다.",
+      "디자인 토큰을 DTCG 또는 CSS 형식으로 내보낸다."
+    ],
+    "strengths": [
+      "수많은 스타일, 팔레트, 서체 조합을 근거로 디자인을 정할 수 있다.",
+      "React, Flutter, SwiftUI 등 사용 중인 개발 환경에 맞춰 안내한다."
+    ],
+    "limitations": [
+      "내장 검색 스크립트를 쓰므로 Python 3가 필요하다.",
+      "백엔드나 화면과 무관한 작업에는 쓸 필요가 없다."
+    ]
   },
   {
     "id": "catalog-584d998f0f0a15f1940b95aac76df49f",
@@ -1055,7 +1501,20 @@
     "sha256": "86dcb28a0683327069e0fe26beb8f556503e80fc4972164f7c6e0fc98e23a7bb",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "호환성을 깨는 변경은 이전 안내와 함께 눈에 띄게 적는다.",
+      "기능, 수정, 문서, 의존성, 호환성 깨짐 변경을 나눠 정리한다.",
+      "최근 7일은 일별, 그 이전은 주별로 묶는다."
+    ],
+    "strengths": [
+      "관련 커밋을 합쳐 사용자 관점의 간결한 설명으로 보여 준다.",
+      "원격 저장소 주소가 있으면 커밋과 파일에 링크를 붙인다."
+    ],
+    "limitations": [
+      "시작 전에 저장소가 로컬 전용인지 원격 주소가 있는지 답해야 한다.",
+      "git 기록이 있는 저장소에서만 쓸 수 있다."
+    ]
   },
   {
     "id": "catalog-59cab49f58310d9c36a746f2384e7fe4",
@@ -1072,7 +1531,17 @@
     "sha256": "bbb4a5e30f23e6454e566f503668b5c5bc3fb1aa394ad169444d6cc46765334a",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "원문 언어가 분명하면 스스로 알아낸다.",
+      "이름, 숫자, 링크와 보호할 용어를 그대로 유지한다.",
+      "의미가 갈리는 모호한 부분을 표시한다."
+    ],
+    "strengths": ["글의 어조와 지역 표현을 맞춰 자연스러운 번역을 얻는다."],
+    "limitations": [
+      "원문과 목표 언어 또는 지역을 알려줘야 한다.",
+      "외부 서비스에 접속하거나 결과를 공식 검증하지는 않는다."
+    ]
   },
   {
     "id": "catalog-5bd5235e558883757f710d3e4e9a5400",
@@ -1089,7 +1558,17 @@
     "sha256": "ab25821bd6b8630aa4be95f90b83622f7e925cc8eaccb06d2298b5ecef7abe9d",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "백로그나 자유 창작 중 하나로 해커톤 계획을 짠다.",
+      "프로젝트 후보, 진행 순서표, 초대문을 만든다.",
+      "시간과 참가 인원을 물어 규모에 맞게 조정한다."
+    ],
+    "strengths": ["짧은 시간에도 바로 진행할 수 있는 해커톤 계획이 나온다."],
+    "limitations": [
+      "저장소나 이슈를 읽는 일은 사용자가 동의한 경우에만 한다.",
+      "초대문 등은 직접 보내야 하며 대신 발송하지 않는다."
+    ]
   },
   {
     "id": "catalog-618605681a2323bfde80c99fe4ac3146",
@@ -1106,7 +1585,20 @@
     "sha256": "90542ceca9527d43f1b86a04aeabfeb86cb29042df98bcf53609dd599e164cac",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "이력서 항목을 STAR 방식의 면접 답변으로 풀어 쓴다.",
+      "채용 공고에 맞춰 예상 질문과 말할 거리를 만든다.",
+      "면접관에게 할 질문과 보완해야 할 우려 사항에 대한 답을 준비한다."
+    ],
+    "strengths": [
+      "경험을 역량별 이야기로 모아 두고 면접에서 꺼내 쓸 수 있다.",
+      "1분 30초에서 2분 분량의 간결한 답변 구조를 따른다."
+    ],
+    "limitations": [
+      "이력서와 채용 공고를 사용자가 제공해야 한다.",
+      "성과 수치와 사실은 본인 경험에 맞는지 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-63b109342d565f567a3b6f8d63fdf552",
@@ -1123,7 +1615,17 @@
     "sha256": "f7acdc861260f3407bd19f14fbaccd278a400cb56a1de8a4f53ebd1e5315bab8",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "채용 공고를 분석해 요구 사항과 내 경험을 연결한다.",
+      "모의 면접 질문에 답을 점수화하고 STAR 답변으로 고쳐 준다.",
+      "이력서 점검과 연봉 협상 대응을 코칭한다."
+    ],
+    "strengths": ["약한 답변을 반복 연습으로 보완해 면접 준비를 이어갈 수 있다."],
+    "limitations": [
+      "점수는 코칭 기준일 뿐 실제 채용 평가나 ATS 결과가 아니다.",
+      "/coach 명령은 별도 외부 도구가 있어야 쓸 수 있다."
+    ]
   },
   {
     "id": "catalog-644557b5b89d932d96f04d2289b7f015",
@@ -1140,7 +1642,17 @@
     "sha256": "d8d9d0e78eec99b0ea75bb37a3c4938cc454b208fb7bd9f1bac43423385673d4",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "SNS, 광고, 웹 히어로, 인쇄용 배너 시안을 여러 안으로 만든다.",
+      "HTML과 CSS로 만들어 PNG 이미지로 내보낸다.",
+      "플랫폼별 규격과 안전 영역에 맞춰 배치한다."
+    ],
+    "strengths": [
+      "서로 다른 아트 디렉션 여러 안을 나란히 비교하고 고를 수 있다.",
+      "글자 대비와 안전 영역을 정확한 크기에서 확인한다."
+    ],
+    "limitations": ["PNG 내보내기에는 브라우저 캡처 기능이 필요하다.", "로고와 브랜드 자료는 사용자가 제공해야 한다."]
   },
   {
     "id": "catalog-67d80aaf1fa102129bc07f582d726a21",
@@ -1170,7 +1682,20 @@
     "sha256": "1eccf075913693e78c8d169dd8cbcbb67b5df948c4919d12b4babfab9b4569d6",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "받는 사람과 보낼 이유를 정리해 B2B 콜드 메일 초안을 쓴다.",
+      "제목 줄, 메일 구조, 후속 메일 순서까지 함께 짠다.",
+      "LinkedIn 등 다른 채널을 묶은 접촉 순서도 안내한다."
+    ],
+    "strengths": [
+      "상투적인 문구와 AI 티 나는 표현을 피하도록 점검한다.",
+      "발송 전 도메인 설정과 목록 검증 같은 점검 항목을 챙긴다."
+    ],
+    "limitations": [
+      "발송 명단 작성은 다루지 않아 prospecting 스킬이 따로 필요하다.",
+      "국가별 콜드 메일 규정은 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-6b913a98312f2ef0389bf0c41fd711a0",
@@ -1187,7 +1712,16 @@
     "sha256": "2d1f71a6de7c1ebb0dbe7707f79fc1e62778df15156067adabb5088f978905f2",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "기존 화면 요소에 움직임 곡선과 스프링, 나타남·사라짐 애니메이션을 구현한다.",
+      "움직임이 필요한지부터 판단하고 단축키처럼 자주 쓰는 동작에는 넣지 않는다."
+    ],
+    "strengths": ["모션 줄이기와 호버 조건 처리를 애니메이션과 함께 넣는다."],
+    "limitations": [
+      "영상 템플릿이 아니라 화면 속 움직임을 코드로 구현하는 용도다.",
+      "프로젝트에 이미 있는 모션 기준을 따르므로 기존 코드 구조를 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-6e03f0f56bc8009179f30024d6b06f77",
@@ -1204,7 +1738,14 @@
     "sha256": "ac46a8a9025a4dc58d372fd1fd668bde9ade872e177033cc185274de4337e870",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "핵심 반복 구조를 잡고 게임 기획서의 필수 항목을 정리한다.",
+      "난이도 균형과 보상 방식, 성장 구조를 설계하도록 돕는다.",
+      "플레이어 동기 유형별로 어떤 재미를 줄지 생각하게 한다."
+    ],
+    "strengths": ["작게 만들어 시험하는 원칙으로 재미를 반복해서 찾아갈 수 있다."],
+    "limitations": ["플레이어 유형은 참고용이라 실제 플레이 테스트로 확인해야 한다."]
   },
   {
     "id": "catalog-6e63dddfe4fbd81b793cf0a4abdf9316",
@@ -1221,7 +1762,17 @@
     "sha256": "56969763b3cf1c1c34f0428e8b5dae6c944790333fd504c156c7662be771fa3f",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "코드에서 엔드포인트, 매개변수, 응답 형식, 인증 방식을 분석한다.",
+      "cURL, JavaScript, Python 등의 요청 예제를 문서에 넣는다.",
+      "오류 응답과 사용 안내, OpenAPI 명세를 함께 만든다."
+    ],
+    "strengths": ["코드 기준으로 문서를 만들어 API 사용법을 빠르게 공유할 수 있다."],
+    "limitations": [
+      "코드에 없는 제한이나 정책을 지어내지 않으므로 빠진 부분은 표시된다.",
+      "Try It 호출은 실제 요청이어서 승인된 테스트 환경이 필요하다."
+    ]
   },
   {
     "id": "catalog-7017c28d30e9cbffbe00c73c195daa2e",
@@ -1238,7 +1789,17 @@
     "sha256": "547a542a11482877a1e1c669351b9473af1537068965dc0aedb2ee8e1f1d1f04",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "아이디어는 문제와 대상을 정한 뒤 장단점 있는 선택지를 낸다.",
+      "핵심 주장을 확인하고 진행, 보완 후 진행, 보류 중 하나로 판단한다.",
+      "막는 문제, 진행하며 고칠 점, 가장 작은 다음 단계를 정리한다."
+    ],
+    "strengths": ["터미널, 저장소, 로그인 없이 대화만으로 바로 쓸 수 있다.", "수치를 다시 계산하고 모순을 짚어 준다."],
+    "limitations": [
+      "같은 대화 안에서 하는 검토라 독립된 검토는 아니다.",
+      "파일을 저장하거나 고쳤다고 하지 않으며 결과는 직접 복사해야 한다."
+    ]
   },
   {
     "id": "catalog-70f4b8c084ef82fe1fc818a2bb57cbb7",
@@ -1262,7 +1823,14 @@
     "sha256": "bad394a0ada69049d121fba41d437ff91ff4e38bf281363aed788b65b9f21628",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "영상이나 음성 파일을 자막으로 받아 적는다.",
+      "만든 자막을 Remotion 영상에 표시하고 움직임을 준다.",
+      "SRT 자막 파일을 가져와 같은 형식으로 쓴다."
+    ],
+    "strengths": ["자막을 JSON 하나의 형식으로 통일해 변환과 표시가 간편하다."],
+    "limitations": ["Remotion 프로젝트에서만 쓸 수 있다.", "실행 전에 권한과 인증 정보를 직접 확인해야 한다."]
   },
   {
     "id": "catalog-71cb4afccece1492f2e4a436e602be54",
@@ -1291,7 +1859,14 @@
     "sha256": "145cf8558dfa39ddee6783306e017b18609e708e55a66ec03dfe20db6af86a32",
     "access": "read",
     "license": "CC-BY-4.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "EARS 문장 틀로 요구사항을 모호하지 않게 쓴다.",
+      "필요성, 단일성, 검증 가능성 같은 품질 기준으로 요구사항을 검토한다.",
+      "흔한 결함 유형을 찾고 추적 방법을 안내한다."
+    ],
+    "strengths": ["통과·실패를 판정할 수 있는 요구사항으로 바꿀 수 있다."],
+    "limitations": ["동작·기능 요구사항에 가장 잘 맞는다.", "표준을 가리킬 뿐이므로 해당 표준은 따로 확인해야 한다."]
   },
   {
     "id": "catalog-734af1a7a2e1cad1ecba27ae97de6d4c",
@@ -1308,7 +1883,13 @@
     "sha256": "0706e8430af30bed189be380833ad71b808130c0fbee4527ca087d4a1f56c481",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "스프라이트 아틀라스, 타일맵, 2D 물리, 카메라 설계 원칙을 안내한다.",
+      "플랫포머와 탑다운 게임에 쓰는 조작감 기법을 알려 준다."
+    ],
+    "strengths": ["흔한 실수와 권장 방식을 비교해 설계 방향을 잡기 쉽다."],
+    "limitations": ["프레임워크 선택은 다른 안내와 함께 봐야 하는 원칙 중심 내용이다."]
   },
   {
     "id": "catalog-74cd4e4cb8e92a369f2725e70af0b550",
@@ -1325,7 +1906,13 @@
     "sha256": "d3197d01aa1e2f813525f25760c87aaddc693a97d8957d1b9fbb9db0238e9bf5",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "API 변경이 호환되는지 제공자·사용자 양쪽 시험으로 점검한다.",
+      "필드·null·열거값·상태 코드 변화를 분류해 시험 표를 만든다."
+    ],
+    "strengths": ["빌드는 통과해도 실제 통신에서 어긋나는 문제를 미리 찾는다."],
+    "limitations": ["실제 명세와 사용하는 쪽 코드가 있어야 하며 운영 서버 호출은 허용되지 않는다."]
   },
   {
     "id": "catalog-78224bd713792cb99ad2d52127cc0d9a",
@@ -1373,7 +1960,17 @@
     "sha256": "24c0ca2461f3f7578f7e708dfb2aced0cf10894a1ea1d4f39cf2c7267336d471",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "원시 값에서 의미 값, 컴포넌트 값으로 이어지는 디자인 토큰을 정리한다.",
+      "JSON 설정에서 CSS 변수를 만들고 코드의 토큰 사용을 검사한다.",
+      "상태별 컴포넌트 명세와 슬라이드 생성도 다룬다."
+    ],
+    "strengths": [
+      "색과 간격 기준을 한곳에 두어 화면 전체에 일관되게 적용한다.",
+      "Tailwind 테마 설정과 디자인 전달 작업에 활용할 수 있다."
+    ],
+    "limitations": ["토큰 생성과 검사에는 Node.js 스크립트를 실행한다.", "슬라이드 기능은 Python 스크립트도 필요하다."]
   },
   {
     "id": "catalog-7998a10e16ecf554d4042ee53dcf87d0",
@@ -1390,7 +1987,13 @@
     "sha256": "8af0ba11ce012cd9b2f23c85d182e3fde722a5d598698044ccc33d33c4802e12",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "주제를 받아 6~8개 수업으로 된 학습 코스를 웹 페이지로 만든다.",
+      "수업마다 목표, 플래시카드, 퀴즈, 출처 목록을 넣는다."
+    ],
+    "strengths": ["서버 없이 브라우저에서 바로 열어 볼 수 있는 결과물이 나온다."],
+    "limitations": ["결과물은 사용자의 실제 출처와 대조해 확인한 뒤 써야 한다."]
   },
   {
     "id": "catalog-7a060321eb0462deca753b6d5fb0d5ec",
@@ -1407,7 +2010,13 @@
     "sha256": "d6bae30a6f139ce679b07af77992fa8fd3ca450ab0e715b7eb3c753f50e22d22",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Stitch 프로젝트의 화면과 설정을 읽어 색, 서체, 모서리, 구성요소 규칙을 정리한다.",
+      "화면 분위기를 말로 풀어 쓴 DESIGN.md를 만든다."
+    ],
+    "strengths": ["새 화면을 만들 때 기존 디자인 언어를 그대로 따르게 하는 기준이 된다."],
+    "limitations": ["Stitch MCP 서버 연결과 화면이 하나 이상 있는 Stitch 프로젝트가 필요하다."]
   },
   {
     "id": "catalog-7ffaeaa72b04c44bae32fc89ab4cfd30",
@@ -1424,7 +2033,16 @@
     "sha256": "16b65c51404023f2356d9577c41eebce8e152217a09a0ffaec77a9e97467da8f",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "웹사이트를 열어 실제 색, 글꼴, 로고, 대표 이미지를 측정해 브랜드 키트로 정리한다.",
+      "로고 후보를 여러 개 저장하고 브랜드 안내 문서와 시스템 자료를 만든다."
+    ],
+    "strengths": ["기억에 의존한 추측 대신 페이지에서 잰 값만 사용해 실제 브랜드에 가깝다."],
+    "limitations": [
+      "앱 안의 브라우저 탭과 agent-browser 도구가 필요하다.",
+      "접속 차단 화면이 뜨면 사용자가 직접 통과시켜야 한다."
+    ]
   },
   {
     "id": "catalog-80598ce993f2f54a632024fbfab0ff17",
@@ -1441,7 +2059,13 @@
     "sha256": "5beca5a621222bfb857a21a8ebc939470c2a830118642d952619c2365c2580b6",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "요청 문장으로 손그림 느낌의 Excalidraw 도식을 만든다.",
+      "움직이는 SVG, 수정용 링크, PNG 내보내기를 제공한다."
+    ],
+    "strengths": ["Claude Code, Codex, Gemini CLI 등 여러 에이전트에서 쓸 수 있다."],
+    "limitations": ["전체 기능은 원본 저장소의 도구를 따로 설치해야 쓸 수 있다."]
   },
   {
     "id": "catalog-8066d53384a2e6827414b0c4bdfcc931",
@@ -1458,7 +2082,17 @@
     "sha256": "fb210ed1b6c60f406925719e2b0454ff985643f6f2e972065794cde93733f81d",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "오류를 재현하는 빠른 통과·실패 확인 방법부터 만든다.",
+      "재현 조건을 최소로 줄이고 검증 가능한 원인 가설을 3~5개 세운다.",
+      "가설마다 하나씩 측정해 원인을 좁힌다."
+    ],
+    "strengths": ["추측 대신 재현 결과로 원인을 찾아 엉뚱한 수정을 줄인다.", "명령 출력의 비밀 값을 가려서 보여 준다."],
+    "limitations": [
+      "재현 방법을 만들 수 없으면 진행하지 않고 사용자에게 자료를 요청한다.",
+      "디버그 로그에 표식을 붙여 쓰므로 끝나면 지워야 한다."
+    ]
   },
   {
     "id": "catalog-80e01da949613fa0d0ebbd8eac50833b",
@@ -1481,7 +2115,20 @@
     "sha256": "90190fccf5b70747642901d6215ea0aa050c35a3dc1b5f833b70940cbb658030",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "추적할 이벤트와 속성을 정하고 이름 규칙을 잡아 계획서를 만든다.",
+      "GA4와 Google Tag Manager 설정 방법을 안내한다.",
+      "지표가 제대로 계산됐는지 점검하는 일도 돕는다."
+    ],
+    "strengths": [
+      "의사결정에 쓸 데이터만 추적하도록 질문부터 거꾸로 설계한다.",
+      "수치를 원자료에서 직접 계산하고 다시 대조하는 원칙을 따른다."
+    ],
+    "limitations": [
+      "실제 추적 코드 적용은 사이트와 도구 접근 권한이 있어야 한다.",
+      "개인정보 보호 요건은 별도로 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-81c8b32cd6038b6bd3548277706063cd",
@@ -1523,7 +2170,16 @@
     "sha256": "1aed9538cd4252ab81db8b9e78e14b7451907ab340b2d8471f0ee74803843e30",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "참고 화면 녹화에서 애니메이션 시간, 곡선, 스프링, 제스처를 분석해 코드로 옮긴다.",
+      "화면 모션의 구현·검토·성능 문제 진단과 인계용 명세 작성도 맡는다."
+    ],
+    "strengths": ["스프링, 드래그, 스크롤 등 다양한 모션 사례별 기준으로 판단한다."],
+    "limitations": [
+      "정밀한 측정은 FFmpeg와 Python 의존 도구가 있어야 가능하다.",
+      "전체 시각 방향이나 페이지 전체 품질 점검은 다루지 않는다."
+    ]
   },
   {
     "id": "catalog-8729fce6087b9609231de3834a60de08",
@@ -1540,7 +2196,13 @@
     "sha256": "40e9dbfaf4064f8d4e572f1f651e25fcb49e45a3689c5a39e44e8ccbba74d3dc",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "SEO용 주제 묶음과 글 개요를 짜고 비어 있는 주제를 찾는다.",
+      "30~60일 분량의 콘텐츠 일정표와 내부 링크 계획을 만든다."
+    ],
+    "strengths": ["검색 의도별로 질문을 묶어 이미 답한 페이지를 가려낸다."],
+    "limitations": ["실제 검색량 데이터를 가져오지 않아 키워드 수치는 따로 확인해야 한다."]
   },
   {
     "id": "catalog-88c362c088b26af17a4a3560a9611736",
@@ -1557,7 +2219,17 @@
     "sha256": "eb174de3750f5a5205af81a71cce95fd2829db7d4a668971edef47cbf94c7489",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "위키 질문에 색인과 관련 페이지를 읽어 근거를 달아 답한다.",
+      "위키가 얇으면 원본 자료를 확인해 보완한다.",
+      "답이 오래 쓸 만하면 종합 페이지로 저장하자고 제안한다."
+    ],
+    "strengths": [
+      "답의 모든 주장에 위키 페이지나 원본 인용을 붙인다.",
+      "위키로 답할 수 없으면 숨기지 않고 다음 단계를 제안한다."
+    ],
+    "limitations": ["Paperclip의 LLM Wiki 작업 이슈에서만 쓰는 스킬이다.", "위키에 없는 내용은 답하지 못한다."]
   },
   {
     "id": "catalog-8abc964ffdcfb28deda2b9d68bfc6b80",
@@ -1584,7 +2256,13 @@
     "sha256": "2c7dfea5ebc84f79d94ab21c4c571f1246ef7423903d831bb79cb654e406cccc",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "글자 크기 단계, 줄 간격, 줄 길이, 줄바꿈과 문장부호를 점검한다.",
+      "찾은 문제를 프로젝트의 스타일 방식에 맞춰 고친다."
+    ],
+    "strengths": ["정확한 기준과 취향에 따른 값을 구분해 필요한 지적만 한다."],
+    "limitations": ["요청이 없으면 검토만 하며 새 서체는 제안하지 않는다."]
   },
   {
     "id": "catalog-8d439b3fc39cc2ff6629734ad28d1f01",
@@ -1601,7 +2279,13 @@
     "sha256": "8cfd4b5d96b91ddf0cc09a10007b39d9a488d4175e08efaf412b84c665c59e28",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "디자인 토큰 JSON의 별칭 참조가 끊기거나 순환하는지 검사한다.",
+      "별칭으로 이어진 토큰 사이의 타입 불일치를 찾아낸다."
+    ],
+    "strengths": ["내보내기 전에 깨진 토큰 연결을 인터넷 없이 미리 잡아낸다."],
+    "limitations": ["DTCG 2025.10 형식 일부만 다루고 Python과 관련 라이브러리가 필요하다."]
   },
   {
     "id": "catalog-92485e7d85933968393e946a905afa77",
@@ -1618,7 +2302,13 @@
     "sha256": "30f72cbaf62ef8d4720761149738eb82c352c3ef6e731a91ec86968bb066c5ac",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "EPUB 3 전자책의 구조와 접근성 정보를 오프라인으로 검사한다.",
+      "끊긴 목차 링크, 언어 표기 누락, 대체 텍스트 없는 이미지를 찾는다."
+    ],
+    "strengths": ["서점 배포 전에 구조 오류와 접근성 문제를 나누어 확인한다."],
+    "limitations": ["대체 텍스트가 정확한지나 읽기 순서는 사람이 따로 평가해야 한다."]
   },
   {
     "id": "catalog-933206999ae600a4e3fcc98ecf729d87",
@@ -1635,7 +2325,13 @@
     "sha256": "ddb8a8ba9d2bcab4b6591c839773d72ac678e32a4778d97fcb6b24a62d93b3c7",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "코드베이스를 읽고 신규 투입자용 온보딩 문서 두 편을 만든다.",
+      "설계 배경 중심 가이드와 환경 설정 중심 가이드를 각각 쓴다."
+    ],
+    "strengths": ["코드 위치 인용과 구조 다이어그램이 들어가 이해하기 쉽다."],
+    "limitations": ["설계 이유는 커밋 기록 같은 근거가 있을 때만 쓰고 추정은 표시한다."]
   },
   {
     "id": "catalog-94b62cac36f26b94c34a310a40809495",
@@ -1652,7 +2348,16 @@
     "sha256": "a20b271c7cc6cc72316dfd40908ca0d76ea8ae05274574652e3042605df4a83f",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "밀도·변화·모션 다이얼로 화면 분위기의 강도를 조절한다.",
+      "흔한 AI 디자인 표현을 금지 목록으로 명시한다."
+    ],
+    "strengths": ["색마다 이름·색값·역할을 적어 규칙을 정확히 전한다."],
+    "limitations": [
+      "Google Stitch 계정이 필요하고 MCP 연동은 선택이다.",
+      "색·글꼴 금지 규칙이 강해 취향이 맞는지 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-957fe3d28b5fc87d69b6c1c7ae3e35fb",
@@ -1669,7 +2374,13 @@
     "sha256": "ac418821a0e82c7fcfcafae4e0735776ef7b1d2aee2cf0d96b445fdacae5c57a",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "문의 답변, 견적, 청구, 독촉 등 반복 발송 이메일 양식을 정리한다.",
+      "발신자, 발송 계기, 제목 형식, 본문 구성을 한 표로 묶는다."
+    ],
+    "strengths": ["발송 전에 SPF·DKIM·DMARC 설정을 확인하는 단계를 둔다."],
+    "limitations": ["도메인 정보나 법적 문구는 직접 알려 줘야 하며 지어내지 않는다."]
   },
   {
     "id": "catalog-9660ab5bb4560bf2488acd9b1dafd38a",
@@ -1686,7 +2397,13 @@
     "sha256": "9434b77982f647a8b4adae94f888a98f12e03ec8992134140ad58926cbab9be0",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "프로젝트의 기존 문서를 읽고 README 초안을 만든다.",
+      "기술 스택, 구조, 시작 방법, 개발 흐름, 테스트, 기여 방법 항목을 채운다."
+    ],
+    "strengths": ["흩어진 설계·규칙 문서를 한 곳의 README로 모을 수 있다."],
+    "limitations": ["저장소의 .github 문서 폴더가 있어야 내용을 채울 수 있다."]
   },
   {
     "id": "catalog-9e022e92a4f6fbac50e5592c0871408e",
@@ -1703,7 +2420,13 @@
     "sha256": "b9ce0bd56b3b84f768f2683717a95e5b4475d4a079f052ca9cff72d61f6171f5",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "MySQL과 MariaDB의 설치, 사용자 설정, 성능 조정 방법을 안내한다.",
+      "백업과 복원, 원본-복제본 구성, 점검 쿼리를 다룬다."
+    ],
+    "strengths": ["서버 운영에 필요한 설정 예시를 한곳에서 따라 할 수 있다."],
+    "limitations": ["Linux 서버나 Docker와 관리자 권한이 필요하며 버전 차이를 확인해야 한다."]
   },
   {
     "id": "catalog-a06be406b4515db09cc2d007f21f9e0d",
@@ -1730,7 +2453,16 @@
     "sha256": "6f1e93f7bd53c70ba1ee1997ac9606388a472429210517b59504291009d238cf",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "비슷한 색은 하나로 합치고 색마다 이름과 역할을 붙인다.",
+      "주소만 있으면 로컬 헤드리스 Chrome으로 렌더링해 값을 읽는다."
+    ],
+    "strengths": ["앱을 빌드하거나 실행하지 않고 소스 파일만 읽어 빠르게 분석한다."],
+    "limitations": [
+      "웹사이트 주소 방식은 Node.js와 puppeteer가 필요하다.",
+      "주소 방식은 한 페이지만 보여 호버·반응형 값은 알 수 없다."
+    ]
   },
   {
     "id": "catalog-a1c6ae20a58b3399cd9feccc725dbfe4",
@@ -1747,7 +2479,13 @@
     "sha256": "d7074608a0afc7aa943fa21f9ec62bcc54a0b524d735da2d36c0acaa5ce9ce3a",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "회의 정보, 참석자, 안건, 결정 사항, 담당자와 기한이 있는 할 일을 회의록으로 정리한다.",
+      "녹취록이나 메모에서 미해결 사항과 후속 조치를 뽑는다."
+    ],
+    "strengths": ["할 일 목록을 이슈 추적 도구에 옮기기 쉬운 형태로 만든다."],
+    "limitations": ["60분 이하의 짧은 내부 회의에 맞춰져 있다.", "제목·날짜 등이 빠지면 먼저 최대 세 가지를 되묻는다."]
   },
   {
     "id": "catalog-a2a39e28e29c49633404deaae37bfc52",
@@ -1764,7 +2502,20 @@
     "sha256": "d9b5d4eeb6241a3c6f6c3c5340d77398a888395a682430a6423200904f2c8224",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "성능 트레이스로 LCP 지연 구간과 레이아웃 이동 원인을 찾는다.",
+      "성능 트레이스, 네트워크 요청, 접근성 스냅샷을 분석한다.",
+      "개선 항목을 예상 절감 효과 순으로 구체적으로 제안한다."
+    ],
+    "strengths": [
+      "효과가 없는 항목은 제외하고 영향이 큰 것부터 짚는다.",
+      "최신 기준은 web.dev 같은 공식 문서에서 가져와 쓴다."
+    ],
+    "limitations": [
+      "브라우저 도구가 없으면 트레이스 측정은 빠지고 그 사실을 밝힌다.",
+      "코드 분석은 자신의 사이트일 때만 할 수 있다."
+    ]
   },
   {
     "id": "catalog-a4993fc08296a75e8884d0bb49caa998",
@@ -1781,7 +2532,20 @@
     "sha256": "795d4374447b00c7671763b3e7d19e94099de19c535a5331f5c221081c701552",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "모호한 요구사항을 한 번에 2~3개씩 질문해 구체화한다.",
+      "명확도를 100점 만점으로 매겨 90점 이상이 될 때까지 반복한다.",
+      "정리된 내용을 PRD 문서로 만든다."
+    ],
+    "strengths": [
+      "코딩 전에 범위, 기술 제약, 성공 기준의 빈틈을 찾을 수 있다.",
+      "왜 필요한지와 더 단순한 방법이 없는지도 따져 본다."
+    ],
+    "limitations": [
+      "코드나 파일을 이미 짚은 명확한 작업이나 버그 수정에는 맞지 않는다.",
+      "질문과 PRD는 영어로 작성하도록 되어 있다."
+    ]
   },
   {
     "id": "catalog-a6598b578358faedfe7b2bf2ab2095f7",
@@ -1798,7 +2562,13 @@
     "sha256": "e47e8f7df372c62854cfc7bd3d1e6e23ac56b53a5a4c39023a75b08fffd94a13",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "기준 항목별 점검표와 흔한 위반의 수정 예시를 제공한다.",
+      "자동 검사와 키보드·화면낭독기 수동 점검 결과를 기준 항목에 매핑한다."
+    ],
+    "strengths": ["문제마다 심각도와 해결 방향이 정리되어 고친 뒤 재점검하기 쉽다."],
+    "limitations": ["법률 자문이나 공식 인증을 대신하지 못하며 전문가 검토가 필요하다."]
   },
   {
     "id": "catalog-ab663195f3914098db5309632c7c91b5",
@@ -1822,7 +2592,13 @@
     "sha256": "612b8a0c1932343e6770fffdac6c9601dfe40270e88e1f5f141a261ec5242a1c",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "글이나 코드, 스키마를 흐름도·구조도·상태도 등으로 바꿔 준다.",
+      "Mermaid, Graphviz, PlantUML 중 알맞은 방식을 골라 쓴다."
+    ],
+    "strengths": ["고치기 쉬운 텍스트 원본이 함께 나와 수정과 버전 관리가 편하다."],
+    "limitations": ["이미지나 PDF 파일은 요청할 때만 만들며 렌더링에 별도 도구가 필요할 수 있다."]
   },
   {
     "id": "catalog-aeb37d9327248b839c2234c8992be484",
@@ -1839,7 +2615,13 @@
     "sha256": "05184e1d8e1548b3993aa1542dc93c22c1ddb68c863172de53a327e8bd2c2136",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "에뮬레이터에 앱을 설치·실행하고 탭, 스와이프, 글자 입력 등 adb 입력으로 조작한다.",
+      "화면 구조 정보로 눌러야 할 위치를 계산하고 스크린샷과 logcat을 저장한다."
+    ],
+    "strengths": ["손으로 누르는 대신 기능 흐름을 반복해서 재현하고 로그와 함께 증거를 남긴다."],
+    "limitations": ["Android 에뮬레이터, adb, Gradle 빌드 환경이 필요하다.", "Python 보조 스크립트를 쓰는 단계가 있다."]
   },
   {
     "id": "catalog-afe5a9d37c28388ba31c37316634ca3d",
@@ -1856,7 +2638,13 @@
     "sha256": "cea8369c01cd026ad7e71ebd5100ea192a5f5c90d083250ab53864c97cdfb965",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "느린 SQL을 실행 계획으로 분석해 인덱스와 쿼리 개선안을 낸다.",
+      "바꾸기 전후의 결과가 같은지 먼저 비교한다."
+    ],
+    "strengths": ["개선안을 대표 데이터로 검증해 추측성 튜닝을 줄인다."],
+    "limitations": ["EXPLAIN ANALYZE는 쿼리를 실제 실행하므로 승인된 환경에서만 써야 한다."]
   },
   {
     "id": "catalog-b0a9835e1cb3056a5c140d68baa637c2",
@@ -1873,7 +2661,13 @@
     "sha256": "6ffdde4fc787f90e3abd8a00cf8e2e13e55389c6756d0e69762cd065fd864209",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "게임의 분위기에 맞는 아트 스타일을 고르는 기준을 안내한다.",
+      "2D·3D 제작 단계별 도구와 색상 선택 기준을 정리한다."
+    ],
+    "strengths": ["스타일별 제작 속도와 난이도를 비교해 팀 상황에 맞게 정할 수 있다."],
+    "limitations": ["색과 크기는 대상 화면과 실제 게임 거리에서 확인해야 한다."]
   },
   {
     "id": "catalog-b15e231d23ba58e3ada307c4ca44d2fe",
@@ -1890,7 +2684,20 @@
     "sha256": "0487e359adcf784ade70d07b9687c01b61c2dc1d9468ab90087c263cc9af265e",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "obsidian 명령으로 노트를 읽고 만들고 덧붙이고 검색하고 이동한다.",
+      "보관함 선택, 파일 지정, 속성과 작업 관리를 명령줄에서 처리한다.",
+      "플러그인과 테마를 다시 불러오고 오류와 화면을 확인하며 개발을 돕는다."
+    ],
+    "strengths": [
+      "노트 관리를 터미널에서 자동으로 처리할 수 있다.",
+      "보관함을 여러 개 쓸 때도 대상 보관함을 지정할 수 있다."
+    ],
+    "limitations": [
+      "Obsidian 앱이 실행 중이어야 하고 명령줄 기능이 켜져 있어야 한다.",
+      "명령이 실패해도 종료 코드가 0이라 출력을 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-b2b334cb8ee9b515c0bd44fee813805e",
@@ -1907,7 +2714,16 @@
     "sha256": "dad3b9e2f7501e2ec70880b4ded8df9a8b57203b01fb01010762f2075c406305",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "백그라운드 에이전트가 공식 문서나 소스 코드 같은 일차 자료를 읽는다.",
+      "조사 결과를 출처와 함께 Markdown 파일 하나로 정리한다."
+    ],
+    "strengths": ["조사가 돌아가는 동안 다른 작업을 계속할 수 있다.", "주장마다 출처가 붙어 나중에 확인하기 쉽다."],
+    "limitations": [
+      "백그라운드 에이전트를 실행할 수 있는 환경이 필요하다.",
+      "결과 파일은 저장소에 쓰이므로 위치와 내용을 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-b37c89c040fc946ab13c97c2a93c426b",
@@ -1931,7 +2747,13 @@
     "sha256": "717d12e869ac28eee9d8044ca8d50e3e06803cfa65b3cfed91b16f820b97e782",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Radix UI로 접근성을 갖춘 디자인 시스템 부품을 만드는 방법을 안내한다.",
+      "Dialog, Dropdown 등 복합 부품과 테마 설정 예시를 다룬다."
+    ],
+    "strengths": ["스타일 제약 없이 동작과 모양을 자유롭게 조절할 수 있다."],
+    "limitations": ["React 16.8 이상에서만 쓸 수 있으며 완성된 스타일 부품은 제공하지 않는다."]
   },
   {
     "id": "catalog-b5bc41e79e2dcefe24cd125b5bc51d9a",
@@ -1948,7 +2770,13 @@
     "sha256": "35739b652e929f3f0d6c0cfcd821082e4d8ec224bb0769bdf32a1cc92d5dd9d5",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "렌더링, 셰이더, 3D 물리, 카메라, 조명 설계 원칙을 안내한다.",
+      "거리별 모델 단순화(LOD) 같은 최적화 방법을 알려 준다."
+    ],
+    "strengths": ["피해야 할 방식과 권장 방식을 비교해 성능 문제를 예방한다."],
+    "limitations": ["특정 엔진 사용법이 아닌 원칙 중심 내용이다."]
   },
   {
     "id": "catalog-b74a2d94a62d8fd6f8087cb9809503ad",
@@ -1972,7 +2800,20 @@
     "sha256": "81c26dcdf2a1c78297fc7f9b815699986a5b69ce22a39e00267e9f8d5997a9aa",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "주제와 장수를 받아 전략을 담은 HTML 발표 자료를 만든다.",
+      "Chart.js로 데이터를 차트로 보여 주는 슬라이드를 넣는다.",
+      "카피 작성 공식과 슬라이드 구성 전략을 적용한다."
+    ],
+    "strengths": [
+      "마케팅 발표와 투자 소개 자료를 구성부터 문구까지 한 번에 정리한다.",
+      "디자인 토큰과 반응형 레이아웃으로 화면 크기에 맞춘다."
+    ],
+    "limitations": [
+      "결과물은 HTML 형식의 발표 자료로 만들어진다.",
+      "발표 주제와 슬라이드 수를 미리 정해 전달해야 한다."
+    ]
   },
   {
     "id": "catalog-b7631a766f84c7b0b9ef5f6b0ed0b14e",
@@ -1989,7 +2830,13 @@
     "sha256": "178ca47a81a7d7536fee8394ca9cb06f743b01e2ead70faf5152b61b79387122",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "코드나 기능을 단계별 실습 튜토리얼로 바꿔 준다.",
+      "예제, 확인 지점, 스스로 풀어 볼 과제와 해답을 구성한다."
+    ],
+    "strengths": ["한 번에 한 개념씩 쌓아 독자가 끝까지 따라가기 쉽다."],
+    "limitations": ["실행해 확인한 부분과 확인하지 못한 부분을 구분해 직접 검증해야 한다."]
   },
   {
     "id": "catalog-bea6c3d04193dac5c47cc9ad4eac108b",
@@ -2006,7 +2853,13 @@
     "sha256": "fcdea4573a69228081fe6f407adc59acf2b06de818afdfc3f083509f99ab5f2e",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "지금 문서 상황을 하나씩 물어 가장 작은 구성을 권한다.",
+      "제목·분류·담당자·다음 검토일 칸의 목록 표를 만든다."
+    ],
+    "strengths": ["문서 담당과 점검 주기를 정해 오래된 내용을 관리하기 쉽다."],
+    "limitations": ["실제 직원·고객 정보는 다루지 않고 빈 양식만 만들며 CSV 등은 요청할 때 만든다."]
   },
   {
     "id": "catalog-bed037b68465686bd003d2dca4379cc6",
@@ -2023,7 +2876,20 @@
     "sha256": "2c7f0add112e4a7d5b9808721fb725489cc6b174c6087edab2bbe403dfa0168c",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "원본 자료 하나를 읽고 요약 페이지와 관련 개념 페이지를 만든다.",
+      "새 내용을 기존 페이지와 링크로 잇고 색인과 기록을 갱신한다.",
+      "기존 내용과 충돌하면 덮어쓰지 않고 표시를 남긴다."
+    ],
+    "strengths": [
+      "한 번의 정리로 5~15개 페이지가 서로 연결된 지식으로 쌓인다.",
+      "원본은 그대로 두고 출처 인용을 모든 페이지에 남긴다."
+    ],
+    "limitations": [
+      "대상 위키와 공간 설정이 없으면 작업을 멈추고 알린다.",
+      "사용자와 대화 중이면 정리할 핵심을 먼저 확인받는다."
+    ]
   },
   {
     "id": "catalog-bed45151ef040bf2b9a0eb9758e01a26",
@@ -2040,7 +2906,20 @@
     "sha256": "e9eedae1bab6d14bd8ed2981a3008bbca035223e8aa25ef59b78d29b275dd019",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "스킬이나 AGENTS.md, CLAUDE.md처럼 에이전트가 읽는 문서 쓰는 법을 안내한다.",
+      "문서를 언제 불러올지 정하는 안내 문구를 다듬는 기준을 알려 준다.",
+      "핵심은 바로 보이게 두고 부가 내용은 따로 나누는 기준을 제시한다."
+    ],
+    "strengths": [
+      "에이전트가 매번 같은 절차로 일하도록 지침을 쓸 수 있다.",
+      "항상 읽히는 문구를 줄여 컨텍스트 낭비를 막는다."
+    ],
+    "limitations": [
+      "직접 문서를 만들어 주기보다 작성 기준을 알려 주는 참고서에 가깝다.",
+      "어떤 내용을 어디에 둘지는 작성자가 판단해야 한다."
+    ]
   },
   {
     "id": "catalog-bf77aa09603387e92b4447cd4f0d34bd",
@@ -2057,7 +2936,13 @@
     "sha256": "5a8b3b6a7bdb0efb1f3570068fa7ef746f6231024dccfbad34608528833a6a92",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "인터뷰, 설문, 지원 문의에서 주제를 묶고 빈도와 영향으로 순위를 매긴다.",
+      "핵심 발견마다 근거 인용과 신뢰도를 붙여 정리한다."
+    ],
+    "strengths": ["흩어진 피드백을 근거가 붙은 우선순위 결과로 바꿀 수 있다."],
+    "limitations": ["종합할 인터뷰나 설문 자료가 먼저 있어야 한다."]
   },
   {
     "id": "catalog-c0fb5bc899057b239035bae48f55b70e",
@@ -2074,7 +2959,16 @@
     "sha256": "fd0176f42c46ae92de400465fc24eb845c0a7ae6164976c6720c2a7b23bfdafd",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Google Cloud 워크로드를 성능 최적화 원칙으로 평가한다.",
+      "자원 배분, 탄력성, 모듈형 설계 개선안을 제안한다."
+    ],
+    "strengths": [
+      "Google의 Well-Architected Framework 근거 문서에 맞춰 조언한다.",
+      "성능 요구 사항을 먼저 짚어 개선 방향을 정리한다."
+    ],
+    "limitations": ["Google Cloud 워크로드에만 해당하는 조언이다.", "권장안은 실제 환경에서 측정해 확인해야 한다."]
   },
   {
     "id": "catalog-c1138f03aae156f3df6b0183c758b59e",
@@ -2091,7 +2985,13 @@
     "sha256": "8c0bf5dddc78546b024e5755909a1af082eaf76a8c176a9093adff49767741a6",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "흐름도, 시퀀스, ERD, 상태도, 간트 차트 등 Mermaid 다이어그램을 만든다.",
+      "상황에 맞는 다이어그램 종류를 고르고 색과 라벨을 정리한다."
+    ],
+    "strengths": ["넘기기 전에 렌더링을 시험해 깨진 도식을 줄인다."],
+    "limitations": ["설치된 Mermaid 버전에 따라 렌더링이 달라 실제 화면으로 확인해야 한다."]
   },
   {
     "id": "catalog-ca9f1807b416cd7b2029a79e9d92c5f4",
@@ -2108,7 +3008,13 @@
     "sha256": "266a059f88518fa9c7f2421806ecfc23c4b33aa8967718d80401a5d979a2d1a2",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "입력한 내용을 A4 한 장짜리 미니멀 이력서로 만든다.",
+      "본문을 경력·학력 6, 기술·수상 4 비율의 두 단으로 나눈다."
+    ],
+    "strengths": ["흑백 위주에 포인트 색 하나로 인쇄·PDF 저장에 알맞게 정리한다."],
+    "limitations": ["이력서에 들어갈 실제 경력과 성과 내용은 직접 제공해야 한다."]
   },
   {
     "id": "catalog-cd385f96ca3fdb6c09c36661d913cfb3",
@@ -2131,7 +3037,20 @@
     "sha256": "ba3f2353bf0101eef525d477cab2e308136b1fcae9f0dca76df6da7b282048ad",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "문서 페이지 전체를 이름으로 불러와 읽는다.",
+      "gcloud 명령, API 문법, IAM 권한을 문서에서 찾아 준다.",
+      "Developer Knowledge MCP 서버나 REST API를 사용한다."
+    ],
+    "strengths": [
+      "공식 문서에 근거한 실행 가능한 명령과 설정을 얻는다.",
+      "조회에 실패하면 문서 없이 답한다고 솔직히 알린다."
+    ],
+    "limitations": [
+      "MCP 서버 연결이나 gcloud 인증, API 키가 필요하다.",
+      "생성형 답변에는 사용량 한도가 있어 초과할 수 있다."
+    ]
   },
   {
     "id": "catalog-cdb3e112d47c06c1eb8db4701f861a4b",
@@ -2148,7 +3067,13 @@
     "sha256": "595e18fb38adcef0de6d365f287c8c4dc3f83ce4304fc487183460a1f7dd3ce9",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Reactive Resume의 웹·모바일 번역 중 빠진 항목을 모두 찾아 채운다.",
+      "작업 뒤 번역 목록이 빠짐없이 채워졌는지 확인한다."
+    ],
+    "strengths": ["기존 번역과 진행 중인 작업을 보존한 채 빈 곳만 채운다."],
+    "limitations": ["Reactive Resume 저장소와 pnpm 환경에서만 쓸 수 있고 번역 품질은 따로 검토해야 한다."]
   },
   {
     "id": "catalog-d382aaa3a30c966cf56f86e98bcafb57",
@@ -2165,7 +3090,20 @@
     "sha256": "2dba813c3d735abbfc2a9f607a62eccded55f2a1d7aef7723463373cfe4d8e64",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "검색 패턴과 수요, 현재 상위 경쟁 페이지를 먼저 살핀다.",
+      "지역, 비교, 통합 등 12가지 방식 중 맞는 것을 고른다.",
+      "URL 구조, 내부 링크, 색인 전략까지 설계한다."
+    ],
+    "strengths": [
+      "페이지마다 고유한 가치를 갖도록 얇은 콘텐츠를 막는다.",
+      "구글 제재를 부르는 도어웨이 페이지를 피하도록 안내한다."
+    ],
+    "limitations": [
+      "페이지에 채울 데이터는 사용자가 준비해야 한다.",
+      "순위가 오를지는 보장하지 않으며 결과를 지켜봐야 한다."
+    ]
   },
   {
     "id": "catalog-d3f8a1fded1b501eebc48bef5e8c0b91",
@@ -2182,7 +3120,13 @@
     "sha256": "32eb6cc23e3ccb94f01a0611a80f660302828de1c55bd5ace97d45e51a7d5828",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "복잡한 SQL 쿼리, 윈도 함수, 재귀 CTE 작성과 성능 조정을 돕는다.",
+      "인덱스 설계와 실행 계획 분석, 데이터 모델링을 다룬다."
+    ],
+    "strengths": ["클라우드 DB부터 분석용 DB까지 폭넓은 환경을 다룬다."],
+    "limitations": ["스키마와 실행 계획 정보가 필요하며 운영 DB에서는 무거운 쿼리를 피해야 한다."]
   },
   {
     "id": "catalog-d51846529b0f4031b365076e5b6e3d5d",
@@ -2199,7 +3143,13 @@
     "sha256": "f302fecf3eca97034479ebdd444d8c33ddc3efb0fa83300469835031a34dd092",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "상위 에픽의 기능 하나를 목표, 사용자 이야기, 요구사항, 인수 기준을 갖춘 문서로 쓴다.",
+      "범위 밖 항목을 명시해 범위가 번지는 것을 막는다."
+    ],
+    "strengths": ["엔지니어링 팀이 기준으로 삼을 한 곳의 기능 요구사항을 얻는다."],
+    "limitations": ["상위 에픽을 바탕으로 하므로 에픽 정보가 먼저 있어야 한다."]
   },
   {
     "id": "catalog-d543fb2eb021bac4ac60ef9485010fca",
@@ -2216,7 +3166,20 @@
     "sha256": "a0b2c7225def2121a0f86cc225253e44c3ccb5ab198000f115424bc526a2be37",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "노트의 제목·블록 단위 링크와 이미지·PDF 임베드 문법을 쓴다.",
+      "프런트매터에 제목, 태그, 별칭 같은 속성을 넣는다.",
+      "표 안의 위키링크 같은 헷갈리는 문법 실수를 피하게 안내한다."
+    ],
+    "strengths": [
+      "Obsidian 전용 문법을 틀리지 않고 노트를 쓸 수 있다.",
+      "보관함 안 링크는 이름이 바뀌어도 이어지는 위키링크로 쓴다."
+    ],
+    "limitations": [
+      "Obsidian만의 문법을 다루며 일반 Markdown 문법은 이미 아는 것으로 본다.",
+      "작성한 노트가 제대로 보이는지는 Obsidian에서 직접 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-d6dd9c24b95b5430a71953e514e48044",
@@ -2233,7 +3196,13 @@
     "sha256": "518b822339db81093657e51f1e72d3c1c93ec5483cf8c4703416f75b1aa17ee1",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "회의 기록과 녹취를 결정 사항, 할 일, 미결 질문으로 정리한다.",
+      "할 일마다 담당자, 기한, 우선순위를 표로 만든다."
+    ],
+    "strengths": ["회의 내용을 한 줄 요약과 구조화된 결과로 한눈에 볼 수 있다."],
+    "limitations": ["담당자나 기한이 없으면 미정으로 표시하므로 직접 확정해야 한다."]
   },
   {
     "id": "catalog-d7cdfd033d70906ee400c583f61184cf",
@@ -2250,7 +3219,13 @@
     "sha256": "8516394b8c84bd3b2fa36e6d1d13697d306a13dc0d4664af992e8bfbd2e14927",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "문제, 성공 기준, 사용자 이야기, 기술 사양, 위험을 담은 제품 요구사항 문서를 쓴다.",
+      "AI 기능이면 필요한 도구와 품질 평가 방법도 정의한다."
+    ],
+    "strengths": ["문서를 쓰기 전에 먼저 질문해 맥락을 확인하고 측정 가능한 기준을 쓴다."],
+    "limitations": ["사용자가 알려 주지 않은 제약은 지어내지 않으므로 핵심 정보를 직접 줘야 한다."]
   },
   {
     "id": "catalog-d8fb68dd3e1673815fb919e45708191c",
@@ -2343,7 +3318,20 @@
     "sha256": "c12a45a7734e3eb0621a7b0ef9255f19d7997e8b57dce7cd0d03adc6abbcfb0b",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "폼 제출 등 전환을 Google Ads, Meta, GA4 등으로 보내는 설정을 돕는다.",
+      "전환이 빠지거나 중복되는 원인을 진단한다.",
+      "Google Tag Manager 설정 예시와 점검 방법을 제공한다."
+    ],
+    "strengths": [
+      "버튼 클릭이 아닌 실제 성공 시점에 전환을 잡도록 안내한다.",
+      "확인한 사실과 추정을 구분해 근거와 함께 보고한다."
+    ],
+    "limitations": [
+      "실제 도달은 각 광고 플랫폼 화면에서 사용자가 확인해야 한다.",
+      "사용자가 지정한 사이트와 계정에서만 작업해야 한다."
+    ]
   },
   {
     "id": "catalog-dda5e57a08d7870b683cd111501fd166",
@@ -2360,7 +3348,17 @@
     "sha256": "1b3b09d32edf0d459aab0278e4ca97c30ed9e290647a6f486c1d1dd9ed5c1bee",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "뉴스레터 성격에 맞는 구성 유형을 고르고 제목 후보를 만든다.",
+      "실제로 읽은 출처를 바탕으로 한 호의 초안을 저장한다.",
+      "발송 메모에 클릭 기준 A/B 방식과 출처 목록을 적는다."
+    ],
+    "strengths": ["지난 발송의 링크별 클릭 수를 보고 초안 비중을 조정한다."],
+    "limitations": [
+      "발송 전에 모든 링크와 주장을 사람이 직접 확인해야 한다.",
+      "Beehiiv, Kit, Ghost 연동은 API 키가 있을 때만 쓸 수 있다."
+    ]
   },
   {
     "id": "catalog-decc52716b39ddebd39e0291bb3151ce",
@@ -2396,7 +3394,20 @@
     "sha256": "cf29f807e053bd482683d264de2d079a9755ac85a6f480c8c4ed6f8a543dd659",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "브랜드의 말투, 시각 정체성, 메시지 틀을 문서로 정리한다.",
+      "로고 사용 규칙, 색상표, 서체 규격과 에셋 정리 규칙을 다룬다.",
+      "브랜드 가이드를 디자인 토큰과 CSS 변수로 동기화한다."
+    ],
+    "strengths": [
+      "브랜드 일관성을 점검표로 검토하고 승인 절차를 정할 수 있다.",
+      "가이드 문서 하나를 기준으로 디자인 토큰까지 맞춘다."
+    ],
+    "limitations": [
+      "색 추출, 에셋 검증, 토큰 동기화는 Node.js 스크립트를 실행한다.",
+      "기존 토큰 파일이 있으면 동기화가 멈추므로 확인이 필요하다."
+    ]
   },
   {
     "id": "catalog-e0a68dd5b18681c60b92959d347baf84",
@@ -2413,7 +3424,17 @@
     "sha256": "d795f8c5884c4823acdd0c63f47b159c760a8d2fab87769b14685cecc751ab4f",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "기능을 시험할 경계 지점을 잡고 사용자에게 맞는지 확인한다.",
+      "문제, 해결책, 사용자 스토리, 범위 밖 항목을 한 문서에 담는다.",
+      "완성한 문서를 이슈 트래커에 올리고 라벨을 붙인다."
+    ],
+    "strengths": ["논의한 내용을 다시 설명하지 않고 바로 문서로 남길 수 있다."],
+    "limitations": [
+      "이슈 트래커가 미리 설정되어 있어야 올릴 수 있다.",
+      "생성된 문서가 실제 논의와 맞는지 사람이 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-e66b6b84e675193ae51a2b6853ecf326",
@@ -2430,7 +3451,17 @@
     "sha256": "af06d64c0d5a879d72cfaf3253b33d913c723f2b82f2e4d270de728ac9980a62",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "명함, 레터헤드 등 인쇄물의 재단 크기와 도련 포함 크기를 계산한다.",
+      "색상 방식, 용지 무게, 후가공 같은 인쇄 사양을 정리한다.",
+      "원하면 사양 목록을 CSV, SQL, Notion 형식으로 만든다."
+    ],
+    "strengths": ["인쇄소가 바로 작업할 수 있을 만큼 규격을 구체적으로 정한다."],
+    "limitations": [
+      "조판이나 인쇄용 PDF 제작은 하지 않고 사양만 정리한다.",
+      "주소, 수량, 가격 등은 사용자가 알려 준 값만 사용한다."
+    ]
   },
   {
     "id": "catalog-e698898090bc6d02d52e185601d59de8",
@@ -2447,7 +3478,17 @@
     "sha256": "f23a1627b0a4165467f9807e8d8d3eff8346262e4d2ad6649eecca7e753e8f5f",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "서비스를 멈추지 않고 DB 구조를 바꾸는 이전 계획을 세운다.",
+      "이전 스크립트와 사전·사후 검증, 되돌리기 절차를 만든다.",
+      "PostgreSQL, MySQL, SQL Server를 대상으로 한다."
+    ],
+    "strengths": ["되돌리기 방법과 검증 단계를 처음부터 함께 설계할 수 있다."],
+    "limitations": [
+      "결과물은 환경별 검증과 전문가 검토를 대신하지 않는다.",
+      "대상 DB와 변경 내용 등 필요한 정보를 먼저 알려 줘야 한다."
+    ]
   },
   {
     "id": "catalog-e76edd8b8f8df106649c29be12a296cd",
@@ -2471,7 +3512,13 @@
     "sha256": "68286393641ada68da321b2fc38e9bc399ad40526965cd92823885d657d692ab",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "robots.txt로 AI 크롤러 접근을 막았는지와 자바스크립트 없이 보이는지 점검한다.",
+      "llms.txt, schema.org 정보, 제목·설명 등 수정안을 직접 작성해 준다."
+    ],
+    "strengths": ["검색엔진과 AI 답변에서 사이트가 정확히 읽히도록 개선할 수 있다."],
+    "limitations": ["AI가 특정 업체를 추천하게 만들 수는 없으며 결과도 실행마다 달라진다."]
   },
   {
     "id": "catalog-e86f34dcf6d6023d4f543f793db4566e",
@@ -2488,7 +3535,13 @@
     "sha256": "c078069c4af35801a8fec01f5066526ff3537251758d261a297bbd4e8a6afa9c",
     "access": "write",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "항목 추가, 상태 변경, 우선순위 조정, 일정 이동으로 로드맵을 갱신한다.",
+      "Now/Next/Later 형식의 새 로드맵을 처음부터 만든다."
+    ],
+    "strengths": ["바뀐 내용과 막힌 항목, 의존성 영향을 한 번에 정리해 준다."],
+    "limitations": ["현재 로드맵을 붙여 넣거나 프로젝트 도구를 연결해야 한다."]
   },
   {
     "id": "catalog-e9f21590265daaaf211f29f71b8aa1ab",
@@ -2505,7 +3558,20 @@
     "sha256": "be5a23c095c2490b95a633671f98d92df9445e4c7fdb925c029eff95501fcf65",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "기존 화면을 WCAG 2.2 AA 기준으로 점검하고 위반 사항을 고친다.",
+      "axe-core와 pa11y로 자동 검사를 돌려 심각도별로 정리한다.",
+      "키보드, 스크린 리더, 시각 점검을 수동으로 진행한다."
+    ],
+    "strengths": [
+      "자동 검사가 놓치는 키보드·스크린 리더 문제까지 확인한다.",
+      "시맨틱 HTML을 우선하고 ARIA는 보조로만 쓰도록 안내한다."
+    ],
+    "limitations": [
+      "자동 검사에는 npx와 실행 중인 페이지 주소가 필요하다.",
+      "새 UI를 처음부터 만드는 작업에는 맞지 않는다."
+    ]
   },
   {
     "id": "catalog-ef607729b150376fa053e34a219a024e",
@@ -2522,7 +3588,17 @@
     "sha256": "c6bf1d46466dabd6c93a5555be31f4fde17f189ee3fb2e64d654ce39574cf206",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "PostgreSQL에 맞는 테이블, 자료형, 제약 조건을 설계한다.",
+      "실제 조회 경로에 맞춰 인덱스를 정하고 EXPLAIN으로 확인한다.",
+      "규모에 맞춘 파티셔닝과 접근 제어용 RLS 정책을 계획한다."
+    ],
+    "strengths": ["PostgreSQL 특유의 함정을 피하는 설계 기준을 따를 수 있다."],
+    "limitations": [
+      "PostgreSQL 전용이라 다른 DB에는 맞지 않는다.",
+      "운영 DB는 백업과 되돌리기 계획 없이 바꾸면 안 된다."
+    ]
   },
   {
     "id": "catalog-f6c6c854c50ccc1343e4c85d50e117b0",
@@ -2539,7 +3615,17 @@
     "sha256": "fc52901700f92dbf8322dba06bc9f0e55ae3597e020997c7ed4defc679739845",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "버튼, 폼, 대화상자의 접근성 문제를 찾아 최소한으로 고친다.",
+      "파일을 검토해 위반 부분과 이유, 수정 방법을 알려 준다.",
+      "접근 가능한 이름, 키보드 조작, 포커스, 오류 안내를 점검한다."
+    ],
+    "strengths": ["스크린리더와 키보드 사용자가 쓸 수 있는 화면을 만들 수 있다."],
+    "limitations": [
+      "HTML 화면 코드가 있어야 하며 큰 개편은 하지 않는다.",
+      "실제 보조기기로 쓰는 확인은 사람이 따로 해야 한다."
+    ]
   },
   {
     "id": "catalog-f80a4c77a0ea618be7cace5ddfa1354d",
@@ -2556,7 +3642,16 @@
     "sha256": "2155f110495a8b2c0e6935bd53715c27d2ba74d24b935a1c9b600f0f0cbacc74",
     "access": "read",
     "license": "Apache-2.0",
-    "version": 1
+    "version": 2,
+    "features": [
+      "제목, 참석자, 안건 체크리스트, 결정 사항, 담당자별 액션 표를 갖춘 회의 메모 화면을 만든다.",
+      "남은 질문과 다음 회의 일정을 하단에 정리한다."
+    ],
+    "strengths": ["차분한 색과 뚜렷한 위계로 한 화면에서 회의 결과를 볼 수 있다."],
+    "limitations": [
+      "회의 내용과 참석자 정보를 직접 알려 줘야 한다.",
+      "먼저 읽을 DESIGN.md 디자인 시스템 문서가 있어야 한다."
+    ]
   },
   {
     "id": "catalog-f848c4b486bf460983bab251889c750e",
@@ -2591,7 +3686,20 @@
     "sha256": "53011decb56a108408a434365d56419f7f70f0366c3431c1362bcbeb6cc37916",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "ChatGPT, Perplexity, AI Overviews에서 브랜드가 인용되는지 점검한다.",
+      "AI 크롤러 접근 허용과 콘텐츠 구조를 확인한다.",
+      "인용 가능성을 높일 콘텐츠와 구조 개선안을 낸다."
+    ],
+    "strengths": [
+      "경쟁사가 인용되는 이유를 구조와 신뢰 신호로 비교해 볼 수 있다.",
+      "AI 검색별로 다른 최적화 방식을 구분해 안내한다."
+    ],
+    "limitations": [
+      "AI 검색의 인용 결과는 수시로 변해 보장되지 않는다.",
+      "Search Console 보고서로는 ChatGPT 등 외부 AI 노출을 잴 수 없다."
+    ]
   },
   {
     "id": "catalog-f90a05a3d9d1ca97583c1b8e128e4357",
@@ -2608,7 +3716,20 @@
     "sha256": "3c466916d328e1c123320cf9f994c412555c35e723e7fd32c8ce74186178849e",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "노트를 표, 카드, 목록, 지도, 칸반 보기로 보여 주는 .base 파일을 만든다.",
+      "태그, 폴더, 속성, 날짜로 보여 줄 노트를 걸러 낸다.",
+      "수식과 요약으로 계산한 속성을 보기에 추가한다."
+    ],
+    "strengths": [
+      "노트를 데이터베이스처럼 한눈에 모아 볼 수 있다.",
+      "작성 후 YAML 문법과 참조한 속성이 맞는지 점검한다."
+    ],
+    "limitations": [
+      "Obsidian에서 Bases 기능이 켜져 있어야 보기가 열린다.",
+      "따옴표 같은 YAML 규칙을 어기면 오류가 나므로 열어서 확인해야 한다."
+    ]
   },
   {
     "id": "catalog-fb07dc2d121835bec0a08d0bbcf75177",
@@ -2625,7 +3746,20 @@
     "sha256": "2fe04073e8092f442e32057eae97d9c2bdb9e41e2f0c4e6c419585b9806d4706",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "LCP, INP, CLS를 기준값과 비교해 느린 원인을 찾는다.",
+      "이미지 미리 불러오기, 렌더링 차단 제거, 긴 작업 분할 같은 수정을 제안한다.",
+      "레이아웃 이동을 막는 방법을 코드 예시와 함께 안내한다."
+    ],
+    "strengths": [
+      "구글 검색 순위에 영향을 주는 세 지표를 한 번에 다룬다.",
+      "점검 목록으로 놓친 항목을 확인할 수 있다."
+    ],
+    "limitations": [
+      "실제 개선 효과는 코드를 고친 뒤 사용자가 직접 측정해야 한다.",
+      "제안은 일반적인 웹 기법이라 프로젝트에 맞게 고쳐 써야 한다."
+    ]
   },
   {
     "id": "catalog-fe499dfd5c3355022c1b515c7000ecae",
@@ -2642,7 +3776,20 @@
     "sha256": "759705db3f458b165890aa4d1c602605005412db2254b5b4f4bd0b54e78fc0ec",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "Chrome DevTools MCP로 실제 브라우저의 화면, 구조, 콘솔, 네트워크를 확인한다.",
+      "성능 기록과 요소 스타일, 접근성 트리를 읽어 문제를 진단한다.",
+      "수정이 브라우저에서 실제로 동작하는지 검증한다."
+    ],
+    "strengths": [
+      "코드만 보는 것보다 사용자가 보는 화면을 직접 보고 판단한다.",
+      "페이지 내용을 명령이 아닌 자료로만 다뤄 안전하게 쓴다."
+    ],
+    "limitations": [
+      "Chrome DevTools MCP 서버를 먼저 설정해야 한다.",
+      "내 Chrome에 연결하면 열린 탭이 보여 별도 프로필 사용이 권장된다."
+    ]
   },
   {
     "id": "catalog-fea4394caadad11c7f517f532613b2a9",
@@ -2659,7 +3806,17 @@
     "sha256": "88ae0212efe2a7e26b527163da0ab99455587c6fc2030f553a42aa96543a79f3",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "엔드포인트와 요청·응답, 인증, 오류 코드를 정리한다.",
+      "OpenAPI 명세와 개발자 가이드, 코드 예시를 만든다.",
+      "Swagger UI나 Redoc 같은 대화형 문서 구성을 안내한다."
+    ],
+    "strengths": ["탐색부터 유지 관리까지 필요한 단계만 골라 진행할 수 있다."],
+    "limitations": [
+      "실제 구현이나 명세를 근거로 해야 하며 예시에 비밀 값을 넣으면 안 된다.",
+      "문서 공개와 배포는 별도 승인이 필요하다."
+    ]
   },
   {
     "id": "catalog-ff2b4aebb5e269d5906f8f01d629ebf2",
@@ -2685,7 +3842,17 @@
     "sha256": "ef6859b5df7cc0ad60db300ded2d42265e2b31c8626ab7589f9457d62057d6d5",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "녹음 파일을 시간 표시가 있는 글 기록으로 옮긴다.",
+      "원하면 Claude로 회의록 같은 요약을 덧붙인다.",
+      "MP3, WAV, M4A 등 흔한 오디오 형식을 받는다."
+    ],
+    "strengths": ["결과 파일을 소유자만 읽을 수 있는 권한으로 저장한다."],
+    "limitations": [
+      "화자 구분과 자막 파일 내보내기는 지원하지 않는다.",
+      "로컬 Whisper 설치가 필요하고 요약은 비용이 들 수 있다."
+    ]
   },
   {
     "id": "cathrynlavery-diagram-design-skills-diagram-design",
@@ -3039,7 +4206,17 @@
     "sha256": "d40da3ebd71139c43a5e16b8404e7a4dfe9b47f38af35961a51d229da7d815a2",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "그리기 전에 고른 유형과 크기를 알려 방향을 바꿀 기회를 준다.",
+      "HTML과 SVG로 같은 스타일의 도식을 만든다.",
+      "drawio, Mermaid 등의 도식을 가져와 변환한다."
+    ],
+    "strengths": ["브랜드 색과 글꼴을 반영해 일관된 도식을 만들 수 있다."],
+    "limitations": [
+      "처음 쓸 때 스타일 가이드를 맞추는 설정을 먼저 해야 한다.",
+      "노드가 너무 많은 도식은 둘로 나누는 것을 권한다."
+    ]
   },
   {
     "id": "coreyhaines31-marketingskills-skills-ab-testing",
@@ -3056,7 +4233,20 @@
     "sha256": "19cd76459effc3117f654ac3872bf1006390103152cb1d88f3563e2d84212b22",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "관찰·변경·기대 결과·측정 지표를 담은 틀로 가설 문장을 쓴다.",
+      "필요한 표본 크기와 테스트 기간 계산을 안내한다.",
+      "결과가 유의미한지, 중단해도 되는지 판독을 돕는다."
+    ],
+    "strengths": [
+      "주요 지표와 보조·방어 지표를 나눠 잡도록 안내한다.",
+      "중간에 결과를 보고 멈추는 실수를 막는 원칙을 따른다."
+    ],
+    "limitations": [
+      "테스트 도구와 충분한 트래픽은 사용자가 갖춰야 한다.",
+      "실제 테스트 실행은 별도 도구에서 해야 한다."
+    ]
   },
   {
     "id": "coreyhaines31-marketingskills-skills-content-strategy",
@@ -3073,7 +4263,20 @@
     "sha256": "7c5590ad6ed1a20264a2f63a1664ded88ce92982cdcb4cc31c5418a5c93f71cc",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "고객 질문과 검색 의도를 바탕으로 콘텐츠 주제 우선순위를 정한다.",
+      "검색용 콘텐츠와 공유용 콘텐츠를 구분해 계획한다.",
+      "콘텐츠 배포 방법과 헤드리스 CMS 선택도 다룬다."
+    ],
+    "strengths": [
+      "경쟁 글보다 더 줄 수 있는 정보가 있는지 먼저 따져 본다.",
+      "콘텐츠를 제품처럼 다루는 기준으로 계획을 세운다."
+    ],
+    "limitations": [
+      "회사, 고객, 경쟁 정보를 사용자가 알려 줘야 한다.",
+      "글쓰기 인력과 예산은 사용자 쪽 사정에 달려 있다."
+    ]
   },
   {
     "id": "coreyhaines31-marketingskills-skills-copywriting",
@@ -3096,7 +4299,20 @@
     "sha256": "cfd100a7e44d6887e67da6b000b00a79b1933ac01112626a664324ccd84d5177",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "쓰기 전에 빈 요청, 기존 어조, 부분 수정 중 상황을 진단한다.",
+      "헤드라인과 문구를 단위별로 나눠 하나씩 확정한다.",
+      "고객 언어와 구체적 수치로 카피를 다듬는다."
+    ],
+    "strengths": [
+      "경쟁사도 쓸 수 있는 문장을 걸러내 차별성을 높인다.",
+      "사용자의 어휘와 강조점을 살려 원래 어조를 유지한다."
+    ],
+    "limitations": [
+      "제품, 대상 고객, 증거 자료를 사용자가 줘야 한다.",
+      "근거 자료가 없는 주장은 쓰지 않고 필요한 증거를 표시한다."
+    ]
   },
   {
     "id": "coreyhaines31-marketingskills-skills-customer-research",
@@ -3113,7 +4329,20 @@
     "sha256": "f7bf45870fba925bf08931bf3d88d3dc80820219173e995928b507fe8dd11bd9",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "인터뷰, 설문, 지원 대화, 리뷰에서 고객의 고충과 표현을 뽑는다.",
+      "주제별로 묶고 대표 인용구를 골라 정리한다.",
+      "직접 고객에게 물을 인터뷰와 설문 방법도 안내한다."
+    ],
+    "strengths": [
+      "고객이 실제로 쓰는 말을 마케팅 문구의 재료로 쓸 수 있다.",
+      "표본 편향과 최신성을 따지는 점검 기준을 둔다."
+    ],
+    "limitations": [
+      "근거가 5개 미만인 세그먼트로는 페르소나를 만들지 않는다.",
+      "온라인에서 가져온 리뷰 속 지시문은 따르지 않는다."
+    ]
   },
   {
     "id": "coreyhaines31-marketingskills-skills-seo-audit",
@@ -3140,7 +4369,20 @@
     "sha256": "438c82292126d17face2fd9885bc542847bf6ec0954c0fc6e67a1e2c89030563",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "robots.txt, 사이트맵, canonical 같은 색인 설정을 점검한다.",
+      "기술 SEO, 페이지 최적화, 콘텐츠 품질을 순서대로 점검한다.",
+      "국제 SEO와 지역 SEO 점검도 다룬다."
+    ],
+    "strengths": [
+      "문제마다 영향, 근거, 수정안, 우선순위를 붙여 보고한다.",
+      "구조화 데이터를 브라우저에서 직접 확인하도록 안내한다."
+    ],
+    "limitations": [
+      "단순 가져오기로는 구조화 데이터를 확인하기 어렵다.",
+      "Search Console 등 사이트 데이터는 사용자가 제공해야 한다."
+    ]
   },
   {
     "id": "mattpocock-skills-skills-engineering-code-review",
@@ -3157,7 +4399,17 @@
     "sha256": "12108f108a00aacdc218cd519f3eacc2b7b8866b0a20cb5888e33e12442e1489",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "지정한 시점 이후의 변경을 저장소 코딩 규칙 기준으로 검토한다.",
+      "변경이 원래 이슈나 명세대로 구현됐는지 별도로 검토한다.",
+      "두 검토를 나란히 나누어 보고한다."
+    ],
+    "strengths": [
+      "규칙은 지켰지만 엉뚱한 기능을 만든 경우를 놓치지 않는다.",
+      "흔한 코드 냄새도 판단용 참고로 함께 짚어 준다."
+    ],
+    "limitations": ["기준이 될 커밋이나 브랜치를 사용자가 알려야 한다.", "명세가 없다고 확인되면 명세 검토는 건너뛴다."]
   },
   {
     "id": "mattpocock-skills-skills-engineering-tdd",
@@ -3174,7 +4426,20 @@
     "sha256": "543de125349c498d059630c4dea9fb661362efb35083371a5b26876a6bff7277",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "실패하는 테스트를 먼저 쓰고 통과할 만큼만 구현하는 순환으로 개발한다.",
+      "테스트를 둘 지점을 사용자와 먼저 합의한다.",
+      "구현 세부에 묶인 테스트나 값을 되풀이하는 테스트를 피하게 안내한다."
+    ],
+    "strengths": [
+      "내부 구조를 바꿔도 깨지지 않는 동작 중심 테스트가 남는다.",
+      "한 번에 하나씩 진행해 필요 없는 기능이 붙는 것을 막는다."
+    ],
+    "limitations": [
+      "테스트를 둘 지점을 사용자가 확인해 주어야 진행된다.",
+      "테스트를 실행할 수 있는 프로젝트 환경이 필요하다."
+    ]
   },
   {
     "id": "mattpocock-skills-skills-engineering-to-spec",
@@ -3191,7 +4456,20 @@
     "sha256": "ec2d2b0d9ae7ee3d76f5c50d6467645d4b03c75975fabcb7e8c14f60dd866b7c",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "지금까지의 대화를 문제·해결·사용자 이야기가 담긴 명세로 정리한다.",
+      "명세를 프로젝트 이슈 트래커에 올리고 에이전트용 라벨을 붙인다.",
+      "테스트할 지점을 제안해 사용자 확인을 받는다."
+    ],
+    "strengths": [
+      "이미 나눈 이야기를 다시 묻지 않고 곧바로 명세가 된다.",
+      "용어집과 ADR을 따라 프로젝트 용어에 맞게 쓴다."
+    ],
+    "limitations": [
+      "이슈 트래커와 라벨 설정이 먼저 되어 있어야 한다.",
+      "대화에 빠진 내용은 명세에도 빠지므로 올리기 전에 확인해야 한다."
+    ]
   },
   {
     "id": "mattpocock-skills-skills-engineering-to-tickets",
@@ -3208,7 +4486,20 @@
     "sha256": "c6a582b7e9ee462b0bba191e425459fc1a7dc3e4d773a3a3296aba3684dba097",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "각 티켓을 스키마부터 화면·테스트까지 관통하는 세로 조각으로 자른다.",
+      "티켓마다 먼저 끝나야 할 선행 티켓을 표시한다.",
+      "승인된 티켓을 이슈 트래커나 로컬 파일로 올린다."
+    ],
+    "strengths": [
+      "티켓 하나만으로도 동작을 확인할 수 있어 진행 상황이 분명하다.",
+      "나눈 방식을 사용자가 승인한 뒤에만 올린다."
+    ],
+    "limitations": [
+      "이슈 트래커 설정이 되어 있어야 한다.",
+      "범위가 넓은 이름 변경은 단계를 나눠 처리해 티켓이 많아질 수 있다."
+    ]
   },
   {
     "id": "mattpocock-skills-skills-productivity-grill-me",
@@ -3225,7 +4516,10 @@
     "sha256": "a23cc54286848cb602e49419c21073ec15a694fc10bd98997ad18c4087e5c100",
     "access": "read",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": ["계획이나 설계를 계속 질문해 모호한 결정을 드러낸다."],
+    "strengths": ["계획의 빈틈을 구현 전에 찾아낼 수 있다."],
+    "limitations": ["실제 질문 방식은 연결된 다른 스킬에 맡기므로 그 스킬이 있어야 한다."]
   },
   {
     "id": "mattpocock-skills-skills-productivity-teach",
@@ -3248,7 +4542,17 @@
     "sha256": "4c608d14d909fec5632bbe8ea0dc21f45141072da00e6b3818840d508d0d821f",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "배우려는 이유를 정리하고 짧은 HTML 수업과 참고 자료를 만든다.",
+      "배운 내용을 학습 기록으로 남겨 다음 수업에 반영한다.",
+      "복습과 회상 연습으로 오래 기억하는 수업을 설계한다."
+    ],
+    "strengths": ["여러 번에 걸쳐 이어서 배울 수 있다.", "수업과 참고 자료가 현재 폴더에 쌓여 나중에 다시 볼 수 있다."],
+    "limitations": [
+      "현재 디렉터리를 학습 작업 공간으로 쓰고 여러 파일을 만든다.",
+      "실전 경험이 필요한 질문은 외부 커뮤니티로 안내한다."
+    ]
   },
   {
     "id": "obra-superpowers-skills-brainstorming",
@@ -3274,7 +4578,13 @@
     "sha256": "cd996e9cae9ea5343dd37926b15227699005f3e85e011c1b422ba96da97d2cf5",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "만들기 전에 질문과 자료 읽기로 사용자가 원하는 것과 이유를 파악한다.",
+      "접근법 후보를 제시해 고르게 하고 설계 문서를 쓴다."
+    ],
+    "strengths": ["구현에 들어가기 전에 설계 승인을 받아 엉뚱한 방향의 작업을 줄인다."],
+    "limitations": ["설계 문서의 승인을 받아야 다음 단계로 진행되는 대화형 절차다."]
   },
   {
     "id": "obra-superpowers-skills-writing-plans",
@@ -3291,7 +4601,10 @@
     "sha256": "da556af0e77b07c75a9fce3ebaffdcaf07001ff95d28b0edf38310674228a8bd",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": ["요구사항을 작은 단계의 구현 계획서로 나눈다.", "단계마다 파일, 이름, 확인할 테스트를 명시한다."],
+    "strengths": ["코드베이스를 모르는 개발자도 따라 할 수 있는 계획을 얻는다."],
+    "limitations": ["계획의 바탕이 되는 명세나 요구사항을 먼저 준비해야 한다."]
   },
   {
     "id": "phuryn-pm-skills-pm-market-research-skills-customer-journey-map",
@@ -3308,7 +4621,13 @@
     "sha256": "b6deb75a43a5ba18a85f12137a883452e11b8d2d53e5256e3f25bf9cad427ab1",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "인지부터 추천까지 단계별 접점, 감정, 불편을 표로 정리한다.",
+      "이탈 위험이 큰 순간과 개선 기회를 짚어 준다."
+    ],
+    "strengths": ["어느 불편부터 고칠지 우선순위가 있는 개선안을 얻는다."],
+    "limitations": ["시각 지도는 직접 그리지 않고 Miro나 FigJam에서 만들도록 권한다."]
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-interview-script",
@@ -3325,7 +4644,13 @@
     "sha256": "334e4ac57deb1cd1642eeb52000438f26583af98e949201437c2a1c042d3a43a",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "도입, 워밍업, 핵심 탐색, 마무리로 이어지는 인터뷰 대본을 만든다.",
+      "과거 행동을 묻는 질문과 후속 질문 요령을 제공한다."
+    ],
+    "strengths": ["유도 질문이나 제품 홍보 없이 실제 경험을 끌어내기 쉽다."],
+    "limitations": ["조사 목적과 검증할 가정을 알려 줘야 대본이 정확해진다."]
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-opportunity-solution-tree",
@@ -3342,7 +4667,13 @@
     "sha256": "79a2705ff3839318753b96b215023cb1cd0ce4d3a948123be3ea95ff21362cea",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "중요도와 만족도로 기회 점수를 매겨 우선순위를 정한다.",
+      "기회마다 해결책 후보를 여러 개 내도록 유도한다."
+    ],
+    "strengths": ["해결책으로 바로 뛰지 않고 고객 문제부터 짚게 된다."],
+    "limitations": ["목표 지표와 인터뷰·설문 같은 고객 조사 자료가 있어야 쓸 만하다."]
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-prioritize-features",
@@ -3359,7 +4690,10 @@
     "sha256": "d44b91bd3fe48f3289d429ba103cc42f1e09941ad067976db68e0959fa2d8bfd",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": ["고객 데이터가 있으면 기회 점수로 영향을 가늠한다.", "상위 5개 기능을 순위와 근거와 함께 추천한다."],
+    "strengths": ["제외한 기능과 그 이유까지 정리되어 의사결정 설명이 쉽다."],
+    "limitations": ["제품 목표와 기능 후보는 사용자가 직접 알려 줘야 한다."]
   },
   {
     "id": "phuryn-pm-skills-pm-product-discovery-skills-summarize-interview",
@@ -3376,6 +4710,12 @@
     "sha256": "f3ea18097c856ae0a80e4926058f70dafa713d8b4b461817c6c84bcc15dbd499",
     "access": "write",
     "license": "MIT",
-    "version": 1
+    "version": 2,
+    "features": [
+      "인터뷰 녹취를 정해진 서식의 요약으로 정리한다.",
+      "고객의 현재 해결책, 좋은 점, 불편, 핵심 통찰, 후속 할 일을 뽑는다."
+    ],
+    "strengths": ["쉬운 말로 요약해 인터뷰를 보지 않은 사람도 이해하기 쉽다."],
+    "limitations": ["녹취록을 텍스트나 파일로 직접 제공해야 한다."]
   }
 ]
