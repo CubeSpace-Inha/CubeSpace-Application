@@ -47,6 +47,8 @@ it("용도와 제목이 없는 목록 스킬은 카드와 상세에서 판정문
       onFavorite={() => {}}
       selectionDisabled={false}
       onSelect={() => {}}
+      pinned={false}
+      onPin={() => {}}
     />,
   );
   expect(screen.queryByText(DESC)).toBeNull();

@@ -1545,7 +1545,7 @@
       "id": "catalog-365ad5e3e6ff2660956446b29c4f44a8",
       "name": "project-artifact",
       "selectionKind": "official",
-      "purpose": "Generate and publish a project status artifact — an opinionated, tabbed status page for a project too big for one update (overview & success criteria, the workstream sequence, next steps, plus background, plan, risks & open questions, and decisions/FAQ when they earn a tab) — published with the built-in Artifact tool to a default-private claude.ai page the user can share with teammates. Use when a piece of work spans several workstreams and you want a shareable overview kept current. Each artifact is backed by a small per-project config in the plugin data dir, so refreshing it re-gathers live state, redeploys the same URL, and reports only the delta. For software projects whose workstreams are PRs, also read swe.md (the X.Y PR-numbering convention; pulling PR state with gh/git; a per-PR detail block). Needs the built-in Artifact tool (claude.ai login). Not for single-PR changes or public docs.",
+      "purpose": "여러 작업 흐름의 개요·순서·다음 단계를 공유용 상태 페이지로 만들고 최신으로 갱신한다.",
       "when": "큰 프로젝트의 현황을 탭으로 나눈 상태 페이지로 공유해야 할 때",
       "features": [
         "가져오지 못한 정보는 지어내지 않고 오래된 값으로 표시한다.",
@@ -1767,7 +1767,7 @@
       "id": "catalog-3e5b0e29d5010962aa089d55f9f5a23e",
       "name": "google-cloud-release-radar",
       "selectionKind": "official",
-      "purpose": "Tracks, queries, and summarizes official Google Cloud release notes across 360+ products and curated product bundles using a customizable watchlist. Use when the user asks what shipped recently in Google Cloud, wants to check release notes, deprecations, security bulletins, or breaking changes for specific services or curated bundles, or wants to set up, add, remove, or view products on their release watchlist. Don't use when deploying infrastructure, troubleshooting runtime errors, or writing product release notes for internal codebases.",
+      "purpose": "Google Cloud 릴리스 노트에서 관심 제품의 새 기능·지원 종료·보안 공지를 찾아 요약한다.",
       "when": "Google Cloud에 최근 무엇이 나왔고 곧 없어질 기능이 있는지 알아봐야 할 때",
       "features": [
         "Google Cloud 릴리스 노트, 지원 중단, 보안 공지를 요약해 보여 준다.",
@@ -2197,7 +2197,7 @@
       "id": "catalog-584d998f0f0a15f1940b95aac76df49f",
       "name": "wiki-changelog",
       "selectionKind": "official",
-      "purpose": "Analyzes git commit history and generates structured changelogs categorized by change type. Use when the user asks about recent changes, wants a changelog, or needs to understand what changed in the repository.",
+      "purpose": "git 커밋 기록을 읽어 변경 종류별로 정리한 변경 이력을 만든다.",
       "when": "저장소에서 최근 무엇이 바뀌었는지 변경 기록이 필요할 때",
       "features": [
         "호환성을 깨는 변경은 이전 안내와 함께 눈에 띄게 적는다.",
@@ -2267,7 +2267,7 @@
       "id": "catalog-5bd5235e558883757f710d3e4e9a5400",
       "name": "hackathon",
       "selectionKind": "official",
-      "purpose": "Plan a hackathon, either from a team's real backlog or as open-ended creative play with Claude Code. Use when a champion wants to run a hack day or a shorter hack session.",
+      "purpose": "팀의 실제 할 일이나 자유 주제로 Claude Code 해커톤을 기획한다.",
       "when": "팀이 하루나 짧은 시간 동안 해커톤을 열려고 준비할 때",
       "features": [
         "백로그나 자유 창작 중 하나로 해커톤 계획을 짠다.",
@@ -3726,7 +3726,7 @@
       "id": "catalog-b15e231d23ba58e3ada307c4ca44d2fe",
       "name": "obsidian-cli",
       "selectionKind": "official",
-      "purpose": "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM. Use when the user asks to interact with their Obsidian vault, manage notes, search vault content, perform vault operations from the command line, or develop and debug Obsidian plugins and themes.",
+      "purpose": "Obsidian CLI로 보관함의 노트·할 일·속성을 읽고 만들고 검색하며, 플러그인·테마 개발도 돕는다.",
       "when": "Obsidian 보관함의 노트와 작업을 명령줄로 다루거나 플러그인을 개발해야 할 때",
       "features": [
         "obsidian 명령으로 노트를 읽고 만들고 덧붙이고 검색하고 이동한다.",
@@ -4359,7 +4359,7 @@
       "id": "catalog-d543fb2eb021bac4ac60ef9485010fca",
       "name": "obsidian-markdown",
       "selectionKind": "official",
-      "purpose": "Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes.",
+      "purpose": "위키링크·임베드·콜아웃·속성 같은 Obsidian 문법으로 노트를 작성하고 고친다.",
       "when": "Obsidian 노트에 위키링크나 콜아웃을 넣어 쓰거나 고칠 때",
       "features": [
         "노트의 제목·블록 단위 링크와 이미지·PDF 임베드 문법을 쓴다.",
@@ -5050,7 +5050,7 @@
       "id": "catalog-f90a05a3d9d1ca97583c1b8e128e4357",
       "name": "obsidian-bases",
       "selectionKind": "official",
-      "purpose": "Create and edit Obsidian Bases (.base files) with views, filters, formulas, and summaries. Use when working with .base files, creating database-like views of notes, or when the user mentions Bases, table views, card views, kanban boards, filters, or formulas in Obsidian.",
+      "purpose": "Obsidian Bases 파일로 노트를 표·카드·칸반 보기와 필터·수식으로 정리한다.",
       "when": "Obsidian에서 표나 카드 형태의 .base 보기를 만들어야 할 때",
       "features": [
         "노트를 표, 카드, 목록, 지도, 칸반 보기로 보여 주는 .base 파일을 만든다.",
