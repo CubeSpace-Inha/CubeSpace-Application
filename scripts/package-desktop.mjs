@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,8 +12,14 @@ const mode = process.argv[2];
 if (!mac && !win) throw new Error("Apple Silicon Mac 또는 Windows x64에서 빌드하세요.");
 if (mode !== "local" && mode !== "release") throw new Error("local 또는 release를 지정하세요.");
 const release = mode === "release";
-const raw = process.env.CUBESPACE_CLOUD_URL ?? (release ? "" : "https://127.0.0.1:57464");
-if (!URL.canParse(raw)) throw new Error("빌드에 넣을 CUBESPACE_CLOUD_URL을 설정하세요.");
+// 설치본이 접속할 서버. 환경 변수가 없으면 이 PC에만 있는 파일(git 제외)을 읽는다. 둘 다 없으면 멈춘다:
+// 예전처럼 127.0.0.1을 조용히 넣으면 다른 PC에 깐 앱이 서버에 연결되지 않는다.
+const localUrlFile = join(root, "scripts/desktop/cloud-url.local");
+const raw =
+  process.env.CUBESPACE_CLOUD_URL ?? (existsSync(localUrlFile) ? readFileSync(localUrlFile, "utf8").trim() : "");
+if (!URL.canParse(raw)) {
+  throw new Error("서버 주소가 없습니다. CUBESPACE_CLOUD_URL을 설정하거나 scripts/desktop/cloud-url.local에 적으세요.");
+}
 const url = new URL(raw);
 const host = url.hostname.replace(/\.$/, "");
 const loopback = host === "localhost" || host.endsWith(".localhost") || /^127\./.test(host) || host === "[::1]";
@@ -117,11 +123,13 @@ try {
       forceCodeSigning: release,
       afterPack: async ({ appOutDir }) => {
         if (mac && !release) {
+          // 임시 서명(-)은 빌드마다 신원이 바뀌어 macOS가 손쉬운 사용 권한을 이어 주지 않는다.
+          // 키체인의 개발 인증서를 지정하면 다시 빌드해도 같은 앱으로 인식된다.
           run("codesign", [
             "--force",
             "--deep",
             "--sign",
-            "-",
+            process.env.CUBESPACE_MAC_SIGN_IDENTITY || "-",
             "--preserve-metadata=entitlements",
             join(appOutDir, "CubeSpace.app"),
           ]);

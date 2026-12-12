@@ -23,6 +23,7 @@ Thumbs.db
 .gstack/
 CLAUDE.md
 CLAUDE.local.md
+scripts/desktop/cloud-url.local
 
 # 개인 IDE 설정(팀 설정은 .vscode/)
 .vs/
