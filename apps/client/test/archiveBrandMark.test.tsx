@@ -12,8 +12,15 @@ it("로고가 있는 회사는 마스크 그림으로 표시한다", () => {
 });
 
 it("로고가 없는 회사는 빈 사각형 대신 첫 글자로 표시한다", () => {
-  render(<ArchiveBrandMark brand="Google" label="Google 공식 저장소" />);
-  const mark = screen.getByRole("img", { name: "Google 공식 저장소" });
+  render(<ArchiveBrandMark brand="Acme" label="Acme 공식 저장소" />);
+  const mark = screen.getByRole("img", { name: "Acme 공식 저장소" });
   expect(mark.className).toBe("archiveBrandInitial");
-  expect(mark.textContent).toBe("G");
+  expect(mark.textContent).toBe("A");
+});
+
+it("공식 저장소 회사는 모두 로고로 표시한다", () => {
+  for (const brand of ["Anthropic", "OpenAI", "Obsidian", "Google", "Microsoft", "Cloudflare", "Expo"]) {
+    render(<ArchiveBrandMark brand={brand} label={brand} />);
+    expect(screen.getByRole("img", { name: brand }).className).toBe("archiveBrandMark");
+  }
 });
