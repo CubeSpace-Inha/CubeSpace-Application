@@ -13,6 +13,7 @@ import { SkillArchiveRow } from "./SkillArchiveRow";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 import { LedIcon } from "../../parts/LedIcon";
 import type { useFavoriteSkills } from "../../hooks/useFavoriteSkills";
+import { usePinnedSkills } from "../../hooks/usePinnedSkills";
 import { Seg } from "../../parts/Seg";
 
 import "./SkillPicker.css";
@@ -32,6 +33,9 @@ const ACCESS = [
   ],
   ["write", "읽기·쓰기", "m4 12 9-9 4 4-9 9-5 1zM11 5l4 4"],
 ] as const;
+
+// 용도마다 처음 보이는 스킬 수. 나머지는 더보기로 펼친다
+const SHELF_SIZE = 5;
 
 const FILTERS = [
   ["all", "전체"],
@@ -77,6 +81,8 @@ export function SkillPicker({
   const batch = useSkillBatch(usableSkills, askInstall, onInstall);
   const { favorites, toggle: toggleFavorite, counts } = reactions;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const { pinned, toggle: togglePin } = usePinnedSkills();
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [attachIds, setAttachIds] = useState<string[]>([]);
   const [preferences, setPreferences] = useState<Record<string, SkillPreferences>>({});
   const [ask, setAsk] = useState(false);
@@ -138,6 +144,7 @@ export function SkillPicker({
   const totals = new Map<string, number>();
   let matching = 0;
   const groups = new Map<string, Skill[]>();
+  const pinnedRows: Skill[] = [];
   const nameCounts = new Map<string, number>();
   let count = 0;
   for (const k of skills) {
@@ -173,10 +180,14 @@ export function SkillPicker({
     matching++;
     totals.set(group, (totals.get(group) ?? 0) + 1);
     if (category && group !== category) continue;
+    count++;
+    if (pinned.has(k.id)) {
+      pinnedRows.push(k);
+      continue;
+    }
     const rows = groups.get(group) ?? [];
     rows.push(k);
     groups.set(group, rows);
-    count++;
   }
 
   const categories = [...totals.keys()].sort((a, b) => a.localeCompare(b, "ko"));
@@ -201,9 +212,39 @@ export function SkillPicker({
     search.current?.focus();
   }
 
-  const visibleEligible = [...groups.values()].flat().filter(eligible);
+  const visibleEligible = [...pinnedRows, ...[...groups.values()].flat()].filter(eligible);
   const selectedIds = new Set(selection.map((k) => k.id));
   const allSelected = visibleEligible.length > 0 && visibleEligible.every((k) => selectedIds.has(k.id));
+
+  function row(k: Skill) {
+    return (
+      <SkillArchiveRow
+        key={k.id}
+        skill={k}
+        sameName={nameCounts.get(k.name)! > 1}
+        selected={selectedIds.has(k.id)}
+        onSelect={() => toggleSelection([k])}
+        preferences={preferences[k.id]}
+        onChoose={
+          attaching && eligible(k) && !busy
+            ? (prefs) => {
+                setPreferences((current) => ({ ...current, [k.id]: prefs }));
+                if (!selectedIds.has(k.id)) toggleSelection([k]);
+              }
+            : undefined
+        }
+        selectionDisabled={!eligible(k) || busy}
+        likeCount={counts ? (counts[k.id] ?? 0) : null}
+        favorite={!blocked.includes(k.id) && favorites.has(k.id)}
+        blocked={blocked.includes(k.id)}
+        onBlock={() => void changeBlock(k)}
+        onFavorite={() => toggleFavorite(k.id)}
+        linked={linked.includes(k.id)}
+        pinned={pinned.has(k.id)}
+        onPin={() => togglePin(k.id)}
+      />
+    );
+  }
 
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -445,44 +486,43 @@ export function SkillPicker({
                         : "넣을 수 있는 스킬이 더 없어요."}
                   </p>
                 )}
+                {pinnedRows.length > 0 && (
+                  <section className="skillShelf" aria-label="고정한 스킬">
+                    <h3>
+                      고정한 스킬
+                      <small>{pinnedRows.length}</small>
+                    </h3>
+                    {pinnedRows.map(row)}
+                  </section>
+                )}
                 {categories
                   .filter((c) => groups.has(c))
-                  .map((c) => (
-                    <section key={c} className="skillShelf">
-                      {!category && (
-                        <h3>
-                          <SkillCategoryIcon category={c} />
-                          {c}
-                          <small>{groups.get(c)!.length}</small>
-                        </h3>
-                      )}
-                      {groups.get(c)!.map((k) => (
-                        <SkillArchiveRow
-                          key={k.id}
-                          skill={k}
-                          sameName={nameCounts.get(k.name)! > 1}
-                          selected={selectedIds.has(k.id)}
-                          onSelect={() => toggleSelection([k])}
-                          preferences={preferences[k.id]}
-                          onChoose={
-                            attaching && eligible(k) && !busy
-                              ? (prefs) => {
-                                  setPreferences((current) => ({ ...current, [k.id]: prefs }));
-                                  if (!selectedIds.has(k.id)) toggleSelection([k]);
-                                }
-                              : undefined
-                          }
-                          selectionDisabled={!eligible(k) || busy}
-                          likeCount={counts ? (counts[k.id] ?? 0) : null}
-                          favorite={!blocked.includes(k.id) && favorites.has(k.id)}
-                          blocked={blocked.includes(k.id)}
-                          onBlock={() => void changeBlock(k)}
-                          onFavorite={() => toggleFavorite(k.id)}
-                          linked={linked.includes(k.id)}
-                        />
-                      ))}
-                    </section>
-                  ))}
+                  .map((c) => {
+                    const rows = groups.get(c)!;
+                    const open = expanded.includes(c);
+                    return (
+                      <section key={c} className="skillShelf" aria-label={c}>
+                        {!category && (
+                          <h3>
+                            <SkillCategoryIcon category={c} />
+                            {c}
+                            <small>{rows.length}</small>
+                          </h3>
+                        )}
+                        {(open ? rows : rows.slice(0, SHELF_SIZE)).map(row)}
+                        {rows.length > SHELF_SIZE && (
+                          <button
+                            type="button"
+                            className="archiveShelfMore"
+                            aria-expanded={open}
+                            onClick={() => setExpanded((list) => (open ? list.filter((x) => x !== c) : [...list, c]))}
+                          >
+                            {open ? "접기" : `더보기 ${rows.length - SHELF_SIZE}개`}
+                          </button>
+                        )}
+                      </section>
+                    );
+                  })}
               </div>
             </div>
           </div>

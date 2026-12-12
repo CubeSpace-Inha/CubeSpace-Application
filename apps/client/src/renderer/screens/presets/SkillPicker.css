@@ -352,6 +352,20 @@
   flex: 1;
   margin-left: 4px;
 }
+.archiveShelfMore {
+  grid-column: 1/-1;
+  justify-self: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink2);
+  font-size: 13px;
+}
+.archiveShelfMore:hover {
+  color: var(--ink);
+}
 .skillShelf > h3 .archiveMark {
   width: 20px;
   height: 20px;
@@ -455,6 +469,7 @@
   color: var(--muted);
   font-size: 12px;
 }
+.archivePin,
 .archiveLike,
 .archiveDislike,
 .archiveFavoriteFilter {
@@ -477,6 +492,7 @@
   display: flex;
   gap: 2px;
 }
+.archivePin,
 .archiveLike,
 .archiveDislike {
   width: 30px;
@@ -735,6 +751,18 @@
 .archiveBrandMark[data-brand="obsidian"] {
   --brand-icon: url("../../assets/brands/obsidian.svg");
   background: var(--z4);
+}
+.archiveBrandMark[data-brand="google"] {
+  --brand-icon: url("../../assets/brands/google.svg");
+}
+.archiveBrandMark[data-brand="microsoft"] {
+  --brand-icon: url("../../assets/brands/microsoft.svg");
+}
+.archiveBrandMark[data-brand="cloudflare"] {
+  --brand-icon: url("../../assets/brands/cloudflare.svg");
+}
+.archiveBrandMark[data-brand="expo"] {
+  --brand-icon: url("../../assets/brands/expo.svg");
 }
 .archiveBrandInitial {
   display: inline-grid;
@@ -1156,6 +1184,19 @@
 }
 .archiveDislike[aria-pressed="true"] svg {
   color: var(--bad);
+  fill: currentColor;
+}
+.archivePin svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.archivePin[aria-pressed="true"] svg {
+  color: var(--accent-ink);
   fill: currentColor;
 }
 .archiveReactions button {
