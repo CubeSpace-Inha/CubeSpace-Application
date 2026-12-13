@@ -21,7 +21,6 @@ const AI_COLOR = "#FFDC00";
 const WHITE = "#FFFFFF";
 const DONE_COLOR = "#28D26E";
 const HALT_COLOR = "#BEC3CD";
-const FAIL_COLOR = "#FF383C";
 
 // AI 모드 큐브의 상태 표시. 끝남 · 멈춤은 끝난 뒤 SHOW_MS 동안만 보이고 그 뒤는 쉬는 중과 같다
 export type AiLook = "idle" | "run" | "ask" | "done" | "halt" | "fail";
@@ -31,7 +30,25 @@ const SHOW_MS = 3000;
 const ASK_STEP_MS = 400;
 const ASK_STEPS = 6;
 const ASK_DIM_COLOR = "#736300"; // AI_COLOR의 45%
-export const AI_SHOW = { SHOW_MS, ASK_STEP_MS, ASK_STEPS };
+// 실패: 큐브 ✗도 패드(r · R, 1초 주기)처럼 숨쉰다. 큐브는 켜고 끄기뿐이라 FAIL_STEP_MS마다 색 밝기를 바꿔 다시 보낸다
+const FAIL_STEP_MS = 250;
+const FAIL_LEVELS = [0.35, 0.65, 1, 0.65];
+export const AI_SHOW = { SHOW_MS, ASK_STEP_MS, ASK_STEPS, FAIL_STEP_MS };
+
+function failColor(now: number): string {
+  const k = FAIL_LEVELS[Math.floor(now / FAIL_STEP_MS) % FAIL_LEVELS.length]!;
+  return (
+    "#" +
+    [0xff, 0x38, 0x3c]
+      .map((v) =>
+        Math.round(v * k)
+          .toString(16)
+          .padStart(2, "0"),
+      )
+      .join("")
+      .toUpperCase()
+  );
+}
 
 function askFrame(now: number): { check: boolean; bright: boolean } {
   const step = Math.floor(now / ASK_STEP_MS) % (ASK_STEPS * 2);
@@ -56,6 +73,7 @@ export function aiNextChange(s: Snapshot, now: number): number | null {
     if (c.mode !== "ai" || !c.ai) continue;
     const look = aiLook(c, now);
     if (look === "ask" && c.xy) next = Math.min(next, ASK_STEP_MS - (now % ASK_STEP_MS));
+    if (look === "fail" && c.xy) next = Math.min(next, FAIL_STEP_MS - (now % FAIL_STEP_MS));
     const end = c.ai.endedAt;
     if (end === undefined) continue;
     if (look === "done" || look === "halt") next = Math.min(next, end + SHOW_MS - now);
@@ -88,7 +106,7 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
     blink: false,
   });
   if (c.mode === "ai") {
-    // 패드 위에서 고치는 중이면 막대. 상태: 일하는 중 = 과정 번호, 묻는 중 = ✓와 ✗를 번갈아 두드리는 박자로 반짝, 끝남 = 초록 ✓, 멈춤 = 회색 ✗, 실패 = 빨강 ✗ 깜빡임
+    // 패드 위에서 고치는 중이면 막대. 상태: 일하는 중 = 과정 번호, 묻는 중 = ✓와 ✗를 번갈아 두드리는 박자로 반짝, 끝남 = 초록 ✓, 멈춤 = 회색 ✗, 실패 = 빨강 ✗ 숨쉬기
     if (c.xy && c.effortEdit) return led(effortRows(c.effort), AI_COLOR);
     const look = aiLook(c, now);
     if (c.xy && c.ai && look !== "idle") {
@@ -99,7 +117,7 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
       }
       if (look === "done") return led(CHECK, DONE_COLOR);
       if (look === "halt") return led(CROSS, HALT_COLOR);
-      return { ...led(CROSS, FAIL_COLOR), blink: true };
+      return led(CROSS, failColor(now));
     }
     if (c.reviewPreset && canChooseProgression(s, c) && c.reviewPreset === c.settings[c.current]?.usage)
       return led("?", AI_COLOR);

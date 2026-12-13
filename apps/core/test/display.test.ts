@@ -322,7 +322,10 @@ describe("AI 상태 표시", () => {
     expect(step(12).glyph).toEqual(CHECK_ROWS);
     expect(led(ai("done", 0), 100)).toMatchObject({ glyph: CHECK_ROWS, color: "#28D26E", blink: false });
     expect(led(ai("halt", 0), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#BEC3CD", blink: false });
-    expect(led(ai("fail"), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#FF383C", blink: true });
+    // 실패는 패드처럼 1초에 한 번 숨쉰다: 250ms마다 밝기 35 · 65 · 100 · 65%
+    expect(led(ai("fail"), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#591415", blink: false });
+    expect(led(ai("fail"), 600)).toMatchObject({ glyph: CROSS_ROWS, color: "#FF383C", blink: false });
+    expect(led(ai("fail"), 1100).color).toBe("#591415");
   });
 
   it("끝남 · 멈춤은 3초 뒤 평소 번호(현재 + 1)로 돌아온다", () => {
@@ -356,7 +359,7 @@ describe("AI 상태 표시", () => {
     expect(aiNextChange(ai("done", 1000), 1500)).toBe(2500);
     expect(aiNextChange(ai("halt", 1000), 1200)).toBe(2800);
     expect(aiNextChange(ai("done", 1000), 4000)).toBeNull();
-    expect(aiNextChange(ai("fail"), 0)).toBeNull();
+    expect(aiNextChange(ai("fail"), 100)).toBe(150);
   });
 });
 
