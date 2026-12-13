@@ -246,13 +246,13 @@ describe("AI 상태 표시", () => {
     expect(aiLook(none.cubes[0]!, 0)).toBe("idle");
   });
 
-  it("패드 AI 칸 테두리: 쉬는 중 숫자, 일하는 중 a, 묻는 중 A, 실패 r, 끝남 숫자", () => {
+  it("패드 AI 칸 테두리: 어느 상태든 숨쉬지 않고 슬롯 숫자로 고정", () => {
     const idle = ai("done", 0);
     idle.cubes[0]!.ai = undefined;
     expect(top(idle, 0)).toBe("1");
-    expect(top(ai("run"), 0)).toBe("a");
-    expect(top(ai("ask"), 0)).toBe("A");
-    expect(top(ai("fail"), 0)).toBe("r");
+    expect(top(ai("run"), 0)).toBe("1");
+    expect(top(ai("ask"), 0)).toBe("1");
+    expect(top(ai("fail"), 0)).toBe("1");
     expect(top(ai("done", 1000), 1500)).toBe("1");
   });
 
@@ -268,7 +268,7 @@ describe("AI 상태 표시", () => {
       x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
     });
     expect(mid(s3)).toBe("i");
-    expect(top(s3, 0)).toBe("c"); // 테두리는 그대로
+    expect(top(s3, 0)).toBe("3"); // 테두리는 고정
   });
 
   it("패드 AI 칸 테두리: 멈춤은 처음 0.6초만 꺼지고 그 뒤 숫자", () => {
@@ -279,14 +279,14 @@ describe("AI 상태 표시", () => {
     expect(top(s, 4000)).toBe("1");
   });
 
-  it("패드 AI 칸 테두리: 슬롯이 달라도 글자가 맞는다(슬롯 3 → c · C)", () => {
+  it("패드 AI 칸 테두리: 슬롯이 달라도 숫자가 맞는다(슬롯 3 → 3)", () => {
     const s = ai("run", undefined, (x) => {
       x.cubes[0]!.slot = 2;
       x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
     });
-    expect(top(s, 0)).toBe("c");
+    expect(top(s, 0)).toBe("3");
     s.cubes[0]!.ai!.phase = "ask";
-    expect(top(s, 0)).toBe("C");
+    expect(top(s, 0)).toBe("3");
   });
 
   it("창 모드 큐브는 AI 칸 표시가 바뀌지 않는다", () => {
@@ -321,7 +321,7 @@ describe("AI 상태 표시", () => {
     expect(led(edit, 0).glyph).not.toEqual(CHECK_ROWS);
     const off = ai("run", undefined, (x) => (x.cubes[0]!.xy = null));
     expect(led(off, 0).glyph).toBe("1"); // 평소 번호
-    expect(top(off, 0)).toBe("a"); // 패드 테두리는 큐브가 없어도 남는다
+    expect(top(off, 0)).toBe("1"); // 패드 테두리는 큐브가 없어도 남는다
   });
 
   it("aiNextChange: 묻는 중은 다음 900 ms 경계, 끝남은 3초 뒤, 멈춤은 0.6초 뒤부터", () => {
