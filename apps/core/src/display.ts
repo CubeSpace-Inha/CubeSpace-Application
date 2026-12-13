@@ -26,8 +26,19 @@ const FAIL_COLOR = "#FF383C";
 // AI 모드 큐브의 상태 표시. 끝남 · 멈춤은 끝난 뒤 SHOW_MS 동안만 보이고 그 뒤는 쉬는 중과 같다
 export type AiLook = "idle" | "run" | "ask" | "done" | "halt" | "fail";
 const SHOW_MS = 3000;
-const ASK_FLIP_MS = 600; // 묻는 중에 ✓와 ✗가 바뀌는 간격
-export const AI_SHOW = { SHOW_MS, ASK_FLIP_MS };
+// 묻는 중: ✓(예 = 한 번 두드림)와 ✗(아니오 = 두 번 두드림)를 번갈아 보이고, 각자 두드리는 박자로 흐렸다 진해진다.
+// 한 도안을 ASK_STEPS칸(칸마다 ASK_STEP_MS)씩 보인다: ✓는 3번째 칸이, ✗는 2 · 4번째 칸이 진하고 나머지는 흐리다
+const ASK_STEP_MS = 400;
+const ASK_STEPS = 6;
+const ASK_DIM_COLOR = "#736300"; // AI_COLOR의 45%
+export const AI_SHOW = { SHOW_MS, ASK_STEP_MS, ASK_STEPS };
+
+function askFrame(now: number): { check: boolean; bright: boolean } {
+  const step = Math.floor(now / ASK_STEP_MS) % (ASK_STEPS * 2);
+  const check = step < ASK_STEPS;
+  const k = step % ASK_STEPS;
+  return { check, bright: check ? k === 2 : k === 1 || k === 3 };
+}
 
 export function aiLook(c: Cube, now: number): AiLook {
   const a = c.ai;
@@ -44,7 +55,7 @@ export function aiNextChange(s: Snapshot, now: number): number | null {
   for (const c of s.cubes) {
     if (c.mode !== "ai" || !c.ai) continue;
     const look = aiLook(c, now);
-    if (look === "ask" && c.xy) next = Math.min(next, ASK_FLIP_MS - (now % ASK_FLIP_MS));
+    if (look === "ask" && c.xy) next = Math.min(next, ASK_STEP_MS - (now % ASK_STEP_MS));
     const end = c.ai.endedAt;
     if (end === undefined) continue;
     if (look === "done" || look === "halt") next = Math.min(next, end + SHOW_MS - now);
@@ -77,12 +88,15 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
     blink: false,
   });
   if (c.mode === "ai") {
-    // 패드 위에서 고치는 중이면 막대. 상태: 일하는 중 = 과정 번호, 묻는 중 = ✓와 ✗ 번갈아, 끝남 = 초록 ✓, 멈춤 = 회색 ✗, 실패 = 빨강 ✗ 깜빡임
+    // 패드 위에서 고치는 중이면 막대. 상태: 일하는 중 = 과정 번호, 묻는 중 = ✓와 ✗를 번갈아 두드리는 박자로 반짝, 끝남 = 초록 ✓, 멈춤 = 회색 ✗, 실패 = 빨강 ✗ 깜빡임
     if (c.xy && c.effortEdit) return led(effortRows(c.effort), AI_COLOR);
     const look = aiLook(c, now);
     if (c.xy && c.ai && look !== "idle") {
       if (look === "run") return led(String(Math.min(c.ai.at + 1, 9)), AI_COLOR);
-      if (look === "ask") return led(Math.floor(now / ASK_FLIP_MS) % 2 ? CROSS : CHECK, AI_COLOR);
+      if (look === "ask") {
+        const f = askFrame(now);
+        return led(f.check ? CHECK : CROSS, f.bright ? AI_COLOR : ASK_DIM_COLOR);
+      }
       if (look === "done") return led(CHECK, DONE_COLOR);
       if (look === "halt") return led(CROSS, HALT_COLOR);
       return { ...led(CROSS, FAIL_COLOR), blink: true };

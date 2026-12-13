@@ -298,10 +298,28 @@ describe("AI 상태 표시", () => {
 
   it("큐브 윗면: 일하는 중 과정 번호 · 묻는 중 ✓와 ✗ 번갈아 · 끝남 초록 ✓ · 멈춤 회색 ✗ · 실패 빨강 ✗ 깜빡임", () => {
     expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#FFDC00", blink: false });
-    expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#FFDC00", blink: false });
-    expect(led(ai("ask"), 599).glyph).toEqual(CHECK_ROWS);
-    expect(led(ai("ask"), 600).glyph).toEqual(CROSS_ROWS);
-    expect(led(ai("ask"), 1200).glyph).toEqual(CHECK_ROWS);
+    expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#736300", blink: false });
+    // 한 도안은 2400ms(400ms × 6칸): ✓는 3번째 칸 한 번, ✗는 2 · 4번째 칸 두 번 진하다
+    const step = (k: number) => led(ai("ask"), k * 400 + 10);
+    expect([0, 1, 2, 3, 4, 5].map((k) => step(k).color === "#FFDC00")).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect([6, 7, 8, 9, 10, 11].map((k) => step(k).color === "#FFDC00")).toEqual([
+      false,
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(step(5).glyph).toEqual(CHECK_ROWS);
+    expect(step(6).glyph).toEqual(CROSS_ROWS);
+    expect(step(12).glyph).toEqual(CHECK_ROWS);
     expect(led(ai("done", 0), 100)).toMatchObject({ glyph: CHECK_ROWS, color: "#28D26E", blink: false });
     expect(led(ai("halt", 0), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#BEC3CD", blink: false });
     expect(led(ai("fail"), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#FF383C", blink: true });
@@ -326,9 +344,9 @@ describe("AI 상태 표시", () => {
     expect(top(off, 0)).toBe("1"); // 패드 테두리는 큐브가 없어도 남는다
   });
 
-  it("aiNextChange: 묻는 중은 다음 600 ms 경계, 끝남 · 멈춤은 3초 뒤", () => {
+  it("aiNextChange: 묻는 중은 다음 400 ms 경계, 끝남 · 멈춤은 3초 뒤", () => {
     expect(aiNextChange(ai("run"), 0)).toBeNull();
-    expect(aiNextChange(ai("ask"), 250)).toBe(350);
+    expect(aiNextChange(ai("ask"), 250)).toBe(150);
     expect(
       aiNextChange(
         ai("ask", undefined, (x) => (x.cubes[0]!.xy = null)),
