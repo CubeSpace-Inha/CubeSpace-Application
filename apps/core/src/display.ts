@@ -27,15 +27,12 @@ const HALT_COLOR = "#BEC3CD";
 // AI 모드 큐브의 상태 표시. 끝남 · 멈춤은 끝난 뒤 SHOW_MS 동안만 보이고 그 뒤는 쉬는 중과 같다
 export type AiLook = "idle" | "run" | "ask" | "done" | "halt" | "fail";
 const SHOW_MS = 3000;
-// 묻는 중: ✓(예 = 한 번 두드림)와 ✗(아니오 = 두 번 두드림)를 번갈아 보이고, 각자 두드리는 박자로 "탁" · "타닥" 반짝인다.
-// 박자가 짧아서(120ms) 컬러 그림(프레임마다 ms)으로 올리고 큐브가 스스로 돌린다. 앱이 색을 다시 보내지 않는다
-const ASK_DIM = "#736300"; // AI_COLOR의 45%
-const ASK_CHECK_MS = [900, 250, 1250]; // 흐림 · 진함(탁) · 흐림 = 2400
-const ASK_CROSS_MS = [600, 120, 90, 120, 1470]; // 흐림 · 진함 · 사이 · 진함(타닥) · 흐림 = 2400
+// 묻는 중: ✓와 ✗를 번갈아 보인다(박자 없이 평범하게)
+const ASK_FLIP_MS = 900;
 // 실패: 큐브 ✗도 패드(r · R, 1초 주기)처럼 숨쉰다. 큐브는 켜고 끄기뿐이라 FAIL_STEP_MS마다 색 밝기를 바꿔 다시 보낸다
 const FAIL_STEP_MS = 250;
 const FAIL_LEVELS = [0.35, 0.65, 1, 0.65];
-export const AI_SHOW = { SHOW_MS, FAIL_STEP_MS };
+export const AI_SHOW = { SHOW_MS, ASK_FLIP_MS, FAIL_STEP_MS };
 
 function failColor(now: number): string {
   const k = FAIL_LEVELS[Math.floor(now / FAIL_STEP_MS) % FAIL_LEVELS.length]!;
@@ -67,6 +64,7 @@ export function aiNextChange(s: Snapshot, now: number): number | null {
   for (const c of s.cubes) {
     if (c.mode !== "ai" || !c.ai) continue;
     const look = aiLook(c, now);
+    if (look === "ask" && c.xy) next = Math.min(next, ASK_FLIP_MS - (now % ASK_FLIP_MS));
     if (look === "fail" && c.xy) next = Math.min(next, FAIL_STEP_MS - (now % FAIL_STEP_MS));
     const end = c.ai.endedAt;
     if (end === undefined) continue;
@@ -105,7 +103,7 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
     const look = aiLook(c, now);
     if (c.xy && c.ai && look !== "idle") {
       if (look === "run") return led(String(Math.min(c.ai.at + 1, 9)), RUN_COLOR);
-      if (look === "ask") return led(CHECK, AI_COLOR); // 그림이 올라가기 전 · 못 올릴 때의 모습(그림이 있으면 그림이 보인다)
+      if (look === "ask") return led(Math.floor(now / ASK_FLIP_MS) % 2 ? CROSS : CHECK, AI_COLOR);
       if (look === "done") return led(CHECK, DONE_COLOR);
       if (look === "halt") return led(CROSS, HALT_COLOR);
       return led(CROSS, failColor(now));
@@ -121,17 +119,6 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
     (Object.hasOwn(APP_ICON_KEY, w.app) ? ICON_ROWS[APP_ICON_KEY[w.app]!] : undefined) ?? REG_ICONS[c.icon] ?? "?",
     WHITE,
   );
-}
-
-// 묻는 중 큐브 윗면 그림: ✓ 2.4초(탁 한 번) → ✗ 2.4초(타닥 두 번)를 반복한다. 색 1 진한 노랑 · 2 흐린 노랑
-export function askPic(): LedPic {
-  const px = (rows: string[], on: number) => rows.flatMap((r) => [...r].map((ch) => (ch === "." ? 0 : on)));
-  const frames = (rows: string[], ms: number[]) => ms.map((m, i) => ({ ms: m, px: px(rows, i % 2 ? 1 : 2) }));
-  return {
-    loop: true,
-    palette: [AI_COLOR, ASK_DIM],
-    frames: [...frames(CHECK, ASK_CHECK_MS), ...frames(CROSS, ASK_CROSS_MS)],
-  };
 }
 
 // 일하는 중 큐브 윗면: 하늘색 과정 번호(1~5행) + 맨 아랫줄(7행)에 과정 수만큼 점.
@@ -167,7 +154,6 @@ export function scene0For(s: Snapshot, c: Cube, now = Date.now()): LedPic | null
   if (c.mode === "ai") {
     const look = aiLook(c, now);
     if (look === "run" && c.xy && !c.effortEdit) return runPic(c); // 큐브 표시는 패드 위에서만(cubeLed와 같다)
-    if (look === "ask" && c.xy && !c.effortEdit) return askPic();
     if (c.effortEdit || look !== "idle") return null;
     if (c.reviewPreset && canChooseProgression(s, c) && c.reviewPreset === c.settings[c.current]?.usage) return null;
     const id = c.settings[c.current]?.usage;

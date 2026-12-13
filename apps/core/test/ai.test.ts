@@ -286,6 +286,18 @@ describe("윗면 표시", () => {
     expect(ledOf()).toMatchObject({ glyph: "1", blink: false });
   });
 
+  it("묻는 중에는 ✓와 ✗가 0.9초마다 번갈아 나온다", async () => {
+    await toAsk();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(JSON.stringify(ledOf().glyph));
+      vi.advanceTimersByTime(900);
+    }
+    expect(new Set(seen).size).toBe(2);
+    expect(seen[0]).toBe(seen[2]);
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+
   it("아니오 뒤 회색 ✗가 3초 보이고 평소 번호로 돌아온다", async () => {
     await toAsk();
     tap("tap");

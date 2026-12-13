@@ -298,7 +298,9 @@ describe("AI 상태 표시", () => {
 
   it("큐브 윗면: 일하는 중 과정 번호 · 묻는 중 ✓와 ✗ 번갈아 · 끝남 초록 ✓ · 멈춤 회색 ✗ · 실패 빨강 ✗ 깜빡임", () => {
     expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#3DA5FF", blink: false }); // 과정 번호는 하늘색
-    expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#FFDC00", blink: false }); // 그림이 올라가기 전 모습
+    expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#FFDC00", blink: false });
+    expect(led(ai("ask"), 900)).toMatchObject({ glyph: CROSS_ROWS, color: "#FFDC00" }); // 0.9초마다 ✓ ↔ ✗
+    expect(led(ai("ask"), 1800).glyph).toEqual(CHECK_ROWS);
     expect(led(ai("done", 0), 100)).toMatchObject({ glyph: CHECK_ROWS, color: "#28D26E", blink: false });
     expect(led(ai("halt", 0), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#BEC3CD", blink: false });
     // 실패는 패드처럼 1초에 한 번 숨쉰다: 250ms마다 밝기 35 · 65 · 100 · 65%
@@ -326,9 +328,15 @@ describe("AI 상태 표시", () => {
     expect(top(off, 0)).toBe("1"); // 패드 테두리는 큐브가 없어도 남는다
   });
 
-  it("aiNextChange: 묻는 중은 없음, 실패는 250 ms 칸, 끝남 · 멈춤은 3초 뒤", () => {
+  it("aiNextChange: 묻는 중은 다음 900 ms 경계, 실패는 250 ms 칸, 끝남 · 멈춤은 3초 뒤", () => {
     expect(aiNextChange(ai("run"), 0)).toBeNull();
-    expect(aiNextChange(ai("ask"), 250)).toBeNull(); // 묻는 중의 박자는 큐브가 그림으로 돌린다
+    expect(aiNextChange(ai("ask"), 250)).toBe(650);
+    expect(
+      aiNextChange(
+        ai("ask", undefined, (x) => (x.cubes[0]!.xy = null)),
+        250,
+      ),
+    ).toBeNull();
     expect(aiNextChange(ai("done", 1000), 1500)).toBe(2500);
     expect(aiNextChange(ai("halt", 1000), 1200)).toBe(2800);
     expect(aiNextChange(ai("done", 1000), 4000)).toBeNull();
@@ -414,25 +422,9 @@ describe("scene0For", () => {
     expect(scene0For(off, off.cubes[0]!)).toBeNull();
   });
 
-  it("AI 모드 묻는 중: ✓ 한 번(탁) 2.4초 → ✗ 두 번(타닥) 2.4초를 큐브가 스스로 돌리는 그림", () => {
+  it("AI 모드 묻는 중: 그림 없이 led로 ✓ ↔ ✗를 번갈아 보인다", () => {
     const t = aiA((x) => (x.cubes[0]!.ai = run("ask")));
-    const pic = scene0For(t, t.cubes[0]!)!;
-    expect(pic.loop).toBe(true);
-    expect(pic.palette).toEqual(["#FFDC00", "#736300"]);
-    const ms = pic.frames.map((f) => f.ms);
-    expect(ms.slice(0, 3)).toEqual([900, 250, 1250]); // ✓: 진함은 한 번
-    expect(ms.slice(3)).toEqual([600, 120, 90, 120, 1470]); // ✗: 진함 두 번, 사이 90ms
-    expect(ms.slice(0, 3).reduce((a, b) => a + b)).toBe(2400);
-    expect(ms.slice(3).reduce((a, b) => a + b)).toBe(2400);
-    const lit = (i: number) => pic.frames[i]!.px.find((v) => v > 0); // 켜진 칸의 색 번호
-    expect([0, 1, 2].map(lit)).toEqual([2, 1, 2]);
-    expect([3, 4, 5, 6, 7].map(lit)).toEqual([2, 1, 2, 1, 2]);
-    // 패드 밖이면 그림 없음
-    const off = aiA((x) => {
-      x.cubes[0]!.xy = null;
-      x.cubes[0]!.ai = run("ask");
-    });
-    expect(scene0For(off, off.cubes[0]!)).toBeNull();
+    expect(scene0For(t, t.cubes[0]!)).toBeNull();
   });
 
   it("AI 모드: fail이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
