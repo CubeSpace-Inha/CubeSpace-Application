@@ -297,7 +297,7 @@ describe("AI 상태 표시", () => {
   });
 
   it("큐브 윗면: 일하는 중 과정 번호 · 묻는 중 ✓와 ✗ 번갈아 · 끝남 초록 ✓ · 멈춤 회색 ✗ · 실패 빨강 ✗ 깜빡임", () => {
-    expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#FFDC00", blink: false });
+    expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#3DA5FF", blink: false }); // 과정 번호는 하늘색
     expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#736300", blink: false });
     // 한 도안은 2400ms(400ms × 6칸): ✓는 3번째 칸 한 번, ✗는 2 · 4번째 칸 두 번 진하다
     const step = (k: number) => led(ai("ask"), k * 400 + 10);

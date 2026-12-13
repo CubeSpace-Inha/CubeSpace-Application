@@ -18,6 +18,8 @@ import { NONE, pickable } from "./picker";
 const COLS = 24;
 const ROWS = 16;
 const AI_COLOR = "#FFDC00";
+// 일하는 중의 과정 번호는 하늘색: 쉬는 중의 프리셋 번호(노랑)와 같은 숫자여도 구별되게 한다
+const RUN_COLOR = "#3DA5FF";
 const WHITE = "#FFFFFF";
 const DONE_COLOR = "#28D26E";
 const HALT_COLOR = "#BEC3CD";
@@ -110,7 +112,7 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
     if (c.xy && c.effortEdit) return led(effortRows(c.effort), AI_COLOR);
     const look = aiLook(c, now);
     if (c.xy && c.ai && look !== "idle") {
-      if (look === "run") return led(String(Math.min(c.ai.at + 1, 9)), AI_COLOR);
+      if (look === "run") return led(String(Math.min(c.ai.at + 1, 9)), RUN_COLOR);
       if (look === "ask") {
         const f = askFrame(now);
         return led(f.check ? CHECK : CROSS, f.bright ? AI_COLOR : ASK_DIM_COLOR);
