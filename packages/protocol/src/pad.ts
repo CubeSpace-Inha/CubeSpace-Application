@@ -73,6 +73,8 @@ export type CoreToPad =
   | Envelope<"rescan", Empty> // 무선 큐브를 다시 찾는다. 목록은 sync로 온다
   | Envelope<"padFrame", { cells: string }>
   | Envelope<"padBright", { pct: number }>
+  | Envelope<"padBloom", { slot: number; rect: [number, number, number, number] }> // slot 1~6, rect = [r0, c0, r1, c1] PC 좌표
+  | Envelope<"padGrid", { slot: number; zone: number | null; rest?: boolean }> // zone 0~8, null = 끄기
   | Envelope<"cubeBright", { step: number }>
   | Envelope<"sensors", { on: boolean }> // 센서 값 보내기 켬 · 끔(설정 > 테스트)
   | Envelope<"error", { cubeId: string; on: boolean }>

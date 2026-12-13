@@ -139,6 +139,12 @@ export const out = {
   picData: (slot: number, off: number, bytes: Uint8Array) =>
     `Y${slot}${hex(off, 4)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,
   picEnd: (slot: number, scene: number) => `pice,${slot},${scene}\n`,
+  // 묶을 때 피어나는 사각형(PC 좌표 [r0, c0, r1, c1]). 놓치면 그만이라 다시 보내지 않는다
+  bloom: (slot: number, [r0, c0, r1, c1]: [number, number, number, number]) =>
+    `bloom,${slot},${r0},${c0},${r1},${c1}\n`,
+  // 첫 이동 3 × 3 칸(0~8). zone이 null이면 끈다
+  grid: (slot: number, zone: number | null, rest = false) =>
+    zone === null ? `grid,${slot},off\n` : `grid,${slot},${zone},${rest ? "rest" : "move"}\n`,
   picClear: (slot: number, scene: number) => `picx,${slot},${scene}\n`, // scene 255 = 모두
 };
 
