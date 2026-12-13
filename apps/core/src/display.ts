@@ -171,17 +171,17 @@ const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n
 // AI 칸 테두리 글자: 일하는 중 · 쉬는 중 · 끝남 · 멈춤 = 슬롯 숫자 고정, 묻는 중 = 빠른 숨쉬기(A~F), 실패 = 빨강 깜빡임(r)
 function aiBorder(c: Cube, now: number): string {
   const look = c.mode === "ai" ? aiLook(c, now) : "idle";
-  if (look === "ask") return String.fromCharCode(65 + Math.min(c.slot, 5));
+  if (look === "ask" || look === "done") return String.fromCharCode(65 + Math.min(c.slot, 5)); // 끝남은 묻는 중과 같게
   return look === "fail" ? "r" : String(c.slot + 1);
 }
 
-// 창 안쪽 칸을 은은하게 채운다: 일하는 중 g~l(느리게 숨쉼), 묻는 중 G~L(빠르게 숨쉼), 실패 R(빨강 숨쉼), 멈춤 W(숨쉬지 않는 회색빛). 그 밖에는 비워 둔다
+// 창 안쪽 칸을 은은하게 채운다: 일하는 중 g~l(느리게 숨쉼), 묻는 중 · 끝남 G~L(빠르게 숨쉼), 실패 R(빨강 숨쉼), 멈춤 W(숨쉬지 않는 회색빛). 그 밖에는 비워 둔다
 function aiInner(c: Cube, now: number): string {
   if (c.mode !== "ai") return ".";
   const look = aiLook(c, now);
   const slot = Math.min(c.slot, 5);
   if (look === "run") return String.fromCharCode(103 + slot);
-  if (look === "ask") return String.fromCharCode(71 + slot);
+  if (look === "ask" || look === "done") return String.fromCharCode(71 + slot);
   if (look === "halt") return "W";
   return look === "fail" ? "R" : ".";
 }

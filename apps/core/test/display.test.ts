@@ -253,16 +253,18 @@ describe("AI 상태 표시", () => {
     expect(top(ai("run"), 0)).toBe("1");
     expect(top(ai("ask"), 0)).toBe("A");
     expect(top(ai("fail"), 0)).toBe("r");
-    expect(top(ai("done", 1000), 1500)).toBe("1");
+    expect(top(ai("done", 1000), 1500)).toBe("A"); // 끝남은 묻는 중과 같게(3초 동안)
+    expect(top(ai("done", 1000), 4000)).toBe("1");
   });
 
-  it("패드 AI 칸 안쪽: 깜빡이는 상태만 은은한 채움(일하는 중 g, 묻는 중 G, 실패 R), 슬롯 3은 i, 나머지는 비움", () => {
+  it("패드 AI 칸 안쪽: 깜빡이는 상태만 은은한 채움(일하는 중 g, 묻는 중 · 끝남 G, 실패 R), 슬롯 3은 i, 나머지는 비움", () => {
     const mid = (s: Snapshot) => grid(padCells(s, [], 0))[8]![12];
     expect(mid(ai("run"))).toBe("g");
     expect(mid(ai("ask"))).toBe("G");
     expect(mid(ai("fail"))).toBe("R");
     expect(mid(ai("halt", 0))).toBe("W");
-    expect(mid(ai("done", 0))).toBe(".");
+    expect(mid(ai("done", 0))).toBe("G"); // 끝남 3초는 묻는 중과 같은 은은한 채움
+    expect(grid(padCells(ai("done", 0), [], 4000))[8]![12]).toBe(".");
     const s3 = ai("run", undefined, (x) => {
       x.cubes[0]!.slot = 2;
       x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
