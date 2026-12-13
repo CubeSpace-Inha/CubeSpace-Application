@@ -256,11 +256,12 @@ describe("AI 상태 표시", () => {
     expect(top(ai("done", 1000), 1500)).toBe("1");
   });
 
-  it("패드 AI 칸 안쪽: 일하는 중에만 은은한 채움(g), 슬롯 3은 i, 나머지는 비움", () => {
+  it("패드 AI 칸 안쪽: 깜빡이는 상태만 은은한 채움(일하는 중 g, 묻는 중 G, 실패 R), 슬롯 3은 i, 나머지는 비움", () => {
     const mid = (s: Snapshot) => grid(padCells(s, [], 0))[8]![12];
     expect(mid(ai("run"))).toBe("g");
-    expect(mid(ai("ask"))).toBe(".");
-    expect(mid(ai("fail"))).toBe(".");
+    expect(mid(ai("ask"))).toBe("G");
+    expect(mid(ai("fail"))).toBe("R");
+    expect(mid(ai("halt", 0))).toBe(".");
     expect(mid(ai("done", 0))).toBe(".");
     const s3 = ai("run", undefined, (x) => {
       x.cubes[0]!.slot = 2;

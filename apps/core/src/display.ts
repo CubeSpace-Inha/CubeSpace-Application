@@ -132,9 +132,14 @@ function aiBorder(c: Cube, now: number): string {
   return String(c.slot + 1);
 }
 
-// 일하는 중에는 창 안쪽 칸도 같은 슬롯 색으로 은은하게 숨쉰다(g~l). 그 밖에는 비워 둔다
+// 숨쉬는 상태에서는 창 안쪽 칸도 같은 색으로 은은하게 숨쉰다: 일하는 중 g~l(느림), 묻는 중 G~L(빠름), 실패 R(빨강). 그 밖에는 비워 둔다
 function aiInner(c: Cube, now: number): string {
-  return c.mode === "ai" && aiLook(c, now) === "run" ? String.fromCharCode(103 + Math.min(c.slot, 5)) : ".";
+  if (c.mode !== "ai") return ".";
+  const look = aiLook(c, now);
+  const slot = Math.min(c.slot, 5);
+  if (look === "run") return String.fromCharCode(103 + slot);
+  if (look === "ask") return String.fromCharCode(71 + slot);
+  return look === "fail" ? "R" : ".";
 }
 
 export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
