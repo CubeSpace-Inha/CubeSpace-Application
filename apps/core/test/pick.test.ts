@@ -213,6 +213,7 @@ describe("고르기 흐름(이벤트)", () => {
       .items.map((i) => i.hwnd);
   const lastRaise = () => (r.win.sent("applyLayout").at(-1) as { raise?: string[] }).raise;
   const TOP_RIGHT: [number, number] = [190, 10];
+  const SETTLED = 1100; // 자리 잡고 100 ms 뒤 rest를 보내고, 그 1000 ms 뒤 확정
 
   it("묶으면 그 창 칸 사각형으로 padBloom을 보낸다", () => {
     bindB();
@@ -234,7 +235,7 @@ describe("고르기 흐름(이벤트)", () => {
   it("오른쪽 위에서 1000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
     bindB();
     move(B, TOP_RIGHT);
-    await vi.advanceTimersByTimeAsync(999);
+    await vi.advanceTimersByTimeAsync(100 + 999); // rest를 보낸 뒤 999 ms
     expect(r.cube(B).pick).toBe("choosing");
     await vi.advanceTimersByTimeAsync(1);
     expect(r.cube(B).pick).toBe("placed");
@@ -255,9 +256,10 @@ describe("고르기 흐름(이벤트)", () => {
   it("999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(100 + 999);
     move(B, [186, 10]);
-    vi.advanceTimersByTime(999);
+    expect(lastGrid()?.rest).toBe(false);
+    vi.advanceTimersByTime(100 + 999);
     expect(r.cube(B).pick).toBe("choosing");
     expect(lastGrid()?.rest).toBe(true);
     vi.advanceTimersByTime(1);
@@ -267,7 +269,7 @@ describe("고르기 흐름(이벤트)", () => {
   it("3 mm 안의 떨림은 타이머를 다시 잡지 않는다", () => {
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(900);
+    vi.advanceTimersByTime(1000);
     move(B, [188, 10]);
     vi.advanceTimersByTime(100);
     expect(r.cube(B).pick).toBe("placed");
@@ -340,8 +342,9 @@ describe("고르기 흐름(이벤트)", () => {
     move(A, [60, 110]);
     expect(r.cube(B).pick).toBe("wait");
     expect(r.cube(A).pick).toBe("choosing");
-    vi.advanceTimersByTime(999);
+    vi.advanceTimersByTime(100 + 999);
     expect(r.cube(B).pick).toBe("wait");
+    expect(r.cube(A).pick).toBe("choosing");
     vi.advanceTimersByTime(1);
     expect(r.cube(A).pick).toBe("placed");
     expect(r.cube(B).pick).toBe("wait");
@@ -382,7 +385,7 @@ describe("고르기 흐름(이벤트)", () => {
   it("확정 뒤 다른 큐브가 새 창으로 배치에 들어오면 raise의 끝이 1/9 창이다", async () => {
     bindB();
     move(B, TOP_RIGHT);
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(SETTLED);
     set((s) => {
       bindPlaced(s, s.cubes[2]!, "w2");
       s.cubes[2]!.xy = [100, 30];
@@ -396,7 +399,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(A, null as never);
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(SETTLED);
     expect(rect("w3")).toEqual(NINTH);
     move(B, [186, 10]);
     expect(rect("w3")).toEqual(NINTH); // 4 mm: 그대로
@@ -410,7 +413,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(A, null as never);
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(SETTLED);
     r.pad.send("cube", { id: B, xy: TOP_RIGHT, lifted: true });
     expect(r.cube(B).pick).toBe("placed");
     r.pad.send("cube", { id: B, xy: TOP_RIGHT, lifted: false });
@@ -422,7 +425,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(A, null as never);
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(SETTLED);
     move(B, null as never);
     move(B, TOP_RIGHT);
     expect(r.cube(B).pick).toBeUndefined();
@@ -432,11 +435,61 @@ describe("고르기 흐름(이벤트)", () => {
   it("placed에서 다른 큐브가 움직여도 1/9 그대로", () => {
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(SETTLED);
     move(A, [40, 100]);
     move(A, [60, 100]);
     expect(rect("w3")).toEqual(NINTH);
     expect(r.cube(B).pick).toBe("placed");
+  });
+
+  it("placed 큐브를 패드에서 빼면 1/9 자리를 비우고 다시 나눈다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(SETTLED);
+    expect(rect("w3")).toEqual(NINTH);
+    move(B, null as never);
+    expect(rect("w3")).toBeUndefined();
+    expect(r.store.get().layout.map((p) => p.window)).toEqual(["w1"]);
+    expect(rect("w1")).toEqual([0, 0, 1, 1]);
+    expect(r.cube(B).pick).toBe("placed");
+    move(B, TOP_RIGHT); // 다시 놓으면 pick이 지워진다
+    expect(r.cube(B).pick).toBeUndefined();
+  });
+
+  it("맞바꿈으로 창을 넘겨받은 choosing 큐브는 pick · 9칸 · 타이머가 모두 없어진다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(500);
+    set((s) => bindWindow(s, s.cubes[0]!, "w3")); // A가 B의 w3을 가져가고 B는 w1을 받는다
+    expect(r.cube(B).window).toBe("w1");
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(r.cube(B)).not.toHaveProperty("pickZone");
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    expect(r.cube(A).pick).toBe("wait");
+    vi.advanceTimersByTime(3000);
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(rect("w1")).toBeDefined();
+  });
+
+  it("맞바꿈으로 창을 넘겨받은 placed 큐브는 새 창이 1/9로 튀지 않는다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(SETTLED);
+    set((s) => bindWindow(s, s.cubes[0]!, "w3"));
+    expect(r.cube(B).window).toBe("w1");
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(rect("w1")).not.toEqual(NINTH);
+    expect(rect("w1")).toBeDefined();
+  });
+
+  it("맞바꿈에서 wait였던 받는 쪽은 bloom을 받지 않고, 묶은 쪽만 받는다", () => {
+    bindB();
+    expect(r.pad.sent("padBloom")).toHaveLength(1);
+    set((s) => bindWindow(s, s.cubes[0]!, "w3"));
+    expect(r.cube(B).pick).toBeUndefined();
+    const blooms = r.pad.sent("padBloom") as { slot: number }[];
+    expect(blooms).toHaveLength(2);
+    expect(blooms.at(-1)!.slot).toBe(1);
   });
 
   it("padCells: choosing 큐브의 창 테두리는 그리지 않는다", () => {
@@ -444,7 +497,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(B, TOP_RIGHT);
     const geo = [{ hwnd: "w3", rect: [0, 0, 1, 1] as [number, number, number, number], z: 0, minimized: false }];
     expect(padCells(r.store.get(), geo)).toBe(".".repeat(24 * 16));
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(SETTLED);
     expect(padCells(r.store.get(), geo)).toContain("2");
   });
 });

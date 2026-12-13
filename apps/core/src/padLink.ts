@@ -44,7 +44,7 @@ const START_MS = 1000; // 시작 화면에서 큐브를 두드린 뒤 "START"를
 const GAME_TICK_MS = 100; // 게임 한 판 그리기 간격(물리는 이 안에서 두 번 돈다)
 const PICK_MOVE_MM = 5; // 묶은(1/9에 둔) 자리에서 이보다 멀리 움직이면 첫 이동(다시 밈)
 const PICK_STAY_MM = 3; // 9칸을 고르는 중 마지막 자리에서 이 안이면 머문 것
-const PICK_CONFIRM_MS = 1000; // 머문 채 이 시간이 지나면 칸을 확정
+const PICK_CONFIRM_MS = 1000; // 멈춤(rest)을 패드에 보낸 뒤 이 시간이 지나면 칸을 확정(패드는 rest부터 1000 ms 밝아진다)
 const PICK_REST_MS = 100; // 자리를 잡은 뒤 이만큼 더 가만히 있으면 패드에 멈춤(rest) 진행을 보인다
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
@@ -371,7 +371,7 @@ export function createPadLink(
     zone: number;
     rest: boolean;
     anchor: Xy;
-    confirm: ReturnType<typeof setTimeout>;
+    confirm?: ReturnType<typeof setTimeout>;
     restTimer: ReturnType<typeof setTimeout>;
   } | null = null;
   let sentGrid: string | null = null; // 마지막으로 보낸 grid 줄. 바뀔 때만 보낸다
@@ -413,11 +413,12 @@ export function createPadLink(
       zone: c.pickZone!,
       rest: false,
       anchor: [...xy] as Xy,
-      confirm: setTimeout(() => confirmPick(g), PICK_CONFIRM_MS),
+      confirm: undefined as ReturnType<typeof setTimeout> | undefined,
       restTimer: setTimeout(() => {
         if (grid !== g) return;
         g.rest = true;
         sendGrid(g.slot, g.zone, true);
+        g.confirm = setTimeout(() => confirmPick(g), PICK_CONFIRM_MS);
       }, PICK_REST_MS),
     };
     grid = g;
@@ -467,6 +468,8 @@ export function createPadLink(
       // 뺌: 고르던 것은 기다림으로. 다시 놓은 첫 자리가 새 기준이 된다
       if (c.pick === "choosing") toWait(c);
       if (c.pick === "wait") delete c.pickFrom;
+      // 1/9에 둔 큐브를 빼면 그 자리를 배치에서 비운다(pick은 남겨, 다시 놓으면 지워진다)
+      if (c.pick === "placed") relayout(s);
       return;
     }
     const again = wasOff || wasLifted;

@@ -10,6 +10,7 @@ export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   const other = w.owner ? s.cubes.find((x) => x.name === w.owner) : undefined;
   const cur = s.windows.find((x) => x.id === c.window);
   if (other) other.window = cur?.id ?? null;
+  if (other) clearPick(other); // 창을 넘겨받은 쪽은 3 × 3 고르기와 무관하다
   if (cur) cur.owner = other?.name ?? null;
   w.owner = c.name;
   w.status = "linked";
