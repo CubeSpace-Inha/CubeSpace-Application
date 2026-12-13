@@ -136,4 +136,43 @@ describe("다섯째 큐브", () => {
     set((s) => placed(s, 1)); // B가 1/9
     expect(rect("w2")).toEqual(NINTH);
   });
+
+  it("1/9 큐브가 다섯째보다 슬롯이 뒤여도 밀리지 않는다(놓는 순서 둘)", () => {
+    // A · B를 패드에서 빼 칸 주인을 비운 뒤 시작한다. F(슬롯 5)가 1/9, A~E 다섯이 자동 나누기 후보
+    const clear = () => {
+      move(A, null as never);
+      move(B, null as never);
+    };
+    // 1) 1/9 큐브가 먼저
+    clear();
+    ai(5, [170, 30]);
+    set((s) => placed(s, 5));
+    for (const [i, xy] of [[0, [20, 30]], [1, [60, 30]], [2, [100, 30]], [3, [140, 30]], [4, [100, 110]]] as const)
+      ai(i, [...xy]);
+    expect(r.store.get().layout.map((p) => p.window)).toContain("ai:A2:F5");
+    expect(r.store.get().layout).toHaveLength(4);
+    expect(rect("ai:A2:F5")).toEqual(NINTH);
+  });
+
+  it("1/9 큐브(슬롯 5)가 다섯 큐브가 놓인 뒤에 확정돼도 남는다", () => {
+    move(A, null as never);
+    move(B, null as never);
+    for (const [i, xy] of [[0, [20, 30]], [1, [60, 30]], [2, [100, 30]], [3, [140, 30]], [4, [100, 110]]] as const)
+      ai(i, [...xy]);
+    ai(5, [170, 30]);
+    set((s) => placed(s, 5));
+    expect(rect("ai:A2:F5")).toEqual(NINTH);
+    expect(r.store.get().layout).toHaveLength(4);
+  });
+
+  it("넷이 이미 나뉜 뒤 슬롯이 더 뒤인 큐브가 1/9로 확정되면 그 창이 들고 전체는 넷이다", () => {
+    ai(2, [30, 110]);
+    ai(3, [100, 110]); // A · B · C · D가 칸 주인
+    expect(r.store.get().layout).toHaveLength(4);
+    ai(5, [170, 30]);
+    expect(rect("ai:A2:F5")).toBeUndefined(); // 다섯째
+    set((s) => placed(s, 5));
+    expect(rect("ai:A2:F5")).toEqual(NINTH);
+    expect(r.store.get().layout).toHaveLength(4);
+  });
 });

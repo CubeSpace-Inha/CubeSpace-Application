@@ -63,12 +63,13 @@ export function emptySnapshot(): Snapshot {
 // 3 × 3 고르기 중(pick wait · choosing)인 큐브는 뺀다. 1/9에 둔(placed) 큐브는 앞자리 우선권을 받는다
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   const held = new Set(Object.values(s.split?.owner ?? {}));
-  const shown = (c: Snapshot["cubes"][number]) => held.has(c.mac4) || c.pick === "placed";
+  // 1/9에 둔 큐브가 먼저, 그다음 이미 나눈 칸의 주인, 나머지 순(각 무리 안은 슬롯 순 그대로)
+  const rank = (c: Snapshot["cubes"][number]) => (c.pick === "placed" ? 0 : held.has(c.mac4) ? 1 : 2);
   return s.cubes
     .filter((c) => c.xy)
     .filter((c) => c.pick !== "wait" && c.pick !== "choosing")
     .filter((c) => c.mode === "ai" || s.windows.some((w) => w.id === c.window && w.status === "linked"))
-    .sort((a, b) => Number(shown(b)) - Number(shown(a)));
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 // 배치 계기(놓기 · 옮기기 · 빼기 · 모드 전환 · 묶기 · 풀기)로 표시한 변경만 끝날 때 배치를 다시 계산한다.
