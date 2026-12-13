@@ -298,14 +298,14 @@ describe("padLink", () => {
     expect(news()).toEqual([`pic ${A} 0`]);
   });
 
-  it("AI 작업이 run이 되면 프리셋 장면 0을 지우고, done이 되면 다시 보낸다", async () => {
+  it("AI 작업이 run이 되면 과정 번호 · 진행 점 그림으로 바꿔 올리고, done이 되면 프리셋 그림을 다시 보낸다", async () => {
     r.store.change((s) => (s.usages.find((u) => u.id === "u3")!.led = P)); // A의 세팅은 u3
     expect(news()).toEqual([]);
     await r.api.setMode(0, "ai");
     expect(news()).toEqual([`pic ${A} 0`]);
     ack();
     r.store.change((s) => (s.cubes[0]!.ai = run("run")));
-    expect(news()).toEqual([`picClear ${A} 0`]);
+    expect(news()).toEqual([`pic ${A} 0`]); // 패드 위 큐브: 과정 번호와 점
     ack();
     r.store.change((s) => (s.cubes[0]!.ai!.phase = "done"));
     expect(news()).toEqual([`pic ${A} 0`]);

@@ -413,8 +413,36 @@ describe("scene0For", () => {
     }
   });
 
-  it("AI 모드: run · ask · fail이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
-    for (const phase of ["run", "ask", "fail"] as const) {
+  it("AI 모드 일하는 중: 과정 번호(하늘색)와 과정 수만큼 점 그림 — 끝남 진함 · 지금 숨쉼 · 남음 옅음", () => {
+    const t = aiA((x) => {
+      x.cubes[0]!.xy = [0.5, 0.5];
+      x.cubes[0]!.ai = {
+        ...run("run"),
+        at: 1,
+        stages: [{ key: "a" }, { key: "b" }, { key: "c" }, { key: "d" }] as never,
+      };
+    });
+    const pic = scene0For(t, t.cubes[0]!)!;
+    expect(pic.loop).toBe(true);
+    expect(pic.palette[0]).toBe("#3DA5FF");
+    expect(pic.frames).toHaveLength(4);
+    const f = pic.frames.map((x) => x.px);
+    // 숫자 2(과정 2)는 1~5행 · 2~4열, 점 4개는 7행 2~5열
+    expect(f[0]!.slice(8, 16)).toEqual([0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => (i >= 2 && i <= 4 ? 1 : 0)));
+    const dots = (k: number) => f[k]!.slice(56, 64);
+    expect(dots(0)).toEqual([0, 0, 1, 1, 3, 3, 0, 0]); // 끝남 · 지금(진함) · 남음 · 남음
+    expect(dots(1)).toEqual([0, 0, 1, 2, 3, 3, 0, 0]); // 지금 점이 중간 색으로
+    expect(new Set(pic.frames.map((x) => x.ms))).toEqual(new Set([300]));
+    // 패드 밖이면 그림 없음
+    const off = aiA((x) => {
+      x.cubes[0]!.xy = null;
+      x.cubes[0]!.ai = run("run");
+    });
+    expect(scene0For(off, off.cubes[0]!)).toBeNull();
+  });
+
+  it("AI 모드: ask · fail이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
+    for (const phase of ["ask", "fail"] as const) {
       const t = aiA((x) => (x.cubes[0]!.ai = run(phase)));
       expect(scene0For(t, t.cubes[0]!)).toBeNull();
     }

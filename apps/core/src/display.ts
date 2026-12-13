@@ -134,11 +134,40 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
   );
 }
 
+// 일하는 중 큐브 윗면: 하늘색 과정 번호(1~5행) + 맨 아랫줄(7행)에 과정 수만큼 점.
+// 끝난 과정은 진한 하늘색, 지금 과정은 진한 · 중간 하늘색을 오가며 숨쉬고(큐브가 스스로 돌린다), 남은 과정은 옅은 하늘색이다.
+// 숫자 글꼴은 pad-usb/src/glyph.ts의 3 × 5(가로 2~4칸 · 세로 1~5행)와 같다
+const DIGIT_BITS = [0x7b6f, 0x2c97, 0x73e7, 0x73cf, 0x5bc9, 0x79cf, 0x79ef, 0x7249, 0x7bef, 0x7bcf];
+const RUN_PALETTE = [RUN_COLOR, "#2A74B8", "#17405F"]; // 색 1 진함 · 2 중간 · 3 옅음
+const RUN_BREATH = [1, 2, 2, 1]; // 지금 과정 점이 프레임마다 쓰는 색(300ms씩)
+const RUN_MAX_DOTS = 8;
+
+export function runPic(c: Cube): LedPic | null {
+  if (!c.ai) return null;
+  const n = Math.min(c.ai.stages.length, RUN_MAX_DOTS);
+  const at = Math.min(Math.max(c.ai.at, 0), Math.max(n - 1, 0));
+  const d = Math.min(c.ai.at + 1, 9);
+  const x0 = Math.floor((8 - n) / 2);
+  return {
+    loop: true,
+    palette: RUN_PALETTE,
+    frames: RUN_BREATH.map((cur) => {
+      const px = Array<number>(64).fill(0);
+      for (let y = 0; y < 5; y++)
+        for (let x = 0; x < 3; x++) if ((DIGIT_BITS[d]! >> (12 - y * 3)) & (4 >> x)) px[(1 + y) * 8 + 2 + x] = 1;
+      for (let i = 0; i < n; i++) px[7 * 8 + x0 + i] = i < at ? 1 : i === at ? cur : 3;
+      return { ms: 300, px };
+    }),
+  };
+}
+
 // 장면 0(지금 그림)에 올릴 컬러 그림. null이면 cubeLed 도안이 보인다.
-// AI 모드는 일하는 중(단계 숫자 · 물음표) · 생각 세기를 고치는 중에는 그림을 쓰지 않는다
+// AI 모드는 일하는 중에는 과정 번호 · 진행 점 그림을, 묻는 중 · 끝남 · 멈춤 · 실패 · 생각 세기를 고치는 중에는 그림을 쓰지 않는다
 export function scene0For(s: Snapshot, c: Cube, now = Date.now()): LedPic | null {
   if (c.mode === "ai") {
-    if (c.effortEdit || aiLook(c, now) !== "idle") return null;
+    const look = aiLook(c, now);
+    if (look === "run" && c.xy && !c.effortEdit) return runPic(c); // 큐브 표시는 패드 위에서만(cubeLed와 같다)
+    if (c.effortEdit || look !== "idle") return null;
     if (c.reviewPreset && canChooseProgression(s, c) && c.reviewPreset === c.settings[c.current]?.usage) return null;
     const id = c.settings[c.current]?.usage;
     return s.usages.find((u) => u.id === id)?.led ?? null;
