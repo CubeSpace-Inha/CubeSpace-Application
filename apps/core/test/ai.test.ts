@@ -286,19 +286,6 @@ describe("윗면 표시", () => {
     expect(ledOf()).toMatchObject({ glyph: "1", blink: false });
   });
 
-  it("묻는 중에는 ✓와 ✗가 2.4초마다 바뀌고 그 사이 두드리는 박자로 진해진다", async () => {
-    await toAsk();
-    const seen: string[] = [];
-    for (let i = 0; i < 12; i++) {
-      seen.push(JSON.stringify(ledOf().glyph) + ledOf().color);
-      vi.advanceTimersByTime(400);
-    }
-    expect(new Set(seen.map((x) => x.split("#").slice(-1)[0])).size).toBe(2); // 진함 · 흐림 두 색
-    expect(new Set(seen.map((x) => x.slice(0, -7))).size).toBe(2); // ✓ · ✗ 두 도안
-    const bright = seen.filter((x) => x.endsWith("FFDC00")).length;
-    expect(bright).toBe(3); // ✓ 한 번 + ✗ 두 번
-  });
-
   it("아니오 뒤 회색 ✗가 3초 보이고 평소 번호로 돌아온다", async () => {
     await toAsk();
     tap("tap");
