@@ -120,7 +120,7 @@ const lo = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v * 
 const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n - 1e-6) - 1));
 
 // 주 모니터를 24 × 16칸(행 우선, 첫 행 = 화면 위)에 늘려 그린다. wins = 창 자리 · 앞뒤(winLink)
-// AI 칸 테두리 글자: 쉬는 중 · 끝남 = 슬롯 숫자 고정, 일하는 중 = 느린 숨쉬기(a~f), 묻는 중 = 빠른 숨쉬기(A~F), 실패 = 빨강(r),
+// AI 칸 테두리 글자: 쉬는 중 · 끝남 = 슬롯 숫자 고정, 일하는 중 = 느린 숨쉬기(a~f) + 안쪽 은은한 채움(g~l), 묻는 중 = 빠른 숨쉬기(A~F), 실패 = 빨강(r),
 // 멈춤 = 처음 HALT_DARK_MS 동안 꺼짐(.)
 function aiBorder(c: Cube, now: number): string {
   const slot = Math.min(c.slot, 5);
@@ -132,13 +132,18 @@ function aiBorder(c: Cube, now: number): string {
   return String(c.slot + 1);
 }
 
+// 일하는 중에는 창 안쪽 칸도 같은 슬롯 색으로 은은하게 숨쉰다(g~l). 그 밖에는 비워 둔다
+function aiInner(c: Cube, now: number): string {
+  return c.mode === "ai" && aiLook(c, now) === "run" ? String.fromCharCode(103 + Math.min(c.slot, 5)) : ".";
+}
+
 export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
   const cell = Array.from({ length: ROWS }, () => Array<string>(COLS).fill("."));
   const taken = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
   const pick = s.picker?.kind === "window" ? s.picker : null;
   const lit = pick?.items[pick.index]?.id;
   // 앞에서부터 그려 앞이 덮은 칸은 뒤가 쓰지 않는다(안쪽 칸도 덮는다)
-  const draw = ([x0, y0, x1, y1]: WinInfo["rect"], letter: string) => {
+  const draw = ([x0, y0, x1, y1]: WinInfo["rect"], letter: string, inner = ".") => {
     const c0 = Math.max(0, Math.floor(x0 * COLS));
     const r0 = Math.max(0, Math.floor(y0 * ROWS));
     const c1 = Math.min(COLS - 1, Math.ceil(x1 * COLS - 1e-6) - 1);
@@ -147,14 +152,14 @@ export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
         if (taken[r]![c]) continue;
-        if (r === r0 || r === r1 || c === c0 || c === c1) cell[r]![c] = letter;
+        cell[r]![c] = r === r0 || r === r1 || c === c0 || c === c1 ? letter : inner;
         taken[r]![c] = true;
       }
   };
   // AI 칸은 창 어댑터가 모르는 앱의 AI 창 자리라 배치 사각형으로, 맨 앞에 그린다(앱이 그 칸에 띄운다)
   for (const c of s.cubes) {
     const p = s.layout.find((x) => x.window === aiCell(c.mac4));
-    if (p) draw(p.rect, aiBorder(c, now));
+    if (p) draw(p.rect, aiBorder(c, now), aiInner(c, now));
   }
   const front = [...wins].sort((a, b) => a.z - b.z);
   for (const g of front) {

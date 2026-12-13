@@ -256,6 +256,20 @@ describe("AI 상태 표시", () => {
     expect(top(ai("done", 1000), 1500)).toBe("1");
   });
 
+  it("패드 AI 칸 안쪽: 일하는 중에만 은은한 채움(g), 슬롯 3은 i, 나머지는 비움", () => {
+    const mid = (s: Snapshot) => grid(padCells(s, [], 0))[8]![12];
+    expect(mid(ai("run"))).toBe("g");
+    expect(mid(ai("ask"))).toBe(".");
+    expect(mid(ai("fail"))).toBe(".");
+    expect(mid(ai("done", 0))).toBe(".");
+    const s3 = ai("run", undefined, (x) => {
+      x.cubes[0]!.slot = 2;
+      x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
+    });
+    expect(mid(s3)).toBe("i");
+    expect(top(s3, 0)).toBe("c"); // 테두리는 그대로
+  });
+
   it("패드 AI 칸 테두리: 멈춤은 처음 0.6초만 꺼지고 그 뒤 숫자", () => {
     const s = ai("halt", 1000);
     expect(top(s, 1000)).toBe(".");
