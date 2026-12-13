@@ -10,6 +10,19 @@ export const PAD_CHECK = { xy: [PAD_W / 2, PAD_H / 2] as [number, number], r: 20
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 type Rect = [number, number, number, number];
+
+// ---- 3 × 3 칸: 패드 위 xy(mm)가 든 칸 0~8(zy * 3 + zx)과 그 칸의 정규화 사각형 [x0, y0, x1, y1]
+export function zoneAt(xy: [number, number]): number {
+  const zx = clamp(Math.floor((xy[0] / PAD_W) * 3), 0, 2);
+  const zy = clamp(Math.floor((xy[1] / PAD_H) * 3), 0, 2);
+  return zy * 3 + zx;
+}
+
+export function ninthRect(zone: number): Rect {
+  const [zx, zy] = [zone % 3, Math.floor(zone / 3)];
+  return [zx / 3, zy / 3, (zx + 1) / 3, (zy + 1) / 3];
+}
+
 type Pt = { i: number; nx: number; ny: number };
 
 // ---- 큐브 자리대로 나누기(CubeSpace-LayoutSimulator PadForm.cs ComputeGrid와 같은 규칙)

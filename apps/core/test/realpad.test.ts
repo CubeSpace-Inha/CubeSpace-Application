@@ -3,11 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ItemResult, WinInfo } from "@cubespace/protocol";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindWindow } from "../src/bind";
 import { attachPersist } from "../src/persist";
 import { seedDev } from "../src/seed";
 import { fakeConn } from "./fakeConn";
-import { A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
+import { bindPlaced, A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
 
 // 실물 패드(pad-usb)가 보내는 두드림 · 놓기 · 배터리 · 시작 때 sync를 core가 어떻게 받는지
 
@@ -58,16 +57,17 @@ describe("두 번 두드림", () => {
 });
 
 describe("놓아 묶기", () => {
-  it("안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 하나면 화면을 채운다", async () => {
+  it("안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 3 × 3 고르기를 기다리는 동안은 배치에 들지 않는다", async () => {
     r = await rig();
     r.pad.send("cube", { id: A, xy: null });
     r.pad.send("cube", { id: B, xy: null });
     r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
     expect(r.cube(C_OFF_PAD)).toMatchObject({ window: "w3", state: "run" });
     expect(win("w3")).toMatchObject({ owner: "C", status: "linked" });
-    expect(placed()).toEqual([["w3", [0, 0, 1, 1]]]);
+    expect(r.cube(C_OFF_PAD).pick).toBe("wait");
+    expect(placed()).toEqual([]); // 창은 지금 자리 그대로(전체 화면으로 가지 않는다)
     await vi.advanceTimersByTimeAsync(0); // 배치 요청은 한 번에 하나라 마지막 배치는 앞 답 뒤에 나간다
-    expect(layouts().at(-1)!.items).toEqual([{ hwnd: "w3", rect: [0, 0, 1, 1] }]);
+    expect(layouts().at(-1)!.items).not.toContainEqual({ hwnd: "w3", rect: [0, 0, 1, 1] });
   });
 
   it("겹친 창이면 가장 앞(z가 작은) 창에 묶는다. 최소화 · 관리자 권한 · 응답 없음 창은 고르지 않는다", async () => {
@@ -213,7 +213,8 @@ describe("배터리 · 무선 · 잠듦", () => {
     r.pad.send("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
     r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
     expect(r.cube(C_OFF_PAD).window).toBe("w1");
-    expect(r.store.get().layout.map((p) => p.window)).toEqual(["w2", "w1"]);
+    expect(r.cube(C_OFF_PAD).pick).toBe("wait");
+    expect(r.store.get().layout.map((p) => p.window)).toEqual(["w2"]); // 받은 창은 고르기를 기다리는 동안 배치 밖
   });
 
   it("빛이 보이는 큐브의 무선만 끊기면 배치에 그대로 남고 applyLayout이 없다", () => {
@@ -291,9 +292,9 @@ it("묶인 창 모드 큐브 5개째를 놓으면 배치는 그대로, full4 알
   r = await rig();
   r.store.change((s) => {
     for (const id of ["w3", "w4", "w5"]) s.windows.find((w) => w.id === id)!.status = "linked";
-    bindWindow(s, s.cubes[2]!, "w3"); // C: 패드 밖
-    bindWindow(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
-    bindWindow(s, s.cubes[4]!, "w5"); // E: 패드 밖
+    bindPlaced(s, s.cubes[2]!, "w3"); // C: 패드 밖
+    bindPlaced(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
+    bindPlaced(s, s.cubes[4]!, "w5"); // E: 패드 밖
   });
   r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 30] });
   expect(r.store.get().layout).toHaveLength(4);
@@ -328,7 +329,7 @@ it("core가 시작할 때 이미 패드 위인 묶인 큐브는 sync로 바로 �
         : (payload as { items: { hwnd: string }[] }).items.map((i): ItemResult => ({ hwnd: i.hwnd, ok: true })),
   );
   await win.attach(w.conn);
-  store.change((s) => bindWindow(s, s.cubes[0]!, "w1")); // 디스크에서 살아난 묶임
+  store.change((s) => bindPlaced(s, s.cubes[0]!, "w1")); // 디스크에서 살아난 묶임
   expect(store.get().layout).toEqual([]);
   const p = fakeConn();
   pad.attach(p.conn);

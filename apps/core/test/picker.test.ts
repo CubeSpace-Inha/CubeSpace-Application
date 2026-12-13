@@ -99,7 +99,8 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(store.get().picker).toBeNull();
     expect(cube(A).window).toBe("w3");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
-    expect(rectOf("w3")).toEqual(before);
+    expect(cube(A).pick).toBe("wait"); // 새 창은 3 × 3 고르기를 기다린다: 앞 창의 칸으로 가지 않고 지금 자리 그대로
+    expect(rectOf("w3")).toBeUndefined();
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -368,11 +369,11 @@ describe("화면에서 창 바꾸기(setCubeWindow): 큐브를 돌려 고를 때
       .items.find((i) => i.hwnd === hwnd)?.rect;
 
   it("고른 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다", async () => {
-    const before = rectOf("w1");
     await api.setCubeWindow(0, "w3");
     expect(cube(A).window).toBe("w3");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
-    expect(rectOf("w3")).toEqual(before);
+    expect(cube(A).pick).toBe("wait"); // 새 창은 3 × 3 고르기를 기다린다: 앞 창의 칸으로 가지 않고 지금 자리 그대로
+    expect(rectOf("w3")).toBeUndefined();
     expect(win.sent("command")).toEqual([expect.objectContaining({ hwnd: "w1", cmd: "minOnly" })]);
   });
 

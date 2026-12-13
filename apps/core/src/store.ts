@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFS,
   frameInfos,
   linesFromRects,
+  ninthRect,
   PAD_H,
   PAD_W,
   pushLine,
@@ -58,12 +59,14 @@ export function emptySnapshot(): Snapshot {
 
 // 배치에 들 자격이 있는 큐브: 패드가 자리를 보냄 · 창 모드면 켜져 있는 창을 맡음, AI 모드면 그것만으로(칸에 AI 창이 뜬다).
 // 빛이 보이는 동안은 무선이 끊겨도 남는다. 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로.
-// 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다
+// 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다.
+// 3 × 3 고르기 중(pick wait · choosing)인 큐브는 뺀다. 1/9에 둔(placed) 큐브는 앞자리 우선권을 받는다
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   const held = new Set(Object.values(s.split?.owner ?? {}));
-  const shown = (c: Snapshot["cubes"][number]) => held.has(c.mac4);
+  const shown = (c: Snapshot["cubes"][number]) => held.has(c.mac4) || c.pick === "placed";
   return s.cubes
     .filter((c) => c.xy)
+    .filter((c) => c.pick !== "wait" && c.pick !== "choosing")
     .filter((c) => c.mode === "ai" || s.windows.some((w) => w.id === c.window && w.status === "linked"))
     .sort((a, b) => Number(shown(b)) - Number(shown(a)));
 }
@@ -83,15 +86,20 @@ function placedFour(s: Snapshot): Cube[] {
 }
 
 // 패드 위 큐브의 칸(창 모드는 켜진 창, AI 모드는 ai:<mac4>)을 규칙대로 나눈다(4개까지). 나눈 모양의 선과 칸을 고정한 큐브도 함께 돌려준다
+// 1/9에 둔 큐브(pick placed)는 고정 사각형으로 layout에 남기고, 나누기 · 선 · 칸 주인은 나머지 큐브로만 계산한다
 function arrange(s: Snapshot): Pick<Snapshot, "layout" | "split"> {
-  const placed = placedFour(s);
+  const four = placedFour(s);
+  const fixed = four.filter((c) => c.pick === "placed");
+  const placed = four.filter((c) => c.pick !== "placed");
   const rects = splitRects(placed as { xy: [number, number] }[], s.settings.rules);
-  const layout = placed.map((c, i): Placement => {
+  const auto = placed.map((c, i): Placement => {
     const [x, y, w, h] = rects[i]!;
     return { window: cellOf(c)!, rect: [x, y, x + w, y + h] };
   });
   const owner = Object.fromEntries(placed.map((c) => [cellOf(c)!, c.mac4]));
-  return { layout, split: layout.length ? { lines: linesFromRects(layout), owner } : null };
+  // 1/9 창은 나누기 창 뒤(목록 끝)에 둔다
+  const layout = [...auto, ...fixed.map((c): Placement => ({ window: cellOf(c)!, rect: ninthRect(c.pickZone ?? 0) }))];
+  return { layout, split: auto.length ? { lines: linesFromRects(auto), owner } : null };
 }
 
 export function computeLayout(s: Snapshot): Placement[] {
@@ -105,8 +113,9 @@ export function inLayout(s: Snapshot, c: Cube): boolean {
 
 // 같은 창을 같은 큐브가 맡고 있으면 밀어서 정한 경계선을 계속 쓴다.
 export function hasCurrentSplit(s: Snapshot): boolean {
-  const placed = placedFour(s);
-  if (!s.split) return !placed.length && !s.layout.length;
+  const four = placedFour(s);
+  const placed = four.filter((c) => c.pick !== "placed");
+  if (!s.split) return !placed.length && s.layout.length === four.length - placed.length;
   const owner = s.split.owner;
   return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4);
 }

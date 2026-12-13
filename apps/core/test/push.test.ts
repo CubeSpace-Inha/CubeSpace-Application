@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindWindow } from "../src/bind";
 import { relayout } from "../src/store";
-import { A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
+import { bindPlaced, settle, A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
 
 // 놓인 큐브를 움직이면 선만 옮기고, 놓기 · 빼기 때만 나누기를 새로 정한다
 
@@ -72,6 +71,7 @@ describe("큐브 셋 · 넷", () => {
     move(B, [150, 40]);
     move(C_OFF_PAD, [150, 120]); // w3에 묶여 오른쪽 아래 칸이 된다(가로선 0.6)
     expect(r.cube(C_OFF_PAD).window).toBe("w3");
+    settle(r.store); // 3 × 3 고르기를 마친 것으로 본다
     const before = lines();
     const w1Before = rect("w1");
     expect(before).toHaveLength(2);
@@ -89,9 +89,10 @@ describe("큐브 셋 · 넷", () => {
     move(A, [50, 30]);
     move(B, [150, 30]);
     move(C_OFF_PAD, [60, 100]);
+    settle(r.store);
     r.store.change((s) => {
       s.windows.find((w) => w.id === "w4")!.status = "linked";
-      bindWindow(s, s.cubes[3]!, "w4");
+      bindPlaced(s, s.cubes[3]!, "w4");
     });
     move(D_DOWN, [130, 100]);
     expect(r.store.get().layout).toHaveLength(4);
@@ -145,6 +146,7 @@ describe("배치에 들지 않는 큐브와 시작 조건", () => {
     move(A, [20, 30]);
     move(B, [40, 100]);
     move(C_OFF_PAD, [180, 60]);
+    settle(r.store);
     expect(lines().map((l) => l.pos)).toEqual([expect.closeTo(1 / 3), expect.closeTo(2 / 3)]);
     move(C_OFF_PAD, [80, 60]);
     for (const p of r.store.get().layout) expect(p.rect[2] - p.rect[0]).toBeGreaterThanOrEqual(45 / 200 - 1e-9);

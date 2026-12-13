@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ItemResult, LayoutItem, WinInfo } from "@cubespace/protocol";
-import { A, B, setup } from "./rig";
+import { bindPlaced, A, B, setup } from "./rig";
 import { seedDev } from "../src/seed";
-import { bindWindow } from "../src/bind";
 import { fakeConn } from "./fakeConn";
 
 const info = (hwnd: string, more: Partial<WinInfo> = {}): WinInfo => ({
@@ -211,8 +210,8 @@ describe("배치 요청은 한 번에 하나(끄는 동안 요청이 쌓이지 �
       ],
     });
     store.change((s) => {
-      bindWindow(s, s.cubes[0]!, "w1");
-      bindWindow(s, s.cubes[1]!, "w2");
+      bindPlaced(s, s.cubes[0]!, "w1");
+      bindPlaced(s, s.cubes[1]!, "w2");
     });
     await vi.advanceTimersByTimeAsync(0);
     return { store, win, w, p, move: (x: number) => p.emit("cube", { id: A, xy: [x, 60] }) };
