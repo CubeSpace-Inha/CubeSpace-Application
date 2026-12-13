@@ -60,11 +60,12 @@ export function emptySnapshot(): Snapshot {
 // 배치에 들 자격이 있는 큐브: 패드가 자리를 보냄 · 창 모드면 켜져 있는 창을 맡음, AI 모드면 그것만으로(칸에 AI 창이 뜬다).
 // 빛이 보이는 동안은 무선이 끊겨도 남는다. 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로.
 // 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다.
-// 3 × 3 고르기 중(pick wait · choosing)인 큐브는 뺀다. 1/9에 둔(placed) 큐브는 앞자리 우선권을 받는다
+// 3 × 3 고르기 중(pick wait · choosing)인 큐브는 뺀다. 1/9에 둔(placed) 큐브는 안 보이던 다른 큐브보다 앞선다
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   const held = new Set(Object.values(s.split?.owner ?? {}));
-  // 1/9에 둔 큐브가 먼저, 그다음 이미 나눈 칸의 주인, 나머지 순(각 무리 안은 슬롯 순 그대로)
-  const rank = (c: Snapshot["cubes"][number]) => (c.pick === "placed" ? 0 : held.has(c.mac4) ? 1 : 2);
+  // 이미 나눈 칸의 주인이 먼저(4개 제한은 그대로: 새로 1/9가 된 다섯째가 기존 배정을 밀어내지 않는다),
+  // 그다음 1/9에 둔 큐브, 나머지 순(각 무리 안은 슬롯 순 그대로)
+  const rank = (c: Snapshot["cubes"][number]) => (held.has(c.mac4) ? 0 : c.pick === "placed" ? 1 : 2);
   return s.cubes
     .filter((c) => c.xy)
     .filter((c) => c.pick !== "wait" && c.pick !== "choosing")
@@ -163,7 +164,7 @@ export function renameCell(s: Snapshot, c: Cube, from: string | null): boolean {
   const sp = s.split;
   const to = cellOf(c);
   if (!sp || !from || !to || sp.owner[from] !== c.mac4) return false;
-  const now = placedFour(s);
+  const now = placedFour(s).filter((o) => o.pick !== "placed"); // 1/9 큐브는 나누기 칸이 아니다
   const key = (o: Cube) => (o.slot === c.slot ? from : cellOf(o)!);
   if (now.length !== Object.keys(sp.owner).length || now.some((o) => sp.owner[key(o)] !== o.mac4)) return false;
   const swap = (k: string) => (k === from ? to : k);

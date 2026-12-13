@@ -182,18 +182,19 @@ describe("다섯째 큐브", () => {
       ai(i, [...xy]);
     win5();
     set((s) => placed(s, 5));
-    expect(rect("w3")).toEqual(NINTH);
+    expect(rect("w3")).toBeUndefined(); // 이미 배정된 넷이 먼저다
     expect(r.store.get().layout).toHaveLength(4);
   });
 
-  it("넷이 이미 나뉜 뒤 슬롯이 더 뒤인 큐브가 1/9로 확정되면 그 창이 들고 전체는 넷이다", () => {
+  it("넷이 이미 나뉜 뒤 다섯째가 1/9로 확정돼도 기존 배정은 그대로고 전체는 넷이다", () => {
     ai(2, [30, 110]);
     ai(3, [100, 110]); // A · B · C · D가 칸 주인
     expect(r.store.get().layout).toHaveLength(4);
     win5();
     expect(rect("w3")).toBeUndefined(); // 다섯째
     set((s) => placed(s, 5));
-    expect(rect("w3")).toEqual(NINTH);
+    expect(rect("w3")).toBeUndefined();
+    expect(rect("ai:A2:F3")).toBeDefined();
     expect(r.store.get().layout).toHaveLength(4);
   });
 });
@@ -560,6 +561,49 @@ describe("고르기 흐름(이벤트)", () => {
       expect(mins("w3")).toHaveLength(1);
       expect(r.pad.sent("padBloom")).toHaveLength(blooms);
     });
+  });
+
+  it("패드 연결이 끊기면 고르던 큐브는 wait로 돌아가고 확정되지 않는다", async () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    await vi.advanceTimersByTimeAsync(500);
+    r.pad.close();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(r.cube(B).pick).toBe("wait");
+    expect(rect("w3")).toBeUndefined();
+    expect(r.win.sent("applyLayout").some((l) => l.items.some((i) => i.hwnd === "w3"))).toBe(false);
+  });
+
+  it("4개가 이미 배정돼 있으면 다섯째 큐브가 1/9로 확정돼도 기존 배정을 밀어내지 않는다", () => {
+    const ai = (i: number, xy: [number, number]) =>
+      set((s) => Object.assign(s.cubes[i]!, { mode: "ai", link: "up", xy }));
+    ai(2, [30, 110]);
+    ai(3, [100, 110]); // A · B · C · D
+    expect(r.store.get().layout).toHaveLength(4);
+    set((s) => {
+      Object.assign(s.cubes[4]!, { mode: "window", link: "up", xy: [170, 30] });
+      bindPlaced(s, s.cubes[4]!, "w3");
+      placed(s, 4);
+    });
+    expect(r.store.get().layout).toHaveLength(4);
+    expect(rect("w3")).toBeUndefined();
+    expect(rect("ai:A2:F3")).toBeDefined();
+  });
+
+  it("다른 큐브의 모드 전환은 1/9 큐브가 있어도 밀어 둔 경계선을 지킨다", () => {
+    move("A2:F2", [170, 125]); // 패드에 놓아 w3을 묶고
+    set((s) => void Object.assign(placed(s, 2), { pickFrom: [170, 125] })); // 1/9에 둔다
+    const lines0 = () => r.store.get().split!.lines.map((l) => l.pos);
+    const initial = lines0();
+    move(A, [90, 60]); // A의 앞면이 선을 밀어 0.5375가 된다
+    const lines = () => r.store.get().split!.lines.map((l) => l.pos);
+    const before = lines();
+    expect(before).not.toEqual(initial); // 선을 밀었다
+    const w1 = rect("w1");
+    r.store.change((s) => void switchMode(s, s.cubes[1]!, "ai")); // set()은 늘 relayout하므로 쓰지 않는다
+    expect(lines()).toEqual(before);
+    expect(rect("w1")).toEqual(w1);
+    expect(rect("w3")).toEqual(NINTH);
   });
 
   it("padCells: choosing 큐브의 창 테두리는 그리지 않는다", () => {

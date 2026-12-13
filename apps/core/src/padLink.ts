@@ -966,6 +966,11 @@ export function createPadLink(
       for (const c of s.cubes) {
         restore(c);
         if (c.xy) c.state = "recog";
+        // 연결이 끊기면 9칸 고르기는 멈춘다(확정하지 않고 기다림으로. 돌아와 다시 놓은 자리가 새 기준)
+        if (c.pick === "choosing") {
+          toWait(c);
+          if (c.xy) c.pickFrom = [...c.xy];
+        }
       }
       if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
     });
