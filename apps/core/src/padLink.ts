@@ -518,7 +518,11 @@ export function createPadLink(
     }
     if (s.cubes.some((c) => c.pick && (c.mode !== "window" || !c.window)))
       store.change((x) => {
-        for (const c of x.cubes) if (c.pick && (c.mode !== "window" || !c.window)) clearPick(c);
+        for (const c of x.cubes)
+          if (c.pick && (c.mode !== "window" || !c.window)) {
+            if (c.pick === "placed") relayout(x); // 낡은 1/9 항목을 배치에서 뺀다
+            clearPick(c);
+          }
       });
   }
 

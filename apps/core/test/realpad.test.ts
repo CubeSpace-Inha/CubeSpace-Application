@@ -67,7 +67,11 @@ describe("놓아 묶기", () => {
     expect(r.cube(C_OFF_PAD).pick).toBe("wait");
     expect(placed()).toEqual([]); // 창은 지금 자리 그대로(전체 화면으로 가지 않는다)
     await vi.advanceTimersByTimeAsync(0); // 배치 요청은 한 번에 하나라 마지막 배치는 앞 답 뒤에 나간다
-    expect(layouts().at(-1)!.items).not.toContainEqual({ hwnd: "w3", rect: [0, 0, 1, 1] });
+    expect(
+      layouts()
+        .at(-1)!
+        .items.map((i) => i.hwnd),
+    ).not.toContain("w3");
   });
 
   it("겹친 창이면 가장 앞(z가 작은) 창에 묶는다. 최소화 · 관리자 권한 · 응답 없음 창은 고르지 않는다", async () => {

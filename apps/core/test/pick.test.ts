@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ninthRect, PAD_H, PAD_W, zoneAt } from "@cubespace/protocol";
 import { bindWindow, release, switchMode, unbind } from "../src/bind";
-import { relayout } from "../src/store";
+import { hasCurrentSplit, relayout } from "../src/store";
 import { padCells } from "../src/display";
 import { A, B, bindPlaced, rig } from "./rig";
 
@@ -490,6 +490,30 @@ describe("고르기 흐름(이벤트)", () => {
     const blooms = r.pad.sent("padBloom") as { slot: number }[];
     expect(blooms).toHaveLength(2);
     expect(blooms.at(-1)!.slot).toBe(1);
+  });
+
+  it("hasCurrentSplit: 1/9 고정 항목이 지금 큐브와 맞는지도 본다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(SETTLED);
+    expect(hasCurrentSplit(r.store.get())).toBe(true);
+    // 1/9 큐브의 창이 relayout 없이 사라지면(창 어댑터 재연결 등) 낡은 항목이 남은 배치는 현재가 아니다
+    const stale = structuredClone(r.store.get());
+    stale.cubes[1]!.window = null;
+    expect(stale.layout.some((p) => p.window === "w3")).toBe(true);
+    expect(hasCurrentSplit(stale)).toBe(false);
+  });
+
+  it("저전압으로 풀린 1/9 창은 다른 큐브가 움직여도 1/9로 되돌려지지 않는다", async () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    await vi.advanceTimersByTimeAsync(SETTLED);
+    r.store.change((s) => void release(s, s.cubes[1]!));
+    move(A, [40, 100]);
+    move(A, [70, 100]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(rect("w3")).toBeUndefined();
+    expect(lastItems()).not.toContain("w3");
   });
 
   it("padCells: choosing 큐브의 창 테두리는 그리지 않는다", () => {

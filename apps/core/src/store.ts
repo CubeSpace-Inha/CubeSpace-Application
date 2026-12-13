@@ -115,10 +115,14 @@ export function inLayout(s: Snapshot, c: Cube): boolean {
 // 같은 창을 같은 큐브가 맡고 있으면 밀어서 정한 경계선을 계속 쓴다.
 export function hasCurrentSplit(s: Snapshot): boolean {
   const four = placedFour(s);
+  const fixed = four.filter((c) => c.pick === "placed");
   const placed = four.filter((c) => c.pick !== "placed");
-  if (!s.split) return !placed.length && s.layout.length === four.length - placed.length;
-  const owner = s.split.owner;
-  return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4);
+  const owner = s.split?.owner ?? {};
+  // 나누기 칸이 아닌 배치 항목은 지금 1/9 큐브들의 창과 같아야 한다(낡은 1/9 항목이 남지 않게)
+  const rest = s.layout.map((p) => p.window).filter((w) => !(w in owner));
+  const same = rest.length === fixed.length && fixed.every((c) => rest.includes(cellOf(c)!));
+  if (!s.split) return !placed.length && same;
+  return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4) && same;
 }
 
 // 놓인 큐브가 움직이면 나누기는 그대로 두고 그 큐브 앞면이 닿는 선만 옮긴다. 선을 쥔 큐브가 아니면 false(새로 나눠야 한다)

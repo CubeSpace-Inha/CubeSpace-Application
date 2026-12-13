@@ -69,7 +69,7 @@ describe("큐브 둘(반반 아님: A 40, B 150 → 선 0.475)", () => {
 describe("큐브 셋 · 넷", () => {
   it("셋: 위 큐브가 가로선만 밀고 세로선은 그대로다", () => {
     move(B, [150, 40]);
-    move(C_OFF_PAD, [150, 120]); // w3에 묶여 오른쪽 아래 칸이 된다(가로선 0.6)
+    move(C_OFF_PAD, [150, 120]); // w3에 묶인다(settle 뒤 오른쪽 아래 칸이 되고 가로선 0.6)
     expect(r.cube(C_OFF_PAD).window).toBe("w3");
     settle(r.store); // 3 × 3 고르기를 마친 것으로 본다
     const before = lines();

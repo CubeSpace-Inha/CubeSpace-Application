@@ -25,13 +25,14 @@ export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   relayout(s);
 }
 
-// 묶음을 푼다: 창은 담당 없는 최소화 창, 큐브는 빈다. 최소화를 시킬 창 id를 돌려준다(없으면 null)
+// 3 × 3 고르기 상태를 모두 지운다
 export function clearPick(c: Cube): void {
   delete c.pick;
   delete c.pickZone;
   delete c.pickFrom;
 }
 
+// 묶음을 푼다: 창은 담당 없는 최소화 창, 큐브는 빈다. 최소화를 시킬 창 id를 돌려준다(없으면 null)
 export function unbind(s: Snapshot, c: Cube): WindowId | null {
   const w = s.windows.find((x) => x.id === c.window);
   if (w) Object.assign(w, { owner: null, status: "minimized" });
@@ -46,6 +47,7 @@ export function unbind(s: Snapshot, c: Cube): WindowId | null {
 export function release(s: Snapshot, c: Cube): void {
   const w = s.windows.find((x) => x.id === c.window);
   if (w) w.owner = null;
+  if (c.pick === "placed") relayout(s); // 1/9 고정 항목이 낡은 채 남아 창을 다시 옮기지 않게 한다
   c.window = null;
   c.state = "idle";
   clearPick(c);
