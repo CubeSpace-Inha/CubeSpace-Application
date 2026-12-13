@@ -147,6 +147,7 @@ export function createPadLink(
 
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
+    settleWait();
     if (!padConn) return;
     pics.reconcile(); // 실패 표시를 지우면 store가 바뀌어 redraw가 한 번 더 돈다(같은 것은 다시 보내지 않는다)
     const s = store.get();
@@ -454,10 +455,31 @@ export function createPadLink(
     bloom(g.slot, cellRect(ninthRect(g.zone)));
   }
 
-  // 묶인 창 자리로 배정 효과를 한 번 보낸다(패드 밖이면 없다)
-  function bloomWindow(c: Cube) {
-    const g = c.window ? side.geometry().get(c.window) : undefined;
-    if (g && !g.minimized) bloom(c.slot + 1, cellRect(g.rect));
+  // wait가 된 큐브의 창을 맞춘다. 창은 옮기지 않지만 최소화돼 있으면 min 명령으로 제자리에서 되살린다(min은 토글이라
+  // 창 어댑터가 최소화로 읽는 창에만 한 번 보낸다). 묶은 순간(bloom)이면 되살아난 것이 읽힌 뒤에 배정 효과를 보낸다.
+  // 창 자리 읽기가 갱신될 때마다(redraw) 다시 본다. 겹쳐 뒤에 있는 창은 올리지 않는다(올리기만 하는 명령이 없다)
+  const wake = new Map<string, { window: WindowId; bloom: boolean; sent: boolean }>();
+  function settleWait() {
+    if (!wake.size) return;
+    const s = store.get();
+    for (const [mac4, w] of wake) {
+      const c = s.cubes.find((x) => x.mac4 === mac4);
+      const g = side.geometry().get(w.window);
+      if (!c || c.mode !== "window" || c.pick !== "wait" || c.window !== w.window || !g) {
+        wake.delete(mac4);
+        continue;
+      }
+      if (g.minimized) {
+        if (!w.sent) {
+          w.sent = true;
+          side.command(w.window, "min");
+        }
+        if (!w.bloom) wake.delete(mac4);
+        continue;
+      }
+      wake.delete(mac4);
+      if (w.bloom) bloom(c.slot + 1, cellRect(g.rect));
+    }
   }
 
   // 3 × 3 고르기 상태를 큐브 움직임에 맞춘다(스냅샷 초안 안). 창 모드이고 pick이 있는 큐브만 부른다.
@@ -482,8 +504,11 @@ export function createPadLink(
       return;
     }
     if (c.pick === "wait") {
-      if (again || !c.pickFrom) c.pickFrom = [...xy];
-      else if (Math.hypot(xy[0] - c.pickFrom[0], xy[1] - c.pickFrom[1]) > PICK_MOVE_MM) {
+      if (again || !c.pickFrom) {
+        c.pickFrom = [...xy];
+        // 빼서 내려간 창을 다시 놓으면 제자리에서 되살린다(bloom은 묶을 때만)
+        if (wasOff && c.window && !wake.has(c.mac4)) wake.set(c.mac4, { window: c.window, bloom: false, sent: false });
+      } else if (Math.hypot(xy[0] - c.pickFrom[0], xy[1] - c.pickFrom[1]) > PICK_MOVE_MM) {
         // 처음 움직임: 9칸 주인은 한 큐브라 앞 주인은 기다림으로 돌린다
         const prev = grid && grid.mac4 !== c.mac4 ? s.cubes.find((x) => x.mac4 === grid!.mac4) : undefined;
         if (prev) {
@@ -961,7 +986,8 @@ export function createPadLink(
     // 창 모드 큐브가 새 창에 묶이면(놓아서 · 고르기 목록으로) 그 창 자리로 배정 효과를 보낸다
     for (const c of s.cubes) {
       const was = prev.cubes.find((x) => x.mac4 === c.mac4);
-      if (c.mode === "window" && c.pick === "wait" && (!was?.pick || was.window !== c.window)) bloomWindow(c);
+      if (c.mode === "window" && c.pick === "wait" && c.window && (!was?.pick || was.window !== c.window))
+        wake.set(c.mac4, { window: c.window, bloom: true, sent: false });
     }
     reconcilePick(s);
     redraw();

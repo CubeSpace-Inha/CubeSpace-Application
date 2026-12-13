@@ -113,7 +113,8 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     vi.advanceTimersByTime(1000);
     expect(cube(A).window).not.toBe("w1");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "noResponse" });
-    expect(win.sent("command")).toEqual([]);
+    // 앞 창(w1)은 최소화하지 않는다. 새로 고른 최소화 창은 제자리에서 되살린다(min)
+    expect(win.sent("command").filter((c) => c.hwnd === "w1")).toEqual([]);
   });
 
   it("앞 창이 없던 큐브가 고르면 최소화 명령을 보내지 않는다", () => {

@@ -516,6 +516,52 @@ describe("고르기 흐름(이벤트)", () => {
     expect(lastItems()).not.toContain("w3");
   });
 
+  describe("최소화된 창을 묶으면", () => {
+    const mins = (hwnd: string) => r.win.sent("command").filter((c) => c.hwnd === hwnd && c.cmd === "min");
+
+    it("min 명령으로 제자리에서 되살리고(배치 항목 없음), 되살아난 뒤에 bloom을 보낸다", async () => {
+      const over: Record<string, { minimized: boolean }> = {};
+      r = await rig(over);
+      await vi.advanceTimersByTimeAsync(300);
+      set((s) => {
+        unbind(s, s.cubes[1]!);
+        bindWindow(s, s.cubes[1]!, "w4");
+      });
+      expect(mins("w4")).toHaveLength(1);
+      expect(r.pad.sent("padBloom")).toEqual([]);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(mins("w4")).toHaveLength(1); // 아직 최소화로 읽히는 동안 다시 보내지 않는다
+      expect(r.win.sent("applyLayout").some((l) => l.items.some((i) => i.hwnd === "w4"))).toBe(false);
+      over.w4 = { minimized: false };
+      await vi.advanceTimersByTimeAsync(300);
+      expect(r.pad.sent("padBloom")).toEqual([{ slot: 2, rect: [0, 0, 15, 23] }]);
+      expect(mins("w4")).toHaveLength(1);
+    });
+
+    it("최소화가 아닌 창은 min 명령을 보내지 않는다", async () => {
+      bindB();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(mins("w3")).toHaveLength(0);
+    });
+
+    it("wait 큐브를 빼서 창이 내려갔다가 다시 놓이면 min을 한 번 보낸다(bloom은 없다)", async () => {
+      const over: Record<string, { minimized: boolean }> = {};
+      r = await rig(over);
+      bindB();
+      await vi.advanceTimersByTimeAsync(300);
+      move(B, null as never);
+      over.w3 = { minimized: true }; // rules.lift = min: 창 어댑터가 읽는 값
+      await vi.advanceTimersByTimeAsync(300);
+      const blooms = r.pad.sent("padBloom").length;
+      move(B, [60, 100]);
+      expect(mins("w3")).toHaveLength(1);
+      over.w3 = { minimized: false };
+      await vi.advanceTimersByTimeAsync(600);
+      expect(mins("w3")).toHaveLength(1);
+      expect(r.pad.sent("padBloom")).toHaveLength(blooms);
+    });
+  });
+
   it("padCells: choosing 큐브의 창 테두리는 그리지 않는다", () => {
     bindB();
     move(B, TOP_RIGHT);
