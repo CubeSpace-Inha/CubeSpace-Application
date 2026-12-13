@@ -282,12 +282,12 @@ describe("윗면 표시", () => {
     expect(ledOf()).toMatchObject({ glyph: "1", blink: false });
   });
 
-  it("묻는 중에는 ✓와 ✗가 0.9초마다 바뀐다", async () => {
+  it("묻는 중에는 ✓와 ✗가 0.6초마다 바뀐다", async () => {
     await toAsk();
     const first = ledOf().glyph;
-    vi.advanceTimersByTime(900);
+    vi.advanceTimersByTime(600);
     expect(ledOf().glyph).not.toEqual(first);
-    vi.advanceTimersByTime(900);
+    vi.advanceTimersByTime(600);
     expect(ledOf().glyph).toEqual(first);
   });
 

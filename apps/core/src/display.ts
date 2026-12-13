@@ -26,9 +26,8 @@ const FAIL_COLOR = "#FF383C";
 // AI 모드 큐브의 상태 표시. 끝남 · 멈춤은 끝난 뒤 SHOW_MS 동안만 보이고 그 뒤는 쉬는 중과 같다
 export type AiLook = "idle" | "run" | "ask" | "done" | "halt" | "fail";
 const SHOW_MS = 3000;
-const HALT_DARK_MS = 600; // 멈춤 직후 패드 AI 칸 테두리가 꺼져 있는 시간
-const ASK_FLIP_MS = 900; // 묻는 중에 ✓와 ✗가 바뀌는 간격
-export const AI_SHOW = { SHOW_MS, HALT_DARK_MS, ASK_FLIP_MS };
+const ASK_FLIP_MS = 600; // 묻는 중에 ✓와 ✗가 바뀌는 간격
+export const AI_SHOW = { SHOW_MS, ASK_FLIP_MS };
 
 export function aiLook(c: Cube, now: number): AiLook {
   const a = c.ai;
@@ -49,7 +48,6 @@ export function aiNextChange(s: Snapshot, now: number): number | null {
     const end = c.ai.endedAt;
     if (end === undefined) continue;
     if (look === "done" || look === "halt") next = Math.min(next, end + SHOW_MS - now);
-    if (look === "halt" && now - end < HALT_DARK_MS) next = Math.min(next, end + HALT_DARK_MS - now);
   }
   return Number.isFinite(next) ? Math.max(next, 1) : null;
 }
@@ -120,22 +118,21 @@ const lo = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v * 
 const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n - 1e-6) - 1));
 
 // 주 모니터를 24 × 16칸(행 우선, 첫 행 = 화면 위)에 늘려 그린다. wins = 창 자리 · 앞뒤(winLink)
-// AI 칸 테두리 글자: 슬롯 숫자로 고정(쉬는 중 · 일하는 중 · 묻는 중 · 끝남). 실패만 빨강 깜빡임(r), 멈춤만 처음 HALT_DARK_MS 동안 꺼짐(.)
-// 상태는 안쪽 은은한 채움(aiInner)이 말한다
+// AI 칸 테두리 글자: 일하는 중 · 쉬는 중 · 끝남 · 멈춤 = 슬롯 숫자 고정, 묻는 중 = 빠른 숨쉬기(A~F), 실패 = 빨강 깜빡임(r)
 function aiBorder(c: Cube, now: number): string {
   const look = c.mode === "ai" ? aiLook(c, now) : "idle";
-  if (look === "fail") return "r";
-  if (look === "halt" && c.ai?.endedAt !== undefined && now - c.ai.endedAt < HALT_DARK_MS) return ".";
-  return String(c.slot + 1);
+  if (look === "ask") return String.fromCharCode(65 + Math.min(c.slot, 5));
+  return look === "fail" ? "r" : String(c.slot + 1);
 }
 
-// 숨쉬는 상태에서는 창 안쪽 칸도 같은 색으로 은은하게 숨쉰다: 일하는 중 g~l(느림), 묻는 중 G~L(빠름), 실패 R(빨강). 그 밖에는 비워 둔다
+// 창 안쪽 칸을 은은하게 채운다: 일하는 중 g~l(느리게 숨쉼), 묻는 중 G~L(빠르게 숨쉼), 실패 R(빨강 숨쉼), 멈춤 W(숨쉬지 않는 회색빛). 그 밖에는 비워 둔다
 function aiInner(c: Cube, now: number): string {
   if (c.mode !== "ai") return ".";
   const look = aiLook(c, now);
   const slot = Math.min(c.slot, 5);
   if (look === "run") return String.fromCharCode(103 + slot);
   if (look === "ask") return String.fromCharCode(71 + slot);
+  if (look === "halt") return "W";
   return look === "fail" ? "R" : ".";
 }
 

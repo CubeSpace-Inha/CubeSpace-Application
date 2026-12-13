@@ -246,12 +246,12 @@ describe("AI 상태 표시", () => {
     expect(aiLook(none.cubes[0]!, 0)).toBe("idle");
   });
 
-  it("패드 AI 칸 테두리: 실패만 빨강(r)이고 나머지는 슬롯 숫자로 고정", () => {
+  it("패드 AI 칸 테두리: 묻는 중 A · 실패 r이고 나머지는 슬롯 숫자로 고정", () => {
     const idle = ai("done", 0);
     idle.cubes[0]!.ai = undefined;
     expect(top(idle, 0)).toBe("1");
     expect(top(ai("run"), 0)).toBe("1");
-    expect(top(ai("ask"), 0)).toBe("1");
+    expect(top(ai("ask"), 0)).toBe("A");
     expect(top(ai("fail"), 0)).toBe("r");
     expect(top(ai("done", 1000), 1500)).toBe("1");
   });
@@ -261,7 +261,7 @@ describe("AI 상태 표시", () => {
     expect(mid(ai("run"))).toBe("g");
     expect(mid(ai("ask"))).toBe("G");
     expect(mid(ai("fail"))).toBe("R");
-    expect(mid(ai("halt", 0))).toBe(".");
+    expect(mid(ai("halt", 0))).toBe("W");
     expect(mid(ai("done", 0))).toBe(".");
     const s3 = ai("run", undefined, (x) => {
       x.cubes[0]!.slot = 2;
@@ -271,11 +271,13 @@ describe("AI 상태 표시", () => {
     expect(top(s3, 0)).toBe("3"); // 테두리는 고정
   });
 
-  it("패드 AI 칸 테두리: 멈춤은 처음 0.6초만 꺼지고 그 뒤 숫자", () => {
+  it("패드 AI 칸: 멈춤은 테두리 숫자 고정에 안쪽 은은한 흰색(W), 3초 뒤 모두 평소", () => {
     const s = ai("halt", 1000);
-    expect(top(s, 1000)).toBe(".");
-    expect(top(s, 1599)).toBe(".");
-    expect(top(s, 1600)).toBe("1");
+    const mid = (n: number) => grid(padCells(s, [], n))[8]![12];
+    expect(top(s, 1000)).toBe("1");
+    expect(mid(1000)).toBe("W");
+    expect(mid(3999)).toBe("W");
+    expect(mid(4000)).toBe(".");
     expect(top(s, 4000)).toBe("1");
   });
 
@@ -286,7 +288,7 @@ describe("AI 상태 표시", () => {
     });
     expect(top(s, 0)).toBe("3");
     s.cubes[0]!.ai!.phase = "ask";
-    expect(top(s, 0)).toBe("3");
+    expect(top(s, 0)).toBe("C");
   });
 
   it("창 모드 큐브는 AI 칸 표시가 바뀌지 않는다", () => {
@@ -297,9 +299,9 @@ describe("AI 상태 표시", () => {
   it("큐브 윗면: 일하는 중 과정 번호 · 묻는 중 ✓와 ✗ 번갈아 · 끝남 초록 ✓ · 멈춤 회색 ✗ · 실패 빨강 ✗ 깜빡임", () => {
     expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#FFDC00", blink: false });
     expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#FFDC00", blink: false });
-    expect(led(ai("ask"), 899).glyph).toEqual(CHECK_ROWS);
-    expect(led(ai("ask"), 900).glyph).toEqual(CROSS_ROWS);
-    expect(led(ai("ask"), 1800).glyph).toEqual(CHECK_ROWS);
+    expect(led(ai("ask"), 599).glyph).toEqual(CHECK_ROWS);
+    expect(led(ai("ask"), 600).glyph).toEqual(CROSS_ROWS);
+    expect(led(ai("ask"), 1200).glyph).toEqual(CHECK_ROWS);
     expect(led(ai("done", 0), 100)).toMatchObject({ glyph: CHECK_ROWS, color: "#28D26E", blink: false });
     expect(led(ai("halt", 0), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#BEC3CD", blink: false });
     expect(led(ai("fail"), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#FF383C", blink: true });
@@ -324,9 +326,9 @@ describe("AI 상태 표시", () => {
     expect(top(off, 0)).toBe("1"); // 패드 테두리는 큐브가 없어도 남는다
   });
 
-  it("aiNextChange: 묻는 중은 다음 900 ms 경계, 끝남은 3초 뒤, 멈춤은 0.6초 뒤부터", () => {
+  it("aiNextChange: 묻는 중은 다음 600 ms 경계, 끝남 · 멈춤은 3초 뒤", () => {
     expect(aiNextChange(ai("run"), 0)).toBeNull();
-    expect(aiNextChange(ai("ask"), 250)).toBe(650);
+    expect(aiNextChange(ai("ask"), 250)).toBe(350);
     expect(
       aiNextChange(
         ai("ask", undefined, (x) => (x.cubes[0]!.xy = null)),
@@ -334,8 +336,7 @@ describe("AI 상태 표시", () => {
       ),
     ).toBeNull();
     expect(aiNextChange(ai("done", 1000), 1500)).toBe(2500);
-    expect(aiNextChange(ai("halt", 1000), 1200)).toBe(400);
-    expect(aiNextChange(ai("halt", 1000), 1700)).toBe(2300);
+    expect(aiNextChange(ai("halt", 1000), 1200)).toBe(2800);
     expect(aiNextChange(ai("done", 1000), 4000)).toBeNull();
     expect(aiNextChange(ai("fail"), 0)).toBeNull();
   });
