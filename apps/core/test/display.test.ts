@@ -246,13 +246,13 @@ describe("AI 상태 표시", () => {
     expect(aiLook(none.cubes[0]!, 0)).toBe("idle");
   });
 
-  it("패드 AI 칸 테두리: 어느 상태든 숨쉬지 않고 슬롯 숫자로 고정", () => {
+  it("패드 AI 칸 테두리: 실패만 빨강(r)이고 나머지는 슬롯 숫자로 고정", () => {
     const idle = ai("done", 0);
     idle.cubes[0]!.ai = undefined;
     expect(top(idle, 0)).toBe("1");
     expect(top(ai("run"), 0)).toBe("1");
     expect(top(ai("ask"), 0)).toBe("1");
-    expect(top(ai("fail"), 0)).toBe("1");
+    expect(top(ai("fail"), 0)).toBe("r");
     expect(top(ai("done", 1000), 1500)).toBe("1");
   });
 

@@ -120,10 +120,11 @@ const lo = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v * 
 const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n - 1e-6) - 1));
 
 // 주 모니터를 24 × 16칸(행 우선, 첫 행 = 화면 위)에 늘려 그린다. wins = 창 자리 · 앞뒤(winLink)
-// AI 칸 테두리 글자: 숨쉬지 않고 슬롯 숫자로 고정(쉬는 중 · 일하는 중 · 묻는 중 · 실패 · 끝남). 멈춤만 처음 HALT_DARK_MS 동안 꺼짐(.)
+// AI 칸 테두리 글자: 슬롯 숫자로 고정(쉬는 중 · 일하는 중 · 묻는 중 · 끝남). 실패만 빨강 깜빡임(r), 멈춤만 처음 HALT_DARK_MS 동안 꺼짐(.)
 // 상태는 안쪽 은은한 채움(aiInner)이 말한다
 function aiBorder(c: Cube, now: number): string {
   const look = c.mode === "ai" ? aiLook(c, now) : "idle";
+  if (look === "fail") return "r";
   if (look === "halt" && c.ai?.endedAt !== undefined && now - c.ai.endedAt < HALT_DARK_MS) return ".";
   return String(c.slot + 1);
 }
