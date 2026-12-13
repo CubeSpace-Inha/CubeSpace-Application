@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ninthRect, PAD_H, PAD_W, zoneAt } from "@cubespace/protocol";
 import { bindWindow, release, switchMode, unbind } from "../src/bind";
 import { relayout } from "../src/store";
-import { A, B, rig } from "./rig";
+import { padCells } from "../src/display";
+import { A, B, bindPlaced, rig } from "./rig";
 
 // 3×3 고르기 상태(pick) 큐브는 자동 나누기에서 빠지고, 확정한 1/9 큐브는 고정 자리로 남는다
 
@@ -104,7 +105,15 @@ describe("1/9 큐브", () => {
 
 describe("다섯째 큐브", () => {
   // AI 모드 큐브는 창 없이 배치에 든다. A = 1/9, B · C · D = 자동 나누기, E = 다섯째
-  const ai = (i: number, xy: [number, number]) => set((s) => Object.assign(s.cubes[i]!, { mode: "ai", link: "up", xy }));
+  const ai = (i: number, xy: [number, number]) =>
+    set((s) => Object.assign(s.cubes[i]!, { mode: "ai", link: "up", xy }));
+
+  // 1/9 큐브는 창 모드 큐브다(AI 모드 큐브의 pick은 정리된다): 슬롯 5가 창 w3을 맡고 패드 위에 선다
+  const win5 = () =>
+    set((s) => {
+      Object.assign(s.cubes[5]!, { mode: "window", link: "up", xy: [170, 30] });
+      bindPlaced(s, s.cubes[5]!, "w3");
+    });
 
   it("1/9 큐브가 먼저 있고 다섯째를 마지막에 놓아도 1/9 창이 남는다", () => {
     set((s) => placed(s));
@@ -145,23 +154,35 @@ describe("다섯째 큐브", () => {
     };
     // 1) 1/9 큐브가 먼저
     clear();
-    ai(5, [170, 30]);
+    win5();
     set((s) => placed(s, 5));
-    for (const [i, xy] of [[0, [20, 30]], [1, [60, 30]], [2, [100, 30]], [3, [140, 30]], [4, [100, 110]]] as const)
+    for (const [i, xy] of [
+      [0, [20, 30]],
+      [1, [60, 30]],
+      [2, [100, 30]],
+      [3, [140, 30]],
+      [4, [100, 110]],
+    ] as const)
       ai(i, [...xy]);
-    expect(r.store.get().layout.map((p) => p.window)).toContain("ai:A2:F5");
+    expect(r.store.get().layout.map((p) => p.window)).toContain("w3");
     expect(r.store.get().layout).toHaveLength(4);
-    expect(rect("ai:A2:F5")).toEqual(NINTH);
+    expect(rect("w3")).toEqual(NINTH);
   });
 
   it("1/9 큐브(슬롯 5)가 다섯 큐브가 놓인 뒤에 확정돼도 남는다", () => {
     move(A, null as never);
     move(B, null as never);
-    for (const [i, xy] of [[0, [20, 30]], [1, [60, 30]], [2, [100, 30]], [3, [140, 30]], [4, [100, 110]]] as const)
+    for (const [i, xy] of [
+      [0, [20, 30]],
+      [1, [60, 30]],
+      [2, [100, 30]],
+      [3, [140, 30]],
+      [4, [100, 110]],
+    ] as const)
       ai(i, [...xy]);
-    ai(5, [170, 30]);
+    win5();
     set((s) => placed(s, 5));
-    expect(rect("ai:A2:F5")).toEqual(NINTH);
+    expect(rect("w3")).toEqual(NINTH);
     expect(r.store.get().layout).toHaveLength(4);
   });
 
@@ -169,10 +190,261 @@ describe("다섯째 큐브", () => {
     ai(2, [30, 110]);
     ai(3, [100, 110]); // A · B · C · D가 칸 주인
     expect(r.store.get().layout).toHaveLength(4);
-    ai(5, [170, 30]);
-    expect(rect("ai:A2:F5")).toBeUndefined(); // 다섯째
+    win5();
+    expect(rect("w3")).toBeUndefined(); // 다섯째
     set((s) => placed(s, 5));
-    expect(rect("ai:A2:F5")).toEqual(NINTH);
+    expect(rect("w3")).toEqual(NINTH);
     expect(r.store.get().layout).toHaveLength(4);
+  });
+});
+
+describe("고르기 흐름(이벤트)", () => {
+  const bindB = () =>
+    set((s) => {
+      unbind(s, s.cubes[1]!);
+      bindWindow(s, s.cubes[1]!, "w3");
+    });
+  const grids = () => r.pad.sent("padGrid") as { slot: number; zone: number | null; rest?: boolean }[];
+  const lastGrid = () => grids().at(-1);
+  const lastItems = () =>
+    r.win
+      .sent("applyLayout")
+      .at(-1)!
+      .items.map((i) => i.hwnd);
+  const lastRaise = () => (r.win.sent("applyLayout").at(-1) as { raise?: string[] }).raise;
+  const TOP_RIGHT: [number, number] = [190, 10];
+
+  it("묶으면 그 창 칸 사각형으로 padBloom을 보낸다", () => {
+    bindB();
+    expect(r.pad.sent("padBloom")).toEqual([{ slot: 2, rect: [0, 0, 15, 23] }]);
+  });
+
+  it("wait에서 4 mm는 grid 없음, 6 mm는 move grid이고 layout은 그대로", () => {
+    bindB();
+    const before = JSON.stringify(r.store.get().layout);
+    move(B, [154, 60]);
+    expect(grids()).toEqual([]);
+    expect(r.cube(B).pick).toBe("wait");
+    move(B, [156, 60]);
+    expect(grids()).toEqual([{ slot: 2, zone: 5, rest: false }]);
+    expect(r.cube(B).pick).toBe("choosing");
+    expect(JSON.stringify(r.store.get().layout)).toBe(before);
+  });
+
+  it("오른쪽 위에서 1000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(r.cube(B).pick).toBe("choosing");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(r.cube(B).pick).toBe("placed");
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    expect(rect("w3")).toEqual(NINTH);
+    expect(r.win.sent("applyLayout").at(-1)!.items).toContainEqual({ hwnd: "w3", rect: NINTH });
+    expect(r.pad.sent("padBloom")).toHaveLength(2);
+    expect(r.pad.sent("padBloom").at(-1)).toEqual({ slot: 2, rect: [0, 16, 5, 23] });
+  });
+
+  it("머물기 시작하면 rest grid를 보낸다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(500);
+    expect(lastGrid()).toEqual({ slot: 2, zone: 2, rest: true });
+  });
+
+  it("999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(999);
+    move(B, [186, 10]);
+    vi.advanceTimersByTime(999);
+    expect(r.cube(B).pick).toBe("choosing");
+    expect(lastGrid()?.rest).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(r.cube(B).pick).toBe("placed");
+  });
+
+  it("3 mm 안의 떨림은 타이머를 다시 잡지 않는다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(900);
+    move(B, [188, 10]);
+    vi.advanceTimersByTime(100);
+    expect(r.cube(B).pick).toBe("placed");
+  });
+
+  it("칸이 바뀌면 새 칸으로 move grid", () => {
+    bindB();
+    move(B, [156, 60]);
+    move(B, [90, 60]);
+    expect(lastGrid()).toEqual({ slot: 2, zone: 4, rest: false });
+    expect(r.cube(B).pickZone).toBe(4);
+  });
+
+  it("choosing 중 들면 grid off, wait, 창은 그대로, 다시 놓은 자리가 새 기준", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    r.pad.send("cube", { id: B, xy: TOP_RIGHT, lifted: true });
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    expect(r.cube(B).pick).toBe("wait");
+    expect(rect("w3")).toBeUndefined();
+    expect(lastItems()).not.toContain("w3");
+    vi.advanceTimersByTime(2000);
+    expect(r.cube(B).pick).toBe("wait");
+    r.pad.send("cube", { id: B, xy: [100, 30], lifted: false });
+    expect(r.cube(B).pickFrom).toEqual([100, 30]);
+    const n = grids().length;
+    move(B, [104, 30]);
+    expect(grids()).toHaveLength(n);
+    move(B, [106, 30]);
+    expect(lastGrid()).toEqual({ slot: 2, zone: 1, rest: false });
+  });
+
+  it("choosing 중 패드에서 빼도 같다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    move(B, null as never);
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    expect(r.cube(B).pick).toBe("wait");
+    expect(rect("w3")).toBeUndefined();
+    expect(lastItems()).not.toContain("w3");
+    move(B, [60, 100]);
+    expect(r.cube(B).pickFrom).toEqual([60, 100]);
+  });
+
+  it("wait는 들었다 놓아도 wait이고 기준 자리만 새로 잡힌다", () => {
+    bindB();
+    r.pad.send("cube", { id: B, xy: [150, 60], lifted: true });
+    r.pad.send("cube", { id: B, xy: [20, 20], lifted: false });
+    expect(r.cube(B).pick).toBe("wait");
+    expect(r.cube(B).pickFrom).toEqual([20, 20]);
+    expect(grids()).toEqual([]);
+  });
+
+  it("패드 밖에서 묶인 wait는 처음 놓인 자리가 기준이고 전이는 없다", () => {
+    set((s) => bindWindow(s, s.cubes[2]!, "w3"));
+    move("A2:F2", [60, 100]);
+    expect(r.cube("A2:F2").pick).toBe("wait");
+    expect(r.cube("A2:F2").pickFrom).toEqual([60, 100]);
+    expect(grids()).toEqual([]);
+  });
+
+  it("큐브 둘이 차례로 choosing이면 앞 큐브는 wait로 돌아가고 뒤 큐브만 확정된다", () => {
+    bindB();
+    set((s) => {
+      unbind(s, s.cubes[0]!);
+      bindWindow(s, s.cubes[0]!, "w1");
+    });
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(500);
+    move(A, [60, 110]);
+    expect(r.cube(B).pick).toBe("wait");
+    expect(r.cube(A).pick).toBe("choosing");
+    vi.advanceTimersByTime(999);
+    expect(r.cube(B).pick).toBe("wait");
+    vi.advanceTimersByTime(1);
+    expect(r.cube(A).pick).toBe("placed");
+    expect(r.cube(B).pick).toBe("wait");
+    expect(r.cube(A).pickZone).toBe(6);
+  });
+
+  it("choosing 중 그 창이 닫히면 pick을 지우고 grid off, 타이머는 아무 일도 안 한다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    r.win.send("windowClosed", { hwnd: "w3" });
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    const n = r.win.sent("applyLayout").length;
+    vi.advanceTimersByTime(2000);
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(r.win.sent("applyLayout")).toHaveLength(n);
+  });
+
+  it("choosing 중 모드를 AI로 바꾸면 grid off", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    set((s) => void switchMode(s, s.cubes[1]!, "ai"));
+    expect(lastGrid()).toEqual({ slot: 2, zone: null });
+    vi.advanceTimersByTime(2000);
+    expect(r.cube(B).pick).toBeUndefined();
+  });
+
+  it("hello가 오면 떠 있는 grid를 다시 보낸다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(500);
+    const n = grids().length;
+    r.pad.send("hello", { role: "pad", padId: "p1", fw: "a1b2" });
+    expect(grids()).toHaveLength(n + 1);
+    expect(lastGrid()).toEqual({ slot: 2, zone: 2, rest: true });
+  });
+
+  it("확정 뒤 다른 큐브가 새 창으로 배치에 들어오면 raise의 끝이 1/9 창이다", async () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    await vi.advanceTimersByTimeAsync(1000);
+    set((s) => {
+      bindPlaced(s, s.cubes[2]!, "w2");
+      s.cubes[2]!.xy = [100, 30];
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lastRaise()?.at(-1)).toBe("w3");
+    expect(lastRaise()).toContain("w2");
+  });
+
+  it("placed를 6 mm 밀면 pick이 지워지고 다시 나눈다(혼자면 전체 화면)", () => {
+    move(A, null as never);
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(1000);
+    expect(rect("w3")).toEqual(NINTH);
+    move(B, [186, 10]);
+    expect(rect("w3")).toEqual(NINTH); // 4 mm: 그대로
+    expect(r.cube(B).pick).toBe("placed");
+    move(B, [180, 10]);
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(rect("w3")).toEqual([0, 0, 1, 1]);
+  });
+
+  it("placed를 들었다 다시 놓으면 pick이 지워진다", () => {
+    move(A, null as never);
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(1000);
+    r.pad.send("cube", { id: B, xy: TOP_RIGHT, lifted: true });
+    expect(r.cube(B).pick).toBe("placed");
+    r.pad.send("cube", { id: B, xy: TOP_RIGHT, lifted: false });
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(rect("w3")).toEqual([0, 0, 1, 1]);
+  });
+
+  it("placed를 뺐다 다시 놓아도 pick이 지워진다", () => {
+    move(A, null as never);
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(1000);
+    move(B, null as never);
+    move(B, TOP_RIGHT);
+    expect(r.cube(B).pick).toBeUndefined();
+    expect(rect("w3")).toEqual([0, 0, 1, 1]);
+  });
+
+  it("placed에서 다른 큐브가 움직여도 1/9 그대로", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    vi.advanceTimersByTime(1000);
+    move(A, [40, 100]);
+    move(A, [60, 100]);
+    expect(rect("w3")).toEqual(NINTH);
+    expect(r.cube(B).pick).toBe("placed");
+  });
+
+  it("padCells: choosing 큐브의 창 테두리는 그리지 않는다", () => {
+    bindB();
+    move(B, TOP_RIGHT);
+    const geo = [{ hwnd: "w3", rect: [0, 0, 1, 1] as [number, number, number, number], z: 0, minimized: false }];
+    expect(padCells(r.store.get(), geo)).toBe(".".repeat(24 * 16));
+    vi.advanceTimersByTime(1000);
+    expect(padCells(r.store.get(), geo)).toContain("2");
   });
 });

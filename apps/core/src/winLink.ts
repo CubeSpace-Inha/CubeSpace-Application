@@ -1,5 +1,6 @@
 import type { Conn } from "@cubespace/protocol/pipe";
 import {
+  cellOf,
   isAiCell,
   type AppWindow,
   type ItemResult,
@@ -112,7 +113,11 @@ export function createWinLink(
     const items: LayoutItem[] = s.layout
       .filter((p) => !isAiCell(p.window) && stillControls(s, p.window))
       .map((p) => ({ hwnd: p.window, rect: p.rect }));
-    const raise = items.filter((i) => toRaise.has(i.hwnd)).map((i) => i.hwnd);
+    // 1/9에 둔 큐브의 창은 늘 위다: 새로 올리는 창이 있으면 그 뒤에 1/9 창을 다시 올린다
+    const ninth = new Set(s.cubes.filter((c) => c.pick === "placed").map((c) => cellOf(c)));
+    const fresh = items.filter((i) => toRaise.has(i.hwnd) && !ninth.has(i.hwnd)).map((i) => i.hwnd);
+    const top = items.filter((i) => ninth.has(i.hwnd) && (toRaise.has(i.hwnd) || fresh.length)).map((i) => i.hwnd);
+    const raise = [...fresh, ...top];
     toRaise.clear();
     opts.diag?.layoutSent();
     const t0 = performance.now();

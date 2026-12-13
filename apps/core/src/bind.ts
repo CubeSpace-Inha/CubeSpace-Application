@@ -18,14 +18,14 @@ export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   if (c.mode === "window") {
     clearPick(c);
     c.pick = "wait";
-    if (c.xy) c.pickFrom = c.xy;
+    if (c.xy) c.pickFrom = [...c.xy];
   }
   if (c.state === "idle" && c.link === "up") c.state = "run";
   relayout(s);
 }
 
 // 묶음을 푼다: 창은 담당 없는 최소화 창, 큐브는 빈다. 최소화를 시킬 창 id를 돌려준다(없으면 null)
-function clearPick(c: Cube): void {
+export function clearPick(c: Cube): void {
   delete c.pick;
   delete c.pickZone;
   delete c.pickFrom;
