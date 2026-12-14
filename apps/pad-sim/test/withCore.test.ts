@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { pipePath } from "@cubespace/protocol/pipe";
 import type { WindowCommand } from "@cubespace/protocol";
-import { bindWindow } from "../../core/src/bind";
+import { bindWindow, PICK_3X3 } from "../../core/src/bind";
 import { createPadLink } from "../../core/src/padLink";
 import { attachPicker } from "../../core/src/picker";
 import { seedDev } from "../../core/src/seed";
@@ -59,13 +59,19 @@ it("가상 패드에서 큐브를 놓고 돌리면 core에 고르기 목록이 �
   sim.ops.dial("A2:F0", 0); // 0으로 되돌리면 확정하고 닫는다
   await until(() => store.get().picker === null);
   store.change((s) => bindWindow(s, s.cubes[0]!, "1001")); // 칸 넘기기는 core 고르기 시험이 가짜 시계로 본다
-  // 묶은 창은 첫 이동 전까지 배치에 들지 않는다. 오른쪽 위 꼭짓점 칸으로 밀고 멈추면 화면 오른쪽 위 4분의 1로 간다
-  expect(store.get().cubes[0]!.pick).toBe("wait");
-  sim.ops.cube("A2:F0", [160, 30]);
-  await until(() => fake.layout().some((i) => i.hwnd === "1001"), 5000); // 멈춘 뒤 3 s에 확정
-  expect(fake.layout().find((i) => i.hwnd === "1001")!.rect).toEqual([1 / 2, 0, 1, 1 / 2]); // 오른쪽 위 꼭짓점 = 4분할
-  sim.ops.cube("A2:F0", [40, 60]); // 다음 시험은 처음 자리를 본다
-  await until(() => store.get().cubes[0]!.xy?.[0] === 40);
+  if (PICK_3X3) {
+    // 묶은 창은 첫 이동 전까지 배치에 들지 않는다. 오른쪽 위 꼭짓점 칸으로 밀고 멈추면 화면 오른쪽 위 4분의 1로 간다
+    expect(store.get().cubes[0]!.pick).toBe("wait");
+    sim.ops.cube("A2:F0", [160, 30]);
+    await until(() => fake.layout().some((i) => i.hwnd === "1001"), 5000); // 멈춘 뒤 3 s에 확정
+    expect(fake.layout().find((i) => i.hwnd === "1001")!.rect).toEqual([1 / 2, 0, 1, 1 / 2]); // 오른쪽 위 꼭짓점 = 4분할
+    sim.ops.cube("A2:F0", [40, 60]); // 다음 시험은 처음 자리를 본다
+    await until(() => store.get().cubes[0]!.xy?.[0] === 40);
+  } else {
+    // 3 × 3 고르기를 끄면 묶은 창은 기다리지 않고 곧바로 나누기 배치에 든다
+    expect(store.get().cubes[0]!.pick).toBeUndefined();
+    await until(() => fake.layout().some((i) => i.hwnd === "1001"));
+  }
 }, 15_000); // 1/9 확정에 3 s를 기다린다
 
 it("가상 패드를 껐다 켜면 3초 안에 다시 붙고 자리가 돌아온다", async () => {
