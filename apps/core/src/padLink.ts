@@ -32,7 +32,7 @@ import {
 import { battLevel } from "./api";
 import { bindWindow, clearPick, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
-import { cellRect, cubeLed, padCells } from "./display";
+import { aiNextChange, cellRect, cubeLed, padCells } from "./display";
 import { GAMES, selectCells, startCells, type Run } from "./games";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
@@ -108,6 +108,7 @@ export function createPadLink(
   // 큐브마다 마지막 다이얼 단계. 큐브는 0이 아닌 동안 1 s마다 같은 단계를 다시 보내므로, 닫힌 목록을 되풀이가 다시 열지 않게 한다
   const levels = new Map<string, DialLevel>();
   let quiet: ReturnType<typeof setTimeout> | undefined;
+  let aiTimer: ReturnType<typeof setTimeout> | undefined; // AI 상태 표시가 시간이 지나 바뀌는 때(✓/✗ 번갈아, 끝남 · 멈춤 3초)에 다시 그린다
   let waitBack: ReturnType<typeof setTimeout> | undefined;
   let expired = false; // 다시 붙은 뒤 15 s가 지났다
   let waitLate: ReturnType<typeof setTimeout> | undefined;
@@ -151,6 +152,10 @@ export function createPadLink(
     if (!padConn) return;
     pics.reconcile(); // 실패 표시를 지우면 store가 바뀌어 redraw가 한 번 더 돈다(같은 것은 다시 보내지 않는다)
     const s = store.get();
+    const at = Date.now();
+    clearTimeout(aiTimer);
+    const wait = aiNextChange(s, at);
+    aiTimer = wait === null ? undefined : setTimeout(redraw, wait);
     gamePaddle(); // 게임 큐브를 지금 패드 위 큐브로 맞춘다(고르기 화면에서도 윗면에 게임 번호를 띄우려고)
     for (const c of s.cubes) {
       const on = c.ai?.phase === "fail";
@@ -163,7 +168,7 @@ export function createPadLink(
           ? { cubeId: c.mac4, ...(game.run ? game.run.face(bestNow(), game.newBest) : selectFace(game.index)) }
           : test.led === "cubes"
             ? { cubeId: c.mac4, glyph: FULL, color: "#FFFFFF", blink: false }
-            : cubeLed(s, c);
+            : cubeLed(s, c, at);
       const key = JSON.stringify(led);
       if (sentLed.get(c.mac4) === key) continue;
       sentLed.set(c.mac4, key);
@@ -180,6 +185,7 @@ export function createPadLink(
         padCells(
           s,
           [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
+          at,
         ));
     if (cells !== sentFrame) {
       sentFrame = cells;
@@ -935,6 +941,8 @@ export function createPadLink(
   function detach(conn: Conn) {
     if (conn !== padConn) return;
     padConn = null;
+    clearTimeout(aiTimer);
+    aiTimer = undefined;
     clearTimeout(pressTimer);
     pressTimer = undefined;
     if (game) {

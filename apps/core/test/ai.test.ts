@@ -35,6 +35,10 @@ const ledOf = () =>
     .filter((l) => l.cubeId === A)
     .at(-1)!;
 const errors = () => r.pad.sent("error");
+// 묻는 중 큐브 윗면은 ✓와 ✗를 번갈아 보인다(어느 쪽인지는 시각에 달렸다)
+const CHECK_OR_CROSS = expect.toSatisfy(
+  (g: unknown) => Array.isArray(g) && g.length === 8 && g.some((row) => row.includes("#")),
+);
 // 묻는 단계까지(걸음 2번 + 묻기)
 const toAsk = async () => {
   await r.api.startAi(0, "버그 고치기");
@@ -53,7 +57,7 @@ describe("견본 흐름", () => {
     expect(a().ai?.progression).toBe("review");
     vi.advanceTimersByTime(AI_STEP_MS * 6);
     expect(a().ai?.ask?.kind).toBe("stage");
-    expect(ledOf()).toMatchObject({ glyph: "2", blink: true });
+    expect(ledOf()).toMatchObject({ glyph: CHECK_OR_CROSS, blink: false }); // 과정 확인 질문도 ✓와 ✗
     tap("tap1");
     expect(a().ai?.asked).toBeUndefined();
     expect(ledOf().glyph).toBe("2");
@@ -273,9 +277,46 @@ describe("지금 줄(실행기 없이도)", () => {
 describe("윗면 표시", () => {
   it("묻는 중에는 물음표가 깜빡이고 답하면 숫자로 돌아온다", async () => {
     await toAsk();
-    expect(ledOf()).toMatchObject({ glyph: "?", color: "#FFDC00", blink: true });
+    expect(ledOf()).toMatchObject({
+      glyph: CHECK_OR_CROSS,
+      color: expect.stringMatching(/^#(FFDC00|736300)$/),
+      blink: false,
+    });
     tap("tap1");
     expect(ledOf()).toMatchObject({ glyph: "1", blink: false });
+  });
+
+  it("묻는 중에는 ✓와 ✗가 0.9초마다 번갈아 나온다", async () => {
+    await toAsk();
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(JSON.stringify(ledOf().glyph));
+      vi.advanceTimersByTime(900);
+    }
+    expect(new Set(seen).size).toBe(2);
+    expect(seen[0]).toBe(seen[2]);
+    expect(seen[0]).not.toBe(seen[1]);
+  });
+
+  it("아니오 뒤 회색 ✗가 3초 보이고 평소 번호로 돌아온다", async () => {
+    await toAsk();
+    tap("tap");
+    expect(ledOf()).toMatchObject({ color: "#BEC3CD", blink: false });
+    vi.advanceTimersByTime(2900);
+    expect(ledOf()).toMatchObject({ color: "#BEC3CD" });
+    vi.advanceTimersByTime(200);
+    expect(ledOf()).toMatchObject({ glyph: "1", color: "#FFDC00", blink: false });
+  });
+
+  it("끝나면 초록 ✓가 3초 보이고 평소 번호로 돌아온다", async () => {
+    await toAsk();
+    tap("tap1");
+    for (let i = 0; i < 30 && a().ai!.phase !== "done"; i++) vi.advanceTimersByTime(AI_STEP_MS); // 끝나는 순간까지만
+    expect(a().ai!.phase).toBe("done");
+    expect(a().ai!.endedAt).toEqual(expect.any(Number));
+    expect(ledOf()).toMatchObject({ color: "#28D26E", blink: false });
+    vi.advanceTimersByTime(3100);
+    expect(ledOf()).toMatchObject({ glyph: "1", color: "#FFDC00" });
   });
 
   it("고치는 중이 묻는 중보다 앞선다", async () => {

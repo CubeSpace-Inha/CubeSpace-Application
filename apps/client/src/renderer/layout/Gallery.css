@@ -138,6 +138,9 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.device-task + .device-task {
+  margin-top: 1px;
+}
 .device-task b {
   color: var(--ink);
   font-weight: 650;

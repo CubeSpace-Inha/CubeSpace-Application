@@ -167,6 +167,7 @@ export function createAiExec(o: {
       if (a.phase !== "run" && a.phase !== "ask") return;
       delete a.ask;
       a.phase = phase;
+      a.endedAt = Date.now();
       if (error !== undefined) a.error = error.slice(0, TEXT_MAX);
     });
   }

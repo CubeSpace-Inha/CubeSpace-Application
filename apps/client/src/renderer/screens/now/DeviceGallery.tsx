@@ -56,7 +56,6 @@ export function DeviceGallery({ s, api, toast }: { s: Snapshot; api: CubeSpaceAp
             connected = ready && cube.link === "up";
           const win = heldWindow(s, cube),
             ai = heldPreset(s, cube);
-          const assigned = cube.mode === "ai" ? ai : win;
           return (
             <div key={cube.slot} className={`gallery-device ${i < 3 ? "upper" : ""}`}>
               <button
@@ -90,16 +89,17 @@ export function DeviceGallery({ s, api, toast }: { s: Snapshot; api: CubeSpaceAp
                   </span>
                   <CubeBattery v={view} />
                 </span>
-                <span className="device-task">
-                  {assigned ? (
-                    <>
-                      <b>{cube.mode === "ai" ? "AI" : "창"}</b>
-                      {assigned.title}
-                    </>
-                  ) : (
-                    "배정없음"
-                  )}
-                </span>
+                {(
+                  [
+                    ["창", win],
+                    ["AI", ai],
+                  ] as const
+                ).map(([label, item]) => (
+                  <span key={label} className="device-task">
+                    <b>{label}</b>
+                    {item ? item.title : "배정없음"}
+                  </span>
+                ))}
               </button>
               <div className="device-preview" id={`cube-preview-${cube.slot}`}>
                 {(

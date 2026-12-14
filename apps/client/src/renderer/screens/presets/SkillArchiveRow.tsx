@@ -21,6 +21,8 @@ export function SkillArchiveRow({
   onSelect,
   preferences,
   onChoose,
+  pinned,
+  onPin,
 }: {
   skill: Skill;
   linked: boolean;
@@ -35,6 +37,8 @@ export function SkillArchiveRow({
   onSelect: () => void;
   preferences?: SkillPreferences;
   onChoose?: (prefs: SkillPreferences) => void;
+  pinned: boolean;
+  onPin: () => void;
 }) {
   const source = skill.source === "list" ? catalogSkillSource(skill.url) : undefined;
   const stars = skill.source === "list" ? repositoryStars(githubRepository(skill.url)) : undefined;
@@ -108,6 +112,18 @@ export function SkillArchiveRow({
           {source?.company && <ArchiveBrandMark brand={source.company} label={`${source.company} 공식 저장소`} />}
         </label>
         <div className="archiveReactions">
+          <button
+            type="button"
+            className="archivePin"
+            aria-label={`${label} 목록 고정`}
+            aria-pressed={pinned}
+            title={pinned ? "고정 풀기" : "맨 위에 고정"}
+            onClick={onPin}
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M7 2.5h6M8 2.5v5L5 11h10l-3-3.5v-5M10 11v6.5" />
+            </svg>
+          </button>
           <button
             type="button"
             className="archiveLike"

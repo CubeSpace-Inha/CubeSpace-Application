@@ -8,7 +8,7 @@ import {
   type Snapshot,
   type WinInfo,
 } from "@cubespace/protocol";
-import { cubeLed, padCells, scene0For } from "../src/display";
+import { aiLook, aiNextChange, cubeLed, padCells, scene0For } from "../src/display";
 import { NONE } from "../src/picker";
 import { A, rig } from "./rig";
 import { fakeConn } from "./fakeConn";
@@ -195,8 +195,182 @@ describe("cubeLed", () => {
     expect(set("q")).toEqual(REG_ICONS.heart);
   });
 
+  it("창 고르는 중에는 가리키는 칸의 창 도안, 묶지 않음 칸은 미지정 눈, 닫으면 묶인 창으로 돌아간다", () => {
+    const pick = (index: number) =>
+      r.store.change((s) => {
+        s.picker = {
+          slot: 0,
+          kind: "window",
+          items: [
+            { id: "w1", title: "a", sub: "" },
+            { id: "w2", title: "b", sub: "" },
+            { id: NONE, title: "묶지 않음", sub: "" },
+          ],
+          index,
+          level: 1,
+          until: 0,
+        };
+      });
+    pick(1); // w2는 Chrome(도안 없음 → 등록 아이콘)
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(REG_ICONS.heart);
+    pick(2);
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toBe("none");
+    pick(0);
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(ICON_ROWS.vscode);
+    pick(1);
+    expect(cubeLed(r.store.get(), cube(1)).glyph).toEqual(REG_ICONS.heart); // 다른 큐브는 그대로
+    r.store.change((s) => (s.picker = null));
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(ICON_ROWS.vscode);
+  });
+
   it("안 묶인 큐브는 빈 도안(큐브가 미지정 눈을 그린다)", () => {
     expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "none", color: "#FFFFFF", blink: false });
+  });
+});
+
+describe("AI 상태 표시", () => {
+  const CHECK_ROWS = [".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........", "........"];
+  const CROSS_ROWS = ["........", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "........"];
+  const base = (phase: AiRun["phase"], endedAt?: number): AiRun => ({
+    phase,
+    task: "일",
+    step: 1,
+    usage: "u3",
+    stage: "implement",
+    name: "버그 고치기",
+    frame: "dev",
+    frameVersion: 1,
+    stages: [],
+    at: 1,
+    flow: [],
+    workDir: "/w",
+    read: [],
+    ...(endedAt !== undefined && { endedAt }),
+  });
+  // 큐브 A(슬롯 0)를 AI 모드로 만들고 AI 칸(전체)을 배치에 둔다
+  const ai = (phase: AiRun["phase"], endedAt?: number, fn: (s: Snapshot) => void = () => {}) => {
+    const s = structuredClone(r.store.get());
+    s.cubes[0]!.mode = "ai";
+    s.cubes[0]!.ai = base(phase, endedAt);
+    s.layout = [{ window: `ai:${s.cubes[0]!.mac4}`, rect: FULL }];
+    fn(s);
+    return s;
+  };
+  const top = (s: Snapshot, now: number) => grid(padCells(s, [], now))[0]![5];
+  const led = (s: Snapshot, now: number) => cubeLed(s, s.cubes[0]!, now);
+
+  it("aiLook: 끝남 · 멈춤은 끝난 뒤 3초만, 일하는 중 · 묻는 중 · 실패는 그대로", () => {
+    expect(aiLook(ai("run").cubes[0]!, 0)).toBe("run");
+    expect(aiLook(ai("ask").cubes[0]!, 0)).toBe("ask");
+    expect(aiLook(ai("fail").cubes[0]!, 0)).toBe("fail");
+    const done = ai("done", 1000).cubes[0]!;
+    expect(aiLook(done, 1000)).toBe("done");
+    expect(aiLook(done, 3999)).toBe("done");
+    expect(aiLook(done, 4000)).toBe("idle");
+    expect(aiLook(ai("halt", 1000).cubes[0]!, 3999)).toBe("halt");
+    expect(aiLook(ai("halt", 1000).cubes[0]!, 4000)).toBe("idle");
+    expect(aiLook(ai("done").cubes[0]!, 0)).toBe("idle"); // 끝난 시각이 없으면(옛 데이터) 평소
+    const none = structuredClone(r.store.get());
+    expect(aiLook(none.cubes[0]!, 0)).toBe("idle");
+  });
+
+  it("패드 AI 칸 테두리: 묻는 중 A · 실패 r이고 나머지는 슬롯 숫자로 고정", () => {
+    const idle = ai("done", 0);
+    idle.cubes[0]!.ai = undefined;
+    expect(top(idle, 0)).toBe("1");
+    expect(top(ai("run"), 0)).toBe("1");
+    expect(top(ai("ask"), 0)).toBe("A");
+    expect(top(ai("fail"), 0)).toBe("r");
+    expect(top(ai("done", 1000), 1500)).toBe("A"); // 끝남은 묻는 중과 같게(3초 동안)
+    expect(top(ai("done", 1000), 4000)).toBe("1");
+  });
+
+  it("패드 AI 칸 안쪽: 깜빡이는 상태만 은은한 채움(일하는 중 g, 묻는 중 · 끝남 G, 실패 R), 슬롯 3은 i, 나머지는 비움", () => {
+    const mid = (s: Snapshot) => grid(padCells(s, [], 0))[8]![12];
+    expect(mid(ai("run"))).toBe("g");
+    expect(mid(ai("ask"))).toBe("G");
+    expect(mid(ai("fail"))).toBe("R");
+    expect(mid(ai("halt", 0))).toBe("W");
+    expect(mid(ai("done", 0))).toBe("G"); // 끝남 3초는 묻는 중과 같은 은은한 채움
+    expect(grid(padCells(ai("done", 0), [], 4000))[8]![12]).toBe(".");
+    const s3 = ai("run", undefined, (x) => {
+      x.cubes[0]!.slot = 2;
+      x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
+    });
+    expect(mid(s3)).toBe("i");
+    expect(top(s3, 0)).toBe("3"); // 테두리는 고정
+  });
+
+  it("패드 AI 칸: 멈춤은 테두리 숫자 고정에 안쪽 은은한 흰색(W), 3초 뒤 모두 평소", () => {
+    const s = ai("halt", 1000);
+    const mid = (n: number) => grid(padCells(s, [], n))[8]![12];
+    expect(top(s, 1000)).toBe("1");
+    expect(mid(1000)).toBe("W");
+    expect(mid(3999)).toBe("W");
+    expect(mid(4000)).toBe(".");
+    expect(top(s, 4000)).toBe("1");
+  });
+
+  it("패드 AI 칸 테두리: 슬롯이 달라도 숫자가 맞는다(슬롯 3 → 3)", () => {
+    const s = ai("run", undefined, (x) => {
+      x.cubes[0]!.slot = 2;
+      x.layout = [{ window: `ai:${x.cubes[0]!.mac4}`, rect: FULL }];
+    });
+    expect(top(s, 0)).toBe("3");
+    s.cubes[0]!.ai!.phase = "ask";
+    expect(top(s, 0)).toBe("C");
+  });
+
+  it("창 모드 큐브는 AI 칸 표시가 바뀌지 않는다", () => {
+    const s = ai("run", undefined, (x) => (x.cubes[0]!.mode = "window"));
+    expect(top(s, 0)).toBe("1");
+  });
+
+  it("큐브 윗면: 일하는 중 과정 번호 · 묻는 중 ✓와 ✗ 번갈아 · 끝남 초록 ✓ · 멈춤 회색 ✗ · 실패 빨강 ✗ 깜빡임", () => {
+    expect(led(ai("run"), 0)).toEqual({ cubeId: A, glyph: "2", color: "#3DA5FF", blink: false }); // 과정 번호는 하늘색
+    expect(led(ai("ask"), 0)).toMatchObject({ glyph: CHECK_ROWS, color: "#FFDC00", blink: false });
+    expect(led(ai("ask"), 900)).toMatchObject({ glyph: CROSS_ROWS, color: "#FFDC00" }); // 0.9초마다 ✓ ↔ ✗
+    expect(led(ai("ask"), 1800).glyph).toEqual(CHECK_ROWS);
+    expect(led(ai("done", 0), 100)).toMatchObject({ glyph: CHECK_ROWS, color: "#28D26E", blink: false });
+    expect(led(ai("halt", 0), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#BEC3CD", blink: false });
+    // 실패는 패드처럼 1초에 한 번 숨쉰다: 250ms마다 밝기 35 · 65 · 100 · 65%
+    expect(led(ai("fail"), 100)).toMatchObject({ glyph: CROSS_ROWS, color: "#591415", blink: false });
+    expect(led(ai("fail"), 600)).toMatchObject({ glyph: CROSS_ROWS, color: "#FF383C", blink: false });
+    expect(led(ai("fail"), 1100).color).toBe("#591415");
+  });
+
+  it("끝남 · 멈춤은 3초 뒤 평소 번호(현재 + 1)로 돌아온다", () => {
+    expect(led(ai("done", 0), 3000)).toMatchObject({ glyph: "1", color: "#FFDC00", blink: false });
+    expect(led(ai("halt", 0), 3000)).toMatchObject({ glyph: "1", color: "#FFDC00", blink: false });
+  });
+
+  it('묻는 중이어도 "과정 확인" 질문이면 같은 ✓와 ✗', () => {
+    const s = ai("ask", undefined, (x) => (x.cubes[0]!.ai!.ask = { q: "확인", d: "d", kind: "stage" }));
+    expect(led(s, 0).glyph).toEqual(CHECK_ROWS);
+  });
+
+  it("고치는 중(effortEdit)이 상태보다 앞서고, 패드 밖 큐브는 큐브 표시가 없다", () => {
+    const edit = ai("ask", undefined, (x) => (x.cubes[0]!.effortEdit = true));
+    expect(Array.isArray(led(edit, 0).glyph)).toBe(true);
+    expect(led(edit, 0).glyph).not.toEqual(CHECK_ROWS);
+    const off = ai("run", undefined, (x) => (x.cubes[0]!.xy = null));
+    expect(led(off, 0).glyph).toBe("1"); // 평소 번호
+    expect(top(off, 0)).toBe("1"); // 패드 테두리는 큐브가 없어도 남는다
+  });
+
+  it("aiNextChange: 묻는 중은 다음 900 ms 경계, 실패는 250 ms 칸, 끝남 · 멈춤은 3초 뒤", () => {
+    expect(aiNextChange(ai("run"), 0)).toBeNull();
+    expect(aiNextChange(ai("ask"), 250)).toBe(650);
+    expect(
+      aiNextChange(
+        ai("ask", undefined, (x) => (x.cubes[0]!.xy = null)),
+        250,
+      ),
+    ).toBeNull();
+    expect(aiNextChange(ai("done", 1000), 1500)).toBe(2500);
+    expect(aiNextChange(ai("halt", 1000), 1200)).toBe(2800);
+    expect(aiNextChange(ai("done", 1000), 4000)).toBeNull();
+    expect(aiNextChange(ai("fail"), 100)).toBe(150);
   });
 });
 
@@ -231,6 +405,28 @@ describe("scene0For", () => {
       fn(s);
     });
 
+  it("창 고르는 중에는 가리키는 칸의 창 그림을 쓴다(묶지 않음 칸은 없음)", () => {
+    const s = snap((x) => {
+      x.led.apps["VS Code"] = P; // A ↔ w1(VS Code)
+      x.picker = {
+        slot: 0,
+        kind: "window",
+        items: [
+          { id: "w2", title: "b", sub: "" },
+          { id: NONE, title: "묶지 않음", sub: "" },
+        ],
+        index: 0,
+        level: 1,
+        until: 0,
+      };
+    });
+    expect(scene0For(s, s.cubes[0]!)).toEqual(appIconPic("Chrome")); // 가리키는 w2
+    s.picker!.index = 1;
+    expect(scene0For(s, s.cubes[0]!)).toBeNull();
+    s.picker = null;
+    expect(scene0For(s, s.cubes[0]!)).toEqual(P);
+  });
+
   it("창 모드: 사용자 그림을 우선하고 기본 컬러 도안은 묶인 창에만 보낸다", () => {
     const s = snap((x) => (x.led.apps["VS Code"] = P)); // A ↔ w1(VS Code)
     expect(scene0For(s, s.cubes[0]!)).toEqual(P);
@@ -240,20 +436,52 @@ describe("scene0For", () => {
     expect(scene0For(t, t.cubes[0]!)).toBeNull(); // 객체 속성 이름과 같은 앱이라도 그림으로 읽지 않는다
   });
 
-  it("AI 모드: 작업이 없거나 phase가 done · halt · fail이면 c.settings[c.current]?.usage를 s.usages에서 찾은 프리셋의 led", () => {
+  it("AI 모드: 작업이 없거나 끝난 지 3초가 지난 done · halt이면 c.settings[c.current]?.usage를 s.usages에서 찾은 프리셋의 led", () => {
     const s = aiA();
     expect(scene0For(s, s.cubes[0]!)).toEqual(P);
-    for (const phase of ["done", "halt", "fail"] as const) {
-      const t = aiA((x) => (x.cubes[0]!.ai = run(phase)));
-      expect(scene0For(t, t.cubes[0]!)).toEqual(P);
+    for (const phase of ["done", "halt"] as const) {
+      const t = aiA((x) => (x.cubes[0]!.ai = { ...run(phase), endedAt: 1000 }));
+      expect(scene0For(t, t.cubes[0]!, 4000)).toEqual(P);
+      expect(scene0For(t, t.cubes[0]!, 3999)).toBeNull(); // 3초 동안은 ✓ · ✗가 그림에 가려지지 않게 그림을 쓰지 않는다
     }
   });
 
-  it("AI 모드: run · ask이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
-    for (const phase of ["run", "ask"] as const) {
-      const t = aiA((x) => (x.cubes[0]!.ai = run(phase)));
-      expect(scene0For(t, t.cubes[0]!)).toBeNull();
-    }
+  it("AI 모드 일하는 중: 과정 번호(하늘색)와 과정 수만큼 점 그림 — 끝남 진함 · 지금 숨쉼 · 남음 옅음", () => {
+    const t = aiA((x) => {
+      x.cubes[0]!.xy = [0.5, 0.5];
+      x.cubes[0]!.ai = {
+        ...run("run"),
+        at: 1,
+        stages: [{ key: "a" }, { key: "b" }, { key: "c" }, { key: "d" }] as never,
+      };
+    });
+    const pic = scene0For(t, t.cubes[0]!)!;
+    expect(pic.loop).toBe(true);
+    expect(pic.palette[0]).toBe("#3DA5FF");
+    expect(pic.frames).toHaveLength(4);
+    const f = pic.frames.map((x) => x.px);
+    // 숫자 2(과정 2)는 1~5행 · 2~4열, 점 4개는 7행 2~5열
+    expect(f[0]!.slice(8, 16)).toEqual([0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => (i >= 2 && i <= 4 ? 1 : 0)));
+    const dots = (k: number) => f[k]!.slice(56, 64);
+    expect(dots(0)).toEqual([0, 0, 1, 1, 3, 3, 0, 0]); // 끝남 · 지금(진함) · 남음 · 남음
+    expect(dots(1)).toEqual([0, 0, 1, 2, 3, 3, 0, 0]); // 지금 점이 중간 색으로
+    expect(new Set(pic.frames.map((x) => x.ms))).toEqual(new Set([300]));
+    // 패드 밖이면 그림 없음
+    const off = aiA((x) => {
+      x.cubes[0]!.xy = null;
+      x.cubes[0]!.ai = run("run");
+    });
+    expect(scene0For(off, off.cubes[0]!)).toBeNull();
+  });
+
+  it("AI 모드 묻는 중: 그림 없이 led로 ✓ ↔ ✗를 번갈아 보인다", () => {
+    const t = aiA((x) => (x.cubes[0]!.ai = run("ask")));
+    expect(scene0For(t, t.cubes[0]!)).toBeNull();
+  });
+
+  it("AI 모드: fail이거나 effortEdit이거나, 배정이 없거나 프리셋이 지워졌으면 null", () => {
+    const t = aiA((x) => (x.cubes[0]!.ai = run("fail")));
+    expect(scene0For(t, t.cubes[0]!)).toBeNull();
     const edit = aiA((x) => (x.cubes[0]!.effortEdit = true));
     expect(scene0For(edit, edit.cubes[0]!)).toBeNull();
     const none = aiA((x) => (x.cubes[0]!.settings = []));

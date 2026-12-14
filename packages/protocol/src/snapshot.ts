@@ -89,6 +89,7 @@ export type AiRun = {
   at: number; // stages에서 지금 과정의 자리
   flow: AiFlow[];
   error?: string; // fail의 까닭
+  endedAt?: number; // done · halt · fail이 된 시각(ms). 끝남 · 멈춤 표시를 3초만 보이려고 쓴다
   workDir: string; // 시킬 때의 작업 폴더. 도는 중에 설정의 폴더가 바뀌어도 이 작업은 끝까지 이것으로 일한다
   read: { id: string; version: number }[]; // 읽은 목록 스킬과 읽은 사본의 판(평가 대상)
   rated?: true; // 평가를 보냈다. 한 작업에 한 번
