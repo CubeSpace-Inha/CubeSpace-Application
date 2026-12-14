@@ -132,6 +132,7 @@ async function main() {
     tryPair: () => pad.tryPair(),
     find: (mac4) => pad.find(mac4),
     command: (hwnd, cmd) => win.command(hwnd, cmd),
+    appIcon: (w) => win.appIcon(w),
     skills: skills ?? {
       install: () => Promise.reject(new Error("지금은 받을 수 없어요")),
       importLocal: () => 0,
