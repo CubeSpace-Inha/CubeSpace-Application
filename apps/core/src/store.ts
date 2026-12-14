@@ -4,7 +4,7 @@ import {
   DEFAULT_PREFS,
   frameInfos,
   linesFromRects,
-  ninthRect,
+  zoneRect,
   PAD_H,
   PAD_W,
   pushLine,
@@ -100,7 +100,7 @@ function arrange(s: Snapshot): Pick<Snapshot, "layout" | "split"> {
   });
   const owner = Object.fromEntries(placed.map((c) => [cellOf(c)!, c.mac4]));
   // 1/9 창은 나누기 창 뒤(목록 끝)에 둔다
-  const layout = [...auto, ...fixed.map((c): Placement => ({ window: cellOf(c)!, rect: ninthRect(c.pickZone ?? 0) }))];
+  const layout = [...auto, ...fixed.map((c): Placement => ({ window: cellOf(c)!, rect: zoneRect(c.pickZone ?? 0) }))];
   return { layout, split: auto.length ? { lines: linesFromRects(auto), owner } : null };
 }
 
