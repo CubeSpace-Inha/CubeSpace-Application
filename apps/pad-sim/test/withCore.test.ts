@@ -64,6 +64,8 @@ it("가상 패드에서 큐브를 놓고 돌리면 core에 고르기 목록이 �
   sim.ops.cube("A2:F0", [160, 30]);
   await until(() => fake.layout().some((i) => i.hwnd === "1001"), 3000);
   expect(fake.layout().find((i) => i.hwnd === "1001")!.rect).toEqual([2 / 3, 0, 1, 1 / 3]);
+  sim.ops.cube("A2:F0", [40, 60]); // 다음 시험은 처음 자리를 본다
+  await until(() => store.get().cubes[0]!.xy?.[0] === 40);
 });
 
 it("가상 패드를 껐다 켜면 3초 안에 다시 붙고 자리가 돌아온다", async () => {
