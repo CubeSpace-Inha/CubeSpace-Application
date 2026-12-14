@@ -90,6 +90,13 @@ const effortRows = (effort: number) =>
     }).join(""),
   );
 
+// 창 모드 큐브 윗면이 보일 창. 돌려 고르는 중이면 가리키는 칸의 창(묶지 않음 칸은 없음), 아니면 묶인 창
+function shownWindow(s: Snapshot, c: Cube) {
+  const p = s.picker;
+  const id = p?.kind === "window" && p.slot === c.slot ? p.items[p.index]?.id : c.window;
+  return id === NONE ? undefined : s.windows.find((x) => x.id === id);
+}
+
 export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
   const led = (glyph: LedCommand["glyph"], color: string): LedCommand => ({
     cubeId: c.mac4,
@@ -112,7 +119,7 @@ export function cubeLed(s: Snapshot, c: Cube, now = Date.now()): LedCommand {
       return led("?", AI_COLOR);
     return led(String(Math.min(c.current + 1, 9)), AI_COLOR);
   }
-  const w = s.windows.find((x) => x.id === c.window);
+  const w = shownWindow(s, c);
   // 안 묶인 큐브: 빈 도안을 보내면 큐브가 미지정 눈을 그린다
   if (!w) return led("none", WHITE);
   return led(
@@ -159,7 +166,7 @@ export function scene0For(s: Snapshot, c: Cube, now = Date.now()): LedPic | null
     const id = c.settings[c.current]?.usage;
     return s.usages.find((u) => u.id === id)?.led ?? null;
   }
-  const w = s.windows.find((x) => x.id === c.window);
+  const w = shownWindow(s, c);
   return w ? windowAppPic(s.led.apps, w, s.appIconCatalog) : null;
 }
 

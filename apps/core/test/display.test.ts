@@ -195,6 +195,34 @@ describe("cubeLed", () => {
     expect(set("q")).toEqual(REG_ICONS.heart);
   });
 
+  it("창 고르는 중에는 가리키는 칸의 창 도안, 묶지 않음 칸은 미지정 눈, 닫으면 묶인 창으로 돌아간다", () => {
+    const pick = (index: number) =>
+      r.store.change((s) => {
+        s.picker = {
+          slot: 0,
+          kind: "window",
+          items: [
+            { id: "w1", title: "a", sub: "" },
+            { id: "w2", title: "b", sub: "" },
+            { id: NONE, title: "묶지 않음", sub: "" },
+          ],
+          index,
+          level: 1,
+          until: 0,
+        };
+      });
+    pick(1); // w2는 Chrome(도안 없음 → 등록 아이콘)
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(REG_ICONS.heart);
+    pick(2);
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toBe("none");
+    pick(0);
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(ICON_ROWS.vscode);
+    pick(1);
+    expect(cubeLed(r.store.get(), cube(1)).glyph).toEqual(REG_ICONS.heart); // 다른 큐브는 그대로
+    r.store.change((s) => (s.picker = null));
+    expect(cubeLed(r.store.get(), cube(0)).glyph).toEqual(ICON_ROWS.vscode);
+  });
+
   it("안 묶인 큐브는 빈 도안(큐브가 미지정 눈을 그린다)", () => {
     expect(cubeLed(r.store.get(), cube(2))).toEqual({ cubeId: "A2:F2", glyph: "none", color: "#FFFFFF", blink: false });
   });
@@ -376,6 +404,28 @@ describe("scene0For", () => {
       s.usages.find((u) => u.id === "u3")!.led = P;
       fn(s);
     });
+
+  it("창 고르는 중에는 가리키는 칸의 창 그림을 쓴다(묶지 않음 칸은 없음)", () => {
+    const s = snap((x) => {
+      x.led.apps["VS Code"] = P; // A ↔ w1(VS Code)
+      x.picker = {
+        slot: 0,
+        kind: "window",
+        items: [
+          { id: "w2", title: "b", sub: "" },
+          { id: NONE, title: "묶지 않음", sub: "" },
+        ],
+        index: 0,
+        level: 1,
+        until: 0,
+      };
+    });
+    expect(scene0For(s, s.cubes[0]!)).toEqual(appIconPic("Chrome")); // 가리키는 w2
+    s.picker!.index = 1;
+    expect(scene0For(s, s.cubes[0]!)).toBeNull();
+    s.picker = null;
+    expect(scene0For(s, s.cubes[0]!)).toEqual(P);
+  });
 
   it("창 모드: 사용자 그림을 우선하고 기본 컬러 도안은 묶인 창에만 보낸다", () => {
     const s = snap((x) => (x.led.apps["VS Code"] = P)); // A ↔ w1(VS Code)
