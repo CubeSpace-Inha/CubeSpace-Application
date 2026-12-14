@@ -6,6 +6,7 @@ import { CUBE_BRIGHT_STEPS, cubeBrightPct, cubeBrightStep } from "@cubespace/pro
 import { Slider } from "./Slider";
 import { StepSlider } from "./StepSlider";
 import { DeviceSignal } from "./DeviceSignal";
+import { FirmwareRows } from "./FirmwareRows";
 import type { GroupProps } from "./GroupProps";
 
 export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
@@ -75,6 +76,7 @@ export function DeviceGroup({ s, api, toast, fail }: GroupProps) {
           ))}
         </>
       )}
+      <FirmwareRows s={s} api={api} toast={toast} fail={fail} />
       <h3>장치 추가</h3>
       <PairBox s={s} api={api} toast={toast} fail={fail} />
     </>
