@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ninthRect, PAD_H, PAD_W, zoneAt } from "@cubespace/protocol";
+import { PAD_H, PAD_W, zoneAt, zoneRect } from "@cubespace/protocol";
 import { bindWindow, release, switchMode, unbind } from "../src/bind";
 import { hasCurrentSplit, relayout } from "../src/store";
 import { padCells } from "../src/display";
@@ -26,12 +26,19 @@ const set = (fn: (s: Snap) => void) =>
 const move = (id: string, xy: [number, number]) => r.pad.send("cube", { id, xy });
 const placed = (s: Snap, i = 0) =>
   Object.assign(s.cubes[i]!, { pick: "placed", pickZone: 2, pickFrom: [40, 60] as [number, number] });
-const NINTH = [2 / 3, 0, 1, 1 / 3];
+const NINTH = [1 / 2, 0, 1, 1 / 2]; // 오른쪽 위 꼭짓점 = 4분할 오른쪽 위
 
 describe("칸 계산", () => {
-  it("ninthRect · zoneAt", () => {
-    expect(ninthRect(5)).toEqual([2 / 3, 1 / 3, 1, 2 / 3]);
-    expect(ninthRect(0)).toEqual([0, 0, 1 / 3, 1 / 3]);
+  it("zoneRect: 가운데 전체, 변은 그쪽 절반, 꼭짓점은 4분할 · zoneAt", () => {
+    expect(zoneRect(4)).toEqual([0, 0, 1, 1]);
+    expect(zoneRect(1)).toEqual([0, 0, 1, 1 / 2]);
+    expect(zoneRect(7)).toEqual([0, 1 / 2, 1, 1]);
+    expect(zoneRect(3)).toEqual([0, 0, 1 / 2, 1]);
+    expect(zoneRect(5)).toEqual([1 / 2, 0, 1, 1]);
+    expect(zoneRect(0)).toEqual([0, 0, 1 / 2, 1 / 2]);
+    expect(zoneRect(2)).toEqual([1 / 2, 0, 1, 1 / 2]);
+    expect(zoneRect(6)).toEqual([0, 1 / 2, 1 / 2, 1]);
+    expect(zoneRect(8)).toEqual([1 / 2, 1 / 2, 1, 1]);
     expect(zoneAt([PAD_W - 1, 0])).toBe(2);
     expect(zoneAt([0, PAD_H - 1])).toBe(6);
     expect(zoneAt([PAD_W + 50, PAD_H + 50])).toBe(8);
@@ -245,7 +252,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(rect("w3")).toEqual(NINTH);
     expect(r.win.sent("applyLayout").at(-1)!.items).toContainEqual({ hwnd: "w3", rect: NINTH });
     expect(r.pad.sent("padBloom")).toHaveLength(2);
-    expect(r.pad.sent("padBloom").at(-1)).toEqual({ slot: 2, rect: [0, 16, 5, 23] });
+    expect(r.pad.sent("padBloom").at(-1)).toEqual({ slot: 2, rect: [0, 12, 7, 23] });
   });
 
   it("머물기 시작하면 rest grid를 보낸다", () => {

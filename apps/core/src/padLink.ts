@@ -11,7 +11,7 @@ import {
   PAD_H,
   PAD_W,
   cellOf,
-  ninthRect,
+  zoneRect,
   zoneAt,
   dialAi,
   isAiCell,
@@ -458,7 +458,7 @@ export function createPadLink(
       x.pickFrom = [...x.xy!];
       relayout(s);
     });
-    bloom(g.slot, cellRect(ninthRect(g.zone)));
+    bloom(g.slot, cellRect(zoneRect(g.zone)));
   }
 
   // wait가 된 큐브의 창을 맞춘다. 창은 옮기지 않지만 최소화돼 있으면 min 명령으로 제자리에서 되살린다(min은 토글이라
