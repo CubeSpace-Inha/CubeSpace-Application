@@ -147,6 +147,14 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
             }
             Log.write(Layout.commandLine(cmd, hwnd, error: nil))
             out = Wire.ok(Optional<Int>.none, id: r.id, ts: ts)
+        case "appIcon":
+            // 창 번호는 10진 문자열. 모르는 창이나 아이콘 없는 앱은 null
+            var png: String?
+            if let hwnd = (r.payload["hwnd"] as? String).flatMap({ UInt32($0) }), let pid = ax.pid(of: hwnd),
+               let icon = NSRunningApplication(processIdentifier: pid)?.icon {
+                png = AppIcon.png(icon)
+            }
+            out = Wire.ok(png, id: r.id, ts: ts)
         case "launch": throw LayoutError("Mac에서는 하지 않음")
         default: throw LayoutError("모르는 요청: \(r.type)")
         }

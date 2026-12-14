@@ -1,5 +1,6 @@
 import Foundation
 import CoreGraphics
+import AppKit
 
 // XCTest 없이 도는 시험 틀. 첫 인자는 견본 폴더(build.sh가 넘긴다)
 var passed = 0
@@ -49,6 +50,12 @@ do {
     let reduced = AppIcon.rgba(image) ?? ""
     check(reduced.count == 512 && reduced.hasPrefix("ff000080") && reduced.hasSuffix("0000ffff"),
           "32×32 아이콘의 행 순서와 반투명 색 보존")
+    let big = AppIcon.png(NSImage(cgImage: image, size: NSSize(width: 32, height: 32))) ?? ""
+    let pngData = Data(base64Encoded: big) ?? Data()
+    let rep = NSBitmapImageRep(data: pngData)
+    check(Array(pngData.prefix(4)) == [0x89, 0x50, 0x4E, 0x47] && rep?.pixelsWide == 128 && rep?.pixelsHigh == 128
+          && (rep?.colorAt(x: 0, y: 0)?.alphaComponent ?? 0) > 0 && rep?.colorAt(x: 64, y: 48)?.alphaComponent == 0,
+          "appIcon PNG는 128px이고 투명을 지킨다")
 }
 let tmp = (ProcessInfo.processInfo.environment["TMPDIR"] ?? NSTemporaryDirectory()) + "/mac-driver-fx-\(getpid())"
 try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)
