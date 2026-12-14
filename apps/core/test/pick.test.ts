@@ -221,7 +221,7 @@ describe("고르기 흐름(이벤트)", () => {
       .items.map((i) => i.hwnd);
   const lastRaise = () => (r.win.sent("applyLayout").at(-1) as { raise?: string[] }).raise;
   const TOP_RIGHT: [number, number] = [190, 10];
-  const CONFIRM = 3000; // rest를 보낸 뒤 확정까지(padLink PICK_CONFIRM_MS)
+  const CONFIRM = 2000; // rest를 보낸 뒤 확정까지(padLink PICK_CONFIRM_MS)
   const SETTLED = 100 + CONFIRM; // 자리 잡고 100 ms 뒤 rest를 보내고, 그 CONFIRM 뒤 확정
 
   it("묶으면 그 창 칸 사각형으로 padBloom을 보낸다", () => {
@@ -241,10 +241,10 @@ describe("고르기 흐름(이벤트)", () => {
     expect(JSON.stringify(r.store.get().layout)).toBe(before);
   });
 
-  it("오른쪽 위에서 3000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
+  it("오른쪽 위에서 2000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
     bindB();
     move(B, TOP_RIGHT);
-    await vi.advanceTimersByTimeAsync(100 + CONFIRM - 1); // rest를 보낸 뒤 2999 ms
+    await vi.advanceTimersByTimeAsync(100 + CONFIRM - 1); // rest를 보낸 뒤 1999 ms
     expect(r.cube(B).pick).toBe("choosing");
     await vi.advanceTimersByTimeAsync(1);
     expect(r.cube(B).pick).toBe("placed");
@@ -262,7 +262,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(lastGrid()).toEqual({ slot: 2, zone: 2, rest: true });
   });
 
-  it("2999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
+  it("1999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
     bindB();
     move(B, TOP_RIGHT);
     vi.advanceTimersByTime(100 + CONFIRM - 1);
