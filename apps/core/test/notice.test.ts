@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CubeSetting, ItemResult } from "@cubespace/protocol";
-import { bindWindow } from "../src/bind";
 import { leftOut, NOTICE_MS } from "../src/notice";
 import { seedDev } from "../src/seed";
-import { A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
+import { bindPlaced, A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
 import { fakeConn } from "./fakeConn";
 
 let r: Awaited<ReturnType<typeof rig>>;
@@ -87,7 +86,7 @@ describe("안 될 때 이유 알림", () => {
         c.link = "up";
         c.xy = [20 * slot, 100];
         s.windows.find((w) => w.id === hwnd)!.status = "linked";
-        bindWindow(s, c, hwnd);
+        bindPlaced(s, c, hwnd);
       });
     give(2, "w3");
     give(3, "w4");
@@ -132,7 +131,7 @@ describe("안 될 때 이유 알림", () => {
       const c = s.cubes[0]!;
       c.link = "up";
       c.xy = [40, 60];
-      bindWindow(s, c, "1");
+      bindPlaced(s, c, "1");
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(st.get().windows.find((x) => x.id === "1")!.status).toBe("excluded");

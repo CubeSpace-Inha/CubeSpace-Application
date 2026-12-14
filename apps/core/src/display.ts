@@ -174,6 +174,15 @@ export function scene0For(s: Snapshot, c: Cube, now = Date.now()): LedPic | null
 const lo = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.floor(v * n)));
 const hi = (v: number, n: number) => Math.max(0, Math.min(n - 1, Math.ceil(v * n - 1e-6) - 1));
 
+// 정규화 사각형 [x0, y0, x1, y1] → 패드 칸 사각형 [r0, c0, r1, c1](양 끝 포함). 주 모니터 밖이면 null
+export function cellRect([x0, y0, x1, y1]: WinInfo["rect"]): [number, number, number, number] | null {
+  const c0 = Math.max(0, Math.floor(x0 * COLS));
+  const r0 = Math.max(0, Math.floor(y0 * ROWS));
+  const c1 = Math.min(COLS - 1, Math.ceil(x1 * COLS - 1e-6) - 1);
+  const r1 = Math.min(ROWS - 1, Math.ceil(y1 * ROWS - 1e-6) - 1);
+  return c1 < c0 || r1 < r0 ? null : [r0, c0, r1, c1];
+}
+
 // 주 모니터를 24 × 16칸(행 우선, 첫 행 = 화면 위)에 늘려 그린다. wins = 창 자리 · 앞뒤(winLink)
 // AI 칸 테두리 글자: 일하는 중 · 쉬는 중 · 끝남 · 멈춤 = 슬롯 숫자 고정, 묻는 중 = 빠른 숨쉬기(A~F), 실패 = 빨강 깜빡임(r)
 function aiBorder(c: Cube, now: number): string {
@@ -198,17 +207,15 @@ export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
   const taken = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
   const pick = s.picker?.kind === "window" ? s.picker : null;
   const lit = pick?.items[pick.index]?.id;
-  // 앞에서부터 그려 앞이 덮은 칸은 뒤가 쓰지 않는다(안쪽 칸도 덮는다)
-  const draw = ([x0, y0, x1, y1]: WinInfo["rect"], letter: string, inner = ".") => {
-    const c0 = Math.max(0, Math.floor(x0 * COLS));
-    const r0 = Math.max(0, Math.floor(y0 * ROWS));
-    const c1 = Math.min(COLS - 1, Math.ceil(x1 * COLS - 1e-6) - 1);
-    const r1 = Math.min(ROWS - 1, Math.ceil(y1 * ROWS - 1e-6) - 1);
-    if (c1 < c0 || r1 < r0) return; // 주 모니터 밖
+  // 앞에서부터 그려 앞이 덮은 칸은 뒤가 쓰지 않는다(안쪽 칸도 덮는다). letter가 null이면 테두리 · 안쪽은 그리지 않고 칸만 덮는다
+  const draw = (rect: WinInfo["rect"], letter: string | null, inner = ".") => {
+    const box = cellRect(rect);
+    if (!box) return; // 주 모니터 밖
+    const [r0, c0, r1, c1] = box;
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
         if (taken[r]![c]) continue;
-        cell[r]![c] = r === r0 || r === r1 || c === c0 || c === c1 ? letter : inner;
+        if (letter) cell[r]![c] = r === r0 || r === r1 || c === c0 || c === c1 ? letter : inner;
         taken[r]![c] = true;
       }
   };
@@ -223,10 +230,17 @@ export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
     if (!w || !g.rect || g.minimized || !pickable(s, w)) continue;
     // AI 모드 큐브가 기억하는 창도 주인 색으로: 안 묶인 창(w)으로 그리면 놓아 묶을 수 있는 것처럼 보인다
     const owner = s.cubes.find((c) => c.window === w.id);
-    draw(
-      g.rect,
-      pick && lit !== NONE && lit === w.id ? String.fromCharCode(65 + pick.slot) : owner ? String(owner.slot + 1) : "w",
-    );
+    // 9칸을 고르는 중인 큐브의 창은 테두리를 지운다(패드의 9칸이 그 자리를 쓴다)
+    if (owner?.pick === "choosing") draw(g.rect, null);
+    else
+      draw(
+        g.rect,
+        pick && lit !== NONE && lit === w.id
+          ? String.fromCharCode(65 + pick.slot)
+          : owner
+            ? String(owner.slot + 1)
+            : "w",
+      );
   }
   const line = s.pushLimit && s.split?.lines[s.pushLimit.line];
   if (line) {
