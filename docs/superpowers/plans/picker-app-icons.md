@@ -34,6 +34,7 @@
 ### Task 1: protocol — 요청 · API 모양과 견본 (model: sonnet)
 
 **Files:**
+
 - Modify: `packages/protocol/src/win.ts` (`CoreToWin`)
 - Modify: `packages/protocol/src/api.ts` (`CubeSpaceApi`, 창 화면 묶음 근처)
 - Create: `packages/protocol/fixtures/win/appIcon.json`, `packages/protocol/fixtures/win/appIcon.result.json`
@@ -44,6 +45,7 @@
 - Modify: `drivers/mac-driver/Sources/Wire.swift` (`checkFixture`), `drivers/win-driver/Program.cs` (`CheckFixtures`)
 
 **Interfaces:**
+
 - Produces: `Envelope<"appIcon", { hwnd: string }>` in `CoreToWin`, 결과 `string | null`.
 - Produces: `getAppIcon(window: WindowId): Promise<string | null>` in `CubeSpaceApi`. 주석: `// 창 고르기 목록의 OS 앱 아이콘(128px PNG data URL). 못 얻으면 null`.
 - Produces: `createFakeApi`의 `getAppIcon`은 `windows`에 있는 창이면 1×1 투명 PNG data URL 상수 `FAKE_APP_ICON`(fakeApi.ts에서 export), 없으면 null.
@@ -58,12 +60,14 @@
 ### Task 2: core — 창별 아이콘 기억 (model: sonnet)
 
 **Files:**
+
 - Modify: `apps/core/src/winLink.ts` (반환 객체에 `appIcon`)
 - Modify: `apps/core/src/api.ts` (`Side.appIcon`, `getAppIcon`)
 - Modify: `apps/core/src/index.ts` (`appIcon: (w) => win.appIcon(w)`)
 - Test: `apps/core/test/appIcon.test.ts` (`fakeConn`, `winMac.test.ts`의 `info` · `driver` 패턴 재사용)
 
 **Interfaces:**
+
 - Consumes: Task 1의 `appIcon` 요청.
 - Produces: `createWinLink(...).appIcon(window: WindowId): Promise<string | null>`; `Side.appIcon?(window: WindowId): Promise<string | null>`; `api.getAppIcon`은 `side.appIcon?.(window) ?? Promise.resolve(null)`.
 
@@ -86,11 +90,13 @@
 ### Task 3: Mac 드라이버 — `appIcon` (model: sonnet)
 
 **Files:**
+
 - Modify: `drivers/mac-driver/Sources/AppIcon.swift` (`static func png(_ image: NSImage, side: Int = 128) -> String?`)
 - Modify: `drivers/mac-driver/Sources/main.swift` (`handle`에 `case "appIcon"`)
 - Test: `drivers/mac-driver/Tests/main.swift`
 
 **Interfaces:**
+
 - Consumes: `AXProbe.pid(of:)` (창 번호 → pid).
 - Produces: `appIcon` 답: `ax.pid(of: UInt32(hwnd))` → `NSRunningApplication(processIdentifier:)?.icon` → `AppIcon.png` base64. hwnd가 숫자가 아니거나 pid · 아이콘이 없으면 `Wire.ok(Optional<String>.none, ...)`.
 
@@ -103,11 +109,13 @@
 ### Task 4: Windows 드라이버 — `appIcon` (model: opus)
 
 **Files:**
+
 - Modify: `drivers/win-driver/AppIcons.cs` (`public static string? Png(string path)`)
 - Modify: `drivers/win-driver/Program.cs` (`Handle`에 `case "appIcon"`, `CheckFixtures` 첫머리 실제 아이콘 검사)
 - Modify: `drivers/win-driver/Windows.cs` (필요하면 `ExePath`를 `internal`로)
 
 **Interfaces:**
+
 - Produces: `internal static (string Png, int Source)? Large(string path)` (Source = 뽑은 원본 한 변 px). `appIcon` 답: `(string)payload["hwnd"]` → `new IntPtr(long.Parse)` → 아이콘 경로 → `Large(path)?.Png`. 파싱 실패 · 경로 없음 → null.
 - 아이콘 경로: 보통은 `ExePath(hwnd)`. 그 exe가 `applicationframehost.exe`(UWP 창 틀)면 자식 창 가운데 프로세스가 다른 것(실제 앱)의 exe 경로를 쓴다. 틀 경로로는 기억하지 않는다. 실제 앱을 못 찾으면 null.
 
@@ -119,11 +127,13 @@
 ### Task 5: 화면 — 목록 칸에 진짜 아이콘 (model: sonnet)
 
 **Files:**
+
 - Create: `apps/client/src/renderer/hooks/useWindowIcons.ts`
 - Modify: `apps/client/src/renderer/screens/PickerScreen.tsx`, `PickerScreen.css`
 - Test: `apps/client/test/pickerScreen.test.tsx`
 
 **Interfaces:**
+
 - Consumes: `api.getAppIcon`, Task 1의 `FAKE_APP_ICON`.
 - Produces: `useWindowIcons(api: CubeSpaceApi, snapshot: Snapshot | null): ReadonlyMap<WindowId, string | null>`. `snapshot.picker?.kind === "window"`일 때 `items` 중 `NONE`이 아니고 아직 모르는(묻는 중 포함) id만 묻는다. 거절은 null로 둔다. `snapshot.windows`에 없는 id는 지운다. 목록이 새로 뜰 때(picker가 null → 있음) null인 id는 한 번 다시 묻는다(core가 다시 붙었을 수 있다). 늦게 온 답은 그 id가 아직 `snapshot.windows`에 있고 그 요청이 그 id의 마지막 요청일 때만 반영한다.
 
