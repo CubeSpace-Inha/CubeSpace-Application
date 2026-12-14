@@ -5,7 +5,9 @@ import { A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
 const LATEST = "1111111111111111";
 const OLD = "0000000000000001";
 const IMG: FirmwareImage = { path: "/fw/build/cube_fw/cube_fw.ino.bin", hash: LATEST, sha256: "ab".repeat(32) };
-const start = (cubeId: string) => ({ cubeId, path: IMG.path, sha256: IMG.sha256 });
+const IMG2: FirmwareImage = { ...IMG, hash: "2222222222222222", sha256: "cd".repeat(32) };
+const start = (cubeId: string, img = IMG) => ({ cubeId, path: img.path, sha256: img.sha256 });
+const USB = " · USB로 한 번 올려야 할 수 있습니다";
 
 describe("펌웨어 올리기(core)", () => {
   let img: FirmwareImage | null;
@@ -80,11 +82,62 @@ describe("펌웨어 올리기(core)", () => {
     expect(r.pad.sent("otaStart")).toEqual([start(A), start(C_OFF_PAD), start(B)]);
   });
 
-  it("최신과 같은 큐브는 모두 올리기에서 빠진다", async () => {
+  it("최신과 같은 큐브는 모두 올리기에서 빠지고, 올릴 큐브가 없으면 거절한다", async () => {
     version(A, LATEST);
     version(C_OFF_PAD, LATEST);
-    await r.api.updateAllCubes();
+    await expect(r.api.updateAllCubes()).rejects.toThrow("올릴 큐브가 없습니다");
     expect(r.pad.sent("otaStart")).toEqual([]);
+  });
+
+  it("해시를 모르던 큐브가 실패하면 USB로 올려야 할 수 있다고 덧붙인다(해시를 알면 덧붙이지 않는다)", async () => {
+    version(A, OLD);
+    await r.api.updateCube(r.cube(B).slot);
+    r.pad.send("otaResult", { cubeId: B, result: "failed", reason: "큐브가 답하지 않습니다" });
+    expect(r.cube(B).ota).toEqual({ state: "failed", reason: "큐브가 답하지 않습니다" + USB });
+    await r.api.updateCube(r.cube(A).slot);
+    r.pad.send("otaResult", { cubeId: A, result: "failed", reason: "큐브가 답하지 않습니다" });
+    expect(r.cube(A).ota).toEqual({ state: "failed", reason: "큐브가 답하지 않습니다" });
+  });
+
+  it("차례가 올 때의 최신 빌드를 올린다(도중에 새로 빌드되면 그것으로)", async () => {
+    version(A, OLD);
+    version(C_OFF_PAD, OLD);
+    await r.api.updateAllCubes();
+    img = IMG2;
+    r.pad.send("otaResult", { cubeId: A, result: "confirmed" });
+    expect(r.pad.sent("otaStart")).toEqual([start(A), start(C_OFF_PAD, IMG2)]);
+  });
+
+  it("차례가 올 때 빌드가 올바르지 않으면 그 큐브는 검사 이유로 실패하고 다음으로 간다", async () => {
+    version(A, OLD);
+    version(C_OFF_PAD, OLD);
+    await r.api.updateAllCubes();
+    await r.api.updateCube(r.cube(B).slot);
+    img = null;
+    r.store.change((s) => {
+      s.firmware = { dir: "/fw", ok: false, hash: LATEST, reason: "큐브 펌웨어 표식이 없습니다" };
+    });
+    r.pad.send("otaResult", { cubeId: A, result: "confirmed" });
+    expect(r.cube(C_OFF_PAD).ota).toEqual({ state: "failed", reason: "큐브 펌웨어 표식이 없습니다" });
+    expect(r.cube(B).ota).toEqual({ state: "failed", reason: "큐브 펌웨어 표식이 없습니다" });
+    expect(r.pad.sent("otaStart")).toEqual([start(A)]);
+  });
+
+  it("차례가 올 때 끊긴 큐브는 보내지 않고 실패로 두고 다음으로 간다", async () => {
+    version(A, OLD);
+    version(C_OFF_PAD, OLD);
+    await r.api.updateAllCubes();
+    await r.api.updateCube(r.cube(B).slot);
+    r.pad.send("sync", {
+      cubes: [
+        { id: A, xy: [40, 60], link: "up", battPct: 80 },
+        { id: B, xy: [150, 60], link: "up", battPct: 80 },
+      ],
+    });
+    expect(r.cube(C_OFF_PAD).link).toBe("down");
+    r.pad.send("otaResult", { cubeId: A, result: "confirmed" });
+    expect(r.cube(C_OFF_PAD).ota).toEqual({ state: "failed", reason: "큐브가 연결되어 있지 않습니다" });
+    expect(r.pad.sent("otaStart")).toEqual([start(A), start(B)]);
   });
 
   it("batch continues after failure: 실패 · 되돌아감이어도 다음 큐브로 간다", async () => {
@@ -103,9 +156,16 @@ describe("펌웨어 올리기(core)", () => {
     await r.api.updateAllCubes();
     r.pad.send("otaProgress", { cubeId: A, got: 128, total: 1024 });
     r.pad.close();
-    expect(r.cube(A).ota).toMatchObject({ state: "failed", reason: expect.any(String) });
+    expect(r.cube(A).ota).toEqual({ state: "failed", reason: "패드 연결이 끊겼습니다" });
     expect(r.cube(C_OFF_PAD).ota).toMatchObject({ state: "failed", reason: expect.any(String) });
     expect(r.pad.sent("otaStart")).toEqual([start(A)]);
+  });
+
+  it("확정을 기다리던 큐브는 패드가 끊기면 확정을 확인하지 못했다고 남긴다", async () => {
+    await r.api.updateCube(r.cube(A).slot);
+    r.pad.send("otaProgress", { cubeId: A, got: 1024, total: 1024 });
+    r.pad.close();
+    expect(r.cube(A).ota).toEqual({ state: "failed", reason: "패드 연결이 끊겨 확정을 확인하지 못했습니다" });
   });
 
   it("패드가 없으면 거절한다", async () => {

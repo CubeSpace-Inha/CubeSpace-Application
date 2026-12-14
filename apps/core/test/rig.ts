@@ -66,9 +66,9 @@ export function setup(
     cloud: o.cloud ?? noCloud,
     library: o.library ?? defaultLibrary,
     firmware: o.firmware,
-    updateCubes: (ids, image) => pad.updateCubes(ids, image),
+    updateCubes: (ids) => pad.updateCubes(ids),
   });
-  const pad = createPadLink(store, { command, geometry: () => win.geometry(), diag: o.diag });
+  const pad = createPadLink(store, { command, geometry: () => win.geometry(), diag: o.diag, firmware: o.firmware });
   const win = createWinLink(store, undefined, { slowMs: o.slowMs, diag: o.diag });
   win.onGeometry(() => pad.redraw());
   attachPicker(store, (h) => command(h, "minOnly"));

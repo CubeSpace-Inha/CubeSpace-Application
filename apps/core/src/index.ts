@@ -170,10 +170,10 @@ async function main() {
     getDiag: () => diag.get(),
     setTest: (t) => pad.setTest(t),
     firmware: () => firmware.image(),
-    updateCubes: (ids, image) => pad.updateCubes(ids, image),
+    updateCubes: (ids) => pad.updateCubes(ids),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
-  const pad = createPadLink(store, { ...side, geometry: () => win.geometry(), diag });
+  const pad = createPadLink(store, { ...side, geometry: () => win.geometry(), diag, firmware: () => firmware.image() });
   const win = createWinLink(store, log, {
     diag,
     resolveTab: (app, title, windows) => browserIcons.resolve(app, title, windows),

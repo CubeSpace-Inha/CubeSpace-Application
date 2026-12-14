@@ -99,7 +99,7 @@ export type Side = {
   getDiag?(): Diag; // 설정 > 테스트(diag.ts). 없으면 빈 측정
   setTest?(test: DiagTest): void; // LED · 센서 테스트(padLink)
   firmware?(): import("./firmware").FirmwareImage | null; // 올릴 수 있는 최신 큐브 빌드(firmware.ts). 없거나 올바르지 않으면 null
-  updateCubes?(ids: string[], image: import("./firmware").FirmwareImage): boolean; // 올리기 차례에 넣는다(padLink). 패드가 없으면 false
+  updateCubes?(ids: string[]): boolean; // 올리기 차례에 넣는다(padLink, 차례가 오면 그때의 최신 빌드를 보낸다). 패드가 없으면 false
 };
 
 // 질문 답변기는 AiRun을 받으므로 지난 작업 기록을 그 모양으로 바꾼다
@@ -184,7 +184,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
   function update(ids: string[]) {
     const image = side.firmware?.();
     if (!image) return Promise.reject(new Error(NO_BUILD));
-    if (!side.updateCubes?.(ids, image)) return Promise.reject(new Error("패드가 연결되어 있지 않아요"));
+    if (!side.updateCubes?.(ids)) return Promise.reject(new Error("패드가 연결되어 있지 않아요"));
     return Promise.resolve();
   }
   const done = (fn: () => void) => {
@@ -561,7 +561,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         .get()
         .cubes.filter((c) => c.link === "up" && c.fwHash && c.fwHash !== image.hash && !updating(c))
         .map((c) => c.mac4);
-      return ids.length ? update(ids) : Promise.resolve();
+      return ids.length ? update(ids) : Promise.reject(new Error("올릴 큐브가 없습니다"));
     },
     unregisterCube: (slot) =>
       change(slot, (s, c) => {

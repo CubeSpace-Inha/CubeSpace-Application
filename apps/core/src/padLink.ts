@@ -68,6 +68,7 @@ export function createPadLink(
     command(hwnd: string, cmd: WindowCommand): void;
     geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
     diag?: DiagStore; // 설정 > 테스트의 측정값
+    firmware?(): FirmwareImage | null; // 올릴 수 있는 지금 최신 큐브 빌드(firmware.ts)
   },
 ) {
   // 설정 > 테스트: LED 테스트 그림과 센서 값 보내기. 저장하지 않는다
@@ -141,26 +142,37 @@ export function createPadLink(
   const pics = createPicSync(store);
   // 큐브가 알린 빌드 해시(mac4 → 16 hex). 등록 전에 온 V 줄도 등록할 때 싣는다
   const hashes = new Map<string, string>();
-  // 펌웨어 올리기 차례. 한 번에 하나만 pad-usb에 보내고 결과(otaResult)를 받으면 다음을 보낸다
-  const otaWait: { cubeId: string; image: FirmwareImage }[] = [];
+  // 펌웨어 올리기 차례(큐브 mac4). 한 번에 하나만 pad-usb에 보내고 결과(otaResult)를 받으면 다음을 보낸다
+  const otaWait: string[] = [];
   let otaNow: string | null = null; // 보낸 뒤 결과를 기다리는 큐브
 
+  // 차례가 오면 그때의 최신 빌드를 보낸다(도중에 새로 빌드되면 그것으로). 끊긴 큐브 · 올바르지 않은 빌드는 실패로 두고 다음으로
   function otaNext() {
-    if (otaNow || !padConn) return;
-    const job = otaWait.shift();
-    if (!job) return;
-    otaNow = job.cubeId;
-    const { path, sha256 } = job.image;
-    padConn.send("otaStart", { cubeId: job.cubeId, path, sha256 });
+    while (!otaNow && padConn && otaWait.length) {
+      const cubeId = otaWait.shift()!;
+      const s = store.get();
+      const c = s.cubes.find((x) => x.mac4 === cubeId);
+      if (c?.link !== "up") {
+        setOta(cubeId, { state: "failed", reason: "큐브가 연결되어 있지 않습니다" });
+        continue;
+      }
+      const image = side.firmware?.();
+      if (!image) {
+        setOta(cubeId, { state: "failed", reason: s.firmware?.reason ?? "올릴 수 있는 펌웨어 빌드가 없습니다" });
+        continue;
+      }
+      otaNow = cubeId;
+      padConn.send("otaStart", { cubeId, path: image.path, sha256: image.sha256 });
+    }
   }
 
   // 그 큐브들을 차례에 넣는다(대기 표시 queued). 패드가 없으면 false
-  function updateCubes(ids: string[], image: FirmwareImage): boolean {
+  function updateCubes(ids: string[]): boolean {
     if (!padConn || store.get().pad.session !== "up") return false;
     store.change((s) => {
       for (const c of s.cubes) if (ids.includes(c.mac4)) c.ota = { state: "queued" };
     });
-    for (const cubeId of ids) otaWait.push({ cubeId, image });
+    otaWait.push(...ids);
     otaNext();
     return true;
   }
@@ -754,9 +766,14 @@ export function createPadLink(
         }
         case "otaResult": {
           // 큐브는 MAC에서 나온 cubeId로 찾는다(다시 시작해 다른 칸에 붙어도 같다)
-          const { cubeId, result, reason } = e.payload;
+          const { cubeId, result } = e.payload;
+          let reason = e.payload.reason;
+          // 해시를 모르던 큐브(V 줄 이전의 옛 펌웨어)는 무선 올리기 기능이 없을 수 있다
+          const hashKnown = store.get().cubes.find((c) => c.mac4 === cubeId)?.fwHash !== undefined;
+          if (result === "failed" && !hashKnown)
+            reason = (reason ?? "올리지 못했습니다") + " · USB로 한 번 올려야 할 수 있습니다";
           setOta(cubeId, reason === undefined ? { state: result } : { state: result, reason });
-          const i = otaWait.findIndex((j) => j.cubeId === cubeId);
+          const i = otaWait.indexOf(cubeId);
           if (i >= 0) otaWait.splice(i, 1);
           if (otaNow === cubeId) otaNow = null;
           otaNext(); // 실패 · 되돌아감이어도 다음 큐브로 간다
@@ -814,7 +831,7 @@ export function createPadLink(
     pairedHere.clear();
     levels.clear();
     // 패드 끊김 · pad-usb 재시작: 지금 것과 남은 차례를 모두 멈춘다(큐브는 스스로 중단하고 이전 펌웨어로 돈다)
-    const stopped = [...(otaNow ? [otaNow] : []), ...otaWait.splice(0).map((j) => j.cubeId)];
+    const stopped = [...(otaNow ? [otaNow] : []), ...otaWait.splice(0)];
     otaNow = null;
     clearTimeout(waitBack);
     clearTimeout(waitLate);
@@ -830,7 +847,12 @@ export function createPadLink(
       for (const c of s.cubes) {
         restore(c);
         if (c.xy) c.state = "recog";
-        if (stopped.includes(c.mac4)) c.ota = { state: "failed", reason: "패드 연결이 끊겼습니다" };
+        if (stopped.includes(c.mac4))
+          c.ota = {
+            state: "failed",
+            reason:
+              c.ota?.state === "confirming" ? "패드 연결이 끊겨 확정을 확인하지 못했습니다" : "패드 연결이 끊겼습니다",
+          };
       }
       if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
     });

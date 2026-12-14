@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { FirmwareInfo } from "@cubespace/protocol";
-import type { FwHistory } from "./persist";
+import { recentFwHistory, type FwHistory } from "./persist";
 
 // 큐브 펌웨어 빌드 감시. 설정의 펌웨어 저장소 폴더(사용자가 적은 값이라 믿지 않는다: 읽기만 하고 아무것도 실행하지 않는다)
 // 아래 빌드 파일을 2 s마다 수정 시각 · 크기로 보고, 바뀌면 읽어 검사한다. 해시는 큐브가 V 줄로 알리는 것과 같은 값이다
@@ -57,18 +57,23 @@ export function createFirmwareWatch(o: {
 
   function info(reason?: string): FirmwareInfo {
     const last = good && { hash: good.hash, mtime: good.mtime };
-    return reason === undefined ? { dir, ok: true, ...last } : { dir, ok: false, ...last, reason };
+    if (o.history) history ??= recentFwHistory(o.history.load());
+    const more = { ...last, ...(history && { history: { ...history } }) };
+    return reason === undefined ? { dir, ok: true, ...more } : { dir, ok: false, ...more, reason };
   }
 
+  // 새 해시를 처음 볼 때 그 파일 시각을 남긴다(최근 FW_HISTORY_MAX개, 디스크와 같게)
   function remember(hash: string, mtime: number) {
     if (!o.history) return;
-    history ??= o.history.load();
+    history ??= recentFwHistory(o.history.load());
     if (hash in history) return;
-    history[hash] = mtime;
+    history = recentFwHistory({ ...history, [hash]: mtime });
     o.history.save(history);
   }
 
   function check() {
+    // 사용자가 적은 경로: 절대 경로만, \\로 시작하는 경로(Windows 네트워크 경로)는 건드리지 않는다
+    if (!isAbsolute(dir) || dir.startsWith("\\")) return show(info("폴더 경로가 올바르지 않습니다"));
     const path = firmwareBin(dir);
     let st: { mtimeMs: number; size: number } | null;
     try {
@@ -85,6 +90,7 @@ export function createFirmwareWatch(o: {
     try {
       bytes = o.read(path);
     } catch {
+      seen = undefined; // 수정 시각이 그대로여도 다음 폴링에 다시 읽는다
       return show(info("빌드 파일을 읽을 수 없습니다"));
     }
     const r = inspectImage(bytes);

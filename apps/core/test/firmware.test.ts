@@ -146,6 +146,44 @@ describe("빌드 감시", () => {
     expect(() => w2.poll(0)).not.toThrow();
   });
 
+  it("읽기에 실패하면 수정 시각이 그대로여도 다음 폴링에 다시 읽는다", () => {
+    const fs = fakeFs();
+    let fail = true;
+    const seen: (FirmwareInfo | undefined)[] = [];
+    const w = createFirmwareWatch({
+      stat: fs.stat,
+      read: (p) => {
+        if (fail) throw new Error("EBUSY");
+        return fs.read(p);
+      },
+      onChange: (f) => seen.push(f),
+    });
+    w.setDir(DIR);
+    fs.files.set(BIN, { mtimeMs: 100, data: image(2) });
+    w.poll(0);
+    expect(seen.at(-1)).toMatchObject({ ok: false, reason: expect.any(String) });
+    fail = false;
+    w.poll(FW_POLL_MS);
+    expect(seen.at(-1)).toMatchObject({ ok: true, hash: hashOf(image(2)) });
+  });
+
+  it("폴더 경로는 절대 경로만, \\로 시작하는 경로(네트워크)는 보지 않는다", () => {
+    for (const bad of ["relative/fw", "\\\\server\\share\\fw", "\\fw"]) {
+      let stats = 0;
+      const seen: (FirmwareInfo | undefined)[] = [];
+      const w = createFirmwareWatch({
+        stat: () => (stats++, null),
+        read: () => new Uint8Array(0),
+        onChange: (f) => seen.push(f),
+      });
+      w.setDir(bad);
+      w.poll(0);
+      expect(stats).toBe(0);
+      expect(seen.at(-1)).toMatchObject({ dir: bad, ok: false, reason: "폴더 경로가 올바르지 않습니다" });
+      expect(w.image()).toBeNull();
+    }
+  });
+
   it("폴더를 비우면 firmware를 지우고(undefined), 다른 폴더로 바꾸면 바로 다시 본다", () => {
     const { fs, w, last, seen } = watch();
     w.setDir(DIR);
@@ -164,7 +202,7 @@ describe("빌드 감시", () => {
 
   it("history keeps 50: 새 해시를 처음 볼 때 그 파일 시각을 기록하고 최근 50개만 남긴다", () => {
     const dataDir = mkdtempSync(join(tmpdir(), "cs-fwwatch-"));
-    const { fs, w } = watch({ load: () => loadFwHistory(dataDir), save: (h) => saveFwHistory(dataDir, h) });
+    const { fs, w, last } = watch({ load: () => loadFwHistory(dataDir), save: (h) => saveFwHistory(dataDir, h) });
     w.setDir(DIR);
     for (let i = 0; i <= FW_HISTORY_MAX; i++) {
       fs.files.set(BIN, { mtimeMs: 1000 + i, data: image(i) });
@@ -178,5 +216,15 @@ describe("빌드 감시", () => {
     expect(h["0000000000000000"]).toBeUndefined(); // 가장 오래된 것이 빠졌다
     expect(h["0000000000000005"]).toBe(1005);
     expect(h["0000000000000032"]).toBe(1000 + FW_HISTORY_MAX);
+    // 스냅숏에도 같은 최근 50개를 싣는다(메모리 기록도 50개로 자른다)
+    expect(last()?.history).toEqual(h);
+  });
+
+  it("기록이 있으면 처음 보이는 firmware에도 history를 싣는다", () => {
+    const { fs, w, last } = watch({ load: () => ({ "00000000000000aa": 5 }), save: () => {} });
+    w.setDir(DIR);
+    fs.files.set(BIN, { mtimeMs: 100, data: image(0xbb) });
+    w.poll(0);
+    expect(last()?.history).toEqual({ "00000000000000aa": 5, "00000000000000bb": 100 });
   });
 });

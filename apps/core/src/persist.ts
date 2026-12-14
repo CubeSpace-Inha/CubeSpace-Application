@@ -371,13 +371,13 @@ export function loadFwHistory(dir: string): FwHistory {
     const out: FwHistory = {};
     for (const [k, v] of Object.entries(d))
       if (/^[0-9a-f]{16}$/.test(k) && typeof v === "number" && Number.isFinite(v)) out[k] = v;
-    return recent(out);
+    return recentFwHistory(out);
   } catch {
     return {};
   }
 }
 
-const recent = (h: FwHistory): FwHistory =>
+export const recentFwHistory = (h: FwHistory): FwHistory =>
   Object.fromEntries(
     Object.entries(h)
       .sort((a, b) => b[1] - a[1])
@@ -388,7 +388,7 @@ export function saveFwHistory(dir: string, history: FwHistory): void {
   try {
     mkdirSync(dir, { recursive: true });
     const file = join(dir, FW_HISTORY_FILE);
-    writeFileSync(file + ".tmp", JSON.stringify(recent(history)));
+    writeFileSync(file + ".tmp", JSON.stringify(recentFwHistory(history)));
     renameSync(file + ".tmp", file);
   } catch (e) {
     console.log(`[core] 해시 기록 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);

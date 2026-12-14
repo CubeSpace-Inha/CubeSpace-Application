@@ -118,7 +118,15 @@ export type CubeOta = {
 };
 
 // 앱이 지켜보는 최신 큐브 빌드. ok가 거짓이면 reason에 까닭(폴더 없음 · 파일 없음 · 형식 틀림 등)
-export type FirmwareInfo = { dir: string; hash?: string; mtime?: number; ok: boolean; reason?: string };
+// history = 앱이 본 빌드 해시(16 hex) → 처음 본 파일 시각(ms). 최근 50개
+export type FirmwareInfo = {
+  dir: string;
+  hash?: string;
+  mtime?: number;
+  ok: boolean;
+  reason?: string;
+  history?: Record<string, number>;
+};
 
 export type Cube = {
   slot: Slot;
