@@ -446,7 +446,7 @@ describe("scene0For", () => {
     }
   });
 
-  it("AI 모드 일하는 중: 과정 번호(하늘색)와 과정 수만큼 점 그림 — 끝남 진함 · 지금 숨쉼 · 남음 옅음", () => {
+  it("AI 모드 일하는 중: 과정 번호(하늘색)와 과정 수만큼 점 그림 — 끝남 하늘색 · 지금 하늘색↔흰색 숨쉼 · 남음 흰색", () => {
     const t = aiA((x) => {
       x.cubes[0]!.xy = [0.5, 0.5];
       x.cubes[0]!.ai = {
@@ -463,8 +463,9 @@ describe("scene0For", () => {
     // 숫자 2(과정 2)는 1~5행 · 2~4열, 점 4개는 7행 2~5열
     expect(f[0]!.slice(8, 16)).toEqual([0, 0, 0, 0, 0, 0, 0, 0].map((_, i) => (i >= 2 && i <= 4 ? 1 : 0)));
     const dots = (k: number) => f[k]!.slice(56, 64);
-    expect(dots(0)).toEqual([0, 0, 1, 1, 3, 3, 0, 0]); // 끝남 · 지금(진함) · 남음 · 남음
-    expect(dots(1)).toEqual([0, 0, 1, 2, 3, 3, 0, 0]); // 지금 점이 중간 색으로
+    expect(pic.palette).toEqual(["#3DA5FF", "#FFFFFF"]);
+    expect(dots(0)).toEqual([0, 0, 1, 1, 2, 2, 0, 0]); // 끝남 · 지금(하늘색) · 남음 · 남음
+    expect(dots(1)).toEqual([0, 0, 1, 2, 2, 2, 0, 0]); // 지금 점이 흰색으로
     expect(new Set(pic.frames.map((x) => x.ms))).toEqual(new Set([300]));
     // 패드 밖이면 그림 없음
     const off = aiA((x) => {
