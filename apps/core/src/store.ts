@@ -4,6 +4,7 @@ import {
   DEFAULT_PREFS,
   frameInfos,
   linesFromRects,
+  zoneRect,
   PAD_H,
   PAD_W,
   pushLine,
@@ -58,14 +59,18 @@ export function emptySnapshot(): Snapshot {
 
 // 배치에 들 자격이 있는 큐브: 패드가 자리를 보냄 · 창 모드면 켜져 있는 창을 맡음, AI 모드면 그것만으로(칸에 AI 창이 뜬다).
 // 빛이 보이는 동안은 무선이 끊겨도 남는다. 이미 배치된 큐브가 앞이라 다섯째를 놓아도 넷은 그대로.
-// 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다
+// 먼저 든 큐브는 칸 주인(mac4)으로 가린다: 칸 열쇠는 모드를 바꾸면 바뀐다.
+// 3 × 3 고르기 중(pick wait · choosing)인 큐브는 뺀다. 1/9에 둔(placed) 큐브는 안 보이던 다른 큐브보다 앞선다
 export function placeable(s: Snapshot): Snapshot["cubes"] {
   const held = new Set(Object.values(s.split?.owner ?? {}));
-  const shown = (c: Snapshot["cubes"][number]) => held.has(c.mac4);
+  // 이미 나눈 칸의 주인이 먼저(4개 제한은 그대로: 새로 1/9가 된 다섯째가 기존 배정을 밀어내지 않는다),
+  // 그다음 1/9에 둔 큐브, 나머지 순(각 무리 안은 슬롯 순 그대로)
+  const rank = (c: Snapshot["cubes"][number]) => (held.has(c.mac4) ? 0 : c.pick === "placed" ? 1 : 2);
   return s.cubes
     .filter((c) => c.xy)
+    .filter((c) => c.pick !== "wait" && c.pick !== "choosing")
     .filter((c) => c.mode === "ai" || s.windows.some((w) => w.id === c.window && w.status === "linked"))
-    .sort((a, b) => Number(shown(b)) - Number(shown(a)));
+    .sort((a, b) => rank(a) - rank(b));
 }
 
 // 배치 계기(놓기 · 옮기기 · 빼기 · 모드 전환 · 묶기 · 풀기)로 표시한 변경만 끝날 때 배치를 다시 계산한다.
@@ -83,15 +88,20 @@ function placedFour(s: Snapshot): Cube[] {
 }
 
 // 패드 위 큐브의 칸(창 모드는 켜진 창, AI 모드는 ai:<mac4>)을 규칙대로 나눈다(4개까지). 나눈 모양의 선과 칸을 고정한 큐브도 함께 돌려준다
+// 1/9에 둔 큐브(pick placed)는 고정 사각형으로 layout에 남기고, 나누기 · 선 · 칸 주인은 나머지 큐브로만 계산한다
 function arrange(s: Snapshot): Pick<Snapshot, "layout" | "split"> {
-  const placed = placedFour(s);
+  const four = placedFour(s);
+  const fixed = four.filter((c) => c.pick === "placed");
+  const placed = four.filter((c) => c.pick !== "placed");
   const rects = splitRects(placed as { xy: [number, number] }[], s.settings.rules);
-  const layout = placed.map((c, i): Placement => {
+  const auto = placed.map((c, i): Placement => {
     const [x, y, w, h] = rects[i]!;
     return { window: cellOf(c)!, rect: [x, y, x + w, y + h] };
   });
   const owner = Object.fromEntries(placed.map((c) => [cellOf(c)!, c.mac4]));
-  return { layout, split: layout.length ? { lines: linesFromRects(layout), owner } : null };
+  // 1/9 창은 나누기 창 뒤(목록 끝)에 둔다
+  const layout = [...auto, ...fixed.map((c): Placement => ({ window: cellOf(c)!, rect: zoneRect(c.pickZone ?? 0) }))];
+  return { layout, split: auto.length ? { lines: linesFromRects(auto), owner } : null };
 }
 
 export function computeLayout(s: Snapshot): Placement[] {
@@ -105,10 +115,15 @@ export function inLayout(s: Snapshot, c: Cube): boolean {
 
 // 같은 창을 같은 큐브가 맡고 있으면 밀어서 정한 경계선을 계속 쓴다.
 export function hasCurrentSplit(s: Snapshot): boolean {
-  const placed = placedFour(s);
-  if (!s.split) return !placed.length && !s.layout.length;
-  const owner = s.split.owner;
-  return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4);
+  const four = placedFour(s);
+  const fixed = four.filter((c) => c.pick === "placed");
+  const placed = four.filter((c) => c.pick !== "placed");
+  const owner = s.split?.owner ?? {};
+  // 나누기 칸이 아닌 배치 항목은 지금 1/9 큐브들의 창과 같아야 한다(낡은 1/9 항목이 남지 않게)
+  const rest = s.layout.map((p) => p.window).filter((w) => !(w in owner));
+  const same = rest.length === fixed.length && fixed.every((c) => rest.includes(cellOf(c)!));
+  if (!s.split) return !placed.length && same;
+  return placed.length === Object.keys(owner).length && placed.every((c) => owner[cellOf(c)!] === c.mac4) && same;
 }
 
 // 놓인 큐브가 움직이면 나누기는 그대로 두고 그 큐브 앞면이 닿는 선만 옮긴다. 선을 쥔 큐브가 아니면 false(새로 나눠야 한다)
@@ -149,7 +164,7 @@ export function renameCell(s: Snapshot, c: Cube, from: string | null): boolean {
   const sp = s.split;
   const to = cellOf(c);
   if (!sp || !from || !to || sp.owner[from] !== c.mac4) return false;
-  const now = placedFour(s);
+  const now = placedFour(s).filter((o) => o.pick !== "placed"); // 1/9 큐브는 나누기 칸이 아니다
   const key = (o: Cube) => (o.slot === c.slot ? from : cellOf(o)!);
   if (now.length !== Object.keys(sp.owner).length || now.some((o) => sp.owner[key(o)] !== o.mac4)) return false;
   const swap = (k: string) => (k === from ? to : k);

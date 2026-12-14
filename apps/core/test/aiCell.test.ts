@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bindWindow } from "../src/bind";
 import { fakeConn } from "./fakeConn";
-import { A, B, C_OFF_PAD, rig, setup } from "./rig";
+import { bindPlaced, A, B, C_OFF_PAD, rig, setup } from "./rig";
 
 // 패드 위 AI 모드 큐브도 화면 칸 하나를 차지한다. 열쇠는 ai:<mac4>이고 창 어댑터로는 가지 않는다
 
@@ -78,9 +77,9 @@ describe("모드를 바꿔도 칸을 지키는 큐브는 열쇠만 바뀐다", (
   it("다섯째 큐브가 기다리는 중에 칸을 가진 큐브가 모드를 바꿔도 그 큐브가 칸을 지킨다", async () => {
     r.store.change((s) => {
       for (const id of ["w3", "w4", "w5"]) s.windows.find((w) => w.id === id)!.status = "linked";
-      bindWindow(s, s.cubes[2]!, "w3"); // C: 패드 밖
-      bindWindow(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
-      bindWindow(s, s.cubes[4]!, "w5"); // E: 패드 밖
+      bindPlaced(s, s.cubes[2]!, "w3"); // C: 패드 밖
+      bindPlaced(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
+      bindPlaced(s, s.cubes[4]!, "w5"); // E: 패드 밖
     });
     r.pad.send("cube", { id: E, xy: [20, 120] });
     expect(keys()).toEqual(["w1", "w2", "w4", "w5"]);
@@ -127,7 +126,7 @@ describe("AI 모드 큐브의 칸", () => {
   it("패드 위 큐브가 다섯(창 + AI)이면 넷만 칸을 갖고 다섯째에 full4 알림과 깜빡임", async () => {
     r.store.change((s) => {
       s.windows.find((w) => w.id === "w4")!.status = "linked";
-      bindWindow(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
+      bindPlaced(s, s.cubes[3]!, "w4"); // D: 패드 위(무선 끊김이지만 빛이 보인다)
     });
     await r.api.setMode(2, "ai");
     await r.api.setMode(4, "ai");

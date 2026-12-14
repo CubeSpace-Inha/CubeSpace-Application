@@ -1,4 +1,4 @@
-import type { ItemResult, LayoutItem, WinInfo, WindowCommand } from "@cubespace/protocol";
+import type { Cube, ItemResult, Snapshot, WindowId, LayoutItem, WinInfo, WindowCommand } from "@cubespace/protocol";
 import { createApi, type Side } from "../src/api";
 import { bindWindow } from "../src/bind";
 import type { AiExec } from "../src/aiExec";
@@ -10,7 +10,7 @@ import { createPadLink } from "../src/padLink";
 import type { DiagStore } from "../src/diag";
 import { attachPicker } from "../src/picker";
 import { seedDev, seedUsages } from "../src/seed";
-import { createStore, type Store } from "../src/store";
+import { createStore, relayout, type Store } from "../src/store";
 import { createWinLink } from "../src/winLink";
 import { fakeConn } from "./fakeConn";
 
@@ -26,6 +26,23 @@ export const noCloud: Side["cloud"] = {
   syncLibrary: () => Promise.resolve(),
 };
 export const defaultLibrary: Side["library"] = () => DEFAULT_LIBRARY;
+// 시험 판 준비용 묶기: 이미 자리를 잡은 큐브처럼 3 × 3 고르기 대기 없이 묶는다. 고르기는 pick.test.ts가 따로 본다
+export function bindPlaced(s: Snapshot, c: Cube, id: WindowId): void {
+  bindWindow(s, c, id);
+  delete c.pick;
+  delete c.pickFrom;
+}
+// 놓아서 묶은 큐브들이 3 × 3 고르기를 마친 것으로 친다(pick을 지우고 배치를 다시 계산). 고르기 흐름은 pick 시험이 따로 본다
+export function settle(store: Store): void {
+  store.change((s) => {
+    for (const c of s.cubes) {
+      delete c.pick;
+      delete c.pickZone;
+      delete c.pickFrom;
+    }
+    relayout(s);
+  });
+}
 export const anyDir: Side["isDir"] = () => true; // 작업 폴더는 늘 있는 것으로 본다
 
 // store · api · 두 링크 · 고르기를 index.ts처럼 잇는다. 창 명령은 calls에도 남긴다.
@@ -138,8 +155,8 @@ export async function rig(over: Record<string, Partial<WinInfo>> = {}, o: Parame
   );
   await win.attach(w.conn);
   store.change((s) => {
-    bindWindow(s, s.cubes[0]!, "w1");
-    bindWindow(s, s.cubes[1]!, "w2");
+    bindPlaced(s, s.cubes[0]!, "w1");
+    bindPlaced(s, s.cubes[1]!, "w2");
     s.windows.find((x) => x.id === "w6")!.status = "noResponse";
   });
   return {

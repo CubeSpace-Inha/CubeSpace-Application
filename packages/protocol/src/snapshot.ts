@@ -132,6 +132,9 @@ export type Cube = {
   queue?: AiQueued[]; // 일하는 중에 보낸 글(최대 5개). 저장하지 않는다
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
+  pick?: "wait" | "choosing" | "placed"; // 창을 묶은 뒤 3 × 3 고르기 상태: 자리 안 고름 · 9칸 고르는 중 · 1/9에 둠. 저장하지 않는다
+  pickZone?: number; // choosing · placed의 칸 0~8. 저장하지 않는다
+  pickFrom?: [number, number]; // 첫 이동 · 다시 밈을 재는 기준 자리(mm). 저장하지 않는다
   sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)
 };
 

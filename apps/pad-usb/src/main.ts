@@ -63,6 +63,8 @@ function onCore(c: Conn) {
     const m = e as CoreToPad;
     if (m.type === "led") runner.led(m.payload);
     else if (m.type === "padFrame") runner.padFrame(m.payload.cells);
+    else if (m.type === "padBloom") runner.bloom(m.payload.slot, m.payload.rect);
+    else if (m.type === "padGrid") runner.grid(m.payload.slot, m.payload.zone, m.payload.rest);
     else if (m.type === "padBright") runner.bright(m.payload.pct);
     else if (m.type === "cubeBright") runner.cubeBright(m.payload.step);
     else if (m.type === "sensors") runner.sensors(m.payload.on);

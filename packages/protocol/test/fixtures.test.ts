@@ -17,6 +17,8 @@ const TYPES: Record<string, string[]> = {
     "result",
     "windowOpened",
     "windowClosed",
+    "attention",
+    "banner",
   ],
   pad: [
     "hello",

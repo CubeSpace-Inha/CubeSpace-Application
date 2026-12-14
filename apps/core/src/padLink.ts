@@ -11,6 +11,8 @@ import {
   PAD_H,
   PAD_W,
   cellOf,
+  zoneRect,
+  zoneAt,
   dialAi,
   isAiCell,
   tapAi,
@@ -28,9 +30,9 @@ import {
   type WindowId,
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
-import { bindWindow, release, switchMode } from "./bind";
+import { bindWindow, clearPick, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
-import { aiNextChange, cubeLed, padCells } from "./display";
+import { aiNextChange, cellRect, cubeLed, padCells, type AlertView } from "./display";
 import { GAMES, selectCells, startCells, type Run } from "./games";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
@@ -40,6 +42,10 @@ const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아
 const DOUBLE_MS = 400; // 패드 옆 버튼을 이 안에 두 번 누르면 더블클릭(게임 모드 켜고 끄기)
 const START_MS = 1000; // 시작 화면에서 큐브를 두드린 뒤 "START"를 보이고 판이 시작하기까지
 const GAME_TICK_MS = 100; // 게임 한 판 그리기 간격(물리는 이 안에서 두 번 돈다)
+const PICK_MOVE_MM = 5; // 묶은(1/9에 둔) 자리에서 이보다 멀리 움직이면 첫 이동(다시 밈)
+const PICK_STAY_MM = 3; // 9칸을 고르는 중 마지막 자리에서 이 안이면 머문 것
+const PICK_CONFIRM_MS = 2000; // 멈춤(rest)을 패드에 보낸 뒤 이 시간이 지나면 칸을 확정(패드는 rest부터 2000 ms 밝아진다, 펌웨어 FX_GRID_REST_MS)
+const PICK_REST_MS = 100; // 자리를 잡은 뒤 이만큼 더 가만히 있으면 패드에 멈춤(rest) 진행을 보인다
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 import type { DiagStore } from "./diag";
@@ -65,7 +71,8 @@ export function createPadLink(
   store: Store,
   side: {
     command(hwnd: string, cmd: WindowCommand): void;
-    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
+    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean; exe?: string }>; // 창 자리 · 앞뒤(winLink)
+    alerts?(now: number): AlertView[]; // 알림 빛을 돌릴 앱(winLink). 없으면 알림 빛 없음
     diag?: DiagStore; // 설정 > 테스트의 측정값
   },
 ) {
@@ -135,6 +142,8 @@ export function createPadLink(
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
+  let glowTimer: ReturnType<typeof setTimeout> | undefined;
+  const GLOW_FRAME_MS = 50;
   let sentBright: number | null = null; // 마지막으로 보낸 패드 LED 밝기(설정 prefs.padLed)
   let sentCubeBright: number | null = null; // 마지막으로 보낸 큐브 윗면 밝기 단계(설정 prefs.cubeLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
@@ -142,6 +151,7 @@ export function createPadLink(
 
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
+    settleWait();
     if (!padConn) return;
     pics.reconcile(); // 실패 표시를 지우면 store가 바뀌어 redraw가 한 번 더 돈다(같은 것은 다시 보내지 않는다)
     const s = store.get();
@@ -168,6 +178,10 @@ export function createPadLink(
       padConn.send("led", led);
     }
     const geo = side.geometry();
+    // 알림 빛이 도는 동안은 50 ms마다 다시 그린다(한 판 전송 약 33 ms, 패드는 50 ms마다 그린다)
+    const alerts = side.alerts?.(at) ?? [];
+    clearTimeout(glowTimer);
+    glowTimer = alerts.length && !game ? setTimeout(redraw, GLOW_FRAME_MS) : undefined;
     const cells = game
       ? game.starting
         ? startCells()
@@ -179,6 +193,7 @@ export function createPadLink(
           s,
           [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
           at,
+          alerts,
         ));
     if (cells !== sentFrame) {
       sentFrame = cells;
@@ -363,6 +378,192 @@ export function createPadLink(
     if (c.state === "lifted") c.state = back === "idle" && c.window ? "run" : back;
   }
 
+  // 9칸 고르기. 9칸은 패드 전체에 하나라 주인은 한 큐브다(grid). anchor = 마지막으로 자리를 잡은 곳(여기서 3 mm 안에 머문 지 1000 ms면 확정)
+  let grid: {
+    mac4: string;
+    slot: number; // 패드 줄 칸 번호(큐브 slot + 1)
+    window: WindowId;
+    zone: number;
+    rest: boolean;
+    anchor: Xy;
+    confirm?: ReturnType<typeof setTimeout>;
+    restTimer: ReturnType<typeof setTimeout>;
+  } | null = null;
+  let sentGrid: string | null = null; // 마지막으로 보낸 grid 줄. 바뀔 때만 보낸다
+
+  function sendGrid(slot: number, zone: number | null, rest: boolean) {
+    if (!padConn) return;
+    const key = zone === null ? null : `${slot}:${zone}:${rest}`;
+    if (key === sentGrid) return;
+    sentGrid = key;
+    padConn.send("padGrid", zone === null ? { slot, zone } : { slot, zone, rest });
+  }
+
+  // 9칸과 그 타이머를 치운다(떠 있었으면 끄는 줄을 보낸다)
+  function dropGrid() {
+    if (!grid) return;
+    clearTimeout(grid.confirm);
+    clearTimeout(grid.restTimer);
+    const { slot } = grid;
+    grid = null;
+    sendGrid(slot, null, false);
+  }
+
+  // 패드가 다시 붙거나 hello를 보내면 패드는 9칸을 잊었다: 떠 있는 것을 다시 보낸다
+  function resendGrid() {
+    sentGrid = null;
+    if (grid) sendGrid(grid.slot, grid.zone, grid.rest);
+  }
+
+  // 지금 자리를 기준으로 삼고 9칸 확정 시계를 처음부터 다시 잡는다
+  function anchorGrid(c: Cube, xy: Xy) {
+    if (grid) {
+      clearTimeout(grid.confirm);
+      clearTimeout(grid.restTimer);
+    }
+    const g = {
+      mac4: c.mac4,
+      slot: c.slot + 1,
+      window: c.window!,
+      zone: c.pickZone!,
+      rest: false,
+      anchor: [...xy] as Xy,
+      confirm: undefined as ReturnType<typeof setTimeout> | undefined,
+      restTimer: setTimeout(() => {
+        if (grid !== g) return;
+        g.rest = true;
+        sendGrid(g.slot, g.zone, true);
+        g.confirm = setTimeout(() => confirmPick(g), PICK_CONFIRM_MS);
+      }, PICK_REST_MS),
+    };
+    grid = g;
+    sendGrid(g.slot, g.zone, false);
+  }
+
+  // 고르던 큐브를 기다림으로 돌린다(창은 그대로). 9칸이 그 큐브 것이면 끈다
+  function toWait(c: Cube) {
+    if (grid?.mac4 === c.mac4) dropGrid();
+    c.pick = "wait";
+    delete c.pickZone;
+  }
+
+  function bloom(slot: number, rect: [number, number, number, number] | null) {
+    if (padConn && rect) padConn.send("padBloom", { slot, rect });
+  }
+
+  // 머문 채 1000 ms: 창을 그 칸의 1/9로 옮긴다(배치에 고정 사각형으로 든다)
+  function confirmPick(g: NonNullable<typeof grid>) {
+    if (grid !== g) return;
+    const c = store.get().cubes.find((x) => x.mac4 === g.mac4);
+    if (!c || c.mode !== "window" || c.window !== g.window || c.pick !== "choosing" || !c.xy) {
+      dropGrid();
+      return;
+    }
+    dropGrid();
+    store.change((s) => {
+      const x = s.cubes.find((y) => y.mac4 === g.mac4)!;
+      x.pick = "placed";
+      x.pickFrom = [...x.xy!];
+      relayout(s);
+    });
+    bloom(g.slot, cellRect(zoneRect(g.zone)));
+  }
+
+  // wait가 된 큐브의 창을 맞춘다. 창은 옮기지 않지만 최소화돼 있으면 min 명령으로 제자리에서 되살린다(min은 토글이라
+  // 창 어댑터가 최소화로 읽는 창에만 한 번 보낸다). 묶을 때는 배정 효과(bloom)를 보내지 않는다.
+  // 창 자리 읽기가 갱신될 때마다(redraw) 다시 본다. 겹쳐 뒤에 있는 창은 올리지 않는다(올리기만 하는 명령이 없다)
+  const wake = new Map<string, { window: WindowId; sent: boolean }>();
+  function settleWait() {
+    if (!wake.size) return;
+    const s = store.get();
+    for (const [mac4, w] of wake) {
+      const c = s.cubes.find((x) => x.mac4 === mac4);
+      const g = side.geometry().get(w.window);
+      if (!c || c.mode !== "window" || c.pick !== "wait" || c.window !== w.window || !g) {
+        wake.delete(mac4);
+        continue;
+      }
+      if (g.minimized) {
+        if (!w.sent) {
+          w.sent = true;
+          side.command(w.window, "min");
+        }
+        wake.delete(mac4);
+        continue;
+      }
+      wake.delete(mac4);
+    }
+  }
+
+  // 3 × 3 고르기 상태를 큐브 움직임에 맞춘다(스냅샷 초안 안). 창 모드이고 pick이 있는 큐브만 부른다.
+  // wasOff = 방금 패드에 놓임(빼었다 돌아옴), wasLifted = 방금 들었다 내려놓음
+  function pickStep(s: Snapshot, c: Cube, wasOff: boolean, wasLifted: boolean) {
+    const xy = c.xy;
+    if (!xy) {
+      // 뺌: 고르던 것은 기다림으로. 다시 놓은 첫 자리가 새 기준이 된다
+      if (c.pick === "choosing") toWait(c);
+      if (c.pick === "wait") delete c.pickFrom;
+      // 1/9에 둔 큐브를 빼면 그 자리를 배치에서 비운다(pick은 남겨, 다시 놓으면 지워진다)
+      if (c.pick === "placed") relayout(s);
+      return;
+    }
+    const again = wasOff || wasLifted;
+    if (c.pick === "placed") {
+      // 다시 밀거나 들었다/뺐다 다시 놓으면 1/9를 벗고 지금의 나누기로 돌아간다
+      if (again || Math.hypot(xy[0] - (c.pickFrom ?? xy)[0], xy[1] - (c.pickFrom ?? xy)[1]) > PICK_MOVE_MM) {
+        clearPick(c);
+        relayout(s);
+      }
+      return;
+    }
+    if (c.pick === "wait") {
+      if (again || !c.pickFrom) {
+        c.pickFrom = [...xy];
+        // 빼서 내려간 창을 다시 놓으면 제자리에서 되살린다
+        if (wasOff && c.window && !wake.has(c.mac4)) wake.set(c.mac4, { window: c.window, sent: false });
+      } else if (Math.hypot(xy[0] - c.pickFrom[0], xy[1] - c.pickFrom[1]) > PICK_MOVE_MM) {
+        // 처음 움직임: 9칸 주인은 한 큐브라 앞 주인은 기다림으로 돌린다
+        const prev = grid && grid.mac4 !== c.mac4 ? s.cubes.find((x) => x.mac4 === grid!.mac4) : undefined;
+        if (prev) {
+          toWait(prev);
+          prev.pickFrom = prev.xy ? [...prev.xy] : undefined;
+        }
+        c.pick = "choosing";
+        c.pickZone = zoneAt(xy);
+        anchorGrid(c, xy);
+      }
+      return;
+    }
+    // choosing
+    if (again || !grid || grid.mac4 !== c.mac4) {
+      toWait(c);
+      c.pickFrom = [...xy];
+      return;
+    }
+    const zone = zoneAt(xy);
+    if (zone !== c.pickZone || Math.hypot(xy[0] - grid.anchor[0], xy[1] - grid.anchor[1]) > PICK_STAY_MM) {
+      c.pickZone = zone;
+      anchorGrid(c, xy);
+    }
+  }
+
+  // 상태가 pick과 어긋나면 정리한다: 창이 사라졌거나 바뀌었거나 AI 모드거나 큐브가 없으면 pick과 9칸을 지운다.
+  // (창 닫힘 · 창 어댑터 재연결 · 등록 해제는 cube.window를 직접 비운다)
+  function reconcilePick(s: Snapshot) {
+    if (grid) {
+      const c = s.cubes.find((x) => x.mac4 === grid!.mac4);
+      if (!c || c.mode !== "window" || c.window !== grid.window || c.pick !== "choosing") dropGrid();
+    }
+    if (s.cubes.some((c) => c.pick && (c.mode !== "window" || !c.window)))
+      store.change((x) => {
+        for (const c of x.cubes)
+          if (c.pick && (c.mode !== "window" || !c.window)) {
+            if (c.pick === "placed") relayout(x); // 낡은 1/9 항목을 배치에서 뺀다
+            clearPick(c);
+          }
+      });
+  }
+
   // 놓은 자리(배치와 같은 PAD_W · PAD_H 비율로 화면에 옮김) 밑에서 가장 앞의 보이는 안 묶인 창. 고르기 후보 규칙을 따른다
   function windowUnder(s: Snapshot, c: Cube): WindowId | undefined {
     const x = c.xy![0] / PAD_W;
@@ -432,6 +633,8 @@ export function createPadLink(
         }
         // 살짝 뜸: 자리는 앞 값을 지킨다(패드 밖이던 큐브는 밖에 남는다). 패드 위 큐브만 상태를 바꾼다
         if (p?.lifted && p.xy) {
+          // 9칸을 고르다 들면 기다림으로 돌아간다(창은 그대로, 내려놓은 자리가 새 기준)
+          if (c.mode === "window" && c.pick === "choosing") toWait(c);
           if (c.xy && !held.has(c.mac4)) {
             held.set(c.mac4, c.state);
             c.state = "lifted";
@@ -450,9 +653,13 @@ export function createPadLink(
         const was = inLayout(s, c);
         const pushed = moved && !!xy && pushLines(s, c, xy);
         if (!xy !== !c.xy) levels.delete(c.mac4); // 놓거나 뺐다: 놓은 방향이 다이얼 0이다
+        const wasLifted = held.has(c.mac4);
         if (lost) clearXy(s, c);
         else c.xy = xy;
-        if (moved && !pushed) shifted.push({ c, was });
+        // 3 × 3 고르기 중인 큐브의 움직임은 고르기가 맡는다(배치는 pickStep이 필요할 때만 다시 계산한다)
+        const picking = c.mode === "window" && !!c.pick;
+        if (picking) pickStep(s, c, wasOff, wasLifted);
+        if (moved && !pushed && !picking) shifted.push({ c, was });
         restore(c);
         // 묶는 순간은 놓을 때뿐이다(미는 동안은 아니다)
         if (c.mac4 === placed && wasOff && !back && c.xy && c.mode === "window" && !c.window) {
@@ -565,6 +772,7 @@ export function createPadLink(
     sentBright = null;
     sentCubeBright = null;
     pics.reset();
+    resendGrid();
     redraw(); // 새로 붙은 패드 프로그램은 앞 그림을 모른다
     if (test.sensors) conn.send("sensors", { on: true });
     conn.onMessage((raw) => {
@@ -608,6 +816,7 @@ export function createPadLink(
             s.pad = { ...s.pad, session: "up", fw: e.payload.fw, cells: sentFrame };
             s.notices = s.notices.filter((n) => n.code !== "padLost");
           });
+          resendGrid();
           clearTimeout(waitBack);
           clearTimeout(waitLate);
           expired = false;
@@ -741,6 +950,8 @@ export function createPadLink(
     padConn = null;
     clearTimeout(aiTimer);
     aiTimer = undefined;
+    clearTimeout(glowTimer);
+    glowTimer = undefined;
     clearTimeout(pressTimer);
     pressTimer = undefined;
     if (game) {
@@ -753,6 +964,7 @@ export function createPadLink(
     sentFrame = "";
     sentBright = null;
     sentCubeBright = null;
+    sentGrid = null;
     pics.reset();
     known.clear();
     pairedHere.clear();
@@ -771,6 +983,11 @@ export function createPadLink(
       for (const c of s.cubes) {
         restore(c);
         if (c.xy) c.state = "recog";
+        // 연결이 끊기면 9칸 고르기는 멈춘다(확정하지 않고 기다림으로. 돌아와 다시 놓은 자리가 새 기준)
+        if (c.pick === "choosing") {
+          toWait(c);
+          if (c.xy) c.pickFrom = [...c.xy];
+        }
       }
       if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
     });
@@ -788,6 +1005,13 @@ export function createPadLink(
       const now = s.cubes.find((x) => x.mac4 === c.mac4);
       if (!now || (c.link === "up" && now.link === "down")) pics.cubeDown(c.mac4);
     }
+    // 창 모드 큐브가 새 창에 묶이면(놓아서 · 고르기 목록으로) 최소화된 창을 제자리에서 되살린다
+    for (const c of s.cubes) {
+      const was = prev.cubes.find((x) => x.mac4 === c.mac4);
+      if (c.mode === "window" && c.pick === "wait" && c.window && (!was?.pick || was.window !== c.window))
+        wake.set(c.mac4, { window: c.window, sent: false });
+    }
+    reconcilePick(s);
     redraw();
     const before = leftOut(prev);
     for (const slot of leftOut(s))

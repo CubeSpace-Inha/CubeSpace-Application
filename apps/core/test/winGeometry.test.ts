@@ -1,8 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ItemResult, LayoutItem, WinInfo } from "@cubespace/protocol";
-import { A, B, setup } from "./rig";
+import { bindPlaced, A, B, setup } from "./rig";
 import { seedDev } from "../src/seed";
-import { bindWindow } from "../src/bind";
 import { fakeConn } from "./fakeConn";
 
 const info = (hwnd: string, more: Partial<WinInfo> = {}): WinInfo => ({
@@ -28,13 +27,14 @@ describe("winLink 창 자리", () => {
     let list = [info("w1", { rect: [0, 0, 0.5, 1], z: 1 }), info("w2", { z: 0 })];
     const w = fakeConn((type) => (type === "listWindows" ? list : []));
     await win.attach(w.conn);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0, 0, 0.5, 1], z: 1, minimized: false });
-    expect(win.geometry().get("w2")).toEqual({ rect: [0, 0, 1, 1], z: 0, minimized: false });
+    expect(win.geometry().get("w1")).toMatchObject({ rect: [0, 0, 0.5, 1], z: 1, minimized: false });
+    expect(win.geometry().get("w2")).toMatchObject({ rect: [0, 0, 1, 1], z: 0, minimized: false });
 
     list = [info("w1", { rect: [0.5, 0, 1, 1], z: 0, minimized: true })];
     await vi.advanceTimersByTimeAsync(250);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0.5, 0, 1, 1], z: 0, minimized: true });
+    expect(win.geometry().get("w1")).toMatchObject({ rect: [0.5, 0, 1, 1], z: 0, minimized: true });
     expect(win.geometry().has("w2")).toBe(false);
+    expect(win.geometry().get("w1")?.exe).toBe(list[0]!.exe); // 알림 앱의 창을 찾으려고 exe도 내준다
   });
 
   it("끊기면 주기를 멈추고 다시 붙으면 다시 돈다", async () => {
@@ -211,8 +211,8 @@ describe("배치 요청은 한 번에 하나(끄는 동안 요청이 쌓이지 �
       ],
     });
     store.change((s) => {
-      bindWindow(s, s.cubes[0]!, "w1");
-      bindWindow(s, s.cubes[1]!, "w2");
+      bindPlaced(s, s.cubes[0]!, "w1");
+      bindPlaced(s, s.cubes[1]!, "w2");
     });
     await vi.advanceTimersByTimeAsync(0);
     return { store, win, w, p, move: (x: number) => p.emit("cube", { id: A, xy: [x, 60] }) };

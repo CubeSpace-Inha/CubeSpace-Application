@@ -81,6 +81,7 @@ Log.write("시작: 손쉬운 사용 권한 \(startTrusted ? "있음" : "없음")
 
 var listLogs = 0  // 처음 20번 listWindows만 걸린 시간을 남긴다
 var fails = FailMemo()
+let attention = AttentionWatch()
 
 // command의 실패는 "명령 …: 실패" 줄이 따로 남아 여기서는 겹쳐 쓰지 않는다
 func noteFail(_ type: String, _ text: String) {
@@ -110,6 +111,10 @@ func listWindows(_ r: Request, _ send: (String) -> Void, ts: Int64) throws -> St
     if got.opened.contains(where: finite) { Log.write(Layout.countLine("창 열림", got.opened.filter(finite).map { $0.hwnd })) }
     for h in got.closed { send(Wire.line(type: "windowClosed", payload: ["hwnd": h], id: nil, ts: ts)) }
     for w in got.opened where finite(w) { send(Wire.line(type: "windowOpened", payload: AXProbe.named(w), id: nil, ts: ts)) }
+    // Dock 배지: 바뀌었거나 2초가 지났으면 보낸다(core가 패드에 알림 빛을 돌린다)
+    if let apps = attention.poll() {
+        send(Wire.line(type: "attention", payload: AttentionPayload(apps: apps), id: nil, ts: ts))
+    }
     return Wire.ok(list, id: r.id, ts: ts)
 }
 

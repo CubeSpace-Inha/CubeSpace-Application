@@ -154,12 +154,18 @@ async function main() {
     setTest: (t) => pad.setTest(t),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
-  const pad = createPadLink(store, { ...side, geometry: () => win.geometry(), diag });
+  const pad = createPadLink(store, {
+    ...side,
+    geometry: () => win.geometry(),
+    alerts: (now) => win.alerts(now),
+    diag,
+  });
   const win = createWinLink(store, log, {
     diag,
     resolveTab: (app, title, windows) => browserIcons.resolve(app, title, windows),
   });
   win.onGeometry(() => pad.redraw());
+  win.onAlert(() => pad.redraw());
   attachPicker(store, (h) => win.command(h, "minOnly"));
   attachNotices(store);
   attachAiRun(store, exec);

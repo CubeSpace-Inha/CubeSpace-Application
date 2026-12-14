@@ -407,6 +407,16 @@ Log.open(logFile)
 check(((try? String(contentsOfFile: logFile, encoding: .utf8)) ?? "x").isEmpty, "평소 시작은 비움")
 try? FileManager.default.removeItem(atPath: logFile)
 
+// Dock 배지 읽기
+check(Attention.badge("3") == 3 && Attention.badge("•") == 1 && Attention.badge(nil) == nil && Attention.badge("") == nil && Attention.badge("0") == nil, "배지 숫자")
+let dockApps = Attention.parseDockItems([
+    DockItem(title: "카카오톡", label: "3", url: "k"),
+    DockItem(title: "메모", label: nil, url: "m"),
+    DockItem(title: "앱", label: "•", url: "a"),
+    DockItem(title: "모름", label: "2", url: nil),
+], resolve: { $0.url })
+check(dockApps == [AttentionApp(exe: "k", badge: 3), AttentionApp(exe: "a", badge: 1)], "배지 있는 앱만, 번들 id를 못 얻으면 뺌")
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }

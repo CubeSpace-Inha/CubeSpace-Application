@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LETTER_ROWS, PAD_CHECK, type PadCube } from "@cubespace/protocol";
-import { bindWindow } from "../src/bind";
 import { seedDev } from "../src/seed";
 import { computeLayout, createStore, emptySnapshot, relayout } from "../src/store";
 import { fakeConn } from "./fakeConn";
-import { A, B, rig, setup } from "./rig";
+import { bindPlaced, A, B, rig, setup } from "./rig";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
@@ -111,14 +110,14 @@ describe("core", () => {
     expect(store.get().monitor).toEqual({ no: 1, count: 1, work: [0, 0, 1920, 1040] });
 
     store.change((s) =>
-      bindWindow(
+      bindPlaced(
         s,
         s.cubes.find((c) => c.slot === 0)!,
         "11",
       ),
     );
     store.change((s) =>
-      bindWindow(
+      bindPlaced(
         s,
         s.cubes.find((c) => c.slot === 1)!,
         "22",
@@ -132,7 +131,7 @@ describe("core", () => {
 
     // 맞바꿈
     store.change((s) =>
-      bindWindow(
+      bindPlaced(
         s,
         s.cubes.find((c) => c.slot === 0)!,
         "22",
@@ -214,14 +213,14 @@ describe("core", () => {
       await win.attach(w.conn);
       const before = store.get().windows.length;
       store.change((s) =>
-        bindWindow(
+        bindPlaced(
           s,
           s.cubes.find((c) => c.slot === 0)!,
           "1",
         ),
       );
       store.change((s) =>
-        bindWindow(
+        bindPlaced(
           s,
           s.cubes.find((c) => c.slot === 1)!,
           "2",

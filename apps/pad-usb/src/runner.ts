@@ -39,6 +39,7 @@ export function createRunner(
   let pending: { recvMs: number; text: string }[] = [];
   let gotFrame = false;
   let lastFrame: string | null = null;
+  let lastGrid: { slot: number; zone: number; rest: boolean } | null = null; // 떠 있는 3 × 3 칸: 패드가 다시 붙으면 다시 보낸다
   let sensorsOn = false; // 설정 > 테스트: 센서 값을 core로 보낸다
   let sensorPeak: number[] | null = null; // 켠 뒤 칸마다 최댓값. core까지 가며 솎이지 않게 모든 프레임을 여기서 모은다
   let lastCubeBright: number | null = null; // 큐브 윗면 밝기 단계. 큐브는 다시 켜면 원래 밝기라 붙을 때마다 보낸다
@@ -235,6 +236,7 @@ export function createRunner(
     for (const id of leds.keys()) sendLastLed(id);
     for (const id of slotOf.values()) sendError(id);
     if (lastFrame !== null) toPad(out.frame(lastFrame));
+    if (lastGrid) toPad(out.grid(lastGrid.slot, lastGrid.zone, lastGrid.rest));
     if (lastBright !== null) toPad(out.bright(lastBright));
     if (lastCubeBright !== null) for (const slot of slotOf.keys()) toPad(out.cbright(slot, lastCubeBright));
   }
@@ -292,7 +294,12 @@ export function createRunner(
     },
     pic: queue.pic,
     picClear: queue.clear,
-    coreLost: queue.coreLost,
+    coreLost() {
+      queue.coreLost();
+      // 3 × 3 칸은 core가 책임지는 표시라 core가 없으면 끄고 잊는다
+      if (lastGrid) toPad(out.grid(lastGrid.slot, null));
+      lastGrid = null;
+    },
     tick: queue.tick,
     // 큰 에러 표시: 기억해 두고 연결된 큐브에만 보낸다(모르는 큐브는 다시 붙을 때 보낸다)
     error(id: string, on: boolean) {
@@ -302,6 +309,13 @@ export function createRunner(
     padFrame(cells: string) {
       lastFrame = cells;
       toPad(out.frame(cells));
+    },
+    bloom(slot: number, rect: [number, number, number, number]) {
+      toPad(out.bloom(slot, rect));
+    },
+    grid(slot: number, zone: number | null, rest = false) {
+      lastGrid = zone === null ? null : { slot, zone, rest };
+      toPad(out.grid(slot, zone, rest));
     },
     sensors(on: boolean) {
       sensorsOn = on;
