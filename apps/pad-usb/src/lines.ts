@@ -16,6 +16,9 @@ export type PadLine =
   | { k: "K"; n: number } // 옆 버튼 짧게 누름. n = 누른 횟수(uint8, 넘으면 0부터)
   | { k: "G"; slot: number; scene: number; code: number } // 그림 올리기 · 지우기 결과(0 성공)
   | { k: "P"; n: number } // echo 답(지연 측정)
+  | { k: "V"; slot: number; hash: string } // 빌드 해시(앞 8바이트, 소문자 hex 16). 칸 0 = 패드
+  | { k: "U"; slot: number; stage: number; val: number } // 펌웨어 올리기 진행 · 결과
+  | { k: "O"; slot: number; off: number; ok: boolean } // 올리기 조각 결과
   | { k: "#"; text: string };
 
 const EVENTS: readonly string[] = ["placed", "removed", "tap1", "tap2", "tap3", "dock", "lowbatt", "sleep"];
@@ -113,6 +116,26 @@ export function parseLine(raw: string): PadLine | null {
         ? { k: "G", slot, scene: n[0]!, code: n[1]! }
         : null;
     }
+    case "V": {
+      const slot = int(p[1]);
+      return p.length === 3 && slot !== null && slot >= 0 && slot <= 6 && /^[0-9a-f]{16}$/.test(p[2]!)
+        ? { k: "V", slot, hash: p[2]! }
+        : null;
+    }
+    case "U": {
+      const slot = slotOf(p[1]);
+      const n = ints([p[2] ?? "", p[3] ?? ""]);
+      return p.length === 4 && slot !== null && n && n[0]! >= 0 && n[1]! >= 0
+        ? { k: "U", slot, stage: n[0]!, val: n[1]! }
+        : null;
+    }
+    case "O": {
+      const slot = slotOf(p[1]);
+      const n = ints([p[2] ?? "", p[3] ?? ""]);
+      return p.length === 4 && slot !== null && n && n[0]! >= 0 && (n[1] === 0 || n[1] === 1)
+        ? { k: "O", slot, off: n[0]!, ok: n[1] === 1 }
+        : null;
+    }
     default:
       return null;
   }
@@ -139,6 +162,11 @@ export const out = {
   picData: (slot: number, off: number, bytes: Uint8Array) =>
     `Y${slot}${hex(off, 4)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,
   picEnd: (slot: number, scene: number) => `pice,${slot},${scene}\n`,
+  otaBegin: (slot: number, len: number, sha256hex: string) => `Q${slot}${hex(len, 8)}${sha256hex}\n`,
+  otaData: (slot: number, off: number, bytes: Uint8Array) =>
+    `O${slot}${hex(off, 8)}${[...bytes].map((b) => hex(b, 2)).join("")}\n`,
+  otaEnd: (slot: number) => `otae,${slot}\n`,
+  otaAbort: (slot: number) => `otax,${slot}\n`,
   picClear: (slot: number, scene: number) => `picx,${slot},${scene}\n`, // scene 255 = 모두
 };
 

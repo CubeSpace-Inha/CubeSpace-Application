@@ -78,6 +78,34 @@ describe("out", () => {
   });
 });
 
+describe("펌웨어 올리기 줄", () => {
+  it("V · U · O 줄을 읽고 잘못된 줄은 버린다", () => {
+    expect(parseLine("V,0,0102030405060708")).toEqual({ k: "V", slot: 0, hash: "0102030405060708" });
+    expect(parseLine("V,6,abcdef0123456789\r")).toEqual({ k: "V", slot: 6, hash: "abcdef0123456789" });
+    expect(parseLine("V,7,0102030405060708")).toBeNull();
+    expect(parseLine("V,1,0102")).toBeNull();
+    expect(parseLine("V,1,ABCDEF0123456789")).toBeNull(); // 소문자만
+    expect(parseLine("U,3,2,4096")).toEqual({ k: "U", slot: 3, stage: 2, val: 4096 });
+    expect(parseLine("U,x,2,3")).toBeNull();
+    expect(parseLine("U,0,2,3")).toBeNull();
+    expect(parseLine("U,3,2")).toBeNull();
+    expect(parseLine("O,1,256,0")).toEqual({ k: "O", slot: 1, off: 256, ok: false });
+    expect(parseLine("O,1,0,1")).toEqual({ k: "O", slot: 1, off: 0, ok: true });
+    expect(parseLine("O,1,0,2")).toBeNull();
+    expect(parseLine("O,1,-1,1")).toBeNull();
+  });
+  it("Q · O · otae · otax 줄을 만든다", () => {
+    const sha = "ab".repeat(32);
+    expect(out.otaBegin(1, 706848, sha)).toBe(`Q1000AC920${sha}\n`);
+    expect(out.otaData(2, 128, Uint8Array.from([0, 1, 255]))).toBe("O200000080" + "0001FF\n");
+    const last = out.otaData(2, 256, new Uint8Array(44));
+    expect(last).toBe("O200000100" + "00".repeat(44) + "\n");
+    expect(last.length).toBe(1 + 1 + 8 + 88 + 1);
+    expect(out.otaEnd(3)).toBe("otae,3\n");
+    expect(out.otaAbort(3)).toBe("otax,3\n");
+  });
+});
+
 describe("cubeId", () => {
   it("MAC 끝 두 바이트를 앱의 mac4 꼴로", () => {
     expect(cubeId("A1B2C3D4E5F6")).toBe("E5:F6");
