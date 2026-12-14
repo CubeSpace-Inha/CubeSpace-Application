@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
 using System.IO.Pipes;
 using System.Text;
 using System.Text.Json;
@@ -63,6 +65,10 @@ object? Handle(string type, JsonNode payload)
         case "launch":
             Layout.Launch((string)payload["exe"]!, payload["args"].Deserialize<string[]>(json) ?? []);
             return null;
+        case "appIcon":
+            // 숫자가 아니거나 사라진 창, 관리자 권한 창(경로 "")은 null
+            var target = Windows.Parse((string?)payload["hwnd"] ?? "");
+            return target == IntPtr.Zero ? null : AppIcons.Large(Windows.IconPath(target))?.Png;
         default: throw new InvalidOperationException($"모르는 요청: {type}");
     }
 }
@@ -114,6 +120,13 @@ int CheckFixtures(string dir)
         Console.WriteLine("FAIL OS 아이콘 읽기");
         bad++;
     }
+    // 창 고르기 칸용 큰 아이콘. 32px를 키운 것이 아니라 48px 이상 원본에서 뽑은 128px PNG여야 한다.
+    var largeIcon = AppIcons.Large(Path.Combine(Environment.SystemDirectory, "shell32.dll"));
+    if (largeIcon == null || largeIcon.Value.Source < 48 || !IsIconPng(largeIcon.Value.Png) || AppIcons.Large("") != null)
+    {
+        Console.WriteLine("FAIL OS 큰 아이콘 읽기");
+        bad++;
+    }
     foreach (var f in Directory.GetFiles(dir, "*.json").Order())
     {
         try
@@ -149,6 +162,23 @@ int CheckFixtures(string dir)
         }
     }
     return bad == 0 ? 0 : 1;
+
+    // AppIcons.Png가 쓰는 모양(서명, IHDR, IDAT 하나, IEND)을 풀어 128×128이고 알파가 모두 0은 아닌지 본다
+    bool IsIconPng(string base64)
+    {
+        var png = Convert.FromBase64String(base64);
+        if (png.Length < 41 || !png.Take(8).SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }) ||
+            BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)) != 128 || BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)) != 128)
+            return false;
+        int length = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(33));
+        if (length <= 0 || 41 + length > png.Length) return false;
+        using var z = new ZLibStream(new MemoryStream(png, 41, length), CompressionMode.Decompress);
+        using var rows = new MemoryStream();
+        z.CopyTo(rows);
+        var raw = rows.ToArray();
+        // 줄마다 필터 1바이트 + RGBA 128개. 알파는 줄 안 4, 8, … 번째
+        return raw.Length == 128 * 513 && raw.Where((a, i) => i % 513 != 0 && i % 513 % 4 == 0 && a != 0).Any();
+    }
 
     int CheckWindow(JsonNode raw)
     {
