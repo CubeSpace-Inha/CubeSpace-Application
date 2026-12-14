@@ -214,7 +214,8 @@ describe("고르기 흐름(이벤트)", () => {
       .items.map((i) => i.hwnd);
   const lastRaise = () => (r.win.sent("applyLayout").at(-1) as { raise?: string[] }).raise;
   const TOP_RIGHT: [number, number] = [190, 10];
-  const SETTLED = 1100; // 자리 잡고 100 ms 뒤 rest를 보내고, 그 1000 ms 뒤 확정
+  const CONFIRM = 3000; // rest를 보낸 뒤 확정까지(padLink PICK_CONFIRM_MS)
+  const SETTLED = 100 + CONFIRM; // 자리 잡고 100 ms 뒤 rest를 보내고, 그 CONFIRM 뒤 확정
 
   it("묶으면 그 창 칸 사각형으로 padBloom을 보낸다", () => {
     bindB();
@@ -233,10 +234,10 @@ describe("고르기 흐름(이벤트)", () => {
     expect(JSON.stringify(r.store.get().layout)).toBe(before);
   });
 
-  it("오른쪽 위에서 1000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
+  it("오른쪽 위에서 3000 ms 머물면 확정: grid off, 1/9 배치, bloom 한 번 더", async () => {
     bindB();
     move(B, TOP_RIGHT);
-    await vi.advanceTimersByTimeAsync(100 + 999); // rest를 보낸 뒤 999 ms
+    await vi.advanceTimersByTimeAsync(100 + CONFIRM - 1); // rest를 보낸 뒤 2999 ms
     expect(r.cube(B).pick).toBe("choosing");
     await vi.advanceTimersByTimeAsync(1);
     expect(r.cube(B).pick).toBe("placed");
@@ -254,13 +255,13 @@ describe("고르기 흐름(이벤트)", () => {
     expect(lastGrid()).toEqual({ slot: 2, zone: 2, rest: true });
   });
 
-  it("999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
+  it("2999 ms에서 4 mm 넘게 움직이면 확정이 미뤄진다", () => {
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(100 + 999);
+    vi.advanceTimersByTime(100 + CONFIRM - 1);
     move(B, [186, 10]);
     expect(lastGrid()?.rest).toBe(false);
-    vi.advanceTimersByTime(100 + 999);
+    vi.advanceTimersByTime(100 + CONFIRM - 1);
     expect(r.cube(B).pick).toBe("choosing");
     expect(lastGrid()?.rest).toBe(true);
     vi.advanceTimersByTime(1);
@@ -270,7 +271,7 @@ describe("고르기 흐름(이벤트)", () => {
   it("3 mm 안의 떨림은 타이머를 다시 잡지 않는다", () => {
     bindB();
     move(B, TOP_RIGHT);
-    vi.advanceTimersByTime(1000);
+    vi.advanceTimersByTime(CONFIRM);
     move(B, [188, 10]);
     vi.advanceTimersByTime(100);
     expect(r.cube(B).pick).toBe("placed");
@@ -292,7 +293,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(r.cube(B).pick).toBe("wait");
     expect(rect("w3")).toBeUndefined();
     expect(lastItems()).not.toContain("w3");
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(CONFIRM + 1000);
     expect(r.cube(B).pick).toBe("wait");
     r.pad.send("cube", { id: B, xy: [100, 30], lifted: false });
     expect(r.cube(B).pickFrom).toEqual([100, 30]);
@@ -343,7 +344,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(A, [60, 110]);
     expect(r.cube(B).pick).toBe("wait");
     expect(r.cube(A).pick).toBe("choosing");
-    vi.advanceTimersByTime(100 + 999);
+    vi.advanceTimersByTime(100 + CONFIRM - 1);
     expect(r.cube(B).pick).toBe("wait");
     expect(r.cube(A).pick).toBe("choosing");
     vi.advanceTimersByTime(1);
@@ -359,7 +360,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(r.cube(B).pick).toBeUndefined();
     expect(lastGrid()).toEqual({ slot: 2, zone: null });
     const n = r.win.sent("applyLayout").length;
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(CONFIRM + 1000);
     expect(r.cube(B).pick).toBeUndefined();
     expect(r.win.sent("applyLayout")).toHaveLength(n);
   });
@@ -369,7 +370,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(B, TOP_RIGHT);
     set((s) => void switchMode(s, s.cubes[1]!, "ai"));
     expect(lastGrid()).toEqual({ slot: 2, zone: null });
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(CONFIRM + 1000);
     expect(r.cube(B).pick).toBeUndefined();
   });
 
@@ -467,7 +468,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(r.cube(B)).not.toHaveProperty("pickZone");
     expect(lastGrid()).toEqual({ slot: 2, zone: null });
     expect(r.cube(A).pick).toBe("wait");
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(CONFIRM + 1000);
     expect(r.cube(B).pick).toBeUndefined();
     expect(rect("w1")).toBeDefined();
   });
@@ -568,7 +569,7 @@ describe("고르기 흐름(이벤트)", () => {
     move(B, TOP_RIGHT);
     await vi.advanceTimersByTimeAsync(500);
     r.pad.close();
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(CONFIRM + 1000);
     expect(r.cube(B).pick).toBe("wait");
     expect(rect("w3")).toBeUndefined();
     expect(r.win.sent("applyLayout").some((l) => l.items.some((i) => i.hwnd === "w3"))).toBe(false);
