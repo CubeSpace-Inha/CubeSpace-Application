@@ -77,8 +77,21 @@ internal static class AppIcons
         finally { DestroyIcon(icon); }
     }
 
-    // 0번 아이콘 묶음(ExtractIcon의 0번과 같은 첫 RT_GROUP_ICON)에 든 가장 큰 그림의 한 변. 못 읽으면 0
+    // 0번 아이콘 묶음(ExtractIcon의 0번과 같은 첫 RT_GROUP_ICON)에 든 가장 큰 그림의 한 변. 못 읽으면 0.
+    // Win10 1903+ 시스템 파일(shell32, explorer 등)은 아이콘을 SystemResources\<이름>.mun에 두므로 거기서도 찾는다
     static int LargestSide(string path)
+    {
+        int side = GroupSide(path);
+        if (side != 0) return side;
+        var name = Path.GetFileName(path) + ".mun";
+        var beside = Path.Combine(Path.GetDirectoryName(path) ?? "", "SystemResources", name);
+        var windows = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SystemResources", name);
+        foreach (var mun in new[] { beside, windows }.Distinct(StringComparer.OrdinalIgnoreCase))
+            if (File.Exists(mun) && (side = GroupSide(mun)) != 0) return side;
+        return 0;
+    }
+
+    static int GroupSide(string path)
     {
         var module = LoadLibraryEx(path, IntPtr.Zero, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
         if (module == IntPtr.Zero) return 0;

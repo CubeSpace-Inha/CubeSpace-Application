@@ -122,9 +122,11 @@ int CheckFixtures(string dir)
     }
     // 창 고르기 칸용 큰 아이콘. 32px를 키운 것이 아니라 48px 이상 원본에서 뽑은 128px PNG여야 한다.
     var largeIcon = AppIcons.Large(Path.Combine(Environment.SystemDirectory, "shell32.dll"));
-    if (largeIcon == null || largeIcon.Value.Source < 48 || !IsIconPng(largeIcon.Value.Png) || AppIcons.Large("") != null)
+    var emptyIcon = AppIcons.Large("");
+    if (largeIcon == null || largeIcon.Value.Source < 48 || !IsIconPng(largeIcon.Value.Png) || emptyIcon != null)
     {
-        Console.WriteLine("FAIL OS 큰 아이콘 읽기");
+        // 어느 단계에서 틀렸는지 CI 로그로 알 수 있게 남긴다
+        Console.WriteLine($"FAIL OS 큰 아이콘 읽기 (null={largeIcon == null}, source={largeIcon?.Source}, emptyNull={emptyIcon == null})");
         bad++;
     }
     foreach (var f in Directory.GetFiles(dir, "*.json").Order())
