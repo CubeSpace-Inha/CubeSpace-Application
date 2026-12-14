@@ -39,6 +39,8 @@ const METHODS: Record<ApiMethod, true> = {
   resendScenes: true,
   startPairing: true,
   stopPairing: true,
+  updateCube: true,
+  updateAllCubes: true,
   unregisterCube: true,
   startAi: true,
   listAiConversations: true,

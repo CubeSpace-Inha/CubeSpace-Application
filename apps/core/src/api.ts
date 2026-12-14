@@ -535,6 +535,9 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
         answerAi(c, yes, expected);
       }),
+    // 구현은 펌웨어 올리기 작업에서 한다(규격만 먼저 선언)
+    updateCube: () => Promise.reject(new Error("not implemented")),
+    updateAllCubes: () => Promise.reject(new Error("not implemented")),
     unregisterCube: (slot) =>
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;

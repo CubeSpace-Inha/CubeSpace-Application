@@ -53,6 +53,8 @@ export type CubeSpaceApi = {
   resendScenes(): Promise<void>; // 모든 큐브의 sentScenes와 올리기 실패 표시를 비워 그림을 처음부터 다시 올리게 한다
   startPairing(): Promise<number>; // 장치 추가 시작: 켜진 미등록 큐브 수(빈 슬롯 수까지)를 돌려준다. 0이면 시작하지 않는다
   stopPairing(): Promise<void>; // 장치 추가 끝. 이미 등록한 큐브는 남는다
+  updateCube(slot: Slot): Promise<void>; // 그 큐브에 최신 펌웨어를 올린다. 붙어 있지 않거나 올릴 펌웨어가 없으면 거절
+  updateAllCubes(): Promise<void>; // 붙어 있고 해시를 알며 최신과 다른 큐브를 차례로 올린다
   unregisterCube(slot: Slot): Promise<void>; // 맡던 창은 담당 없는 창이 되고 슬롯이 빈다
   // AI 작업(core에 데이터 폴더가 없으면 견본 흐름. 큐브 윗면 두드림과 같은 규칙은 ai.ts)
   // 글 · 계정 연결 · 작업 폴더가 있고, AI 모드 · 패드 위 · 연결됨 · 일하지 않는 중 · 담은 프리셋이 있을 때만. 아니면 이유와 함께 거절.

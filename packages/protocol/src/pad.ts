@@ -33,6 +33,15 @@ export type PadToCore =
   | Envelope<"tap", { id: string }> // 두 번 두드림
   | Envelope<"tap1", { id: string }> // 한 번 두드림(두 번째를 0.6 s 기다린 뒤 확정)
   | Envelope<"tap3", { id: string }> // 세 번 두드림
+  // 빌드 해시(16 hex 소문자). target "pad" = 패드 자신, "cube" = 그 큐브
+  | Envelope<"version", { target: "pad"; hash: string } | { target: "cube"; cubeId: string; hash: string }>
+  | Envelope<"otaProgress", { cubeId: string; got: number; total: number }> // 펌웨어 올리기 진행(조각 바이트)
+  // confirmed = 새 펌웨어가 떠서 확정 · rolledBack = 큐브가 되돌림 · failed = 올리지 못함(reason = 이유 문구)
+  // confirmedCubeId = 확정을 알린 큐브(MAC에서 나온 id라 안 올 수도 있다)
+  | Envelope<
+      "otaResult",
+      { cubeId: string; result: "confirmed" | "rolledBack" | "failed"; reason?: string; confirmedCubeId?: string }
+    >
   | Envelope<"padButton", Empty> // 패드 옆 버튼 짧게 누름: 큐브로 다루는 모니터를 다음 것으로
   // 그 큐브의 표시를 모두 싣는다: core는 없는 표시를 거짓으로 읽는다(B 줄 하나가 저전압 · 도크를 지우지 않게)
   | Envelope<
@@ -78,7 +87,10 @@ export type CoreToPad =
   | Envelope<"error", { cubeId: string; on: boolean }>
   // 그림은 바이트가 아닌 LedPic으로 보낸다: pad-usb가 방향만큼 돌린 뒤 인코딩한다
   | Envelope<"pic", { cubeId: string; scene: number; pic: LedPic }>
-  | Envelope<"picClear", { cubeId: string; scene: number }>; // scene 255 = 모두
+  | Envelope<"picClear", { cubeId: string; scene: number }> // scene 255 = 모두
+  // 펌웨어 올리기: pad-usb가 path의 .bin을 읽어 sha256과 맞는지 보고 큐브에 올린다
+  | Envelope<"otaStart", { cubeId: string; path: string; sha256: string }>
+  | Envelope<"otaCancel", { cubeId: string }>;
 
 // 큐브 윗면 밝기 단계 수(펌웨어 CP_BRIGHT_STEPS). 큐브 화면 채널 최고값이 8이라 단계마다 정확히 1씩 달라진다.
 // ESP32-S3-Matrix는 밝으면 금방 뜨거워져(Waveshare 경고) 8단계가 원래 밝기이고 더 밝게는 없다

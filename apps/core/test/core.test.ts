@@ -49,6 +49,7 @@ describe("core", () => {
       padLed: 20,
       cubeLed: 38,
       workDir: "",
+      firmwareDir: "",
       gameLevel: 1,
       gameBest: {},
     });

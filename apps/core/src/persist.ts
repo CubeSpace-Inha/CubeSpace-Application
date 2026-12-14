@@ -59,6 +59,8 @@ export type Persisted = {
   led?: LedCustom; // 옛 파일에는 없다
 };
 export const DATA_FILE = "cubespace.json";
+export const FW_HISTORY_FILE = "firmware-hashes.json";
+export const FW_HISTORY_MAX = 50;
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
 const readable = (d: unknown): d is Persisted =>
@@ -356,4 +358,39 @@ export function attachPersist(store: Store, dir: string): boolean {
   if (migrate) save();
   store.subscribe(save);
   return loaded !== null;
+}
+
+// 앱이 본 큐브 빌드 해시(16 hex 소문자) → 그 .bin의 수정 시각(ms). 최근 FW_HISTORY_MAX개만 쓴다.
+// 큐브가 알린 해시가 어느 빌드인지(최신보다 오래됨 · 앱이 본 적 없음) 가르는 데 쓴다
+export type FwHistory = Record<string, number>;
+
+export function loadFwHistory(dir: string): FwHistory {
+  try {
+    const d: unknown = JSON.parse(readFileSync(join(dir, FW_HISTORY_FILE), "utf8"));
+    if (!isObj(d) || Array.isArray(d)) return {};
+    const out: FwHistory = {};
+    for (const [k, v] of Object.entries(d))
+      if (/^[0-9a-f]{16}$/.test(k) && typeof v === "number" && Number.isFinite(v)) out[k] = v;
+    return recent(out);
+  } catch {
+    return {};
+  }
+}
+
+const recent = (h: FwHistory): FwHistory =>
+  Object.fromEntries(
+    Object.entries(h)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, FW_HISTORY_MAX),
+  );
+
+export function saveFwHistory(dir: string, history: FwHistory): void {
+  try {
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, FW_HISTORY_FILE);
+    writeFileSync(file + ".tmp", JSON.stringify(recent(history)));
+    renameSync(file + ".tmp", file);
+  } catch (e) {
+    console.log(`[core] 해시 기록 저장 실패 ${(e as NodeJS.ErrnoException).code ?? ""}`);
+  }
 }

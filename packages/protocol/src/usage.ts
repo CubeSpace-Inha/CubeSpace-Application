@@ -205,6 +205,7 @@ export const DEFAULT_PREFS: Prefs = {
   padLed: 20, // 패드 펌웨어 기본 밝기의 20%
   cubeLed: 38, // 단계 3(cubeBrightPct(3)). 단계 8이 큐브 원래 밝기
   workDir: "",
+  firmwareDir: "",
   gameLevel: 1,
   gameBest: {},
 };

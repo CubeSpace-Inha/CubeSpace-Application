@@ -18,6 +18,7 @@ export type Pad = {
   cells?: string; // 패드에 마지막으로 보낸 24 × 16 LED 그림(행 우선)
   fw: string; // 펌웨어 버전
   badSensors: number[]; // 고장 난 센서 번호
+  hash?: string; // 패드 빌드 해시(16 hex 소문자). 아직 못 받았으면 없음
 };
 
 // ---- 큐브
@@ -108,6 +109,17 @@ export type AiQueued = {
   note?: string;
 };
 
+// 펌웨어 올리기 상태. queued = 차례 기다림 · sending = 조각 보내는 중(got/total) · confirming = 다 보내고 새 펌웨어 확정을 기다림
+export type CubeOta = {
+  state: "queued" | "sending" | "confirming" | "confirmed" | "rolledBack" | "failed";
+  got?: number;
+  total?: number;
+  reason?: string; // rolledBack · failed일 때 한국어 이유
+};
+
+// 앱이 지켜보는 최신 큐브 빌드. ok가 거짓이면 reason에 까닭(폴더 없음 · 파일 없음 · 형식 틀림 등)
+export type FirmwareInfo = { dir: string; hash?: string; mtime?: number; ok: boolean; reason?: string };
+
 export type Cube = {
   slot: Slot;
   name: string; // A–F
@@ -132,6 +144,8 @@ export type Cube = {
   effort: 0 | 1 | 2; // 생각 세기: 낮음 · 보통 · 높음
   effortEdit?: true; // 생각 세기를 고치는 중(윗면에 막대가 보인다). 저장하지 않는다
   sentScenes?: Record<number, number>; // 장면 → 올리기에 성공한 그림의 picKey. undefined = 모름(전부 지우기 뒤 다시 올린다)
+  fwHash?: string; // 큐브 빌드 해시(16 hex 소문자). 아직 못 받았으면 없음. 저장하지 않는다
+  ota?: CubeOta; // 펌웨어 올리기 진행. 저장하지 않는다
 };
 
 // ---- 용도
@@ -257,6 +271,7 @@ export type Prefs = {
   padLed: number; // 패드 LED 밝기 5~100
   cubeLed: number; // 큐브 윗면 밝기 5~100(%). 큐브에는 단계 1 ~ 8(cubeBrightStep)로 간다
   workDir: string; // AI가 일할 작업 폴더. 빈 글 = 정하지 않음
+  firmwareDir: string; // 펌웨어 저장소 폴더(<폴더>/build/cube_fw/cube_fw.ino.bin을 지켜본다). 빈 글 = 정하지 않음
   gameLevel: number; // 패드 게임 난이도(GAME_LEVELS 번호): 0 쉬움 · 1 보통 · 2 어려움
   gameBest: Record<string, number[]>; // 게임 id → 난이도별 최고 기록(길이 3). 이 PC에 저장한다
 };
@@ -321,6 +336,7 @@ export type LedSync = { cubeId: string; scene: number; state: "sending" | "ok" |
 
 export type Snapshot = {
   pad: Pad;
+  firmware?: FirmwareInfo; // 펌웨어 폴더를 정했을 때만
   cubes: Cube[];
   discovered?: string[]; // 패드에 연결된 미등록 큐브 ID. 저장하지 않는다
   windows: AppWindow[];
