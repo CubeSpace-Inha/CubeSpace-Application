@@ -83,6 +83,23 @@ it("펌웨어 검사에 실패하면 이유를 보이고 버튼을 끈다", asyn
   expect(screen.getByRole("button", { name: "최신 아닌 큐브 모두 올리기" }).hasAttribute("disabled")).toBe(true);
 });
 
+it("펌웨어 저장소가 없으면 해시만 보이고 최신 여부 · 올리기 버튼은 없다", async () => {
+  open(
+    scene((s) => {
+      s.settings.prefs.firmwareDir = "";
+      delete s.firmware;
+    }),
+  );
+  const b = await row("큐브 B 펌웨어");
+  expect(b.textContent).toContain("09cd1122");
+  expect(b.textContent).not.toContain("최신 아님");
+  expect(b.textContent).not.toContain("처음 보는 빌드"); // 기록은 펌웨어 폴더가 있을 때만 안다
+  expect(within(b).queryByRole("button")).toBeNull();
+  expect((await row("큐브 A 펌웨어")).textContent).not.toContain("최신");
+  expect(screen.queryByRole("button", { name: "최신 아닌 큐브 모두 올리기" })).toBeNull();
+  expect((await row("패드 펌웨어")).textContent).toContain("pad-1 · 7f3e9a01");
+});
+
 it("끊긴 큐브 · 올리는 중인 큐브는 버튼이 꺼지고, 대상이 없으면 모두 올리기도 꺼진다", async () => {
   open(
     scene((s) => {

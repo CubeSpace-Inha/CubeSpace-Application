@@ -33,9 +33,10 @@ function otaText(c: Cube) {
   }
 }
 
-// 큐브 빌드 해시 · 해시 기록의 시각. 기록에 없으면 "처음 보는 빌드"
+// 큐브 빌드 해시 · 해시 기록의 시각. 기록에 없으면 "처음 보는 빌드"(펌웨어 폴더가 없으면 기록도 없어 해시만)
 function cubeBuild(s: Snapshot, c: Cube) {
   if (!c.fwHash) return "모름";
+  if (!s.firmware) return short(c.fwHash);
   const at = s.firmware?.history?.[c.fwHash];
   return at === undefined ? `${short(c.fwHash)} (처음 보는 빌드)` : `${short(c.fwHash)} · ${stamp(at)}`;
 }
@@ -94,9 +95,9 @@ export function FirmwareRows({ s, api, fail }: GroupProps) {
                 )}
               </>
             }
-            value={c.fwHash && c.fwHash === latest ? "✓ 최신" : "최신 아님"}
+            value={fw ? (c.fwHash && c.fwHash === latest ? "✓ 최신" : "최신 아님") : undefined}
           >
-            {!(c.fwHash && c.fwHash === latest) && (
+            {fw && !(c.fwHash && c.fwHash === latest) && (
               <button
                 type="button"
                 className="btn sm"
@@ -109,16 +110,18 @@ export function FirmwareRows({ s, api, fail }: GroupProps) {
           </Row>
         );
       })}
-      <Row title="한꺼번에 올리기" desc="붙어 있고 최신이 아닌 큐브를 차례로 올려요">
-        <button
-          type="button"
-          className="btn sm"
-          disabled={!ok || targets.length === 0}
-          onClick={() => void api.updateAllCubes().catch(fail)}
-        >
-          최신 아닌 큐브 모두 올리기
-        </button>
-      </Row>
+      {fw && (
+        <Row title="한꺼번에 올리기" desc="붙어 있고 최신이 아닌 큐브를 차례로 올려요">
+          <button
+            type="button"
+            className="btn sm"
+            disabled={!ok || targets.length === 0}
+            onClick={() => void api.updateAllCubes().catch(fail)}
+          >
+            최신 아닌 큐브 모두 올리기
+          </button>
+        </Row>
+      )}
     </>
   );
 }
