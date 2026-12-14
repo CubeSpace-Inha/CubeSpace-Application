@@ -46,6 +46,14 @@ describe("펌웨어 올리기(core)", () => {
     expect(r.cube(A).ota).toEqual({ state: "confirmed" });
   });
 
+  it("끝 진행(got = total) 뒤의 되돌아감도 확정 기다림에서 바뀐다", async () => {
+    await r.api.updateCube(r.cube(A).slot);
+    r.pad.send("otaProgress", { cubeId: A, got: 300, total: 300 });
+    expect(r.cube(A).ota).toEqual({ state: "confirming", got: 300, total: 300 });
+    r.pad.send("otaResult", { cubeId: A, result: "rolledBack", reason: "확정이 오지 않았습니다" });
+    expect(r.cube(A).ota).toEqual({ state: "rolledBack", reason: "확정이 오지 않았습니다" });
+  });
+
   it("되돌아감 · 실패는 이유와 함께 남긴다", async () => {
     await r.api.updateCube(r.cube(A).slot);
     r.pad.send("otaResult", { cubeId: A, result: "rolledBack", reason: "새 펌웨어가 확정 전에 되돌아갔습니다" });
@@ -166,6 +174,23 @@ describe("펌웨어 올리기(core)", () => {
     r.pad.send("otaProgress", { cubeId: A, got: 1024, total: 1024 });
     r.pad.close();
     expect(r.cube(A).ota).toEqual({ state: "failed", reason: "패드 연결이 끊겨 확정을 확인하지 못했습니다" });
+  });
+
+  it("pad-usb가 120 s 동안 진행도 결과도 보내지 않으면 실패로 두고 다음 큐브로 간다. 진행이 오면 다시 잰다", async () => {
+    version(A, OLD);
+    version(C_OFF_PAD, OLD);
+    await r.api.updateAllCubes();
+    vi.advanceTimersByTime(100_000);
+    r.pad.send("otaProgress", { cubeId: A, got: 128, total: 1024 });
+    vi.advanceTimersByTime(119_999);
+    expect(r.cube(A).ota?.state).toBe("sending");
+    vi.advanceTimersByTime(1);
+    expect(r.cube(A).ota).toEqual({ state: "failed", reason: "패드에서 응답이 없습니다" });
+    expect(r.pad.sent("otaStart")).toEqual([start(A), start(C_OFF_PAD)]);
+    // 다음 큐브가 제때 끝나면 감시도 멈춘다
+    r.pad.send("otaResult", { cubeId: C_OFF_PAD, result: "confirmed" });
+    vi.advanceTimersByTime(200_000);
+    expect(r.cube(C_OFF_PAD).ota).toEqual({ state: "confirmed" });
   });
 
   it("패드가 없으면 거절한다", async () => {

@@ -41,6 +41,7 @@ const RETURN_MOVE_MM = 30; // 끊기기 전 자리에서 이보다 멀리 돌아
 const DOUBLE_MS = 400; // 패드 옆 버튼을 이 안에 두 번 누르면 더블클릭(게임 모드 켜고 끄기)
 const START_MS = 1000; // 시작 화면에서 큐브를 두드린 뒤 "START"를 보이고 판이 시작하기까지
 const GAME_TICK_MS = 100; // 게임 한 판 그리기 간격(물리는 이 안에서 두 번 돈다)
+const OTA_QUIET_MS = 120_000; // 올리는 큐브의 진행 · 결과를 기다리는 끝(pad-usb 쪽 가장 긴 기다림 90 s보다 길게)
 const LATE_MS = 60_000; // 무선은 붙었는데 패드에 다시 놓이지 않은 큐브를 기다리는 끝(끊긴 동안 치운 큐브)
 import { inLayout, pushLines, relayout, type Store } from "./store";
 import type { DiagStore } from "./diag";
@@ -145,6 +146,20 @@ export function createPadLink(
   // 펌웨어 올리기 차례(큐브 mac4). 한 번에 하나만 pad-usb에 보내고 결과(otaResult)를 받으면 다음을 보낸다
   const otaWait: string[] = [];
   let otaNow: string | null = null; // 보낸 뒤 결과를 기다리는 큐브
+  // otaNow의 감시: pad-usb가 진행도 결과도 이만큼 보내지 않으면(otaStart를 모르는 pad-usb 등) 실패로 두고 다음으로 간다
+  let otaQuiet: ReturnType<typeof setTimeout> | undefined;
+  function watchOta() {
+    clearTimeout(otaQuiet);
+    otaQuiet = otaNow
+      ? setTimeout(() => {
+          const cubeId = otaNow!;
+          otaNow = null;
+          otaQuiet = undefined;
+          setOta(cubeId, { state: "failed", reason: "패드에서 응답이 없습니다" });
+          otaNext();
+        }, OTA_QUIET_MS)
+      : undefined;
+  }
 
   // 차례가 오면 그때의 최신 빌드를 보낸다(도중에 새로 빌드되면 그것으로). 끊긴 큐브 · 올바르지 않은 빌드는 실패로 두고 다음으로
   function otaNext() {
@@ -163,6 +178,7 @@ export function createPadLink(
       }
       otaNow = cubeId;
       padConn.send("otaStart", { cubeId, path: image.path, sha256: image.sha256 });
+      watchOta();
     }
   }
 
@@ -762,6 +778,7 @@ export function createPadLink(
         case "otaProgress": {
           const { cubeId, got, total } = e.payload;
           setOta(cubeId, { state: got >= total ? "confirming" : "sending", got, total });
+          if (cubeId === otaNow) watchOta();
           break;
         }
         case "otaResult": {
@@ -775,7 +792,10 @@ export function createPadLink(
           setOta(cubeId, reason === undefined ? { state: result } : { state: result, reason });
           const i = otaWait.indexOf(cubeId);
           if (i >= 0) otaWait.splice(i, 1);
-          if (otaNow === cubeId) otaNow = null;
+          if (otaNow === cubeId) {
+            otaNow = null;
+            watchOta();
+          }
           otaNext(); // 실패 · 되돌아감이어도 다음 큐브로 간다
           break;
         }
@@ -833,6 +853,7 @@ export function createPadLink(
     // 패드 끊김 · pad-usb 재시작: 지금 것과 남은 차례를 모두 멈춘다(큐브는 스스로 중단하고 이전 펌웨어로 돈다)
     const stopped = [...(otaNow ? [otaNow] : []), ...otaWait.splice(0)];
     otaNow = null;
+    watchOta();
     clearTimeout(waitBack);
     clearTimeout(waitLate);
     waitBack = waitLate = undefined;
