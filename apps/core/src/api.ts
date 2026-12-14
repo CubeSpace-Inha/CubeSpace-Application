@@ -245,6 +245,8 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     listAiModels: (refresh) =>
       side.listAiModels?.(refresh) ?? Promise.reject(new Error("Codex 모델 목록을 불러올 수 없어요.")),
     getSnapshot: () => Promise.resolve(store.get()),
+    // 임시 기본: 드라이버에 잇기 전까지 아이콘 없음
+    getAppIcon: () => Promise.resolve(null),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     // 패드의 두 번 두드림과 같은 규칙(bind.ts switchMode)
     setMode(slot, mode) {
