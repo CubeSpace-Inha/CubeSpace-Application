@@ -58,22 +58,25 @@ describe("두 번 두드림", () => {
 });
 
 describe("놓아 묶기", () => {
-  it.skipIf(!PICK_3X3)("안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 3 × 3 고르기를 기다리는 동안은 배치에 들지 않는다", async () => {
-    r = await rig();
-    r.pad.send("cube", { id: A, xy: null });
-    r.pad.send("cube", { id: B, xy: null });
-    r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
-    expect(r.cube(C_OFF_PAD)).toMatchObject({ window: "w3", state: "run" });
-    expect(win("w3")).toMatchObject({ owner: "C", status: "linked" });
-    expect(r.cube(C_OFF_PAD).pick).toBe("wait");
-    expect(placed()).toEqual([]); // 창은 지금 자리 그대로(전체 화면으로 가지 않는다)
-    await vi.advanceTimersByTimeAsync(0); // 배치 요청은 한 번에 하나라 마지막 배치는 앞 답 뒤에 나간다
-    expect(
-      layouts()
-        .at(-1)!
-        .items.map((i) => i.hwnd),
-    ).not.toContain("w3");
-  });
+  it.skipIf(!PICK_3X3)(
+    "안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 3 × 3 고르기를 기다리는 동안은 배치에 들지 않는다",
+    async () => {
+      r = await rig();
+      r.pad.send("cube", { id: A, xy: null });
+      r.pad.send("cube", { id: B, xy: null });
+      r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });
+      expect(r.cube(C_OFF_PAD)).toMatchObject({ window: "w3", state: "run" });
+      expect(win("w3")).toMatchObject({ owner: "C", status: "linked" });
+      expect(r.cube(C_OFF_PAD).pick).toBe("wait");
+      expect(placed()).toEqual([]); // 창은 지금 자리 그대로(전체 화면으로 가지 않는다)
+      await vi.advanceTimersByTimeAsync(0); // 배치 요청은 한 번에 하나라 마지막 배치는 앞 답 뒤에 나간다
+      expect(
+        layouts()
+          .at(-1)!
+          .items.map((i) => i.hwnd),
+      ).not.toContain("w3");
+    },
+  );
 
   it("겹친 창이면 가장 앞(z가 작은) 창에 묶는다. 최소화 · 관리자 권한 · 응답 없음 창은 고르지 않는다", async () => {
     r = await rig({ w3: { z: 2 }, w4: { minimized: false, z: 1 }, w5: { z: 0 }, w6: { z: 0 } });
