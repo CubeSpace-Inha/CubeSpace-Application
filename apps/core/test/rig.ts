@@ -42,6 +42,7 @@ export function setup(
     listAiModels?: Side["listAiModels"];
     slowMs?: number;
     diag?: DiagStore;
+    firmware?: Side["firmware"];
   } = {},
 ) {
   const store = createStore();
@@ -64,6 +65,8 @@ export function setup(
     isDir: o.isDir ?? anyDir,
     cloud: o.cloud ?? noCloud,
     library: o.library ?? defaultLibrary,
+    firmware: o.firmware,
+    updateCubes: (ids, image) => pad.updateCubes(ids, image),
   });
   const pad = createPadLink(store, { command, geometry: () => win.geometry(), diag: o.diag });
   const win = createWinLink(store, undefined, { slowMs: o.slowMs, diag: o.diag });

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import type { WindowCommand } from "@cubespace/protocol";
@@ -18,7 +18,8 @@ import { createLibrary } from "./library";
 import { createPadLink } from "./padLink";
 import { attachNotices } from "./notice";
 import { createPresetAssistant } from "./presetAssistant";
-import { attachPersist } from "./persist";
+import { attachPersist, loadFwHistory, saveFwHistory } from "./persist";
+import { createFirmwareWatch } from "./firmware";
 import { attachAiRun } from "./aiRun";
 import { attachPicker } from "./picker";
 import { createSkills } from "./skills";
@@ -108,6 +109,23 @@ async function main() {
         skillVersion: (id) => skills?.installedVersion(id) ?? null,
       })
     : undefined;
+  // 큐브 펌웨어 빌드 감시(설정 > 기기의 펌웨어 저장소). 보통 파일만 보고 읽기만 한다
+  const firmware = createFirmwareWatch({
+    stat: (p) => {
+      const st = statSync(p, { throwIfNoEntry: false });
+      return st?.isFile() ? { mtimeMs: st.mtimeMs, size: st.size } : null;
+    },
+    read: (p) => readFileSync(p),
+    onChange: (f) =>
+      store.change((s) => {
+        if (f) s.firmware = f;
+        else delete s.firmware;
+      }),
+    history: data ? { load: () => loadFwHistory(data), save: (h) => saveFwHistory(data, h) } : undefined,
+  });
+  const watchDir = () => firmware.setDir(store.get().settings.prefs.firmwareDir);
+  watchDir();
+  store.subscribe(watchDir);
   // api와 링크가 서로를 쓴다. Side 함수는 나중에 불리므로 아래 pad · win을 써도 된다
   const api = createApi(store, {
     get archive() {
@@ -151,6 +169,8 @@ async function main() {
     library: library.current,
     getDiag: () => diag.get(),
     setTest: (t) => pad.setTest(t),
+    firmware: () => firmware.image(),
+    updateCubes: (ids, image) => pad.updateCubes(ids, image),
   });
   const side = { command: (h: string, c: WindowCommand) => win.command(h, c) };
   const pad = createPadLink(store, { ...side, geometry: () => win.geometry(), diag });
@@ -205,6 +225,8 @@ async function main() {
   void skills?.update(); // 공유 저장 폴더의 스킬 사본도 물러나는 core는 건드리지 않는다
   const browserIcons = startBrowserIcons(() => win.refreshIcons());
   cloud.start();
+  // 빌드 감시는 해시 기록을 쓰므로 하나만 도는 게 확인된 뒤에. 폴더를 바꾸면 늦어도 0.5 s 안에 다시 본다(같은 폴더는 2 s마다)
+  setInterval(() => firmware.poll(Date.now()), 500).unref();
   children = [
     supervise({
       name: "win",

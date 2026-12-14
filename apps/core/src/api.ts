@@ -98,6 +98,8 @@ export type Side = {
   library: () => Library; // 지금 쓰는 라이브러리(서버 초안의 스킬 id 검사용)
   getDiag?(): Diag; // 설정 > 테스트(diag.ts). 없으면 빈 측정
   setTest?(test: DiagTest): void; // LED · 센서 테스트(padLink)
+  firmware?(): import("./firmware").FirmwareImage | null; // 올릴 수 있는 최신 큐브 빌드(firmware.ts). 없거나 올바르지 않으면 null
+  updateCubes?(ids: string[], image: import("./firmware").FirmwareImage): boolean; // 올리기 차례에 넣는다(padLink). 패드가 없으면 false
 };
 
 // 질문 답변기는 AiRun을 받으므로 지난 작업 기록을 그 모양으로 바꾼다
@@ -175,6 +177,15 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     if (!side.isDir(dir)) throw new Error("작업 폴더를 찾을 수 없어요");
     startAi(s, c, task, options ?? undefined, files, aiConversationLink(s, c, archive(), conversation));
     if (files?.length) side.prepareAttachments?.(slot, files, dir);
+  }
+  // 펌웨어 올리기: 차례에 들었거나 올리는 중
+  const NO_BUILD = "올릴 수 있는 펌웨어 빌드가 없어요";
+  const updating = (c: Cube) => ["queued", "sending", "confirming"].includes(c.ota?.state ?? "");
+  function update(ids: string[]) {
+    const image = side.firmware?.();
+    if (!image) return Promise.reject(new Error(NO_BUILD));
+    if (!side.updateCubes?.(ids, image)) return Promise.reject(new Error("패드가 연결되어 있지 않아요"));
+    return Promise.resolve();
   }
   const done = (fn: () => void) => {
     fn();
@@ -535,9 +546,23 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
         if (c.ai?.phase !== "ask") throw new Error("AI가 묻고 있지 않아요");
         answerAi(c, yes, expected);
       }),
-    // 구현은 펌웨어 올리기 작업에서 한다(규격만 먼저 선언)
-    updateCube: () => Promise.reject(new Error("not implemented")),
-    updateAllCubes: () => Promise.reject(new Error("not implemented")),
+    updateCube(slot) {
+      const c = store.get().cubes.find((x) => x.slot === slot);
+      if (!c) return Promise.reject(new Error(`슬롯 ${slot}에 큐브 없음`));
+      if (c.link !== "up") return Promise.reject(new Error("큐브가 연결되어 있지 않아요"));
+      if (updating(c)) return Promise.reject(new Error("이미 올리는 중이에요"));
+      return update([c.mac4]);
+    },
+    updateAllCubes() {
+      const image = side.firmware?.();
+      if (!image) return Promise.reject(new Error(NO_BUILD));
+      // 붙어 있고 해시를 알며 최신과 다른 큐브. 해시를 모르는 큐브(옛 펌웨어)는 개별 올리기만 한다
+      const ids = store
+        .get()
+        .cubes.filter((c) => c.link === "up" && c.fwHash && c.fwHash !== image.hash && !updating(c))
+        .map((c) => c.mac4);
+      return ids.length ? update(ids) : Promise.resolve();
+    },
     unregisterCube: (slot) =>
       change(slot, (s, c) => {
         for (const w of s.windows) if (w.owner === c.name) w.owner = null;

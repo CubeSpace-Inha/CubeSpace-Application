@@ -29,6 +29,7 @@ import {
 } from "@cubespace/protocol";
 import { battLevel } from "./api";
 import { bindWindow, release, switchMode } from "./bind";
+import type { FirmwareImage } from "./firmware";
 import { leftOut } from "./notice";
 import { cubeLed, padCells } from "./display";
 import { GAMES, selectCells, startCells, type Run } from "./games";
@@ -138,6 +139,38 @@ export function createPadLink(
   let sentCubeBright: number | null = null; // 마지막으로 보낸 큐브 윗면 밝기 단계(설정 prefs.cubeLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
   const pics = createPicSync(store);
+  // 큐브가 알린 빌드 해시(mac4 → 16 hex). 등록 전에 온 V 줄도 등록할 때 싣는다
+  const hashes = new Map<string, string>();
+  // 펌웨어 올리기 차례. 한 번에 하나만 pad-usb에 보내고 결과(otaResult)를 받으면 다음을 보낸다
+  const otaWait: { cubeId: string; image: FirmwareImage }[] = [];
+  let otaNow: string | null = null; // 보낸 뒤 결과를 기다리는 큐브
+
+  function otaNext() {
+    if (otaNow || !padConn) return;
+    const job = otaWait.shift();
+    if (!job) return;
+    otaNow = job.cubeId;
+    const { path, sha256 } = job.image;
+    padConn.send("otaStart", { cubeId: job.cubeId, path, sha256 });
+  }
+
+  // 그 큐브들을 차례에 넣는다(대기 표시 queued). 패드가 없으면 false
+  function updateCubes(ids: string[], image: FirmwareImage): boolean {
+    if (!padConn || store.get().pad.session !== "up") return false;
+    store.change((s) => {
+      for (const c of s.cubes) if (ids.includes(c.mac4)) c.ota = { state: "queued" };
+    });
+    for (const cubeId of ids) otaWait.push({ cubeId, image });
+    otaNext();
+    return true;
+  }
+
+  function setOta(cubeId: string, ota: Cube["ota"]) {
+    store.change((s) => {
+      const c = s.cubes.find((x) => x.mac4 === cubeId);
+      if (c) c.ota = ota;
+    });
+  }
 
   // 윗면과 패드 그림을 계산해 바뀐 것만 보낸다. 창 자리는 이벤트가 없어 winLink가 읽을 때마다도 부른다
   function redraw() {
@@ -521,6 +554,7 @@ export function createPadLink(
         settings: [],
         current: 0,
         effort: 1,
+        ...(hashes.has(p.id) && { fwHash: hashes.get(p.id) }),
       });
       s.cubes.sort((a, b) => a.slot - b.slot);
       s.discovered = discovered(s.cubes);
@@ -698,6 +732,36 @@ export function createPadLink(
           });
           break;
         }
+        case "version": {
+          const v = e.payload;
+          if (v.target === "pad") {
+            store.change((s) => {
+              s.pad.hash = v.hash;
+            });
+            break;
+          }
+          hashes.set(v.cubeId, v.hash);
+          store.change((s) => {
+            const c = s.cubes.find((x) => x.mac4 === v.cubeId);
+            if (c) c.fwHash = v.hash;
+          });
+          break;
+        }
+        case "otaProgress": {
+          const { cubeId, got, total } = e.payload;
+          setOta(cubeId, { state: got >= total ? "confirming" : "sending", got, total });
+          break;
+        }
+        case "otaResult": {
+          // 큐브는 MAC에서 나온 cubeId로 찾는다(다시 시작해 다른 칸에 붙어도 같다)
+          const { cubeId, result, reason } = e.payload;
+          setOta(cubeId, reason === undefined ? { state: result } : { state: result, reason });
+          const i = otaWait.findIndex((j) => j.cubeId === cubeId);
+          if (i >= 0) otaWait.splice(i, 1);
+          if (otaNow === cubeId) otaNow = null;
+          otaNext(); // 실패 · 되돌아감이어도 다음 큐브로 간다
+          break;
+        }
         case "picResult":
           pics.result(e.payload.cubeId, e.payload.scene, e.payload.code);
           redraw(); // 기다리지 않던 장면 0 실패는 store를 바꾸지 않아 직접 다시 계산한다
@@ -749,6 +813,9 @@ export function createPadLink(
     known.clear();
     pairedHere.clear();
     levels.clear();
+    // 패드 끊김 · pad-usb 재시작: 지금 것과 남은 차례를 모두 멈춘다(큐브는 스스로 중단하고 이전 펌웨어로 돈다)
+    const stopped = [...(otaNow ? [otaNow] : []), ...otaWait.splice(0).map((j) => j.cubeId)];
+    otaNow = null;
     clearTimeout(waitBack);
     clearTimeout(waitLate);
     waitBack = waitLate = undefined;
@@ -763,6 +830,7 @@ export function createPadLink(
       for (const c of s.cubes) {
         restore(c);
         if (c.xy) c.state = "recog";
+        if (stopped.includes(c.mac4)) c.ota = { state: "failed", reason: "패드 연결이 끊겼습니다" };
       }
       if (!s.notices.some((n) => n.code === "padLost")) s.notices.push({ code: "padLost" });
     });
@@ -799,7 +867,17 @@ export function createPadLink(
     redraw();
   }
 
-  return { attach, cubes: () => [...known.values()], discovered, tryPair, find, rescan, redraw, setTest };
+  return {
+    attach,
+    cubes: () => [...known.values()],
+    discovered,
+    tryPair,
+    find,
+    rescan,
+    redraw,
+    setTest,
+    updateCubes,
+  };
 }
 
 // 큐브 윗면 LED 테스트: 8 × 8칸을 모두 켠다("on" 도안은 동그라미라 꺼진 칸을 가린다)
