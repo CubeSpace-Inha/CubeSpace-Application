@@ -3,6 +3,9 @@ import { relayout, renameCell } from "./store";
 
 // 창을 큐브에 묶거나 푸는 규칙. 스냅샷 초안(store.change 안)을 고친다.
 
+// 3 × 3 고르기(묶은 창을 9칸 중 한 칸에 두기). 끄면 묶은 창은 고르기를 기다리지 않고 곧바로 나누기에 든다
+export const PICK_3X3 = false;
+
 // 다른 큐브의 창이면 맞바꾼다. 아니면 지금 창은 담당 없는 창이 된다(최소화는 부르는 쪽 일이다)
 export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   const w = s.windows.find((x) => x.id === id);
@@ -16,7 +19,7 @@ export function bindWindow(s: Snapshot, c: Cube, id: WindowId): void {
   w.status = "linked";
   c.window = w.id;
   // 창 모드 큐브가 새 창에 묶이면 3 × 3 고르기를 기다린다(그 창은 나누기에서 빠진다). 패드 밖이면 기준 자리는 첫 놓임 때 정한다
-  if (c.mode === "window") {
+  if (PICK_3X3 && c.mode === "window") {
     clearPick(c);
     c.pick = "wait";
     if (c.xy) c.pickFrom = [...c.xy];

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PAD_H, PAD_W, zoneAt, zoneRect } from "@cubespace/protocol";
-import { bindWindow, release, switchMode, unbind } from "../src/bind";
+import { bindWindow, PICK_3X3, release, switchMode, unbind } from "../src/bind";
 import { hasCurrentSplit, relayout } from "../src/store";
 import { padCells } from "../src/display";
 import { A, B, bindPlaced, rig } from "./rig";
@@ -46,7 +46,7 @@ describe("칸 계산", () => {
   });
 });
 
-describe("묶으면 wait", () => {
+describe.skipIf(!PICK_3X3)("묶으면 wait", () => {
   it("묶은 큐브는 pick = wait, layout에서 빠진다(전체 화면으로 가지 않는다)", () => {
     set((s) => {
       unbind(s, s.cubes[1]!);
@@ -85,7 +85,7 @@ describe("묶으면 wait", () => {
   });
 });
 
-describe("1/9 큐브", () => {
+describe.skipIf(!PICK_3X3)("1/9 큐브", () => {
   it("1/9 창은 고정 자리, 다른 큐브는 화면 전체", () => {
     set((s) => placed(s));
     expect(rect("w1")).toEqual(NINTH);
@@ -110,7 +110,7 @@ describe("1/9 큐브", () => {
   });
 });
 
-describe("다섯째 큐브", () => {
+describe.skipIf(!PICK_3X3)("다섯째 큐브", () => {
   // AI 모드 큐브는 창 없이 배치에 든다. A = 1/9, B · C · D = 자동 나누기, E = 다섯째
   const ai = (i: number, xy: [number, number]) =>
     set((s) => Object.assign(s.cubes[i]!, { mode: "ai", link: "up", xy }));
@@ -206,7 +206,7 @@ describe("다섯째 큐브", () => {
   });
 });
 
-describe("고르기 흐름(이벤트)", () => {
+describe.skipIf(!PICK_3X3)("고르기 흐름(이벤트)", () => {
   const bindB = () =>
     set((s) => {
       unbind(s, s.cubes[1]!);
