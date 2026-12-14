@@ -224,9 +224,9 @@ describe("고르기 흐름(이벤트)", () => {
   const CONFIRM = 2000; // rest를 보낸 뒤 확정까지(padLink PICK_CONFIRM_MS)
   const SETTLED = 100 + CONFIRM; // 자리 잡고 100 ms 뒤 rest를 보내고, 그 CONFIRM 뒤 확정
 
-  it("묶으면 그 창 칸 사각형으로 padBloom을 보낸다", () => {
+  it("묶을 때는 padBloom을 보내지 않는다(채움 효과는 자리를 확정할 때만)", () => {
     bindB();
-    expect(r.pad.sent("padBloom")).toEqual([{ slot: 2, rect: [0, 0, 15, 23] }]);
+    expect(r.pad.sent("padBloom")).toEqual([]);
   });
 
   it("wait에서 4 mm는 grid 없음, 6 mm는 move grid이고 layout은 그대로", () => {
@@ -251,8 +251,7 @@ describe("고르기 흐름(이벤트)", () => {
     expect(lastGrid()).toEqual({ slot: 2, zone: null });
     expect(rect("w3")).toEqual(NINTH);
     expect(r.win.sent("applyLayout").at(-1)!.items).toContainEqual({ hwnd: "w3", rect: NINTH });
-    expect(r.pad.sent("padBloom")).toHaveLength(2);
-    expect(r.pad.sent("padBloom").at(-1)).toEqual({ slot: 2, rect: [0, 12, 7, 23] });
+    expect(r.pad.sent("padBloom")).toEqual([{ slot: 2, rect: [0, 12, 7, 23] }]);
   });
 
   it("머물기 시작하면 rest grid를 보낸다", () => {
@@ -491,14 +490,11 @@ describe("고르기 흐름(이벤트)", () => {
     expect(rect("w1")).toBeDefined();
   });
 
-  it("맞바꿈에서 wait였던 받는 쪽은 bloom을 받지 않고, 묶은 쪽만 받는다", () => {
+  it("맞바꿔 묶어도 bloom은 없다", () => {
     bindB();
-    expect(r.pad.sent("padBloom")).toHaveLength(1);
     set((s) => bindWindow(s, s.cubes[0]!, "w3"));
     expect(r.cube(B).pick).toBeUndefined();
-    const blooms = r.pad.sent("padBloom") as { slot: number }[];
-    expect(blooms).toHaveLength(2);
-    expect(blooms.at(-1)!.slot).toBe(1);
+    expect(r.pad.sent("padBloom")).toEqual([]);
   });
 
   it("hasCurrentSplit: 1/9 고정 항목이 지금 큐브와 맞는지도 본다", () => {
@@ -528,7 +524,7 @@ describe("고르기 흐름(이벤트)", () => {
   describe("최소화된 창을 묶으면", () => {
     const mins = (hwnd: string) => r.win.sent("command").filter((c) => c.hwnd === hwnd && c.cmd === "min");
 
-    it("min 명령으로 제자리에서 되살리고(배치 항목 없음), 되살아난 뒤에 bloom을 보낸다", async () => {
+    it("min 명령으로 제자리에서 되살리고(배치 항목 없음), 되살아난 뒤에도 bloom은 없다", async () => {
       const over: Record<string, { minimized: boolean }> = {};
       r = await rig(over);
       await vi.advanceTimersByTimeAsync(300);
@@ -543,7 +539,7 @@ describe("고르기 흐름(이벤트)", () => {
       expect(r.win.sent("applyLayout").some((l) => l.items.some((i) => i.hwnd === "w4"))).toBe(false);
       over.w4 = { minimized: false };
       await vi.advanceTimersByTimeAsync(300);
-      expect(r.pad.sent("padBloom")).toEqual([{ slot: 2, rect: [0, 0, 15, 23] }]);
+      expect(r.pad.sent("padBloom")).toEqual([]);
       expect(mins("w4")).toHaveLength(1);
     });
 

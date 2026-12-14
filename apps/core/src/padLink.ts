@@ -462,9 +462,9 @@ export function createPadLink(
   }
 
   // wait가 된 큐브의 창을 맞춘다. 창은 옮기지 않지만 최소화돼 있으면 min 명령으로 제자리에서 되살린다(min은 토글이라
-  // 창 어댑터가 최소화로 읽는 창에만 한 번 보낸다). 묶은 순간(bloom)이면 되살아난 것이 읽힌 뒤에 배정 효과를 보낸다.
+  // 창 어댑터가 최소화로 읽는 창에만 한 번 보낸다). 묶을 때는 배정 효과(bloom)를 보내지 않는다.
   // 창 자리 읽기가 갱신될 때마다(redraw) 다시 본다. 겹쳐 뒤에 있는 창은 올리지 않는다(올리기만 하는 명령이 없다)
-  const wake = new Map<string, { window: WindowId; bloom: boolean; sent: boolean }>();
+  const wake = new Map<string, { window: WindowId; sent: boolean }>();
   function settleWait() {
     if (!wake.size) return;
     const s = store.get();
@@ -480,11 +480,10 @@ export function createPadLink(
           w.sent = true;
           side.command(w.window, "min");
         }
-        if (!w.bloom) wake.delete(mac4);
+        wake.delete(mac4);
         continue;
       }
       wake.delete(mac4);
-      if (w.bloom) bloom(c.slot + 1, cellRect(g.rect));
     }
   }
 
@@ -512,8 +511,8 @@ export function createPadLink(
     if (c.pick === "wait") {
       if (again || !c.pickFrom) {
         c.pickFrom = [...xy];
-        // 빼서 내려간 창을 다시 놓으면 제자리에서 되살린다(bloom은 묶을 때만)
-        if (wasOff && c.window && !wake.has(c.mac4)) wake.set(c.mac4, { window: c.window, bloom: false, sent: false });
+        // 빼서 내려간 창을 다시 놓으면 제자리에서 되살린다
+        if (wasOff && c.window && !wake.has(c.mac4)) wake.set(c.mac4, { window: c.window, sent: false });
       } else if (Math.hypot(xy[0] - c.pickFrom[0], xy[1] - c.pickFrom[1]) > PICK_MOVE_MM) {
         // 처음 움직임: 9칸 주인은 한 큐브라 앞 주인은 기다림으로 돌린다
         const prev = grid && grid.mac4 !== c.mac4 ? s.cubes.find((x) => x.mac4 === grid!.mac4) : undefined;
@@ -996,11 +995,11 @@ export function createPadLink(
       const now = s.cubes.find((x) => x.mac4 === c.mac4);
       if (!now || (c.link === "up" && now.link === "down")) pics.cubeDown(c.mac4);
     }
-    // 창 모드 큐브가 새 창에 묶이면(놓아서 · 고르기 목록으로) 그 창 자리로 배정 효과를 보낸다
+    // 창 모드 큐브가 새 창에 묶이면(놓아서 · 고르기 목록으로) 최소화된 창을 제자리에서 되살린다
     for (const c of s.cubes) {
       const was = prev.cubes.find((x) => x.mac4 === c.mac4);
       if (c.mode === "window" && c.pick === "wait" && c.window && (!was?.pick || was.window !== c.window))
-        wake.set(c.mac4, { window: c.window, bloom: true, sent: false });
+        wake.set(c.mac4, { window: c.window, sent: false });
     }
     reconcilePick(s);
     redraw();
