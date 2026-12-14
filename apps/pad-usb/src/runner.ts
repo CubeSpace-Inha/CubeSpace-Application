@@ -6,6 +6,7 @@ import { createHeadings, estimateHeading } from "./heading";
 import { createIdentity, type Out } from "./identity";
 import { ledLine } from "./glyph";
 import { cubeId, out, parseLine, type PadLine } from "./lines";
+import { createOtaQueue } from "./otaQueue";
 import { createPicQueue } from "./picQueue";
 import { createTracker, type TrackerOpts } from "./tracker";
 
@@ -26,6 +27,9 @@ export function createRunner(
   send: (o: Out) => void,
   trackerOpts: Partial<TrackerOpts> = {},
   onRestart: () => void = () => {},
+  readFile: (path: string) => Uint8Array = () => {
+    throw new Error("readFile 없음");
+  },
 ) {
   let identity = createIdentity(createTracker(trackerOpts));
   const headings = createHeadings();
@@ -57,7 +61,20 @@ export function createRunner(
 
   const slotFor = (id: string) => [...slotOf].find(([, v]) => v === id)?.[0];
   const toPad = (line: string) => send({ to: "pad", line });
+  // 펌웨어 올리기는 core 쪽 시계를 쓰지 않고 벽시계로 잰다(tick은 main이 부른다)
+  const ota = createOtaQueue({
+    toPad,
+    toCore: (type, payload) => {
+      send({ to: "core", type, payload } as Out);
+      // 올리기가 끝나면(결과를 낸 뒤) 멈춰 둔 그림을 보낸다
+      if (type === "otaResult") queue.resume((payload as { cubeId: string }).cubeId);
+    },
+    slotFor: (id) => slotFor(id),
+    idForSlot: (slot) => slotOf.get(slot),
+    readFile,
+  });
   const queue = createPicQueue({
+    paused: (id) => ota.busy(id),
     toPad,
     toCore: (payload) => send({ to: "core", type: "picResult", payload }),
     slotFor,
@@ -146,10 +163,16 @@ export function createRunner(
     const gone = slotOf.get(slot);
     if (!mac) {
       slotOf.delete(slot);
-      if (gone) queue.cubeDown(gone);
+      if (gone) {
+        queue.cubeDown(gone);
+        ota.cubeDown(gone);
+      }
     } else {
       slotOf.set(slot, cubeId(mac));
     }
+    // 올리기는 C up(다시 붙음)과 C down(끊김)을 모두 본다. L로 알게 된 연결도 같은 길로 간다
+    ota.tick(Date.now());
+    ota.line(mac ? { k: "C", slot, up: true, mac } : { k: "C", slot, up: false });
     const events = identity.link(slot, mac, now);
     emit(deferSync ? events.filter((o) => !(o.to === "core" && o.type === "sync")) : events, false);
     if (mac) {
@@ -203,6 +226,19 @@ export function createRunner(
         break; // echo 답은 main이 벽시계로 잰다
       case "G":
         queue.result(l.slot, l.scene, l.code);
+        break;
+      case "V": {
+        if (l.slot === 0) send({ to: "core", type: "version", payload: { target: "pad", hash: l.hash } });
+        else {
+          const id = slotOf.get(l.slot);
+          if (id) send({ to: "core", type: "version", payload: { target: "cube", cubeId: id, hash: l.hash } });
+        }
+        break;
+      }
+      case "U":
+      case "O":
+        ota.tick(Date.now());
+        ota.line(l);
         break;
       case "A": {
         identity.accel(l.slot, l.seq);
@@ -264,6 +300,7 @@ export function createRunner(
         if (restarted) {
           clearClockState();
           queue.padRestarted();
+          ota.padRestarted();
           ms = l.ms;
         }
         pending = [];
@@ -292,8 +329,19 @@ export function createRunner(
     },
     pic: queue.pic,
     picClear: queue.clear,
-    coreLost: queue.coreLost,
-    tick: queue.tick,
+    coreLost() {
+      ota.coreLost(); // 큐브를 멈추게 하고(otax) 남은 차례를 버린다
+      queue.coreLost();
+    },
+    tick(nowMs: number) {
+      queue.tick(nowMs);
+      ota.tick(nowMs);
+    },
+    otaStart(cmd: { cubeId: string; path: string; sha256: string }) {
+      ota.tick(Date.now());
+      ota.start(cmd);
+    },
+    otaCancel: (cmd: { cubeId: string }) => ota.cancel(cmd.cubeId),
     // 큰 에러 표시: 기억해 두고 연결된 큐브에만 보낸다(모르는 큐브는 다시 붙을 때 보낸다)
     error(id: string, on: boolean) {
       errors.set(id, on);
@@ -331,6 +379,7 @@ export function createRunner(
     reset() {
       clearClockState();
       queue.padRestarted();
+      ota.padRestarted();
       info = null;
     },
     info: () => info,

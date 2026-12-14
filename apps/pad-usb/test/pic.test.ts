@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { crc16, encodePic, rotatePic, type LedPic } from "../../../packages/protocol/src/pic";
 import { ledLine, rotateRows } from "../src/glyph";
@@ -571,5 +572,57 @@ describe("runner와 장면 0", () => {
     r.line(20, "C,1,down");
     r.line(30, C);
     expect(padLines(outs).filter((l) => !l.startsWith("error,"))).toEqual([ledLine(1, cmd, 0)]);
+  });
+});
+
+describe("runner와 펌웨어 올리기", () => {
+  const H = "H,1.0,AABBCCDDE1F1,0,0,0,0,0,0,0";
+  const C = "C,1,up,aa:bb:cc:dd:e1:f1";
+  const frame = (ms: number) => `F,${ms},${Array<number>(77).fill(0).join(",")}`;
+  const padLines = (o: Out[]) => o.flatMap((x) => (x.to === "pad" ? [x.line] : []));
+  const coreOf = (o: Out[], type: string) =>
+    o.flatMap((x) => (x.to === "core" && x.type === type && "payload" in x ? [x.payload] : []));
+  const MARKER = new TextEncoder().encode("CUBESPACE_CUBE_OTA_V1");
+  const image = new Uint8Array(300).fill(0);
+  image[0] = 0xe9;
+  image.set(MARKER, 1);
+  const sha256 = createHash("sha256").update(image).digest("hex");
+  const rig = () => {
+    const outs: Out[] = [];
+    const r = createRunner(
+      (o) => outs.push(o),
+      {},
+      () => {},
+      () => image,
+    );
+    r.line(0, H);
+    r.line(0, frame(100));
+    r.line(0, C);
+    outs.length = 0;
+    return { r, outs };
+  };
+
+  it("V 줄은 칸 0이면 패드, 칸이 붙은 큐브면 그 cubeId로 core에 간다. 모르는 칸은 버린다", () => {
+    const { r, outs } = rig();
+    r.line(10, "V,0,0123456789abcdef");
+    r.line(10, "V,1,fedcba9876543210");
+    r.line(10, "V,4,fedcba9876543210");
+    expect(coreOf(outs, "version")).toEqual([
+      { target: "pad", hash: "0123456789abcdef" },
+      { target: "cube", cubeId: A, hash: "fedcba9876543210" },
+    ]);
+  });
+
+  it("그림은 그 큐브의 펌웨어 올리기 동안 보내지 않고 둔다. 올리기가 끝나면 보낸다", () => {
+    const { r, outs } = rig();
+    r.otaStart({ cubeId: A, path: "/a.bin", sha256 });
+    expect(padLines(outs).filter((l) => l.startsWith("Q1"))).toHaveLength(1);
+    outs.length = 0;
+    r.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    expect(padLines(outs)).toEqual([]);
+    outs.length = 0;
+    r.otaCancel({ cubeId: A });
+    expect(coreOf(outs, "otaResult")).toHaveLength(1);
+    expect(padLines(outs).some((l) => l.startsWith("pic,1,6"))).toBe(true);
   });
 });

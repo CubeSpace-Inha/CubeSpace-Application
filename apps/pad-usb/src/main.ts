@@ -1,6 +1,6 @@
 // 실물 패드 프로그램: USB 시리얼 ↔ core(pipe "pad"). pad-sim 자리를 대신한다.
 // 쓰기: pnpm pad [--port <경로>] [--record <파일>] [--replay <파일>] [--config <파일>]
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import type { Server } from "node:net";
 import { keepAlive, listen, pipePath, type Conn } from "../../../packages/protocol/src/pipe";
 import type { CoreToPad } from "../../../packages/protocol/src/pad";
@@ -14,6 +14,7 @@ import { createPinger, createPortWatch, nextPort, type SessionEnd } from "./watc
 
 const RETRY_MS = 1000;
 const WATCH_MS = 250;
+const MAX_FIRMWARE = 1_310_720; // 큐브 앱 파티션 크기. 이보다 큰 파일은 읽지 않는다
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -31,6 +32,13 @@ const conns = new Set<Conn>();
 const pingDue = createPinger();
 const echo = createEcho(); // USB 왕복 재기(설정 > 테스트)
 
+// 올릴 파일 경로는 사용자 설정에서 온다: 보통 파일만, 크기가 맞을 때만 읽는다(내용은 otaQueue가 sha256 · 표식으로 다시 검사한다)
+function readFirmware(path: string): Uint8Array {
+  const st = statSync(path);
+  if (!st.isFile() || st.size > MAX_FIRMWARE) throw new Error("펌웨어 파일이 아님");
+  return readFileSync(path);
+}
+
 const toCore = (type: string, payload: unknown) => conns.forEach((c) => c.send(type, payload));
 const runner = createRunner(
   (o: Out) => {
@@ -44,6 +52,7 @@ const runner = createRunner(
     closePipe();
     openPipeSoon();
   },
+  readFirmware,
 );
 
 // core가 붙으면 hello + sync. core의 요청은 받았다고만 답한다(pad-sim과 같다)
@@ -71,6 +80,8 @@ function onCore(c: Conn) {
     else if (m.type === "error") runner.error(m.payload.cubeId, m.payload.on);
     else if (m.type === "pic") runner.pic(m.payload);
     else if (m.type === "picClear") runner.picClear(m.payload);
+    else if (m.type === "otaStart") runner.otaStart(m.payload);
+    else if (m.type === "otaCancel") runner.otaCancel(m.payload);
     if (e.id) c.reply(e.id, { ok: true, value: null });
   });
   const info = runner.info();
@@ -133,7 +144,7 @@ async function session(path: string): Promise<SessionEnd> {
         if (pingDue(Date.now(), conns.size > 0)) write(out.ping());
         const n = conns.size > 0 ? echo.due(performance.now()) : null;
         if (n !== null) write(out.echo(n));
-        runner.tick(Date.now()); // 그림 G 기다림 시간
+        runner.tick(Date.now()); // 그림 G · 펌웨어 올리기 기다림 시간
         const v = watch.check(Date.now());
         if (v === "hello") write(out.hello());
         if (v !== "notPad" && v !== "stale") return;

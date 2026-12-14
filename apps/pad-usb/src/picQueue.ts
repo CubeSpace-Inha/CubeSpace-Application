@@ -24,6 +24,7 @@ export function createPicQueue(o: {
   heading(id: string): Deg;
   ledLine(id: string): string | undefined; // 그 큐브의 마지막 led 줄(방향 반영), 없으면 undefined
   timeoutMs?: number;
+  paused?(id: string): boolean; // true인 동안 그 큐브의 그림은 보내지 않고 줄에 둔다(펌웨어 올리기 중)
 }) {
   const timeoutMs = o.timeoutMs ?? TIMEOUT_MS;
   const cubes = new Map<string, Cube>();
@@ -77,7 +78,7 @@ export function createPicQueue(o: {
 
   function next(id: string) {
     const c = cubes.get(id);
-    while (c && !c.wait && c.queue.length > 0) {
+    while (c && !c.wait && c.queue.length > 0 && !o.paused?.(id)) {
       const job = c.queue.shift()!;
       const slot = o.slotFor(id);
       if (slot === undefined) {
@@ -157,6 +158,12 @@ export function createPicQueue(o: {
       reshow(cmd.cubeId);
     },
     hasLive: (id: string) => live.has(id),
+    // 멈췄던 큐브를 다시 보낸다. 멈춘 동안 올리던 것의 기다림은 지금부터 새로 잰다
+    resume(id: string) {
+      const w = cubes.get(id)?.wait;
+      if (w) w.at = now;
+      next(id);
+    },
     reshow,
     // 장면 0이 지워졌거나 다른(다시 켜진) 큐브일 수 있다: 다음 reshow는 같은 방향이어도 올린다
     forget(id: string) {
@@ -170,7 +177,7 @@ export function createPicQueue(o: {
       now = nowMs;
       for (const [id, c] of cubes) {
         const w = c.wait;
-        if (!w) continue;
+        if (!w || o.paused?.(id)) continue;
         // 첫 tick 전에 보낸 것은 지금부터 잰다
         if (w.at === undefined) w.at = nowMs;
         if (nowMs - w.at < timeoutMs) continue;
