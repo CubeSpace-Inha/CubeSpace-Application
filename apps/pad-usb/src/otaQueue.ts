@@ -157,6 +157,8 @@ export function createOtaQueue(o: {
         const h = (n: number) => n.toString(16).toUpperCase().padStart(8, "0");
         return fail(`확정된 이미지가 다릅니다(받은 ${h(l.val)}, 기대 ${h(r.sha4)})`);
       }
+      // END가 받아들여졌다(끝 결과나 U 3 중 먼저 온 것): 다 보냈다고 한 번 알려 core가 확정 기다림으로 바꾸게 한다
+      if (!settled && (r.acked || r.ready)) o.toCore("otaProgress", { cubeId: r.cubeId, got: total, total });
     }
   }
 

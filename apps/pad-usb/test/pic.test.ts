@@ -386,6 +386,60 @@ describe("pad-usb 그림", () => {
     expect(pad).toEqual([]);
   });
 
+  it("멈춘(펌웨어 올리는) 큐브의 실패한 올리기는 바로 다시 올리지 않고 resume 때 한 번 다시 올린다", () => {
+    const pad: string[] = [];
+    const core: { cubeId: string; scene: number; code: number }[] = [];
+    let paused = false;
+    const q = createPicQueue({
+      toPad: (l) => pad.push(l),
+      toCore: (r) => core.push(r),
+      slotFor: (id) => SLOTS[id],
+      heading: () => 0,
+      ledLine: () => undefined,
+      paused: () => paused,
+    });
+    q.tick(0);
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    paused = true;
+    pad.length = 0;
+    q.result(2, 6, 9);
+    expect(pad).toEqual([]);
+    q.tick(100_000); // 멈춘 동안은 시간도 재지 않는다
+    expect(pad).toEqual([]);
+    expect(core).toEqual([]);
+    paused = false;
+    q.tick(100_000);
+    q.resume(A);
+    expect(pad).toEqual(upload(2, 6, SAMPLE));
+    q.result(2, 6, 9); // 두 번째 실패면 끝
+    expect(core).toEqual([{ cubeId: A, scene: 6, code: 9 }]);
+  });
+
+  it("멈춘 동안 실패해 다시 올리기를 미룬 것은 core가 끊기면 resume 때 버린다", () => {
+    const pad: string[] = [];
+    const core: { cubeId: string; scene: number; code: number }[] = [];
+    let paused = false;
+    const q = createPicQueue({
+      toPad: (l) => pad.push(l),
+      toCore: (r) => core.push(r),
+      slotFor: (id) => SLOTS[id],
+      heading: () => 0,
+      ledLine: () => undefined,
+      paused: () => paused,
+    });
+    q.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    paused = true;
+    q.result(2, 6, 9);
+    q.coreLost();
+    paused = false;
+    pad.length = 0;
+    q.resume(A);
+    expect(pad).toEqual([]);
+    expect(core).toEqual([]);
+    q.pic({ cubeId: A, scene: 9, pic: SAMPLE }); // 기다림이 비어 바로 나간다
+    expect(pad).toEqual(upload(2, 9, SAMPLE));
+  });
+
   it("한 색 그림의 rotatePic은 rotateRows와 같다(0 · 90 · 180 · 270)", () => {
     const rows = [0x18, 0x3c, 0x7e, 0xff, 0x18, 0x18, 0x18, 0x1f]; // 위아래 · 좌우가 다른 도안
     const cells = (rs: number[]) => rs.flatMap((r) => Array.from({ length: 8 }, (_, x) => (r >> (7 - x)) & 1));
@@ -611,6 +665,49 @@ describe("runner와 펌웨어 올리기", () => {
       { target: "pad", hash: "0123456789abcdef" },
       { target: "cube", cubeId: A, hash: "fedcba9876543210" },
     ]);
+  });
+
+  it("늦게 붙는 core도 해시를 받게 패드 · 큐브 해시를 쥔다. C down이면 그 큐브를, 패드 재시작 · 포트 끊김이면 모두 잊는다", () => {
+    const { r } = rig();
+    expect(r.versions()).toEqual([]);
+    r.line(10, "V,0,0123456789abcdef");
+    r.line(10, "V,1,fedcba9876543210");
+    r.line(10, "V,4,fedcba9876543210"); // 모르는 칸
+    expect(r.versions()).toEqual([
+      { target: "pad", hash: "0123456789abcdef" },
+      { target: "cube", cubeId: A, hash: "fedcba9876543210" },
+    ]);
+    r.line(20, "C,1,down");
+    expect(r.versions()).toEqual([{ target: "pad", hash: "0123456789abcdef" }]);
+    r.line(30, C);
+    r.line(30, "V,1,fedcba9876543210");
+    r.line(40, H);
+    r.line(40, frame(50)); // millis()가 뒤로 감 = 재시작
+    expect(r.versions()).toEqual([]);
+    r.line(50, "V,0,0123456789abcdef");
+    r.line(50, C);
+    r.line(50, "V,1,fedcba9876543210");
+    expect(r.versions()).toHaveLength(2);
+    r.reset();
+    expect(r.versions()).toEqual([]);
+  });
+
+  it("재시작한 패드가 첫 F 전에 보낸 V는 재시작 처리 뒤에도 남는다", () => {
+    const { r } = rig();
+    r.line(10, "V,0,1111111111111111");
+    r.line(20, H);
+    r.line(20, "V,0,0123456789abcdef");
+    r.line(20, frame(50));
+    expect(r.versions()).toEqual([{ target: "pad", hash: "0123456789abcdef" }]);
+  });
+
+  it("core가 끊기면 그림 줄을 먼저 버린 뒤 올리기를 멈춘다: otax 뒤에 미뤄 둔 그림을 보내지 않는다", () => {
+    const { r, outs } = rig();
+    r.otaStart({ cubeId: A, path: "/a.bin", sha256 });
+    r.pic({ cubeId: A, scene: 6, pic: SAMPLE });
+    outs.length = 0;
+    r.coreLost();
+    expect(padLines(outs)).toEqual(["otax,1\n"]);
   });
 
   it("그림은 그 큐브의 펌웨어 올리기 동안 보내지 않고 둔다. 올리기가 끝나면 보낸다", () => {

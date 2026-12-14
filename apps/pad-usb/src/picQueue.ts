@@ -11,7 +11,8 @@ const CHUNK = 64; // 펌웨어는 Y 줄 하나에 128바이트까지 받는다. 
 
 type Result = { cubeId: string; scene: number; code: number };
 type Job = { scene: number; pic?: LedPic }; // pic이 없으면 지우기(picx)
-type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true }; // dropped: 올리는 중에 지우거나 core가 새로 보낸 장면 0, core가 끊긴 올리기
+// dropped: 올리는 중에 지우거나 core가 새로 보낸 장면 0, core가 끊긴 올리기. held: 멈춘 동안 실패해 다시 올리기를 resume까지 미룸
+type Wait = { job: Job; slot: number; tries: number; at?: number; dropped?: true; held?: true };
 type Cube = { queue: Job[]; wait: Wait | null };
 
 // 같은 큐브의 줄에서 앞에 설 차례: 모두 지우기 → 장면 0 → 캐릭터 장면(모두 지우기는 장면 0도 지운다)
@@ -117,7 +118,9 @@ export function createPicQueue(o: {
     if (code !== PIC_CODE.ok && w.tries < TRIES) {
       w.tries++;
       w.at = now;
-      upload(id, w);
+      // 펌웨어를 올리는 큐브에는 보내지 않는다: resume이 다시 올린다
+      if (o.paused?.(id)) w.held = true;
+      else upload(id, w);
       return;
     }
     c.wait = null;
@@ -160,8 +163,14 @@ export function createPicQueue(o: {
     hasLive: (id: string) => live.has(id),
     // 멈췄던 큐브를 다시 보낸다. 멈춘 동안 올리던 것의 기다림은 지금부터 새로 잰다
     resume(id: string) {
-      const w = cubes.get(id)?.wait;
+      const c = cubes.get(id);
+      const w = c?.wait;
       if (w) w.at = now;
+      if (w?.held && !o.paused?.(id)) {
+        delete w.held;
+        if (w.dropped) return settle(id, c!, PIC_CODE.ok); // core가 끊겨 버린 것은 다시 올리지 않는다
+        upload(id, w);
+      }
       next(id);
     },
     reshow,
@@ -177,7 +186,7 @@ export function createPicQueue(o: {
       now = nowMs;
       for (const [id, c] of cubes) {
         const w = c.wait;
-        if (!w || o.paused?.(id)) continue;
+        if (!w || w.held || o.paused?.(id)) continue; // 미뤄 둔 다시 올리기는 보낸 것이 없어 재지 않는다
         // 첫 tick 전에 보낸 것은 지금부터 잰다
         if (w.at === undefined) w.at = nowMs;
         if (nowMs - w.at < timeoutMs) continue;

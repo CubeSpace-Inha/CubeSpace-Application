@@ -389,6 +389,38 @@ describe("pad-usb 펌웨어 올리기", () => {
     ]);
   });
 
+  it("END가 받아들여지면(O 결과 또는 U 3) got = total 진행을 한 번 보내 core가 확정 기다림으로 바꾼다", () => {
+    const progress = (r: Rig) => r.core.filter((m) => m.type === "otaProgress").map((m) => m.payload);
+    const r = setup();
+    start(r);
+    begin(r);
+    sendAll(r);
+    r.core.length = 0;
+    r.O(2, 300);
+    expect(progress(r)).toEqual([{ cubeId: A, got: 300, total: 300 }]);
+    r.U(2, 3);
+    expect(progress(r)).toHaveLength(1);
+    r.U(2, 4, sha4(r.files["/a.bin"]!));
+    expect(results(r.core)).toEqual([{ cubeId: A, result: "confirmed", confirmedCubeId: A }]);
+
+    const r2 = setup();
+    start(r2);
+    begin(r2);
+    sendAll(r2);
+    r2.core.length = 0;
+    r2.U(2, 3); // U 3이 먼저 와도
+    r2.O(2, 300);
+    expect(progress(r2)).toEqual([{ cubeId: A, got: 300, total: 300 }]);
+
+    const r3 = setup();
+    start(r3);
+    begin(r3);
+    sendAll(r3);
+    r3.core.length = 0;
+    r3.O(2, 300, false); // 거절이면 보내지 않는다
+    expect(progress(r3)).toEqual([]);
+  });
+
   it("빌드가 바뀌면(sha256 다름) 바로 failed, 패드에 아무것도 보내지 않는다", () => {
     const r = setup();
     r.q.start({ cubeId: A, path: "/a.bin", sha256: "00".repeat(32) });

@@ -21,6 +21,7 @@ const WRAP_SLACK_MS = 1000; // 넘어간 ms 차가 받은 시각 차와 이만�
 type Xy = [number, number];
 type Track = { pad: { ms: number; xy: Xy }[]; still: number };
 type Acc = { ms: number; ax: number; ay: number };
+type Version = { target: "pad"; hash: string } | { target: "cube"; cubeId: string; hash: string };
 
 // onRestart: USB는 그대로인데 패드가 다시 켜졌을 때(F의 ms가 뒤로 감). core가 끊김을 알도록 main이 pipe를 닫았다 연다
 export function createRunner(
@@ -48,6 +49,9 @@ export function createRunner(
   let lastCubeBright: number | null = null; // 큐브 윗면 밝기 단계. 큐브는 다시 켜면 원래 밝기라 붙을 때마다 보낸다
   let lastBright: number | null = null; // 패드는 켤 때 100으로 돌아가므로 기억해 두고 다시 보낸다
   let info: { padId: string; fw: string } | null = null;
+  // 패드 · 큐브 빌드 해시(V 줄). core pipe는 H 뒤에 열려 그 앞의 V를 놓치므로 core가 붙을 때 다시 보낸다
+  let padHash: string | null = null;
+  const cubeHashes = new Map<string, string>(); // 큐브 id → 해시
   let offset = 0;
   let padMs = 0; // 넘어감을 이어 붙인 패드 시계
   let epoch = 0; // 지금까지 넘어간 만큼(WRAP의 배수)
@@ -164,6 +168,7 @@ export function createRunner(
     if (!mac) {
       slotOf.delete(slot);
       if (gone) {
+        cubeHashes.delete(gone);
         queue.cubeDown(gone);
         ota.cubeDown(gone);
       }
@@ -228,10 +233,15 @@ export function createRunner(
         queue.result(l.slot, l.scene, l.code);
         break;
       case "V": {
-        if (l.slot === 0) send({ to: "core", type: "version", payload: { target: "pad", hash: l.hash } });
-        else {
+        if (l.slot === 0) {
+          padHash = l.hash;
+          send({ to: "core", type: "version", payload: { target: "pad", hash: l.hash } });
+        } else {
           const id = slotOf.get(l.slot);
-          if (id) send({ to: "core", type: "version", payload: { target: "cube", cubeId: id, hash: l.hash } });
+          if (id) {
+            cubeHashes.set(id, l.hash);
+            send({ to: "core", type: "version", payload: { target: "cube", cubeId: id, hash: l.hash } });
+          }
         }
         break;
       }
@@ -267,6 +277,12 @@ export function createRunner(
     epoch = 0;
   }
 
+  // 패드가 다시 켜졌거나 포트가 바뀌었다: 해시는 새 V 줄로 다시 안다
+  function forgetHashes() {
+    padHash = null;
+    cubeHashes.clear();
+  }
+
   function resendAll() {
     for (const id of leds.keys()) sendLastLed(id);
     for (const id of slotOf.values()) sendError(id);
@@ -299,6 +315,7 @@ export function createRunner(
         const restarted = ms < padMs;
         if (restarted) {
           clearClockState();
+          forgetHashes();
           queue.padRestarted();
           ota.padRestarted();
           ms = l.ms;
@@ -330,8 +347,9 @@ export function createRunner(
     pic: queue.pic,
     picClear: queue.clear,
     coreLost() {
-      ota.coreLost(); // 큐브를 멈추게 하고(otax) 남은 차례를 버린다
+      // 그림 줄을 먼저 버린다: 올리기를 멈추며 낸 결과가 미뤄 둔 그림을 otax한 큐브로 보내지 않게
       queue.coreLost();
+      ota.coreLost(); // 큐브를 멈추게 하고(otax) 남은 차례를 버린다
     },
     tick(nowMs: number) {
       queue.tick(nowMs);
@@ -378,11 +396,19 @@ export function createRunner(
     // 다음 포트는 다른 패드일 수 있어 그림 기다림도 새로
     reset() {
       clearClockState();
+      forgetHashes();
       queue.padRestarted();
       ota.padRestarted();
       info = null;
     },
     info: () => info,
+    // 아는 해시를 version 메시지 내용으로(core가 새로 붙을 때 main이 보낸다)
+    versions(): Version[] {
+      return [
+        ...(padHash === null ? [] : [{ target: "pad" as const, hash: padHash }]),
+        ...[...cubeHashes].map(([cubeId, hash]) => ({ target: "cube" as const, cubeId, hash })),
+      ];
+    },
     cubes: () => identity.cubes(),
   };
 }

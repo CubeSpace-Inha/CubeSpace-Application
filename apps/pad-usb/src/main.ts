@@ -32,7 +32,7 @@ const conns = new Set<Conn>();
 const pingDue = createPinger();
 const echo = createEcho(); // USB 왕복 재기(설정 > 테스트)
 
-// 올릴 파일 경로는 사용자 설정에서 온다: 보통 파일만, 크기가 맞을 때만 읽는다(내용은 otaQueue가 sha256 · 표식으로 다시 검사한다)
+// 올릴 파일 경로는 사용자 설정에서 온다: 보통 파일만, 크기가 맞을 때만 읽는다(내용은 otaQueue가 core가 검사한 빌드의 sha256과 맞는지 다시 본다)
 function readFirmware(path: string): Uint8Array {
   const st = statSync(path);
   if (!st.isFile() || st.size > MAX_FIRMWARE) throw new Error("펌웨어 파일이 아님");
@@ -55,7 +55,7 @@ const runner = createRunner(
   readFirmware,
 );
 
-// core가 붙으면 hello + sync. core의 요청은 받았다고만 답한다(pad-sim과 같다)
+// core가 붙으면 hello + sync + 아는 해시. core의 요청은 받았다고만 답한다(pad-sim과 같다)
 function onCore(c: Conn) {
   conns.add(c);
   write(out.ping()); // 앱이 붙었다: 패드가 곧바로 명령을 받게(첫 주기까지 기다리지 않는다)
@@ -87,6 +87,7 @@ function onCore(c: Conn) {
   const info = runner.info();
   c.send("hello", { role: "pad", padId: info?.padId ?? "usb", fw: info?.fw ?? "?" });
   c.send("sync", { cubes: runner.cubes() });
+  for (const v of runner.versions()) c.send("version", v); // 앞 연결 때 온 V 줄
 }
 
 // 패드가 H로 자기를 밝힌 뒤에야 pipe를 연다: hello에 padId·fw가 실려야 해서
