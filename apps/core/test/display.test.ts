@@ -593,3 +593,84 @@ describe("놓기", () => {
     expect(r.store.get().cubes[2]!.window).toBeNull();
   });
 });
+
+describe("padCells 알림 빛(#87)", () => {
+  const X = "app.x";
+  const T0 = 1_000_000;
+  const at = (hwnd: string, rect: WinInfo["rect"] = FULL, z = 0, minimized = false) => ({
+    ...win(hwnd, rect, z, minimized),
+    exe: X,
+  });
+  const ring = (g: string[]) => [
+    ...g[0]!,
+    ...g.slice(1).map((l) => l[23]!),
+    ...[...g[15]!].reverse().slice(1),
+    ...g
+      .slice(1, 15)
+      .reverse()
+      .map((l) => l[0]!),
+  ];
+  const lit = (wins: ReturnType<typeof at>[], alerts: { exe: string; until: number | null }[], now: number) =>
+    grid(padCells(r.store.get(), wins, now, alerts));
+
+  it("알림이 없으면 그림이 그대로다", () => {
+    const wins = [at("w1")];
+    expect(padCells(r.store.get(), wins, T0, [])).toBe(padCells(r.store.get(), wins, T0));
+    // 그 앱의 창이 패드에 없으면 창 테두리가 아니라 패드 둘레를 돈다(창 테두리 1번 칸은 슬롯 색 그대로)
+    const other = ring(grid(padCells(r.store.get(), wins, T0, [{ exe: "다른.앱", until: T0 + 6000 }])));
+    expect(other.filter((c) => c === "m")).toHaveLength(2);
+  });
+
+  it("창 하나가 꽉 찬 상태의 알림: 둘레 76칸에 머리 m 하나와 꼬리 n o p q, 안쪽은 그대로", () => {
+    const g = lit([at("w1")], [{ exe: X, until: T0 + 6000 }], T0); // 막 시작: 머리가 0번 칸
+    const path = ring(g);
+    expect(path).toHaveLength(76);
+    expect(path.filter((c) => c === "m")).toHaveLength(1);
+    expect(path[0]).toBe("m");
+    expect(path.slice(-8).join("")).toMatch(/[nopq]+$/); // 머리가 앞으로 가므로 꼬리는 0번의 앞쪽 = 둘레 끝에 이어진다
+    expect(path.filter((c) => "nopq".includes(c)).length).toBeGreaterThan(0);
+    expect(g[1]!.slice(1, 23)).toBe(".".repeat(22)); // 안쪽 그대로
+  });
+
+  it("머리는 시간이 지나면 정수 바퀴 속도(둘레 76칸은 초당 25.33칸)로 나아간다", () => {
+    const path = ring(lit([at("w1")], [{ exe: X, until: T0 + 6000 }], T0 + 1000));
+    expect(path[25]).toBe("m");
+  });
+
+  it("끝난 알림은 그리지 않는다", () => {
+    const wins = [at("w1")];
+    expect(padCells(r.store.get(), wins, T0 + 6000, [{ exe: X, until: T0 + 6000 }])).toBe(
+      padCells(r.store.get(), wins, T0),
+    );
+  });
+
+  it("알림 앱의 창이 최소화이면 패드 둘레를 머리 둘이 돈다", () => {
+    const g = lit([at("w1", FULL, 0, true)], [{ exe: X, until: T0 + 6000 }], T0);
+    const path = ring(g);
+    expect(path.filter((c) => c === "m")).toHaveLength(2);
+    expect(path[0]).toBe("m");
+    expect(path[38]).toBe("m");
+  });
+
+  it("안 묶인 흰 테두리 창은 머리 · 꼬리 말고 가장 어두운 단계 q로 눌러 둔다", () => {
+    const path = ring(lit([at("w3")], [{ exe: X, until: T0 + 6000 }], T0));
+    expect(path.filter((c) => c === "m")).toHaveLength(1);
+    expect(path.filter((c) => c === "w")).toHaveLength(0);
+    expect(path.filter((c) => c === "q").length).toBeGreaterThan(40);
+  });
+
+  it("배지(until 없음)는 창 모드 큐브가 맡은 창에만 돌고, 안 묶인 창에는 돌지 않는다", () => {
+    const mine = ring(lit([at("w1")], [{ exe: X, until: null }], T0));
+    expect(mine.filter((c) => c === "m")).toHaveLength(1);
+    const free = padCells(r.store.get(), [at("w3")], T0, [{ exe: X, until: null }]);
+    expect(free).toBe(padCells(r.store.get(), [at("w3")], T0));
+  });
+
+  it("고르기 화면이 열려 있으면 알림 빛을 그리지 않는다", () => {
+    const s = r.store.get();
+    const withPicker = { ...s, picker: { kind: "window", slot: 0, index: 0, items: [] } } as unknown as Snapshot;
+    expect(padCells(withPicker, [at("w1")], T0, [{ exe: X, until: T0 + 6000 }])).toBe(
+      padCells(withPicker, [at("w1")], T0),
+    );
+  });
+});

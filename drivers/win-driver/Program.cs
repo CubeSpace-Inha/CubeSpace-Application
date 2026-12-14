@@ -132,6 +132,8 @@ int CheckFixtures(string dir)
                 "listMonitors" => 0,
                 "windowOpened" => CheckWindow(p),
                 "windowClosed" => ((string)p["hwnd"]!).Length,
+                "attention" => p["apps"]!.AsArray().Sum(a => ((string)a!["exe"]!).Length + (int)a["badge"]!),
+                "banner" => ((string)p["exe"]!).Length,
                 "result" when (bool)p["ok"]! == false => ((string)p["error"]!).Length,
                 "result" when f.Contains("listWindows") => v!.AsArray().Sum(w => CheckWindow(w!)),
                 "result" when f.Contains("listMonitors") => v.Deserialize<List<MonitorInfo>>(json)!.Count,

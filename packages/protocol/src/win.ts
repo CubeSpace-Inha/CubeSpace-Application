@@ -41,8 +41,15 @@ export type CoreToWin =
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
   | Envelope<"launch", { exe: string; args: string[] }>; // → null
 
+// Dock 배지가 있는 앱. exe = 번들 id(WinInfo.exe와 같은 값), badge = 배지 숫자(숫자가 아닌 배지 "•"는 1)
+export type AttentionApp = { exe: string; badge: number };
+
 export type WinToCore =
   | Envelope<"hello", { role: "win" }>
   | Envelope<"result", Result>
   | Envelope<"windowOpened", WinInfo>
-  | Envelope<"windowClosed", { hwnd: string }>;
+  | Envelope<"windowClosed", { hwnd: string }>
+  // 지금 배지가 있는 앱 전체(Mac). 바뀔 때 보내고, 안 바뀌어도 2초마다 한 번 보낸다. 윈도 드라이버는 보내지 않는다
+  | Envelope<"attention", { apps: AttentionApp[] }>
+  // 알림 배너가 새로 떴다(Mac, 배너를 읽을 수 있을 때만)
+  | Envelope<"banner", { exe: string }>;

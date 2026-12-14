@@ -123,3 +123,50 @@ describe("다시 붙기와 자기 창", () => {
     expect(store.get().windows.map((w) => w.id)).toEqual(["2"]);
   });
 });
+
+describe("알림(#87)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const apps = (...a: [string, number][]) => ({ apps: a.map(([exe, badge]) => ({ exe, badge })) });
+
+  it("attention의 배지 앱은 until 없는 알림이다. 이미 있던 배지는 새 알림이 아니다", async () => {
+    const { win } = setup();
+    const w = driver(() => []);
+    await win.attach(w.conn);
+    w.emit("attention", apps(["com.a", 2]));
+    expect(win.alerts()).toEqual([{ exe: "com.a", until: null }]);
+  });
+
+  it("배지 개수가 늘면 6초 알림이 켜지고 6초 뒤 배지만 남는다", async () => {
+    const { win } = setup();
+    const w = driver(() => []);
+    await win.attach(w.conn);
+    w.emit("attention", apps(["com.a", 1]));
+    w.emit("attention", apps(["com.a", 2]));
+    expect(win.alerts()).toEqual([{ exe: "com.a", until: Date.now() + 6000 }]);
+    vi.setSystemTime(Date.now() + 6001);
+    expect(win.alerts()).toEqual([{ exe: "com.a", until: null }]);
+    w.emit("attention", apps());
+    expect(win.alerts()).toEqual([]);
+  });
+
+  it("banner는 6초 알림이고 알림이 바뀔 때 onAlert를 부른다", async () => {
+    const { win } = setup();
+    const w = driver(() => []);
+    const seen = vi.fn();
+    win.onAlert(seen);
+    await win.attach(w.conn);
+    w.emit("banner", { exe: "com.b" });
+    expect(win.alerts()).toEqual([{ exe: "com.b", until: Date.now() + 6000 }]);
+    expect(seen).toHaveBeenCalled();
+  });
+
+  it("새로 붙으면 옛 알림을 비운다", async () => {
+    const { win } = setup();
+    const w = driver(() => []);
+    await win.attach(w.conn);
+    w.emit("banner", { exe: "com.b" });
+    await win.attach(driver(() => []).conn);
+    expect(win.alerts()).toEqual([]);
+  });
+});

@@ -27,13 +27,14 @@ describe("winLink 창 자리", () => {
     let list = [info("w1", { rect: [0, 0, 0.5, 1], z: 1 }), info("w2", { z: 0 })];
     const w = fakeConn((type) => (type === "listWindows" ? list : []));
     await win.attach(w.conn);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0, 0, 0.5, 1], z: 1, minimized: false });
-    expect(win.geometry().get("w2")).toEqual({ rect: [0, 0, 1, 1], z: 0, minimized: false });
+    expect(win.geometry().get("w1")).toMatchObject({ rect: [0, 0, 0.5, 1], z: 1, minimized: false });
+    expect(win.geometry().get("w2")).toMatchObject({ rect: [0, 0, 1, 1], z: 0, minimized: false });
 
     list = [info("w1", { rect: [0.5, 0, 1, 1], z: 0, minimized: true })];
     await vi.advanceTimersByTimeAsync(250);
-    expect(win.geometry().get("w1")).toEqual({ rect: [0.5, 0, 1, 1], z: 0, minimized: true });
+    expect(win.geometry().get("w1")).toMatchObject({ rect: [0.5, 0, 1, 1], z: 0, minimized: true });
     expect(win.geometry().has("w2")).toBe(false);
+    expect(win.geometry().get("w1")?.exe).toBe(list[0]!.exe); // 알림 앱의 창을 찾으려고 exe도 내준다
   });
 
   it("끊기면 주기를 멈추고 다시 붙으면 다시 돈다", async () => {

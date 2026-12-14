@@ -12,6 +12,7 @@ import {
   type WinInfo,
 } from "@cubespace/protocol";
 import { NONE, pickable } from "./picker";
+import { GLOW_TAIL, headAt, perimeter, shadeAt } from "./glow";
 
 // 큐브 윗면 도안과 패드 LED 그림을 상태에서 계산한다(보내기는 padLink).
 
@@ -77,7 +78,9 @@ export function aiNextChange(s: Snapshot, now: number): number | null {
 const CHECK = [".......#", "......##", "#....##.", "##..##..", ".####...", "..##....", "........", "........"];
 const CROSS = ["........", ".#....#.", "..#..#..", "...##...", "...##...", "..#..#..", ".#....#.", "........"];
 
-type Geo = Pick<WinInfo, "hwnd" | "rect" | "z" | "minimized">;
+type Geo = Pick<WinInfo, "hwnd" | "rect" | "z" | "minimized"> & { exe?: string };
+// 알림 빛을 돌릴 앱(exe). until = 끝나는 시각(ms), null이면 배지가 있는 동안 계속(창 모드 큐브가 맡은 창에만 보인다)
+export type AlertView = { exe: string; until: number | null };
 
 // 생각 세기 막대: 세 막대(낮음 · 보통 · 높음 = 높이 3 · 5 · 7)가 아래에서 오르고, effort + 1개만 켠다
 const BAR_H = [3, 5, 7];
@@ -202,27 +205,80 @@ function aiInner(c: Cube, now: number): string {
   return look === "fail" ? "R" : ".";
 }
 
-export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
+// 알림 빛(#87): 알림 앱의 창 테두리(창 모드 · 안 묶인 창), AI 모드 큐브가 기억하는 창의 앱이면 그 큐브의 AI 칸, 그릴 창이 없으면 패드 둘레
+function glow(
+  s: Snapshot,
+  front: Geo[],
+  alerts: AlertView[],
+  now: number,
+  cell: string[][],
+  rings: Map<string, { box: [number, number, number, number]; own: Set<string>; white: boolean }>,
+) {
+  const live = alerts.filter((a) => a.until === null || now < a.until);
+  const ownedByWindowCube = (hwnd: string) => s.cubes.some((c) => c.window === hwnd && c.mode === "window");
+  const paint = (key: string, until: number | null) => {
+    const ring = rings.get(key);
+    if (!ring) return false;
+    const path = perimeter(ring.box);
+    const head = headAt(path.length, now, until);
+    path.forEach(([r, c], k) => {
+      if (!ring.own.has(`${r},${c}`)) return;
+      const shade = shadeAt(k, path.length, head, 1, GLOW_TAIL.window);
+      // 흰 테두리(안 묶인 창)는 머리 · 꼬리가 구별되게 나머지를 가장 어두운 단계로 눌러 둔다
+      if (shade) cell[r]![c] = shade;
+      else if (ring.white) cell[r]![c] = "q";
+    });
+    return true;
+  };
+  for (const a of live) {
+    let drawn = false;
+    for (const g of front) {
+      if (g.exe !== a.exe || !rings.has(g.hwnd)) continue;
+      if (a.until === null && !ownedByWindowCube(g.hwnd)) continue; // 배지는 창 모드 큐브가 맡은 창에만
+      drawn = paint(g.hwnd, a.until) || drawn;
+    }
+    if (a.until === null) continue; // 배지만 있을 때는 둘레를 돌리지 않는다
+    for (const c of s.cubes) {
+      const mine = c.mode === "ai" && c.window && front.find((g) => g.hwnd === c.window)?.exe === a.exe;
+      if (mine) drawn = paint(`ai:${c.mac4}`, a.until) || drawn;
+    }
+    if (drawn) continue;
+    const path = perimeter([0, 0, ROWS - 1, COLS - 1]);
+    const head = headAt(path.length, now, a.until);
+    path.forEach(([r, c], k) => {
+      const shade = shadeAt(k, path.length, head, 2, GLOW_TAIL.pad);
+      if (shade) cell[r]![c] = shade;
+    });
+  }
+}
+
+export function padCells(s: Snapshot, wins: Geo[], now = Date.now(), alerts: AlertView[] = []): string {
   const cell = Array.from({ length: ROWS }, () => Array<string>(COLS).fill("."));
   const taken = Array.from({ length: ROWS }, () => Array<boolean>(COLS).fill(false));
   const pick = s.picker?.kind === "window" ? s.picker : null;
   const lit = pick?.items[pick.index]?.id;
   // 앞에서부터 그려 앞이 덮은 칸은 뒤가 쓰지 않는다(안쪽 칸도 덮는다). letter가 null이면 테두리 · 안쪽은 그리지 않고 칸만 덮는다
-  const draw = (rect: WinInfo["rect"], letter: string | null, inner = ".") => {
+  // 알림 빛이 돌 자리: key마다 그려진 사각형과 그 창이 직접 그린 테두리 칸(다른 창이 덮은 칸은 뺀다)
+  const rings = new Map<string, { box: [number, number, number, number]; own: Set<string>; white: boolean }>();
+  const draw = (rect: WinInfo["rect"], letter: string | null, inner = ".", key?: string) => {
     const box = cellRect(rect);
     if (!box) return; // 주 모니터 밖
     const [r0, c0, r1, c1] = box;
+    const own = new Set<string>();
     for (let r = r0; r <= r1; r++)
       for (let c = c0; c <= c1; c++) {
         if (taken[r]![c]) continue;
-        if (letter) cell[r]![c] = r === r0 || r === r1 || c === c0 || c === c1 ? letter : inner;
+        const edge = r === r0 || r === r1 || c === c0 || c === c1;
+        if (letter) cell[r]![c] = edge ? letter : inner;
+        if (letter && edge) own.add(`${r},${c}`);
         taken[r]![c] = true;
       }
+    if (key && letter) rings.set(key, { box, own, white: letter === "w" });
   };
   // AI 칸은 창 어댑터가 모르는 앱의 AI 창 자리라 배치 사각형으로, 맨 앞에 그린다(앱이 그 칸에 띄운다)
   for (const c of s.cubes) {
     const p = s.layout.find((x) => x.window === aiCell(c.mac4));
-    if (p) draw(p.rect, aiBorder(c, now), aiInner(c, now));
+    if (p) draw(p.rect, aiBorder(c, now), aiInner(c, now), `ai:${c.mac4}`);
   }
   const front = [...wins].sort((a, b) => a.z - b.z);
   for (const g of front) {
@@ -240,8 +296,11 @@ export function padCells(s: Snapshot, wins: Geo[], now = Date.now()): string {
           : owner
             ? String(owner.slot + 1)
             : "w",
+        ".",
+        w.id,
       );
   }
+  if (!s.picker && alerts.length) glow(s, front, alerts, now, cell, rings);
   const line = s.pushLimit && s.split?.lines[s.pushLimit.line];
   if (line) {
     // x = 세로선(위치는 칸 열, 구간은 행), y = 가로선

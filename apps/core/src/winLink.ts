@@ -21,6 +21,8 @@ import { notify } from "./notice";
 import { prune } from "./picker";
 import type { DiagStore } from "./diag";
 import { hasCurrentSplit, relayout, type Store } from "./store";
+import { GLOW_MS } from "./glow";
+import type { AlertView } from "./display";
 
 const POLL_MS = 250;
 
@@ -46,6 +48,18 @@ export function createWinLink(
   let updateIcons = createWindowIcons(store, opts.resolveTab);
   const refreshIcons = () => updateIcons(latest);
   const geoChanged = () => geoListeners.forEach((f) => f());
+  // 알림(#87): 배지가 있는 앱(개수)과 새로 뜬 알림(끝나는 시각). 배지 개수가 늘면 새 알림으로 본다
+  const alertListeners: (() => void)[] = [];
+  let badges = new Map<string, number>();
+  let badgesKnown = false; // 이 연결에서 첫 목록을 받았다(이미 있던 배지는 새 알림이 아니다)
+  const banners = new Map<string, number>();
+  const alertsChanged = () => alertListeners.forEach((f) => f());
+  const alerts = (now = Date.now()): AlertView[] => {
+    const out: AlertView[] = [];
+    for (const [exe, until] of banners) if (until > now) out.push({ exe, until });
+    for (const exe of badges.keys()) if (!out.some((a) => a.exe === exe)) out.push({ exe, until: null });
+    return out;
+  };
 
   const toWindow = (s: Snapshot, w: WinInfo): AppWindow => ({
     id: w.hwnd,
@@ -204,12 +218,27 @@ export function createWinLink(
     timer.unref?.();
   }
 
+  function resetAlerts() {
+    const had = badges.size || banners.size;
+    badges = new Map();
+    banners.clear();
+    badgesKnown = false;
+    if (had) alertsChanged();
+  }
+
+  // 새 알림: 끝나는 시각을 GLOW_MS 뒤로 잡는다. 같은 앱에 또 오면 다시 센다
+  function newAlert(exe: string) {
+    banners.set(exe, Date.now() + GLOW_MS);
+    alertsChanged();
+  }
+
   async function attach(c: Conn) {
     clearTimeout(timer);
     gen++;
     conn = c;
     ready = false;
     latest = [];
+    resetAlerts();
     busy = null; // 옛 연결의 답을 기다리던 배치는 버리고 새 연결 기준으로 보낸다
     queued = false;
     c.onClose(() => {
@@ -218,6 +247,7 @@ export function createWinLink(
         latest = []; // 죽은 드라이버의 옛 자리를 남기지 않는다
         refreshIcons();
         geoChanged();
+        resetAlerts();
         clearTimeout(timer);
       }
     });
@@ -233,6 +263,20 @@ export function createWinLink(
         });
         refreshIcons();
       }
+      if (e.type === "attention") {
+        const next = new Map(e.payload.apps.map((a) => [a.exe, a.badge]));
+        let changed = next.size !== badges.size || [...next].some(([k, v]) => badges.get(k) !== v);
+        if (badgesKnown)
+          for (const [exe, n] of next)
+            if (n > (badges.get(exe) ?? 0)) {
+              banners.set(exe, Date.now() + GLOW_MS);
+              changed = true;
+            }
+        badges = next;
+        badgesKnown = true;
+        if (changed) alertsChanged();
+      }
+      if (e.type === "banner") newAlert(e.payload.exe);
       if (e.type === "windowClosed") {
         latest = latest.filter((w) => w.hwnd !== e.payload.hwnd);
         store.change((s) => {
@@ -302,8 +346,10 @@ export function createWinLink(
     attach,
     refreshIcons,
     onGeometry: (f: () => void) => void geoListeners.push(f),
-    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }> =>
-      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized }])),
+    onAlert: (f: () => void) => void alertListeners.push(f),
+    alerts,
+    geometry: (): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean; exe: string }> =>
+      new Map(latest.map((w) => [w.hwnd, { rect: w.rect, z: w.z, minimized: w.minimized, exe: w.exe }])),
     command(hwnd: string, cmd: WindowCommand) {
       void send("command", { hwnd, cmd, monitor: store.get().monitor.no });
     },

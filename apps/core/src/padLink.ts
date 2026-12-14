@@ -32,7 +32,7 @@ import {
 import { battLevel } from "./api";
 import { bindWindow, clearPick, release, switchMode } from "./bind";
 import { leftOut } from "./notice";
-import { aiNextChange, cellRect, cubeLed, padCells } from "./display";
+import { aiNextChange, cellRect, cubeLed, padCells, type AlertView } from "./display";
 import { GAMES, selectCells, startCells, type Run } from "./games";
 import { createPicSync } from "./picSync";
 import { DIAL_QUIET_MS, dial, windowItems, type RectOf } from "./picker";
@@ -71,7 +71,8 @@ export function createPadLink(
   store: Store,
   side: {
     command(hwnd: string, cmd: WindowCommand): void;
-    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean }>; // 창 자리 · 앞뒤(winLink)
+    geometry(): Map<WindowId, { rect: WinInfo["rect"]; z: number; minimized: boolean; exe?: string }>; // 창 자리 · 앞뒤(winLink)
+    alerts?(now: number): AlertView[]; // 알림 빛을 돌릴 앱(winLink). 없으면 알림 빛 없음
     diag?: DiagStore; // 설정 > 테스트의 측정값
   },
 ) {
@@ -141,6 +142,8 @@ export function createPadLink(
   // 마지막으로 보낸 윗면 · 패드 그림. 바뀐 것만 보내려고 쥔다(새로 붙으면 비운다)
   const sentLed = new Map<string, string>();
   let sentFrame = "";
+  let glowTimer: ReturnType<typeof setTimeout> | undefined;
+  const GLOW_FRAME_MS = 50;
   let sentBright: number | null = null; // 마지막으로 보낸 패드 LED 밝기(설정 prefs.padLed)
   let sentCubeBright: number | null = null; // 마지막으로 보낸 큐브 윗면 밝기 단계(설정 prefs.cubeLed)
   const sentError = new Map<string, boolean>(); // 마지막으로 보낸 큰 에러 표시. 없으면 꺼진 것으로 본다
@@ -175,6 +178,10 @@ export function createPadLink(
       padConn.send("led", led);
     }
     const geo = side.geometry();
+    // 알림 빛이 도는 동안은 50 ms마다 다시 그린다(한 판 전송 약 33 ms, 패드는 50 ms마다 그린다)
+    const alerts = side.alerts?.(at) ?? [];
+    clearTimeout(glowTimer);
+    glowTimer = alerts.length && !game ? setTimeout(redraw, GLOW_FRAME_MS) : undefined;
     const cells = game
       ? game.starting
         ? startCells()
@@ -186,6 +193,7 @@ export function createPadLink(
           s,
           [...geo].map(([hwnd, g]) => ({ hwnd, ...g })),
           at,
+          alerts,
         ));
     if (cells !== sentFrame) {
       sentFrame = cells;
@@ -942,6 +950,8 @@ export function createPadLink(
     padConn = null;
     clearTimeout(aiTimer);
     aiTimer = undefined;
+    clearTimeout(glowTimer);
+    glowTimer = undefined;
     clearTimeout(pressTimer);
     pressTimer = undefined;
     if (game) {
