@@ -3,6 +3,8 @@ import AppKit
 final class AppIcon {
     private var cache: [URL: String?] = [:]
     private var order: [URL] = []
+    private var pngCache: [URL: String?] = [:]
+    private var pngOrder: [URL] = []
 
     func read(_ app: NSRunningApplication?) -> String? {
         guard let app, let key = app.bundleURL ?? app.executableURL else { return nil }
@@ -12,6 +14,17 @@ final class AppIcon {
         if order.count == 128 { cache.removeValue(forKey: order.removeFirst()) }
         order.append(key)
         cache.updateValue(value, forKey: key)
+        return value
+    }
+
+    // 같은 앱의 창마다 PNG를 다시 만들지 않게 앱별로 기억한다(read와 같은 키 · 128개 FIFO, nil도 기억)
+    func pngFor(_ app: NSRunningApplication?) -> String? {
+        guard let app, let key = app.bundleURL ?? app.executableURL else { return nil }
+        if let saved = pngCache[key] { return saved }
+        let value = app.icon.flatMap { Self.png($0) }
+        if pngOrder.count == 128 { pngCache.removeValue(forKey: pngOrder.removeFirst()) }
+        pngOrder.append(key)
+        pngCache.updateValue(value, forKey: key)
         return value
     }
 

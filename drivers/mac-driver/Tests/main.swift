@@ -56,6 +56,10 @@ do {
     check(Array(pngData.prefix(4)) == [0x89, 0x50, 0x4E, 0x47] && rep?.pixelsWide == 128 && rep?.pixelsHigh == 128
           && (rep?.colorAt(x: 0, y: 0)?.alphaComponent ?? 0) > 0 && rep?.colorAt(x: 64, y: 48)?.alphaComponent == 0,
           "appIcon PNG는 128px이고 투명을 지킨다")
+    let cached = AppIcon()
+    let me = NSRunningApplication.current
+    let first = cached.pngFor(me)
+    check(first == cached.pngFor(me) && cached.pngFor(nil) == nil, "같은 앱의 PNG는 한 번 만들어 기억한다")
 }
 let tmp = (ProcessInfo.processInfo.environment["TMPDIR"] ?? NSTemporaryDirectory()) + "/mac-driver-fx-\(getpid())"
 try? FileManager.default.createDirectory(atPath: tmp, withIntermediateDirectories: true)

@@ -40,7 +40,7 @@ export type CoreToWin =
   | Envelope<"cancelPlacement", { hwnds: string[] }> // → null. 이 창들의 지연 보정만 취소한다
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
   | Envelope<"launch", { exe: string; args: string[] }> // → null
-  | Envelope<"appIcon", { hwnd: string }>; // → string | null. 그 창 앱의 아이콘 128px PNG data URL. 못 얻으면 null
+  | Envelope<"appIcon", { hwnd: string }>; // → string | null. 그 창 앱의 아이콘 128px PNG base64(접두사 없음, core가 data URL로 만든다). 못 얻으면 null
 
 export type WinToCore =
   | Envelope<"hello", { role: "win" }>

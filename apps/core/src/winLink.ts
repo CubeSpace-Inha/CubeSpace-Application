@@ -306,7 +306,9 @@ export function createWinLink(
     refreshIcons,
     // 창 앱 아이콘(base64 PNG 데이터 URL). 창마다 한 번만 묻고 null(없음 · 오류)도 기억한다
     appIcon(window: WindowId): Promise<string | null> {
-      if (!conn || !store.get().windows.some((w) => w.id === window)) return Promise.resolve(null);
+      // 드라이버 목록에서 빠진 창은 묻지도 기억하지도 않는다(그때의 null이 다시 나타난 창에 남지 않게)
+      if (!conn || !latest.some((w) => w.hwnd === window) || !store.get().windows.some((w) => w.id === window))
+        return Promise.resolve(null);
       const known = iconMemo.get(window);
       if (known) return known;
       const p = conn

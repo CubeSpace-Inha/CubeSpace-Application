@@ -150,4 +150,20 @@ describe("appIcon 기억", () => {
     void r.win.appIcon("w1");
     expect(r.asks(d)).toHaveLength(2);
   });
+
+  it("목록에서 빠진 창은 묻지 않고 기억하지 않아 다시 나타나면 새로 묻는다", async () => {
+    let n = 0;
+    const r = rig(() => (n++ === 0 ? "QUJD" : "REVG"));
+    const d = r.mk();
+    await r.win.attach(d.conn);
+    expect(await r.win.appIcon("w1")).toBe(DATA);
+    r.state.list = [info("w2")];
+    await vi.advanceTimersByTimeAsync(250);
+    expect(await r.win.appIcon("w1")).toBeNull();
+    expect(r.asks(d)).toHaveLength(1);
+    r.state.list = [info("w1"), info("w2")];
+    await vi.advanceTimersByTimeAsync(250);
+    expect(await r.win.appIcon("w1")).toBe("data:image/png;base64,REVG");
+    expect(r.asks(d)).toHaveLength(2);
+  });
 });
