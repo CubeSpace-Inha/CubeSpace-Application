@@ -32,7 +32,15 @@ const LED_TESTS: readonly (readonly [LedTest, string])[] = [
 
 export const fmtStat = (st: DiagStat | null) => (st ? `${st.last} ms · 평균 ${st.avg} · 최대 ${st.max}` : "측정 전");
 
-export function TestGroup({ s, api, fail }: GroupProps) {
+// 창(OS) 알림 한 번. 지원하지 않거나 막혀 있으면 이유를 알림 글로 알린다
+export async function sendTestNotification(toast: (text: string) => void) {
+  if (typeof Notification === "undefined") return toast("이 환경은 창 알림을 지원하지 않아요");
+  const perm = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+  if (perm !== "granted") return toast("창 알림이 막혀 있어요. 시스템 설정에서 허용해 주세요");
+  new Notification("CubeSpace", { body: "창 알림 테스트예요" });
+}
+
+export function TestGroup({ s, api, toast, fail }: GroupProps) {
   const [diag, setDiag] = useState<Diag | null>(null);
   const [led, setLed] = useState<LedTest>("off");
   const [sensors, setSensors] = useState(false);
@@ -75,6 +83,12 @@ export function TestGroup({ s, api, fail }: GroupProps) {
         desc={online ? "꺼지거나 색이 다른 칸이 있는지 봐요" : "패드가 연결되어 있지 않아요"}
       >
         <Choice label="LED 테스트" options={LED_TESTS} value={led} onChange={(v) => set({ led: v, sensors })} />
+      </Row>
+      <h3>창 알림</h3>
+      <Row title="창 알림 보내기" desc="누르면 OS 알림이 한 번 떠요">
+        <button type="button" className="btn sm ghost" onClick={() => void sendTestNotification(toast).catch(fail)}>
+          알림 보내기
+        </button>
       </Row>
       <h3>적외선 센서</h3>
       <Row title="패드 센서 보기" desc="큐브를 올리면 그 자리 칸이 밝아져요(7 × 11칸, mV)">

@@ -242,7 +242,7 @@ export function stepAi(s: Snapshot, c: Cube): void {
   }
   if (++a.step < AI_STEPS) return;
   if (a.at + 1 >= a.stages.length) {
-    a.phase = "done";
+    end(a, "done");
     return;
   }
   a.flow.push({ id: `prev-${a.at}`, kind: "prev", text: a.stages[a.at]!.title });
@@ -260,6 +260,12 @@ export function aiApproval(a: AiRun): AiApproval {
   return { runId: a.id ?? null, at: a.at, kind: a.ask?.kind ?? "write" };
 }
 
+// 일이 끝난 상태로 바꾸고 끝난 시각을 적는다(끝남 · 멈춤 표시가 3초 뒤 사라지게)
+function end(a: AiRun, phase: "done" | "halt" | "fail"): void {
+  a.phase = phase;
+  a.endedAt = Date.now();
+}
+
 export function answerAi(c: Cube, yes: boolean, expected?: AiApproval): void {
   const a = c.ai;
   if (a?.phase !== "ask") return;
@@ -273,12 +279,12 @@ export function answerAi(c: Cube, yes: boolean, expected?: AiApproval): void {
   if (yes) {
     a.phase = "run";
     if (!checkpoint) a.asked = true;
-  } else a.phase = "halt";
+  } else end(a, "halt");
 }
 
 export function stopAi(c: Cube): void {
   if (c.ai && (c.ai.phase === "run" || c.ai.phase === "ask")) {
-    c.ai.phase = "halt";
+    end(c.ai, "halt");
     delete c.ai.ask;
   }
 }
@@ -286,7 +292,7 @@ export function stopAi(c: Cube): void {
 // 진짜 실행기가 붙으면 부른다(지금은 화면 · 시험만)
 export function failAi(c: Cube): void {
   if (c.ai && (c.ai.phase === "run" || c.ai.phase === "ask")) {
-    c.ai.phase = "fail";
+    end(c.ai, "fail");
     delete c.ai.ask;
   }
 }

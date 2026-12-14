@@ -465,6 +465,44 @@ it("테스트 묶음은 지연 시간을 보이고, LED · 센서 테스트를 �
   expect(setTest).toHaveBeenLastCalledWith({ led: "off", sensors: false });
 });
 
+it("테스트 묶음의 알림 보내기는 허용돼 있으면 창 알림을 한 번 띄운다", async () => {
+  const shown: unknown[][] = [];
+  class Fake {
+    static permission = "granted";
+    constructor(...a: unknown[]) {
+      shown.push(a);
+    }
+  }
+  vi.stubGlobal("Notification", Fake);
+  try {
+    renderSettings("good", "/settings?group=test");
+    fireEvent.click(await screen.findByRole("button", { name: "알림 보내기" }));
+    await waitFor(() => expect(shown).toHaveLength(1));
+    expect(shown[0]?.[0]).toBe("CubeSpace");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("테스트 묶음의 알림 보내기는 막혀 있으면 알림 글로 알리고 띄우지 않는다", async () => {
+  const shown: unknown[][] = [];
+  class Fake {
+    static permission = "denied";
+    constructor(...a: unknown[]) {
+      shown.push(a);
+    }
+  }
+  vi.stubGlobal("Notification", Fake);
+  try {
+    renderSettings("good", "/settings?group=test");
+    fireEvent.click(await screen.findByRole("button", { name: "알림 보내기" }));
+    expect(await screen.findByText(/창 알림이 막혀 있어요/)).toBeTruthy();
+    expect(shown).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("센서 보기는 실시간 값과 누적 최댓값을 나란히 보이고, 보는 동안은 50 ms마다 읽는다", async () => {
   const t = renderSettings("good", "/settings?group=test");
   const diag = await t.api.getDiag();
