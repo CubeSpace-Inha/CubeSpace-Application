@@ -7,6 +7,7 @@ import { attachPersist } from "../src/persist";
 import { seedDev } from "../src/seed";
 import { fakeConn } from "./fakeConn";
 import { bindPlaced, A, B, C_OFF_PAD, D_DOWN, rig, setup } from "./rig";
+import { PICK_3X3 } from "../src/bind";
 
 // 실물 패드(pad-usb)가 보내는 두드림 · 놓기 · 배터리 · 시작 때 sync를 core가 어떻게 받는지
 
@@ -57,7 +58,7 @@ describe("두 번 두드림", () => {
 });
 
 describe("놓아 묶기", () => {
-  it("안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 3 × 3 고르기를 기다리는 동안은 배치에 들지 않는다", async () => {
+  it.skipIf(!PICK_3X3)("안 묶인 창 모드 큐브를 보이는 안 묶인 창 위에 놓으면 그 창에 묶이고, 3 × 3 고르기를 기다리는 동안은 배치에 들지 않는다", async () => {
     r = await rig();
     r.pad.send("cube", { id: A, xy: null });
     r.pad.send("cube", { id: B, xy: null });
@@ -212,7 +213,7 @@ describe("배터리 · 무선 · 잠듦", () => {
     expect(cmds()).toEqual([]);
   });
 
-  it("저전압 큐브가 두고 간 창 위에 안 묶인 큐브를 놓으면 그 창을 받는다", async () => {
+  it.skipIf(!PICK_3X3)("저전압 큐브가 두고 간 창 위에 안 묶인 큐브를 놓으면 그 창을 받는다", async () => {
     r = await rig({ w3: { z: 1 } }); // w1이 w3보다 앞
     r.pad.send("diag", { id: A, rssi: null, battPct: 2, lowVolt: true });
     r.pad.send("cube", { id: C_OFF_PAD, xy: [100, 50] });

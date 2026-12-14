@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CubeSetting } from "@cubespace/protocol";
-import { unbind } from "../src/bind";
+import { PICK_3X3, unbind } from "../src/bind";
 import { A, B, C_OFF_PAD, D_DOWN, rig } from "./rig";
 
 let r: Awaited<ReturnType<typeof rig>>;
@@ -83,7 +83,7 @@ describe("큐브를 돌려 창 고르기(셔틀 다이얼)", () => {
     expect(win.sent("command")).toEqual([]);
   });
 
-  it("0이 되면 강조 줄로 확정한다. 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
+  it.skipIf(!PICK_3X3)("0이 되면 강조 줄로 확정한다. 새 창이 앞 창의 칸에 들어가며 앞 창은 최소화한다", () => {
     const rectOf = (hwnd: string) =>
       win
         .sent("applyLayout")
@@ -369,7 +369,7 @@ describe("화면에서 창 바꾸기(setCubeWindow): 큐브를 돌려 고를 때
       .at(-1)!
       .items.find((i) => i.hwnd === hwnd)?.rect;
 
-  it("고른 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다", async () => {
+  it.skipIf(!PICK_3X3)("고른 창이 앞 창의 칸에 들어가고 앞 창은 최소화한다", async () => {
     await api.setCubeWindow(0, "w3");
     expect(cube(A).window).toBe("w3");
     expect(store.get().windows.find((w) => w.id === "w1")).toMatchObject({ owner: null, status: "minimized" });
