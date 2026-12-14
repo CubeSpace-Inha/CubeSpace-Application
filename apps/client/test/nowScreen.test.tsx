@@ -43,6 +43,21 @@ it("판정 문장과 연결 줄, 책상 판을 그린다", async () => {
   expect(desk.querySelectorAll(".free [data-cube]")).toHaveLength(1);
 });
 
+it("큐브 카드 아래에 모드와 상관없이 창 줄과 AI 줄이 항상 보인다", async () => {
+  renderSnapshot(FIXTURES.good!, "/home");
+  await screen.findByRole("button", { name: /^큐브 A, 패드 위/ });
+  const tasks = (cube: string) =>
+    [...document.querySelectorAll(`.gallery-device [data-dev="${cube}"] .device-task`)].map((el) => el.textContent);
+  const a = tasks("A"); // 창 모드
+  const b = tasks("B"); // AI 모드
+  expect(a).toHaveLength(2);
+  expect(b).toHaveLength(2);
+  expect(a[0]).toBe("창cube-space");
+  expect(a[1]!.startsWith("AI")).toBe(true);
+  expect(b[0]!.startsWith("창")).toBe(true);
+  expect(b[1]).toBe("AI웹 앱 개발");
+});
+
 it("패드 위 큐브의 칸을 그리고 AI 모드 큐브의 칸도 그린다", async () => {
   renderNow("good");
   await screen.findByRole("region", { name: "책상" });
