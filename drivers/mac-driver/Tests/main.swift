@@ -417,6 +417,26 @@ let dockApps = Attention.parseDockItems([
 ], resolve: { $0.url })
 check(dockApps == [AttentionApp(exe: "k", badge: 3), AttentionApp(exe: "a", badge: 1)], "배지 있는 앱만, 번들 id를 못 얻으면 뺌")
 
+// 알림 배너: 설명 글은 "앱 이름 제목, 본문"(맥에서 읽은 실물: "CubeSpace CubeSpace, 창 알림 테스트예요")
+let running = [RunningApp(name: "Mail", bundle: "com.apple.mail"), RunningApp(name: "Google Chrome", bundle: "com.google.Chrome"),
+               RunningApp(name: "Google", bundle: "x.google"), RunningApp(name: "CubeSpace", bundle: "org.cubespace")]
+check(Banner.app(of: "CubeSpace CubeSpace, 창 알림 테스트예요", running: running) == "org.cubespace", "설명 앞의 앱 이름으로 번들 id")
+check(Banner.app(of: "Google Chrome 새 메일, 안녕", running: running) == "com.google.Chrome", "가장 긴 앱 이름을 고름")
+check(Banner.app(of: "Mail, 본문", running: running) == "com.apple.mail", "이름 뒤가 쉼표여도 됨")
+check(Banner.app(of: "Mailbox 제목", running: running) == nil, "이름 뒤가 낱말로 이어지면 다른 앱")
+check(Banner.app(of: "모르는앱 제목", running: running) == nil, "떠 있는 앱이 아니면 nil")
+check(Banner.app(of: "", running: running) == nil, "빈 설명은 nil")
+
+var watch = BannerWatch()
+check(watch.fresh([BannerItem(id: "a", text: "Mail 1")]) == [], "처음 읽은 배너는 새 알림이 아님")
+check(watch.fresh([BannerItem(id: "a", text: "Mail 1"), BannerItem(id: "b", text: "Mail 2")]) == [BannerItem(id: "b", text: "Mail 2")], "새 id만 새 알림")
+check(watch.fresh([BannerItem(id: "b", text: "Mail 2")]) == [], "이미 본 배너는 다시 세지 않음")
+check(watch.fresh([]) == [] && watch.fresh([BannerItem(id: "a", text: "Mail 1")]) == [], "사라졌다 다시 보인 배너도 다시 세지 않음")
+var many = BannerWatch()
+_ = many.fresh([])
+for i in 0..<(BannerWatch.remember + 5) { _ = many.fresh([BannerItem(id: "\(i)", text: "")]) }
+check(many.seenCount == BannerWatch.remember, "기억하는 id 수에 한도")
+
 if failed.isEmpty { print("\(passed)개 통과"); exit(0) }
 print("\(passed)개 통과, 실패 \(failed.count)개:")
 for n in failed { print("  FAIL \(n)") }
