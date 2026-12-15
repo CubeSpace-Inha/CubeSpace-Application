@@ -28,6 +28,7 @@ test("견본은 good · lift · lost · usb · pwr · ask · AI 셋 · empty · 
     "waitAccount",
     "perm",
     "led",
+    "skills",
   ]);
   expect(FIXTURES.good).toBe(OK);
 });
