@@ -13,7 +13,7 @@ import { SkillArchiveRow } from "./SkillArchiveRow";
 import { SkillCategoryIcon } from "./SkillCategoryIcon";
 import { LedIcon } from "../../parts/LedIcon";
 import type { useFavoriteSkills } from "../../hooks/useFavoriteSkills";
-import { usePinnedSkills } from "../../hooks/usePinnedSkills";
+import { usePinned } from "../../hooks/usePinned";
 import { Seg } from "../../parts/Seg";
 
 import "./SkillPicker.css";
@@ -36,6 +36,8 @@ const ACCESS = [
 
 // 용도마다 처음 보이는 스킬 수. 나머지는 더보기로 펼친다
 const SHELF_SIZE = 5;
+// 왼쪽 용도 메뉴에 처음 보이는 용도 수(모든 용도 · 고정한 용도는 따로)
+const MENU_SIZE = 5;
 
 const FILTERS = [
   ["all", "전체"],
@@ -71,7 +73,7 @@ export function SkillPicker({
   onDismiss: () => void;
 }) {
   const categoryList = useRef<HTMLDivElement>(null);
-  useGlide(categoryList, '[aria-pressed="true"]');
+  useGlide(categoryList, '.archiveCategoryChoice[aria-pressed="true"]');
   const dialog = useRef<HTMLDialogElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const search = useRef<HTMLInputElement>(null);
@@ -81,7 +83,9 @@ export function SkillPicker({
   const batch = useSkillBatch(usableSkills, askInstall, onInstall);
   const { favorites, toggle: toggleFavorite, counts } = reactions;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const { pinned, toggle: togglePin } = usePinnedSkills();
+  const { pinned, toggle: togglePin } = usePinned("cs-pinned-skills");
+  const { pinned: pinnedMenu, toggle: toggleMenuPin } = usePinned("cs-pinned-categories");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [attachIds, setAttachIds] = useState<string[]>([]);
   const [preferences, setPreferences] = useState<Record<string, SkillPreferences>>({});
@@ -194,6 +198,11 @@ export function SkillPicker({
 
   const starLimit = Math.max(10000, Math.ceil(largestRepo / 10000) * 10000);
   const choices = ["", ...categories];
+  const menuOrder = [...categories.filter((c) => pinnedMenu.has(c)), ...categories.filter((c) => !pinnedMenu.has(c))];
+  const menuLimit = Math.max(MENU_SIZE, pinnedMenu.size);
+  // 접혀도 고른 용도는 남겨 둔다
+  const menu = menuOpen ? menuOrder : menuOrder.filter((c, i) => i < menuLimit || c === category);
+  const menuHidden = menuOrder.length - menu.length;
   // 조건(용도 · 출처 · 권한 · 회사 · 별 · 설치 상태 · 좋아요 · 검색)이 바뀌면 새 목록은 맨 위에서 시작한다(#48)
   const results = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -354,13 +363,51 @@ export function SkillPicker({
               <div className="archiveCategories" role="group" aria-label="용도 분류">
                 <h3>용도별로 찾기</h3>
                 <div className="archiveCategoryList" ref={categoryList}>
-                  {choices.map((c) => (
-                    <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
-                      <SkillCategoryIcon category={c} />
-                      <span>{c || "모든 용도"}</span>
-                      <small>{c ? (totals.get(c) ?? 0) : matching}</small>
-                    </button>
+                  {["", ...menu].map((c) => (
+                    <div key={c} className="archiveCategoryItem">
+                      <button
+                        type="button"
+                        className="archiveCategoryChoice"
+                        aria-pressed={category === c}
+                        onClick={() => setCategory(c)}
+                      >
+                        <SkillCategoryIcon category={c} />
+                        <span>{c || "모든 용도"}</span>
+                        <small>{c ? (totals.get(c) ?? 0) : matching}</small>
+                      </button>
+                      {c && (
+                        <button
+                          type="button"
+                          className="archivePin archiveCategoryPin"
+                          aria-label={`${c} 메뉴 고정`}
+                          aria-pressed={pinnedMenu.has(c)}
+                          title={pinnedMenu.has(c) ? "고정 풀기" : "메뉴 맨 위에 고정"}
+                          onClick={() => toggleMenuPin(c)}
+                        >
+                          <svg viewBox="0 0 20 20" aria-hidden="true">
+                            <path d="M7 2.5h6M8 2.5v5L5 11h10l-3-3.5v-5M10 11v6.5" />
+                          </svg>
+                        </button>
+                      )}
+                    </div>
                   ))}
+                  {(menuOpen || menuHidden > 0) && (
+                    <button
+                      type="button"
+                      className="archiveCategoryMore"
+                      aria-label={menuOpen ? "용도 접기" : `용도 더보기 ${menuHidden}개`}
+                      aria-expanded={menuOpen}
+                      onClick={() => setMenuOpen(!menuOpen)}
+                    >
+                      <span className="archiveMark" aria-hidden="true">
+                        <svg viewBox="0 0 20 20">
+                          <path d="m6 8 4 4 4-4" />
+                        </svg>
+                      </span>
+                      <span>{menuOpen ? "접기" : "더보기"}</span>
+                      {!menuOpen && <small>{menuHidden}</small>}
+                    </button>
+                  )}
                 </div>
                 <label className="archiveMobileCategory">
                   용도 선택
