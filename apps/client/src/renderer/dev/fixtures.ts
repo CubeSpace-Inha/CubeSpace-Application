@@ -470,4 +470,12 @@ export const FIXTURES: Record<string, Snapshot> = {
       { cubeId: at(s, "B").mac4, scene: 25, state: "failed", code: PIC_CODE.cut },
     ];
   }),
+  // 스킬 아카이브: 용도가 5개를 넘어 왼쪽 메뉴에 더보기가 보인다
+  skills: scene((s) => {
+    s.skills.push(
+      ...["개발 도구", "데이터 분석", "학습·검토", "보안", "테스트", "글쓰기"].map((category, i) =>
+        skill(`pc-sample-${i}`, `sample-${i}`, "pc", true, category, `${category} 견본 스킬입니다.`),
+      ),
+    );
+  }),
 };
