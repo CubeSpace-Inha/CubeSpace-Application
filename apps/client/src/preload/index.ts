@@ -26,6 +26,7 @@ const METHODS: Record<ApiMethod, true> = {
   addCubeSetting: true,
   selectCubePreset: true,
   setCubeWindow: true,
+  getAppIcon: true,
   removeCubeSetting: true,
   syncSkillLikes: true,
   setSkillBlocked: true,

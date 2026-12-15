@@ -3,6 +3,7 @@ import { windowAppPic, type CubeSpaceApi, type PickerItem, type Snapshot } from 
 import { LedIcon } from "../cube/LedIcon";
 import { ICON_ROWS, picPixels, toPixels } from "../cube/led";
 import { useSnapshot } from "../hooks/useSnapshot";
+import { useWindowIcons } from "../hooks/useWindowIcons";
 import { readSaved } from "../hooks/useTheme";
 import { cubeLine, NEUTRAL } from "../model/cubeColor";
 import { noticeText } from "../model/notice";
@@ -27,6 +28,7 @@ function tileIcon(s: Snapshot, kind: "window" | "usage", i: PickerItem) {
 // 큐브를 돌려 고르는 중에 모니터 가운데 뜨는 목록. 보기만 하고 클릭·키 입력은 받지 않는다.
 export function PickerScreen({ api }: { api: CubeSpaceApi }) {
   const { snapshot } = useSnapshot(api);
+  const appIcons = useWindowIcons(api, snapshot);
   const [now, setNow] = useState(() => Date.now());
   const waiting = snapshot?.picker?.level === 0;
   const note = snapshot ? noticeText(snapshot) : null;
@@ -97,6 +99,8 @@ export function PickerScreen({ api }: { api: CubeSpaceApi }) {
     "--preferred-step": `${118 * Math.min(1, Math.sqrt(5 / count))}px`,
   } as CSSProperties;
   const icon = (item: PickerItem) => {
+    const url = picker.kind === "window" ? appIcons.get(item.id) : null;
+    if (url) return <img className="papp" src={url} alt="" draggable={false} />;
     const pixels = tileIcon(snapshot, picker.kind, item);
     return pixels ? <LedIcon pixels={pixels} size={88} /> : <span className="pempty" aria-hidden="true" />;
   };

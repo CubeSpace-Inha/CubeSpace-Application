@@ -5,7 +5,7 @@ import type { Guide, GuideCommand, GuideShelf } from "./guide";
 import type { FeedbackItem, SampleWhy } from "./cloud";
 import type { AiModel, AiRunOptions, PresetSettings } from "./presetSettings";
 import type { LedPic } from "./pic";
-import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag } from "./snapshot";
+import type { CubeMode, CubeSetting, FrameId, Prefs, Rules, Slot, Snapshot, UsageFlag, WindowId } from "./snapshot";
 
 export type SkillLikeCounts = Record<string, number>;
 
@@ -44,6 +44,7 @@ export type CubeSpaceApi = {
   importLocalSkills(): Promise<number>; // 내 PC(~/.claude/skills)의 스킬을 불러온다. 불러온 개수
   // 창 화면(창 배정은 큐브를 돌려 고르거나 큐브 정보 창의 창 변경(setCubeWindow)으로 한다)
   setMonitor(no: number): Promise<void>;
+  getAppIcon(window: WindowId): Promise<string | null>; // 창 고르기 목록의 OS 앱 아이콘(128px PNG data URL). 못 얻으면 null
   // 설정 화면
   setRules(patch: Partial<Rules>): Promise<void>;
   setPrefs(patch: Partial<Prefs>): Promise<void>;
