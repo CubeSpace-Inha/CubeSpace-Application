@@ -172,7 +172,7 @@ it("AI 템플릿의 원문으로 새 초안을 시작하고 수정된 복사본�
   click("템플릿 저장");
   await screen.findByText("‘보고서’ 템플릿을 저장했어요.");
   click("목록으로");
-  click("프리셋으로");
+  click("닫기");
   click("새 프리셋");
   click("AI 템플릿");
   click("과정 템플릿");

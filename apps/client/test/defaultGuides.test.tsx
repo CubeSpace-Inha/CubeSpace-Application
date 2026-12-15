@@ -47,7 +47,7 @@ it("내 지침을 비공개로 저장하고 기본으로 지정하면 새 프리
   await screen.findByRole("button", { name: "지침 편집" });
   expect((await api.getSnapshot()).defaultGuide?.body).toBe(body + "\n- 날짜 확인");
   click("목록으로");
-  click("프리셋으로");
+  click("닫기");
   click("새 프리셋");
   expect(screen.getByText("기본 지침 적용 중 · 자료 확인")).toBeTruthy();
   expect(screen.getByRole("textbox", { name: "용도" })).toBeTruthy();
