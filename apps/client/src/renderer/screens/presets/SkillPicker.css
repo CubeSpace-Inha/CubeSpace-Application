@@ -887,32 +887,6 @@
 .archiveCrumb select:disabled {
   cursor: default;
 }
-@supports (appearance: base-select) {
-  .archiveDestination select,
-  .archiveDestination select::picker(select) {
-    appearance: base-select;
-  }
-  .archiveDestination select::picker(select) {
-    min-width: min(12rem, 85vw);
-    max-height: min(40dvh, 18rem);
-    max-width: calc(100vw - 24px);
-    padding: 4px;
-    border: 1px solid var(--mat-line);
-    border-radius: 10px;
-    background: var(--raise);
-    color: var(--ink);
-    box-shadow: var(--pop-shadow);
-  }
-  .archiveDestination option {
-    padding: 6px 8px;
-    border-radius: 6px;
-    overflow-wrap: anywhere;
-  }
-  .archiveDestination option:is(:checked, :focus-visible) {
-    background: var(--accent-t);
-    color: var(--archive-accent-text);
-  }
-}
 .archiveDestination .note {
   grid-column: 1/-1;
 }
