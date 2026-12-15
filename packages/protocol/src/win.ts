@@ -39,7 +39,8 @@ export type CoreToWin =
   | Envelope<"applyLayout", { monitor: number; items: LayoutItem[]; raise?: string[] }> // → ItemResult[]. raise = 이번 배치에 새로 들어와 옮긴 뒤 맨 앞으로 올릴 창(items 안의 창)
   | Envelope<"cancelPlacement", { hwnds: string[] }> // → null. 이 창들의 지연 보정만 취소한다
   | Envelope<"command", { hwnd: string; cmd: WindowCommand; monitor: number }> // → null
-  | Envelope<"launch", { exe: string; args: string[] }>; // → null
+  | Envelope<"launch", { exe: string; args: string[] }> // → null
+  | Envelope<"appIcon", { hwnd: string }>; // → string | null. 그 창 앱의 아이콘 128px PNG base64(접두사 없음, core가 data URL로 만든다). 못 얻으면 null
 
 // Dock 배지가 있는 앱. exe = 번들 id(WinInfo.exe와 같은 값), badge = 배지 숫자(숫자가 아닌 배지 "•"는 1)
 export type AttentionApp = { exe: string; badge: number };

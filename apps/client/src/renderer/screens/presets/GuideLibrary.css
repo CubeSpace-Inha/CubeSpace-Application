@@ -1,7 +1,7 @@
+/* 탭은 머리줄 안, 제목 바로 옆에 둔다(따로 한 줄을 쓰면 위가 비어 보인다) */
 .templateSections {
   flex-shrink: 0;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--line);
+  margin-right: auto;
 }
 .templateSections .seg button[aria-pressed="true"] {
   color: var(--accent-ink);
@@ -46,7 +46,7 @@
   padding: 20px;
 }
 .guideDetailHead h3 {
-  font-size: clamp(22px, 2vw, 30px);
+  font-size: 20px;
   overflow-wrap: anywhere;
 }
 .guideMarkdown,
@@ -104,20 +104,15 @@
 .guideEditorMeta {
   margin-bottom: 8px;
 }
-@media (max-width: 720px) {
-  .templateSections {
-    padding: 8px 14px;
-  }
-}
 .guideReader {
-  margin: 18px 0;
-  padding: clamp(16px, 2vw, 28px);
+  margin: 12px 0;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
 }
 .guideReaderHead {
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
 }
 .guideProse {

@@ -19,6 +19,7 @@ signal(SIGPIPE, SIG_IGN)  // 끊긴 연결에 쓰다가 죽지 않고 쓰기 실
 // 시스템 전체 요소에 걸면 이 프로세스의 모든 AX 호출에 먹는다(AXUIElement.h의 설명)
 AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), AXProbe.timeout)
 let ax = AXProbe()
+let appIcons = AppIcon()
 let tracker = Tracker(probe: ax)
 
 func now() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
@@ -158,6 +159,13 @@ func handle(_ r: Request, _ send: (String) -> Void) throws -> String {
             }
             Log.write(Layout.commandLine(cmd, hwnd, error: nil))
             out = Wire.ok(Optional<Int>.none, id: r.id, ts: ts)
+        case "appIcon":
+            // 창 번호는 10진 문자열. 모르는 창이나 아이콘 없는 앱은 null
+            var png: String?
+            if let hwnd = (r.payload["hwnd"] as? String).flatMap({ UInt32($0) }), let pid = ax.pid(of: hwnd) {
+                png = appIcons.pngFor(NSRunningApplication(processIdentifier: pid))
+            }
+            out = Wire.ok(png, id: r.id, ts: ts)
         case "launch": throw LayoutError("Mac에서는 하지 않음")
         default: throw LayoutError("모르는 요청: \(r.type)")
         }

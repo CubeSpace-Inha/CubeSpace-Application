@@ -51,6 +51,10 @@ function withPic<K extends string | number>(from: Record<K, LedPic>, key: K, pic
   return out;
 }
 
+// 1×1 투명 PNG. 견본 창에는 실제 앱 아이콘이 없어 모든 창에 같은 그림을 준다
+export const FAKE_APP_ICON =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
 // 장치 없이 도는 가짜 API(테스트 대역). push로 새 상태를 보내면 구독한 화면이 바뀐다.
 // 조작은 창 · AI 바꾸기 규칙으로 견본 상태만 바꾼다.
 // 고르기(picker)는 큐브를 돌려야 core가 연다. 가짜는 열거나 닫지 않고(picker 견본은 고르기 바 미리보기용), 그래서 core API의 고르기 정리(prune)도 없다.
@@ -357,6 +361,7 @@ export function createFakeApi(
         c.window = id;
         s.layout = s.layout.flatMap((p) => (p.window !== prev?.id ? [p] : id ? [{ ...p, window: id }] : []));
       }),
+    getAppIcon: async (id) => (current.windows.some((w) => w.id === id) ? FAKE_APP_ICON : null),
     removeCubeSetting: (slot, usage) => change(slot, (_, c) => filterSettings(c, (x) => x.usage !== usage)),
     async syncSkillLikes(ids) {
       return Object.fromEntries(

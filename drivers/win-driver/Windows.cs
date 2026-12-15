@@ -90,6 +90,23 @@ internal static class Windows
         return sb.ToString();
     }
 
+    // appIcon에 쓸 exe 경로. UWP 창 틀(ApplicationFrameHost)이면 틀이 아니라 프로세스가 다른 자식 창(실제 앱)의 exe. 못 찾으면 ""
+    public static string IconPath(IntPtr hwnd)
+    {
+        var path = ExePath(hwnd);
+        if (!Path.GetFileName(path).Equals("applicationframehost.exe", StringComparison.OrdinalIgnoreCase)) return path;
+        GetWindowThreadProcessId(hwnd, out uint frame);
+        var app = IntPtr.Zero;
+        EnumChildWindows(hwnd, (child, _) =>
+        {
+            GetWindowThreadProcessId(child, out uint pid);
+            if (pid == frame) return true;
+            app = child;
+            return false;
+        }, IntPtr.Zero);
+        return app == IntPtr.Zero ? "" : ExePath(app);
+    }
+
     // 경로는 이 프로세스 안에서만 아이콘을 찾는 데 쓴다. 관리자 권한 등으로 못 읽으면 ""
     static string ExePath(IntPtr hwnd)
     {

@@ -66,7 +66,7 @@ export function TemplateCatalog({
           <select className="tin" value={category} disabled={locked} onChange={(e) => setCategory(e.target.value)}>
             {categories.map((c) => (
               <option key={c.name} value={c.name}>
-                {c.name || title} ({c.count})
+                {`${c.name || title} (${c.count})`}
               </option>
             ))}
           </select>

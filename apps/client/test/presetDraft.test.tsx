@@ -1076,7 +1076,7 @@ it("AI의 스킬 아카이브에서 용도·출처·권한으로 찾아 선택�
   const select = (label: string, value: string) =>
     fireEvent.change(archive.getByRole("combobox", { name: label }), { target: { value } });
   const category = within(archive.getByRole("group", { name: "용도 분류" })).getByRole("button", {
-    name: /화면 디자인/,
+    name: /^화면 디자인(?! 메뉴 고정)/,
   });
   fireEvent.click(category);
   expect(category.getAttribute("aria-pressed")).toBe("true");

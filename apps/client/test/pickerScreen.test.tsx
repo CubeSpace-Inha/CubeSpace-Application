@@ -1,9 +1,9 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { Snapshot } from "@cubespace/protocol";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { OK } from "../src/renderer/dev/fixtures";
 import { PickerScreen } from "../src/renderer/screens/PickerScreen";
-import { createFakeApi } from "../src/renderer/dev/fakeApi";
+import { createFakeApi, FAKE_APP_ICON } from "../src/renderer/dev/fakeApi";
 
 afterEach(cleanup);
 
@@ -97,4 +97,112 @@ test("모르는 틀의 프리셋도 기본 아이콘으로 그린다", async () 
   const tile = await screen.findByRole("option", { name: "작은 틀 · 전체 과정" });
   expect(tile.classList.contains("none")).toBe(false);
   expect(screen.getAllByRole("option")).toHaveLength(2);
+});
+
+// 앱 아이콘: getAppIcon을 vi.fn으로 바꿔 호출을 센다
+function withIcons(snapshot: Snapshot, answer?: (id: string) => Promise<string | null>) {
+  const fake = createFakeApi(snapshot);
+  const original = fake.api.getAppIcon;
+  const ask = vi.fn(answer ?? ((id: string) => original(id)));
+  fake.api.getAppIcon = ask;
+  return { ...fake, ask };
+}
+const asked = (ask: { mock: { calls: unknown[][] } }) => ask.mock.calls.map((c) => c[0]).sort();
+
+test("아이콘을 받은 칸은 img로 그린다", async () => {
+  const { api } = withIcons(withList);
+  render(<PickerScreen api={api} />);
+  const options = await screen.findAllByRole("option");
+  await waitFor(() => expect(options[0]!.querySelector("img")).not.toBeNull());
+  const img = options[0]!.querySelector("img")!;
+  expect(img.getAttribute("src")).toBe(FAKE_APP_ICON);
+  expect(img.getAttribute("alt")).toBe("");
+  expect(options[3]!.querySelector("img")).toBeNull();
+});
+
+test("거절되면 도트 그림", async () => {
+  const rejects: Array<(e: Error) => void> = [];
+  const { api } = withIcons(withList, () => new Promise((_, reject) => rejects.push(reject)));
+  render(<PickerScreen api={api} />);
+  const options = await screen.findAllByRole("option");
+  await waitFor(() => expect(rejects).toHaveLength(3));
+  await act(async () => {
+    for (const r of rejects) r(new Error("실패"));
+  });
+  expect(options[0]!.querySelector("img")).toBeNull();
+  expect(options[0]!.querySelector(".ledm")).not.toBeNull();
+});
+
+test("null로 끝나도 도트 그림", async () => {
+  const { api, ask } = withIcons(withList, async () => null);
+  render(<PickerScreen api={api} />);
+  const options = await screen.findAllByRole("option");
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+  await act(async () => {});
+  expect(options[0]!.querySelector("img")).toBeNull();
+  expect(options[0]!.querySelector(".ledm")).not.toBeNull();
+});
+
+test("묶지 않음 칸은 묻지 않는다", async () => {
+  const { api, ask } = withIcons(withList);
+  render(<PickerScreen api={api} />);
+  await waitFor(() => expect(ask).toHaveBeenCalled());
+  await act(async () => {});
+  expect(asked(ask)).toEqual(["w1", "w2", "w3"]);
+});
+
+test("프리셋 고르기는 묻지 않는다", async () => {
+  const usage: Snapshot = {
+    ...OK,
+    picker: {
+      slot: 1,
+      kind: "usage",
+      index: 0,
+      level: 1,
+      until: Date.now() + 1000,
+      items: [{ id: "u1|all", title: "웹 앱 개발", sub: "전체 과정" }],
+    },
+  };
+  const { api, ask } = withIcons(usage);
+  render(<PickerScreen api={api} />);
+  await screen.findByRole("listbox");
+  await act(async () => {});
+  expect(ask).not.toHaveBeenCalled();
+});
+
+test("아는 창은 다시 묻지 않는다", async () => {
+  const { api, push, ask } = withIcons(withList);
+  render(<PickerScreen api={api} />);
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+  await act(async () => push({ ...withList }));
+  await act(async () => push({ ...withList }));
+  expect(ask).toHaveBeenCalledTimes(3);
+});
+
+test("목록이 다시 뜨면 null 창만 다시 묻는다", async () => {
+  const { api, push, ask } = withIcons(withList, async (id) => (id === "w2" ? null : FAKE_APP_ICON));
+  render(<PickerScreen api={api} />);
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+  await act(async () => {});
+  ask.mockClear();
+  await act(async () => push({ ...withList, picker: null }));
+  await act(async () => push({ ...withList }));
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(1));
+  expect(asked(ask)).toEqual(["w2"]);
+});
+
+test("닫힌 창의 늦은 답은 버린다", async () => {
+  const held: Array<(v: string | null) => void> = [];
+  const { api, push, ask } = withIcons(withList, (id) =>
+    id === "w1" && held.length === 0 ? new Promise((resolve) => held.push(resolve)) : Promise.resolve(null),
+  );
+  render(<PickerScreen api={api} />);
+  const options = await screen.findAllByRole("option");
+  await waitFor(() => expect(ask).toHaveBeenCalledTimes(3));
+  await act(async () => push({ ...withList, windows: withList.windows.filter((w) => w.id !== "w1") }));
+  await act(async () => held[0]!(FAKE_APP_ICON));
+  await act(async () => push({ ...withList }));
+  await waitFor(() => expect(asked(ask).filter((id) => id === "w1")).toHaveLength(2));
+  await act(async () => {});
+  expect(options[0]!.querySelector("img")).toBeNull();
 });

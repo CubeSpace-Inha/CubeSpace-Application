@@ -31,8 +31,12 @@ export function AiTemplatePicker({
   onPick: (template?: AiTemplate) => void;
   onDismiss: () => void;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => heading.current?.focus(), []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
   const [section, setSection] = useState<"guides" | "stages">("guides");
   const [selected, setSelected] = useState("");
   const [queries, setQueries] = useState({ guides: "", stages: "" });
@@ -65,15 +69,30 @@ export function AiTemplatePicker({
     onPick(kind === "blank" ? undefined : source);
   }
   return (
-    <section className="templateLibrary" aria-label="AI 템플릿">
-      <header className="templateTop">
-        <button type="button" className="btn sm ghost" onClick={onDismiss}>
-          <LedIcon name="left" size={15} />
-          프리셋으로
-        </button>
-        <h1 tabIndex={-1} ref={heading}>
-          AI 템플릿
-        </h1>
+    <dialog
+      ref={dialog}
+      className="skillLibrary templateDialog"
+      aria-label="AI 템플릿"
+      onCancel={(event) => {
+        // Esc는 초안 교체 확인이 떠 있으면 그것만 닫고, 아니면 팝업을 닫는다
+        event.preventDefault();
+        if (replacement) setReplacement(null);
+        else onDismiss();
+      }}
+    >
+      <header className="skillLibraryHead">
+        <h2>AI 템플릿</h2>
+        <div className="templateSections">
+          <Seg
+            label="AI 템플릿 종류"
+            options={[
+              ["guides", "기본 지침"],
+              ["stages", "과정 템플릿"],
+            ]}
+            value={section}
+            onChange={setSection}
+          />
+        </div>
         <label className="archiveSearchBox">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <circle cx="8.5" cy="8.5" r="5.5" />
@@ -88,18 +107,12 @@ export function AiTemplatePicker({
             onChange={(e) => setQueries({ ...queries, [section]: e.target.value })}
           />
         </label>
+        <button type="button" className="archiveClose" aria-label="닫기" onClick={onDismiss}>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
       </header>
-      <div className="templateSections">
-        <Seg
-          label="AI 템플릿 종류"
-          options={[
-            ["guides", "기본 지침"],
-            ["stages", "과정 템플릿"],
-          ]}
-          value={section}
-          onChange={setSection}
-        />
-      </div>
       <div className="guidePanel" hidden={section !== "guides"}>
         <GuideLibrary query={queries.guides} api={api} defaultGuide={defaultGuide} />
       </div>
@@ -174,6 +187,6 @@ export function AiTemplatePicker({
           </TemplateCatalog>
         </>
       )}
-    </section>
+    </dialog>
   );
 }

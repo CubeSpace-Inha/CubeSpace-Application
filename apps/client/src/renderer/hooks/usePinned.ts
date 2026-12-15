@@ -1,25 +1,23 @@
 import { useState } from "react";
 
-const KEY = "cs-pinned-skills";
-
-function readPinned() {
+function readPinned(key: string) {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const ids: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return new Set<string>(Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []);
   } catch {
     return new Set<string>();
   }
 }
 
-// 스킬 아카이브 맨 위에 모아 둘 스킬. 이 기기에만 기억한다.
-export function usePinnedSkills() {
-  const [pinned, setPinned] = useState(readPinned);
+// 스킬 아카이브 맨 위에 모아 둘 스킬 · 용도. 이 기기에만 기억한다.
+export function usePinned(key: string) {
+  const [pinned, setPinned] = useState(() => readPinned(key));
   function toggle(id: string) {
     const next = new Set(pinned);
     if (next.has(id)) next.delete(id);
     else next.add(id);
     try {
-      localStorage.setItem(KEY, JSON.stringify([...next]));
+      localStorage.setItem(key, JSON.stringify([...next]));
     } catch {
       // 저장소를 쓸 수 없으면 이번 창에서만 고정한다.
     }

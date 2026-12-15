@@ -47,6 +47,11 @@ export function createWinLink(
   const geoListeners: (() => void)[] = []; // 창 자리 · 앞뒤를 새로 읽을 때마다 부른다(패드 그림)
   let updateIcons = createWindowIcons(store, opts.resolveTab);
   const refreshIcons = () => updateIcons(latest);
+  // 창별 OS 앱 아이콘 기억(진행 중 요청 포함). 창이 사라지거나 연결이 바뀌면 지운다
+  const iconMemo = new Map<WindowId, Promise<string | null>>();
+  const forgetGone = () => {
+    for (const id of iconMemo.keys()) if (!latest.some((w) => w.hwnd === id)) iconMemo.delete(id);
+  };
   const geoChanged = () => geoListeners.forEach((f) => f());
   // 알림(#87): 배지가 있는 앱(개수)과 새로 뜬 알림(끝나는 시각). 배지 개수가 늘면 새 알림으로 본다
   const alertListeners: (() => void)[] = [];
@@ -204,6 +209,7 @@ export function createWinLink(
         .then((list) => {
           if (conn !== c || g !== gen) return;
           latest = list.filter((w) => !isSelf(w));
+          forgetGone();
           refreshIcons();
           geoChanged();
           // 곧바로 읽기(wait 0) 뒤에 느렸으면 0 × 2 = 0이 되어 쉬지 않고 읽으므로 늘리기는 250 ms부터 센다
@@ -238,6 +244,7 @@ export function createWinLink(
     conn = c;
     ready = false;
     latest = [];
+    iconMemo.clear();
     resetAlerts();
     busy = null; // 옛 연결의 답을 기다리던 배치는 버리고 새 연결 기준으로 보낸다
     queued = false;
@@ -279,6 +286,7 @@ export function createWinLink(
       if (e.type === "banner") newAlert(e.payload.exe);
       if (e.type === "windowClosed") {
         latest = latest.filter((w) => w.hwnd !== e.payload.hwnd);
+        iconMemo.delete(e.payload.hwnd);
         store.change((s) => {
           s.windows = s.windows.filter((x) => x.id !== e.payload.hwnd);
           for (const cube of s.cubes)
@@ -345,6 +353,20 @@ export function createWinLink(
   return {
     attach,
     refreshIcons,
+    // 창 앱 아이콘(base64 PNG 데이터 URL). 창마다 한 번만 묻고 null(없음 · 오류)도 기억한다
+    appIcon(window: WindowId): Promise<string | null> {
+      // 드라이버 목록에서 빠진 창은 묻지도 기억하지도 않는다(그때의 null이 다시 나타난 창에 남지 않게)
+      if (!conn || !latest.some((w) => w.hwnd === window) || !store.get().windows.some((w) => w.id === window))
+        return Promise.resolve(null);
+      const known = iconMemo.get(window);
+      if (known) return known;
+      const p = conn
+        .request<string | null>("appIcon", { hwnd: window })
+        .then((b64) => (b64 ? `data:image/png;base64,${b64}` : null))
+        .catch(() => null);
+      iconMemo.set(window, p);
+      return p;
+    },
     onGeometry: (f: () => void) => void geoListeners.push(f),
     onAlert: (f: () => void) => void alertListeners.push(f),
     alerts,

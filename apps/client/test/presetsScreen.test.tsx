@@ -283,6 +283,19 @@ it("스킬 아카이브에서 용도 · 설치 상태 · 검색을 바꾸면 목
   expect(results.scrollTop).toBe(0);
 });
 
+it("AI 템플릿은 프리셋 화면 위에 팝업으로 뜨고 닫기 · Esc로 닫힌다", async () => {
+  renderPresets("good");
+  fireEvent.click(within(await lib()).getByRole("button", { name: "AI 템플릿" }));
+  const dialog = screen.getByRole("dialog", { name: "AI 템플릿" });
+  expect((dialog as HTMLDialogElement).open).toBe(true);
+  expect(await lib()).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole("button", { name: "닫기" }));
+  expect(screen.queryByRole("dialog", { name: "AI 템플릿" })).toBeNull();
+  fireEvent.click(within(await lib()).getByRole("button", { name: "AI 템플릿" }));
+  fireEvent(screen.getByRole("dialog", { name: "AI 템플릿" }), new Event("cancel", { cancelable: true }));
+  expect(screen.queryByRole("dialog", { name: "AI 템플릿" })).toBeNull();
+});
+
 it("시트는 용도 → 작업 설정 → 일하는 태도 → 과정 → 큐브에 담기 순서이고 이름 줄에는 바로가기가 없다", async () => {
   renderPresets("good", "/presets?open=u4");
   const sh = await sheet();

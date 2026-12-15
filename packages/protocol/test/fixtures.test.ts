@@ -13,6 +13,7 @@ const TYPES: Record<string, string[]> = {
     "cancelPlacement",
     "command",
     "launch",
+    "appIcon",
     "result",
     "windowOpened",
     "windowClosed",

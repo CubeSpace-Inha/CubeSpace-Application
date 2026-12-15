@@ -3,6 +3,8 @@ import AppKit
 final class AppIcon {
     private var cache: [URL: String?] = [:]
     private var order: [URL] = []
+    private var pngCache: [URL: String?] = [:]
+    private var pngOrder: [URL] = []
 
     func read(_ app: NSRunningApplication?) -> String? {
         guard let app, let key = app.bundleURL ?? app.executableURL else { return nil }
@@ -13,6 +15,31 @@ final class AppIcon {
         order.append(key)
         cache.updateValue(value, forKey: key)
         return value
+    }
+
+    // 같은 앱의 창마다 PNG를 다시 만들지 않게 앱별로 기억한다(read와 같은 키 · 128개 FIFO, nil도 기억)
+    func pngFor(_ app: NSRunningApplication?) -> String? {
+        guard let app, let key = app.bundleURL ?? app.executableURL else { return nil }
+        if let saved = pngCache[key] { return saved }
+        let value = app.icon.flatMap { Self.png($0) }
+        if pngOrder.count == 128 { pngCache.removeValue(forKey: pngOrder.removeFirst()) }
+        pngOrder.append(key)
+        pngCache.updateValue(value, forKey: key)
+        return value
+    }
+
+    // 목록에 크게 그릴 아이콘: side×side RGBA에 그려 PNG base64로. 투명은 그대로 둔다
+    static func png(_ image: NSImage, side: Int = 128) -> String? {
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8,
+                                         samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        ctx.imageInterpolation = .high
+        image.draw(in: NSRect(x: 0, y: 0, width: side, height: side), from: .zero, operation: .copy, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        return rep.representation(using: .png, properties: [:])?.base64EncodedString()
     }
 
     static func rgba(_ image: CGImage) -> String? {

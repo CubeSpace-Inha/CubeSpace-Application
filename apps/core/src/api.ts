@@ -56,6 +56,7 @@ import {
   type Usage,
   type UsageDraft,
   type WindowCommand,
+  type WindowId,
   type WorkSize,
 } from "@cubespace/protocol";
 import * as aiFiles from "./aiFiles";
@@ -90,6 +91,7 @@ export type Side = {
   tryPair(): void; // 장치 추가 중이면 확인점 위 미등록 큐브 하나를 등록한다(padLink)
   find(mac4: string): boolean; // 패드에 큐브 찾기를 보낸다. 패드가 현재 연결을 확인한 큐브만 true
   command(hwnd: string, cmd: WindowCommand): void;
+  appIcon?(window: WindowId): Promise<string | null>; // 창 앱 아이콘(winLink). 없으면 아이콘 없음
   skills: { install(id: string): Promise<void>; importLocal(): number }; // 스킬 받기 · 내 PC에서 불러오기(skills.ts)
   account: { connect(): Promise<string>; disconnect(): Promise<void> }; // ChatGPT 계정 연결 · 끊기(account.ts)
   isDir(path: string): boolean; // 작업 폴더가 있는가
@@ -245,6 +247,7 @@ export function createApi(store: Store, side: Side): CubeSpaceApi {
     listAiModels: (refresh) =>
       side.listAiModels?.(refresh) ?? Promise.reject(new Error("Codex 모델 목록을 불러올 수 없어요.")),
     getSnapshot: () => Promise.resolve(store.get()),
+    getAppIcon: (window) => side.appIcon?.(window) ?? Promise.resolve(null),
     onSnapshot: (listener) => store.subscribe((s) => listener(s)),
     // 패드의 두 번 두드림과 같은 규칙(bind.ts switchMode)
     setMode(slot, mode) {

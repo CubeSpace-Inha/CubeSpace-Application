@@ -92,6 +92,7 @@ enum Wire {
         case "applyLayout": guard items(p) != nil, p["monitor"] is Int else { throw Bad(description: "applyLayout") }
         case "cancelPlacement": guard p["hwnds"] is [String] else { throw Bad(description: "cancelPlacement") }
         case "command": guard p["hwnd"] is String, p["cmd"] is String, p["monitor"] is Int else { throw Bad(description: "command") }
+        case "appIcon": guard p["hwnd"] is String else { throw Bad(description: "appIcon") }
         case "launch": guard p["exe"] is String, p["args"] is [String] else { throw Bad(description: "launch") }
         case "listWindows": guard p["monitor"] is Int else { throw Bad(description: "listWindows") }
         case "listMonitors": break
@@ -102,6 +103,8 @@ enum Wire {
         case "result":
             if p["ok"] as? Bool == false {
                 guard p["error"] is String else { throw Bad(description: "error 없음") }
+            } else if name.contains("appIcon") {
+                guard p["value"] is String || p["value"] is NSNull else { throw Bad(description: "appIcon 값") }
             } else if name.contains("listWindows") { try decode([WinInfo].self, p["value"])
             } else if name.contains("listMonitors") { try decode([MonitorInfo].self, p["value"])
             } else if name.contains("applyLayout") { try decode([ItemResult].self, p["value"])

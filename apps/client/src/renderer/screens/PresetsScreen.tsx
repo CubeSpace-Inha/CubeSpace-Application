@@ -413,7 +413,7 @@ export function PresetsScreen() {
           }}
         />
       )}
-      <div ref={root} className="aiv" hidden={templatesOpen}>
+      <div ref={root} className="aiv">
         <h1 className="sr-only">프리셋</h1>
         <PresetLib
           s={s}
